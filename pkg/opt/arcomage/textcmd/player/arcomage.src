@@ -1,5 +1,5 @@
-// Synopsis: Your Arcomage record and the leaderboard; ".arcomage watch" to watch a player-vs-player game
-// 2026-10-23: new package. 2026-10-25: "watch" added (phase 2).
+// Synopsis: Your Arcomage record and the leaderboard; ".arcomage watch" to watch a player-vs-player game; ".arcomage classic" / ".arcomage art" picks the board
+// 2026-10-23: new package. 2026-10-25: "watch" added (phase 2). 2026-12-03: "classic" / "art" board choice.
 use uo;
 use os;
 use basic;
@@ -8,8 +8,15 @@ include ":arcomage:arcopvp";
 
 program textcmd_arcomage( who, text )
 
-	if( Lower( text ) == "watch" )
+	var word := Lower( text );
+	if( word == "watch" )
 		ArcoRequestWatch( who );
+	elseif( word == "classic" )
+		SetObjProperty( who, ARCO_BOARD_PROP, "classic" );
+		SendSysMessage( who, "Arcomage will use the classic text board. \".arcomage art\" switches back." );
+	elseif( word == "art" )
+		EraseObjProperty( who, ARCO_BOARD_PROP );
+		SendSysMessage( who, "Arcomage will use the art board. \".arcomage classic\" switches to the text board." );
 	else
 		ArcoStatsGump( who );
 	endif

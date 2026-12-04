@@ -1,0 +1,92 @@
+// Synopsis: Report how many of up to 5 objtypes are stored in your Omega Cache, one journal line each (for client scripts)
+// cachecount.src — .cachecount command
+//
+// 2026-12-03: added for TazUO Legion scripts, which can't see inside the cache.
+// Counts Omega Cache stock only (not the backpack), lease-aware, all variants of
+// each objtype summed -- same number crafting draws from (GetStoredAmountByObjtype).
+//
+// .cachecount <objtype> [objtype ...]    up to 5, hex (0x6011) or decimal
+//
+// One system message per objtype, in the order given:
+//   [OCCOUNT] 0x6011 12000 Iron Ingot    stock in the cache
+//   [OCCOUNT] 0x6011 none Iron Ingot     no reachable cache (house + 8 tiles + view privilege)
+//   [OCCOUNT] abc bad                    not a number, or no itemdesc entry
+//   [OCCOUNT] error max 5                more than 5 objtypes given
+
+use uo;
+use os;
+use basic;
+use polsys;
+
+include "include/omegacache_utils";
+include ":omegacache:omegacache";
+
+const CACHECOUNT_MAX := 5;
+const CACHECOUNT_TAG := "[OCCOUNT]";
+
+program textcmd_cachecount(who, text)
+	_debug_who := who;
+
+	if(!text or CStr(text) == "0")
+		SendSysMessage(who, "Usage: .cachecount <objtype> [objtype ...] (up to " + CACHECOUNT_MAX + ")");
+		return;
+	endif
+
+	var tokens := SplitWords(CStr(text));
+	if(tokens.size() < 1)
+		SendSysMessage(who, "Usage: .cachecount <objtype> [objtype ...] (up to " + CACHECOUNT_MAX + ")");
+		return;
+	endif
+	if(tokens.size() > CACHECOUNT_MAX)
+		SendSysMessage(who, CACHECOUNT_TAG + " error max " + CACHECOUNT_MAX);
+		return;
+	endif
+
+	// Same access rule as .cache list. 0 = no reachable cache -> "none" lines.
+	var access := FindAccessibleContainer(who, array{VIEW_SECURE});
+	var df := 0;
+	if(access)
+		df := access.df;
+	endif
+
+	foreach token in tokens
+		var objtype := ParseCacheCountObjtype(token);
+		var desc_info := 0;
+		if(objtype)
+			desc_info := GetItemDescriptor(objtype);
+		endif
+		if(!desc_info)
+			SendSysMessage(who, CACHECOUNT_TAG + " " + token + " bad");
+			continue;
+		endif
+
+		var item_name := GetItemDisplayName(objtype, desc_info);
+		if(df)
+			var amount := GetStoredAmountByObjtype(df, objtype);
+			SendSysMessage(who, CACHECOUNT_TAG + " " + Hex(objtype) + " " + CInt(amount) + " " + item_name);
+		else
+			SendSysMessage(who, CACHECOUNT_TAG + " " + Hex(objtype) + " none " + item_name);
+		endif
+	endforeach
+endprogram
+
+// Strict parse: "0x" + 1-8 hex digits, or all decimal digits. Anything else is 0.
+// (CInt alone would read "12abc" as 12 and "010" as octal.)
+function ParseCacheCountObjtype(token)
+	token := Lower(CStr(token));
+	if(len(token) > 2 and token[1, 2] == "0x")
+		var digits := token[3, len(token)];
+		if(len(digits) > 8)
+			return 0;
+		endif
+		var i := 1;
+		while(i <= len(digits))
+			if(!Find("0123456789abcdef", digits[i], 1))
+				return 0;
+			endif
+			i := i + 1;
+		endwhile
+		return CInt(token);
+	endif
+	return ParseDecimal(token);
+endfunction

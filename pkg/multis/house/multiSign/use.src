@@ -10,6 +10,7 @@ include ":houseExtras:settings";
 include ":house:multihouse_settings";
 include "include/housing";
 include "include/omegacache_utils";
+include ":omegacache:slotgump";
 include ":mdgumps:gumps";
 include ":mdgumps:gumps_ex";
 include ":guilds:include/guildconstants";
@@ -1544,11 +1545,16 @@ endfunction
 function HouseManagement(sign, house, who)
 	var ok := 1;
 	EnsureOmegaCacheSlots(house, sign);
+	// 2026-11-29: GM+ get an extra "Omega Cache Slots" line to grant slots.
+	var staff_rows := 0;
+	if(who.cmdlevel >= OMEGACACHE_SLOT_STAFF_LEVEL)
+		staff_rows := 22;
+	endif
 	while(ok)
-		var gump := GFCreateGump(0, 0, 250, 316);
+		var gump := GFCreateGump(0, 0, 250, 316 + staff_rows);
 		GFDisposable(gump, 0);
 		GFClosable(gump, 0);
-		GFResizePic( gump, 0, 0, 40288, 250, 316);
+		GFResizePic( gump, 0, 0, 40288, 250, 316 + staff_rows);
 		GFTextLine( gump, 60, 15, 20, "House Management");
 		GFAddButton( gump, 35,50,2714,2715, GF_CLOSE_BTN,1);
 		GFTextLine( gump, 70, 50, 2302, "Lock down an item");
@@ -1570,7 +1576,11 @@ function HouseManagement(sign, house, who)
 		GFTextLine( gump, 70, 226, 2302, "Remove Cache Container");
 		GFAddButton( gump, 35,248,2714,2715, GF_CLOSE_BTN,10);
 		GFTextLine( gump, 70, 248, 2302, "Manage Teleporters");
-		GFAddButton( gump, 90,276,243,241, GF_CLOSE_BTN,13);
+		if(staff_rows)
+			GFAddButton( gump, 35,270,2714,2715, GF_CLOSE_BTN,11);
+			GFTextLine( gump, 70, 270, 53, "Omega Cache Slots");
+		endif
+		GFAddButton( gump, 90,276 + staff_rows,243,241, GF_CLOSE_BTN,13);
 		var result := GFSendGump(who, gump);
 		case(result[0])
 			1: HandleLockdownRelease(sign, house, who, 1);
@@ -1583,6 +1593,7 @@ function HouseManagement(sign, house, who)
 			8: RemoveHouseTeleporter(sign, who);
 			9: HouseFunctionRemoveOmegaCache(sign, house, who);
 			10: OpenTeleporterManagementGump(sign, house, who);
+			11: OpenOmegaCacheSlotGump(who, house, sign);
 			13: ok := 0;
 			default: ok := 0;
 		endcase

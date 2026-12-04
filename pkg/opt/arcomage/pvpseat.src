@@ -88,7 +88,7 @@ function ArcoSeatShowBoard( who, seat, controller, ev, byref last, tag )
 	last := ev;
 
 	ArcoPvpDebug( tag + "showing board seq " + CStr( ev.seq ) + ", active seat " + CStr( ev.active ) );
-	var data := GFSendGump( who, ArcoPvpBoardFor( ev, seat ) );
+	var data := GFSendGump( who, ArcoPvpBoardFor( ev, seat, ArcoWantsClassic( who ) ) );
 	if( !who )
 		return 0;
 	endif

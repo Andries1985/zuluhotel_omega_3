@@ -262,17 +262,86 @@ endfunction
 // 2026-10-25: one board for solo, both PvP seats and watchers. view is a struct (ArcoNewView):
 //   title, rules, left_name, right_name, left_keep, right_keep (labels under the keeps),
 //   log (array of lines), discard_mode, can_act (cards get Play/Discard), show_hand,
-//   resign (Resign button), closable, status (a highlighted line, "" for none).
+//   resign (Resign button), closable, status (a highlighted line, "" for none),
+//   last_card / last_note / last_discarded (2026-12-03: the card shown in the middle of the art board).
 // left is drawn as the viewer's own side; its hand is shown when show_hand is set.
 function ArcoNewView( rules, title, left_name, right_name )
 
 	return struct{ "title" := title, "rules" := rules, "left_name" := left_name, "right_name" := right_name,
 		"left_keep" := left_name, "right_keep" := right_name, "log" := array, "discard_mode" := 0,
-		"can_act" := 0, "show_hand" := 0, "resign" := 0, "closable" := 0, "status" := "" };
+		"can_act" := 0, "show_hand" := 0, "resign" := 0, "closable" := 0, "status" := "",
+		"last_card" := 0, "last_note" := "", "last_discarded" := 0 };
 
 endfunction
 
-function ArcoBoardGump( view, left, right )
+// 2026-12-03: the board comes in two looks. The art board (gump art 13000-13115) is the default;
+// ".arcomage classic" switches a character to the old text board, ".arcomage art" back.
+const ARCO_BOARD_PROP := "ArcomageBoard";	// "classic" = the old text board; plain key so it survives restarts
+
+function ArcoWantsClassic( who )
+
+	return ( GetObjProperty( who, ARCO_BOARD_PROP ) == "classic" );
+
+endfunction
+
+function ArcoBoardGump( view, left, right, classic := 0 )
+
+	if( classic )
+		return ArcoClassicBoardGump( view, left, right );
+	endif
+	return ArcoArtBoardGump( view, left, right );
+
+endfunction
+
+// The log lines that fit, newest last, then the highlighted prompt. Returns array of struct{ text, hue }.
+function ArcoBoardLines( view, max_lines )
+
+	var prompt := view.status;
+	if( view.can_act && view.discard_mode )
+		prompt := "Choose a card to discard.";
+	endif
+	var log_lines := view.log;
+	var first := log_lines.size() - max_lines + 1;
+	if( prompt != "" )
+		first := first + 1;
+	endif
+	if( first < 1 )
+		first := 1;
+	endif
+	var lines := array;
+	var i;
+	for( i := first; i <= log_lines.size(); i := i + 1 )
+		lines.append( struct{ "text" := log_lines[i], "hue" := ARCO_HUE_TEXT } );
+	endfor
+	if( prompt != "" )
+		lines.append( struct{ "text" := prompt, "hue" := ARCO_HUE_TITLE } );
+	endif
+	return lines;
+
+endfunction
+
+// Whether each hand card gets a Play / Discard button. Returns struct{ affordable, can_play, can_discard }.
+function ArcoCardActions( view, side, card )
+
+	var affordable := ArcoCanAfford( side, card );
+	var can_play := 0;
+	var can_discard := 0;
+	if( view.can_act )
+		if( !view.discard_mode )
+			if( affordable )
+				can_play := 1;
+			endif
+		endif
+		if( !card.undiscardable )
+			can_discard := 1;
+		endif
+	endif
+	return struct{ "affordable" := affordable, "can_play" := can_play, "can_discard" := can_discard };
+
+endfunction
+
+// 2026-12-03: the text board from phase 1, kept as the fallback (".arcomage classic").
+function ArcoClassicBoardGump( view, left, right )
 
 	var rules := view.rules;
 	var gump := GFCreateGump( 20, 20, ARCO_BOARD_W, ARCO_BOARD_H );
@@ -300,27 +369,12 @@ function ArcoBoardGump( view, left, right )
 	GFTextMid( gump, 470, ARCO_KEEP_NAME_Y, 120, ARCO_HUE_TEXT, view.right_keep );
 
 	// The last few things that happened, newest at the bottom, then the highlighted line.
-	var prompt := view.status;
-	if( view.can_act && view.discard_mode )
-		prompt := "Choose a card to discard.";
-	endif
-	var log_lines := view.log;
-	var first := log_lines.size() - ARCO_LOG_LINES + 1;
-	if( prompt != "" )
-		first := first + 1;
-	endif
-	if( first < 1 )
-		first := 1;
-	endif
+	var lines := ArcoBoardLines( view, ARCO_LOG_LINES );
 	var line_y := ARCO_LOG_Y;
-	var i;
-	for( i := first; i <= log_lines.size(); i := i + 1 )
-		GFTextMid( gump, 0, line_y, ARCO_BOARD_W, ARCO_HUE_TEXT, log_lines[i] );
+	foreach line in lines
+		GFTextMid( gump, 0, line_y, ARCO_BOARD_W, line.hue, line.text );
 		line_y := line_y + 14;
-	endfor
-	if( prompt != "" )
-		GFTextMid( gump, 0, line_y, ARCO_BOARD_W, ARCO_HUE_TITLE, prompt );
-	endif
+	endforeach
 
 	if( !view.show_hand )
 		return gump;
@@ -328,23 +382,251 @@ function ArcoBoardGump( view, left, right )
 	var hand := left["hand"];
 	var count := hand.size();
 	var x := CInt( ( ARCO_BOARD_W - count * ( ARCO_CARD_W + ARCO_CARD_GAP ) + ARCO_CARD_GAP ) / 2 );
+	var i;
 	for( i := 1; i <= count; i := i + 1 )
 		var card := ArcoGetCard( hand[i] );
-		var affordable := ArcoCanAfford( left, card );
-		var can_play := 0;
-		var can_discard := 0;
-		if( view.can_act )
-			if( !view.discard_mode )
-				if( affordable )
-					can_play := 1;
-				endif
-			endif
-			if( !card.undiscardable )
-				can_discard := 1;
-			endif
-		endif
-		ArcoDrawCard( gump, x, i, card, affordable, can_play, can_discard );
+		var acts := ArcoCardActions( view, left, card );
+		ArcoDrawCard( gump, x, i, card, acts.affordable, acts.can_play, acts.can_discard );
 		x := x + ARCO_CARD_W + ARCO_CARD_GAP;
+	endfor
+
+	return gump;
+
+endfunction
+
+// ---------------------------------------------------------------- art board
+// 2026-12-03: built on the gump art in gumpartLegacyMUL.uop. Positions inside the panels were
+// measured off the art; if the panel art is redrawn, check ArcoArtPanelSpots.
+const ARCO_ART_W := 1672;
+const ARCO_ART_H := 941;
+const ARCO_ART_BACKGROUND := 13106;
+const ARCO_ART_PANEL_LEFT := 13104;		// 334x402, keep column on the left
+const ARCO_ART_PANEL_RIGHT := 13105;	// 306x402, mirrored
+const ARCO_ART_BTN_PLAY := 13102;		// 41x14, fits the card's left slot
+const ARCO_ART_BTN_DISCARD := 13103;	// 44x16, fits the card's middle slot
+const ARCO_ART_TOWER_CAP := 13107;		// 170x140
+const ARCO_ART_TOWER_MID := 13108;		// 170x75
+const ARCO_ART_TOWER_FOOT := 13109;		// 170x216 (211 drawn), door and pointed foot
+const ARCO_ART_WALL_TOP := 13113;		// 85x86, battlements
+const ARCO_ART_WALL_MID := 13114;		// 77x68, sits 4 in from the edges
+const ARCO_ART_WALL_FOOT := 13115;		// 85x92
+const ARCO_ART_HUE_GREY := 946;			// tint for cards you can't afford and discarded cards
+
+const ARCO_ART_PANEL_Y := 44;
+const ARCO_ART_PANEL_LEFT_X := 16;
+const ARCO_ART_PANEL_LEFT_W := 334;
+const ARCO_ART_PANEL_RIGHT_X := 1350;	// ARCO_ART_W - 306 - 16
+const ARCO_ART_PANEL_RIGHT_W := 306;
+
+// 2026-12-03 (second pass): the keeps are stacked from whole pieces, never GFPicTiled - TazUO
+// repeats a tiled picture by its trimmed width, which shifted the pieces and left a sliver beside
+// them. Third pass (user's pick): the foot is always there and the top sits on it from the first
+// step; middle pieces go in under the top as the keep grows. With N middle pieces the goal splits
+// into N+2 even steps: below the first step only the foot shows, then foot + top, then one more
+// middle piece per step. Tower (N=3): top at 20%, middles at 40/60/80%. Wall (N=5): top at 1/7,
+// middles every further 1/7. Walls have no goal of their own and use the tower goal too.
+// A full tower (211+3x75+140 = 576) fills the ground line to row 20.
+const ARCO_ART_GROUND_Y := 596;
+
+const ARCO_ART_TOWER_FOOT_H := 211;
+const ARCO_ART_TOWER_MID_H := 75;
+const ARCO_ART_TOWER_CAP_H := 140;
+const ARCO_ART_TOWER_MIDS := 3;
+const ARCO_ART_WALL_FOOT_H := 92;
+const ARCO_ART_WALL_MID_H := 68;
+const ARCO_ART_WALL_MID_X := 4;
+const ARCO_ART_WALL_TOP_H := 86;
+const ARCO_ART_WALL_MIDS := 5;
+const ARCO_ART_LEFT_TOWER_X := 372;
+const ARCO_ART_LEFT_WALL_X := 562;
+const ARCO_ART_RIGHT_WALL_X := 1025;
+const ARCO_ART_RIGHT_TOWER_X := 1130;
+
+const ARCO_ART_CARD_W := 208;
+const ARCO_ART_CARD_H := 337;
+const ARCO_ART_CARD_GAP := 14;
+const ARCO_ART_HAND_Y := 600;
+const ARCO_ART_LAST_X := 732;			// ( ARCO_ART_W - ARCO_ART_CARD_W ) / 2
+const ARCO_ART_LAST_Y := 66;
+// The log sits in the middle, under the last card and between the two walls; long lines wrap.
+const ARCO_ART_LOG_X := 655;
+const ARCO_ART_LOG_W := 362;
+const ARCO_ART_LOG_Y := 410;
+const ARCO_ART_LOG_H := 182;
+const ARCO_ART_LOG_LINES := 4;
+
+// Which step a keep is on for value against the tower goal: 0 = foot only, 1 = foot + top,
+// 2 to mids+1 = foot, that many minus one middle pieces, and the top.
+function ArcoArtKeepStep( value, goal, mids )
+
+	value := CInt( value );
+	if( value <= 0 )
+		return 0;
+	endif
+	if( goal < 1 )
+		goal := 1;
+	endif
+	var step_no := CInt( ( value * ( mids + 2 ) ) / goal );
+	if( step_no > mids + 1 )
+		step_no := mids + 1;
+	endif
+	return step_no;
+
+endfunction
+
+// The foot on the ground line, the middle pieces stacked on it, and the top on whatever is highest.
+function ArcoArtKeepPiece( byref gump, x, value, goal, foot_id, foot_h, mid_id, mid_x, mid_h, mids, top_id, top_h )
+
+	var y := ARCO_ART_GROUND_Y - foot_h;
+	GFGumpPic( gump, x, y, foot_id );
+	var step_no := ArcoArtKeepStep( value, goal, mids );
+	if( step_no < 1 )
+		return 0;
+	endif
+	var k;
+	for( k := 2; k <= step_no; k := k + 1 )
+		y := y - mid_h;
+		GFGumpPic( gump, x + mid_x, y, mid_id );
+	endfor
+	GFGumpPic( gump, x, y - top_h, top_id );
+	return 1;
+
+endfunction
+
+function ArcoArtTower( byref gump, x, value, goal )
+
+	ArcoArtKeepPiece( gump, x, value, goal, ARCO_ART_TOWER_FOOT, ARCO_ART_TOWER_FOOT_H,
+		ARCO_ART_TOWER_MID, 0, ARCO_ART_TOWER_MID_H, ARCO_ART_TOWER_MIDS, ARCO_ART_TOWER_CAP, ARCO_ART_TOWER_CAP_H );
+
+endfunction
+
+function ArcoArtWall( byref gump, x, value, goal )
+
+	ArcoArtKeepPiece( gump, x, value, goal, ARCO_ART_WALL_FOOT, ARCO_ART_WALL_FOOT_H,
+		ARCO_ART_WALL_MID, ARCO_ART_WALL_MID_X, ARCO_ART_WALL_MID_H, ARCO_ART_WALL_MIDS, ARCO_ART_WALL_TOP, ARCO_ART_WALL_TOP_H );
+
+endfunction
+
+// Where each number goes on a panel: array{ stat, centre x, y }, relative to the panel's corner.
+// Left panel (13104): keep, mines, gems down the left; wall, grove, herbs, barracks, recruits on
+// the right. The right panel (13105) has the two columns swapped.
+function ArcoArtPanelSpots( mirrored )
+
+	if( !mirrored )
+		return array{
+			array{ "tower", 140, 51 }, array{ "oreprod", 115, 250 }, array{ "ore", 125, 328 },
+			array{ "wall", 280, 52 }, array{ "reagentprod", 245, 182 }, array{ "reagents", 245, 238 },
+			array{ "recruitprod", 255, 288 }, array{ "recruits", 253, 343 } };
+	endif
+	return array{
+		array{ "wall", 120, 52 }, array{ "reagentprod", 90, 182 }, array{ "reagents", 90, 238 },
+		array{ "recruitprod", 99, 288 }, array{ "recruits", 97, 343 },
+		array{ "tower", 253, 51 }, array{ "oreprod", 235, 250 }, array{ "ore", 245, 328 } };
+
+endfunction
+
+function ArcoArtPanel( byref gump, x, width, panel_id, mirrored, name, side )
+
+	GFGumpPic( gump, x, ARCO_ART_PANEL_Y, panel_id );
+	GFTextMid( gump, x, ARCO_ART_PANEL_Y - 6, width, ARCO_HUE_TITLE, name );
+	var spots := ArcoArtPanelSpots( mirrored );
+	foreach spot in spots
+		GFTextMid( gump, x + spot[2] - 30, ARCO_ART_PANEL_Y + spot[3], 60, ARCO_HUE_TEXT, CStr( CInt( side[spot[1]] ) ) );
+	endforeach
+
+endfunction
+
+// The card's art with its cost in the square bottom-right. A card with no Gump line in cards.cfg
+// gets a plain box with its name and text instead.
+function ArcoArtCard( byref gump, x, y, card, dim, cost_hue )
+
+	var hue := 0;
+	if( dim )
+		hue := ARCO_ART_HUE_GREY;
+	endif
+	if( card.gump )
+		GFGumpPic( gump, x, y, card.gump, hue );
+	else
+		GFResizePic( gump, x, y, 9350, ARCO_ART_CARD_W, ARCO_ART_CARD_H );
+		GFHTMLArea( gump, x + 10, y + 12, ARCO_ART_CARD_W - 20, 40, "<CENTER><BASEFONT COLOR=" + ArcoResourceHtmlColor( card.resource, !dim ) + "><B>" + card.name + "</B></BASEFONT></CENTER>" );
+		GFHTMLArea( gump, x + 10, y + 120, ARCO_ART_CARD_W - 20, 150, "<CENTER><BASEFONT COLOR=#2A2A2A>" + card.text + "</BASEFONT></CENTER>" );
+	endif
+	GFTextMid( gump, x + 150, y + 297, 36, cost_hue, CStr( card.cost ) );
+
+endfunction
+
+function ArcoArtBoardGump( view, left, right )
+
+	var rules := view.rules;
+	var gump := GFCreateGump( 0, 0, ARCO_ART_W, ARCO_ART_H );
+	if( !view.closable )
+		GFClosable( gump, 0 );
+	endif
+	GFGumpPic( gump, 0, 0, ARCO_ART_BACKGROUND );
+
+	GFTextMid( gump, 0, 8, ARCO_ART_W, ARCO_HUE_TITLE, view.title );
+	GFTextMid( gump, 0, 26, ARCO_ART_W, ARCO_HUE_TEXT, "Goal: tower " + CStr( rules.wintower ) + ", or " + CStr( rules.winresource ) + " of any resource" );
+	if( view.resign )
+		GFAddButton( gump, ARCO_ART_W - 60, 8, 4017, 4019, GF_CLOSE_BTN, ARCO_BTN_RESIGN );
+		GFTextRight( gump, ARCO_ART_W - 66, 9, ARCO_HUE_TEXT, "Resign" );
+	endif
+
+	ArcoArtPanel( gump, ARCO_ART_PANEL_LEFT_X, ARCO_ART_PANEL_LEFT_W, ARCO_ART_PANEL_LEFT, 0, view.left_name, left );
+	ArcoArtPanel( gump, ARCO_ART_PANEL_RIGHT_X, ARCO_ART_PANEL_RIGHT_W, ARCO_ART_PANEL_RIGHT, 1, view.right_name, right );
+
+	// Keeps: each side's tower on the outside, its wall towards the middle. Their numbers are on
+	// the panels; a full tower reaches the top of the board, so there's no room above them.
+	ArcoArtTower( gump, ARCO_ART_LEFT_TOWER_X, left["tower"], rules.wintower );
+	ArcoArtWall( gump, ARCO_ART_LEFT_WALL_X, left["wall"], rules.wintower );
+	ArcoArtWall( gump, ARCO_ART_RIGHT_WALL_X, right["wall"], rules.wintower );
+	ArcoArtTower( gump, ARCO_ART_RIGHT_TOWER_X, right["tower"], rules.wintower );
+
+	// The last card played (or discarded, greyed) in the middle.
+	if( view.last_card )
+		var last := ArcoGetCard( view.last_card );
+		if( last )
+			GFTextMid( gump, 0, ARCO_ART_LAST_Y - 20, ARCO_ART_W, ARCO_HUE_TITLE, view.last_note );
+			ArcoArtCard( gump, ARCO_ART_LAST_X, ARCO_ART_LAST_Y, last, view.last_discarded, ARCO_HUE_TEXT );
+		endif
+	endif
+
+	// The log on a see-through strip so it reads over the background; HTML so long lines wrap.
+	var lines := ArcoBoardLines( view, ARCO_ART_LOG_LINES );
+	GFAddAlphaRegion( gump, ARCO_ART_LOG_X, ARCO_ART_LOG_Y, ARCO_ART_LOG_W, ARCO_ART_LOG_H );
+	var html := "<CENTER>";
+	foreach line in lines
+		var color := "#FFFFFF";
+		if( line.hue == ARCO_HUE_TITLE )
+			color := "#F0D890";
+		endif
+		html := html + "<BASEFONT COLOR=" + color + ">" + line.text + "</BASEFONT><BR>";
+	endforeach
+	html := html + "</CENTER>";
+	GFHTMLArea( gump, ARCO_ART_LOG_X + 6, ARCO_ART_LOG_Y + 6, ARCO_ART_LOG_W - 12, ARCO_ART_LOG_H - 12, html );
+
+	if( !view.show_hand )
+		return gump;
+	endif
+	var hand := left["hand"];
+	var count := hand.size();
+	var x := CInt( ( ARCO_ART_W - count * ( ARCO_ART_CARD_W + ARCO_ART_CARD_GAP ) + ARCO_ART_CARD_GAP ) / 2 );
+	var y := ARCO_ART_HAND_Y;
+	var i;
+	for( i := 1; i <= count; i := i + 1 )
+		var card := ArcoGetCard( hand[i] );
+		var acts := ArcoCardActions( view, left, card );
+		var cost_hue := ARCO_HUE_TEXT;
+		if( !acts.affordable )
+			cost_hue := ARCO_HUE_BAD;
+		endif
+		ArcoArtCard( gump, x, y, card, !acts.affordable, cost_hue );
+		if( acts.can_play )
+			GFAddButton( gump, x + 24, y + 295, ARCO_ART_BTN_PLAY, ARCO_ART_BTN_PLAY, GF_CLOSE_BTN, ARCO_BTN_PLAY + i );
+		endif
+		if( acts.can_discard )
+			GFAddButton( gump, x + 80, y + 294, ARCO_ART_BTN_DISCARD, ARCO_ART_BTN_DISCARD, GF_CLOSE_BTN, ARCO_BTN_DISCARD + i );
+		endif
+		x := x + ARCO_ART_CARD_W + ARCO_ART_CARD_GAP;
 	endfor
 
 	return gump;

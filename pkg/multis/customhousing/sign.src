@@ -14,6 +14,7 @@ include "include/house";
 include "include/housefriends";
 //include ":doors:doors";
 include "include/omegacache_utils";
+include ":omegacache:slotgump";
 include ":mdgumps:gumps";
 include ":mdgumps:gumps_ex";
 include ":houseExtras:settings";
@@ -372,10 +373,15 @@ endfunction
 
 function HouseManagementGump (character, sign)
 	var ok := 1;
+	// 2026-11-29: GM+ get an extra "Omega Cache Slots" line to grant slots.
+	var staff_rows := 0;
+	if (character.cmdlevel >= OMEGACACHE_SLOT_STAFF_LEVEL)
+		staff_rows := 22;
+	endif
 	while (ok)
-		var gump := GFCreateGump(0, 0, 280, 200);
+		var gump := GFCreateGump(0, 0, 280, 200 + staff_rows);
 		GFDisposable(gump, 0);
-		GFResizePic( gump, 0, 0, 40288, 280, 200);
+		GFResizePic( gump, 0, 0, 40288, 280, 200 + staff_rows);
 		GFTextLine( gump, 70, 15, 20, "House Management");
 		GFAddButton( gump, 35,50,2714,2715, GF_CLOSE_BTN,1);
 		GFTextLine( gump, 70, 50, 2302, "Lock down an item");
@@ -385,13 +391,18 @@ function HouseManagementGump (character, sign)
 		GFTextLine( gump, 70, 94, 2302, "Secure a container");
 		GFAddButton( gump, 35,116,2714,2715, GF_CLOSE_BTN,4);
 		GFTextLine( gump, 70, 116, 2302, "Unsecure a container");
-		GFAddButton( gump, 90,160,243,241, GF_CLOSE_BTN,9);
+		if (staff_rows)
+			GFAddButton( gump, 35,138,2714,2715, GF_CLOSE_BTN,5);
+			GFTextLine( gump, 70, 138, 53, "Omega Cache Slots");
+		endif
+		GFAddButton( gump, 90,160 + staff_rows,243,241, GF_CLOSE_BTN,9);
 		var result := GFSendGump (character, gump);
 		case (result[0])
 			1: LockdownItem (sign, character);
 			2: UnlockItem (sign, character);
 			3: SecureItem (sign, character);
 			4: UnsecureItem (sign, character);
+			5: OpenOmegaCacheSlotGump (character, SystemFindObjectBySerial (ResolveCustomHouseSerial (sign)), sign);
 			default: ok := 0;
 		endcase
 		SleepMs(150);

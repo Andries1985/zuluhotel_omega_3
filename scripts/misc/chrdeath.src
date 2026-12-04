@@ -272,9 +272,10 @@ program chrdeath(corpse,ghost)
 		Dismount(ghost,mount);
 	endif
 
-	if( GetObjProperty( ghost, "DonatorMounted" ) )
-		EraseObjProperty( ghost, "DonatorMounted" );
-	endif
+	// 2026-12-03: the old "DonatorMounted" erase here is gone. It cleared the
+	// mount-stone flag while Dismount() had just left the mount standing as a
+	// pet, which let a second mount be summoned. Omega Mounts track the live
+	// mount on the character (OmegaMountSerial), which dismount.inc keeps current.
 
 	SetPlayerWarMode(ghost, 0);
 	SleepMS(200);

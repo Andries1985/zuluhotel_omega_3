@@ -1,27 +1,20 @@
-// Synopsis: Remove all Christmas decoration items from the world
+// Synopsis: Remove every Christmas decoration and Santa display listed in the christmas package's cfg files
 /*
         Maintened by *Edwards
-        
+
         2009-10-21
 */
+// 2026-12-03: removes what autodeco.cfg / autosanta.cfg list, on each block's own realm,
+// instead of everything tagged inside the old Ocllo box on the old "britannia" map.
 use uo;
 use os;
-use polsys;
 
-include ":mdgumps:requestGump";
+include ":christmas:christmasdeco";
 
-program command_RemoveDoors( who )
-
-	foreach thing in ( ListObjectsInBox( 3516, 2443, -20, 3765, 2744, 50, "britannia" ))
-
-		if( GetObjProperty(thing, "ChristmasDeco") )
-			DestroyItem( thing );
-		endif
-		
-		SleepMS(5);
-	endforeach
-	
-	SendSysMessage( who, "Removed all christmas deco." );
-	
+program textcmd_removechristmas(who)
+	SendSysMessage(who, "Removing Christmas decorations...");
+	var deco := RemoveChristmasConfig(CHRISTMAS_DECO_CFG);
+	var santa := RemoveChristmasConfig(CHRISTMAS_SANTA_CFG);
+	SendSysMessage(who, "Removed " + deco + " decoration(s) and " + santa + " Santa display piece(s).");
 	return 1;
 endprogram

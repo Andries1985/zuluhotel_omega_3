@@ -446,7 +446,7 @@ endfunction
 
 function DoRess( me , what)
 
-	SendSysmessage( me, "Target a pet(corpse), player(ghost), Warrior for Hire(heart) or Mount Stone.", FONT_NORMAL, 2601 );
+	SendSysmessage( me, "Target a pet(corpse), player(ghost), Warrior for Hire(heart) or Omega Mount Whistle.", FONT_NORMAL, 2601 );
 	var patient := Target( me, TGTOPT_NEUTRAL + TGTOPT_CHECK_LOS);
 
 	if( me.dead )
@@ -483,18 +483,12 @@ function DoRess( me , what)
 		endif
 	endif
 
-	//Add a rebirth charge to a mount stone
-	if(GetObjProperty( patient, "MountTile" ))
-		var curr_charges := GetObjProperty( patient, "charges" );
-		if(!curr_charges)
-			curr_charges := 0;
-		endif
-		if(curr_charges >=10)
-			SendSysMessage( me ,"The "+what.name+" is full of Rebirth Potions already.", FONT_NORMAL, 100);
-		else
-			SetObjProperty( patient, "charges",  curr_charges+1);
+	// 2026-12-03 Omega Mounts: a Rebirth Potion on an Omega Mount Whistle adds one
+	// rebirth charge (max 10, shared by all its mounts). Replaces the mount-stone
+	// "charges" branch. Run_Script keeps this package independent of omegamounts.
+	if( patient.objtype == 0x4000C0 )
+		if( Run_Script( ":omegamounts:addcharge", array{ me, patient } ) )
 			SubtractAmount(what, 1);
-			SendSysMessage( me, "The "+patient.name+" now has "+(curr_charges+1)+" Rebirth Potions.", FONT_NORMAL, 100);
 			EraseObjProperty(me, "#potion"); //no reason to delay a recharge
 		endif
 		return;

@@ -2,12 +2,15 @@ use uo;
 use os;
 
 include ":itemutils:itemdesc";
+include "alchemyplus";
 
 program HeatingStandMenu( character, item )
 
 	var menu := CreateMenu( "What would you like to do?" );
-	AddMenuItem( menu, 1, "Brew a Potion" );
-	AddMenuItem( menu, 2, "Toggle Light" );
+	// 2026-12-03: real art -- the menu shows item art, and 1/2 drew a blank
+	// "NO DRAW" tile and a hook, so players couldn't tell the options apart.
+	AddMenuItem( menu, 0x0F0C, "Brew a Potion" );	// potion bottle
+	AddMenuItem( menu, 0x184A, "Toggle Light" );	// lit heating stand
 
 	var choice := SelectMenuItem2( character, menu ).index;
 	if( !choice )
@@ -15,7 +18,17 @@ program HeatingStandMenu( character, item )
 	endif
 
 	if( choice == 1 )
-		start_script( ":alchemyplus:alchemyplus", { character, item } );
+		// 2026-12-03: opens the Alchemy Plus crafting menu in this script. It
+		// used start_script with {character, item} as ONE argument, which the
+		// two-parameter alchemyplus program read as character = that array, so
+		// it quit before asking for an ingredient.
+		if( !IsOnPlayer( character.backpack, item ) )
+			SendSysMessage( character, "The heating stand has to be in your backpack to brew." );
+			return 0;
+		elseif( !ReserveItem( item ) )
+			return 0;
+		endif
+		RunAlchemyPlusGump( character, item, 0 );
 	elseif( choice == 2 )
 		var cfg_info := GetItemDescInfo( item.graphic );
 		if( !cfg_info.ChangeTo )

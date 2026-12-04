@@ -1,0 +1,80 @@
+// Synopsis: Create a Mount Dye of a chosen hue in your backpack (.createmountdye <hue> [tier 1-3] [amount])
+// createmountdye.src -- .createmountdye (2026-12-03, Omega Mounts, test level)
+//
+//   .createmountdye 1266          one tier-1 Mount Dye in hue 1266
+//   .createmountdye 0x4F2 3       tier-3 dye (objtype 0x4000C3), hex hue
+//   .createmountdye 1266 1 5      five of them
+//
+// Named "Mount Dye - Hue <n>", made one at a time (dyes never stack:
+// StackLimit 1). Any hue is accepted (it doesn't have to be in
+// mountdyes.cfg).
+// Logged to the staff command log.
+use uo;
+use os;
+use basic;
+
+include ":omegamounts:include/omegamounts";
+include ":staff:include/staff";
+
+const MAX_DYES := 20;
+
+program textcmd_createmountdye( who, text )
+	var words := SplitWords( CStr(text) );
+	if( !words.size() )
+		SendSysMessage( who, "Usage: .createmountdye <hue> [tier 1-3] [amount 1-" + MAX_DYES + "]", FONT_NORMAL, OM_MSG_COLOR );
+		return 0;
+	endif
+
+	var hue := CInt( words[1] );
+	if( hue < 1 )
+		SendSysMessage( who, "That is not a hue. Use a number above 0, decimal or 0x hex.", FONT_NORMAL, OM_ERR_COLOR );
+		return 0;
+	endif
+
+	var tier := 1;
+	if( words.size() >= 2 )
+		tier := CInt( words[2] );
+	endif
+	if( tier < 1 or tier > 3 )
+		SendSysMessage( who, "Tier must be 1, 2 or 3.", FONT_NORMAL, OM_ERR_COLOR );
+		return 0;
+	endif
+
+	var amount := 1;
+	if( words.size() >= 3 )
+		amount := CInt( words[3] );
+	endif
+	if( amount < 1 or amount > MAX_DYES )
+		SendSysMessage( who, "Amount must be 1 to " + MAX_DYES + ".", FONT_NORMAL, OM_ERR_COLOR );
+		return 0;
+	endif
+
+	// Tier objtypes: 0x4000C1, 0x4000C2, 0x4000C3. The colour goes on the
+	// descriptor so the CreateScript keeps it instead of rolling one.
+	var desc := GetItemDescriptor( 0x4000C0 + tier );
+	desc.Color := hue;
+	var made := 0;
+	var count;
+	for( count := 1; count <= amount; count := count + 1 )
+		var dye := CreateItemInBackpack( who, desc, 1 );
+		if( !dye )
+			break;
+		endif
+		OM_NameDye( dye );
+		made := made + 1;
+	endfor
+	if( !made )
+		SendSysMessage( who, "No room in your backpack.", FONT_NORMAL, OM_ERR_COLOR );
+		return 0;
+	endif
+	LogCommand( who, GetProcess(GetPid()).name, "hue " + hue, "tier " + tier + " x" + made );
+	var colour_name := OM_HueName( hue );
+	if( colour_name )
+		colour_name := " (" + colour_name + ")";
+	endif
+	SendSysMessage( who, "Created " + made + " " + OM_DyeTierName(tier) + " Mount Dye(s) in hue " + hue + colour_name + ".", FONT_NORMAL, OM_MSG_COLOR );
+	if( made < amount )
+		SendSysMessage( who, "Your backpack filled up after " + made + ".", FONT_NORMAL, OM_ERR_COLOR );
+	endif
+	return 1;
+endprogram

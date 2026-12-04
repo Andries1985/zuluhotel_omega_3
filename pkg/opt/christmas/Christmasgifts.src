@@ -3,24 +3,34 @@ use uo;
 
 include "include/random";
 
+// 2026-12-03: ported from ZH2.5 (b674d56): staff-set cooldown (.giftcooldown,
+// .resetgiftcooldown) with the time left shown. One present per character per
+// cooldown (default one day). Characters must have been created at least 2
+// days ago (ZH2.5 used 10 days of online time; removed for the beta, now
+// back as character age). The cooldown key stays the durable plain
+// "GiftedAlready" (ZH2.5 still uses the runtime "#GiftedAlready").
+const DEFAULT_GIFT_COOLDOWN := 24*3600;
+const GIFT_MIN_AGE_DAYS := 2;
+
 program santaman(who, santa)
 
-	var time := getobjproperty(who, "onlinetimer");
-	if(!time)
-		time := 0;
+	// Character age on the game clock: CreatedAt is set by oncreate.src; the
+	// engine's createdat member covers characters made before that prop.
+	var created := CInt(GetObjProperty(who, "CreatedAt"));
+	if(!created)
+		created := CInt(who.createdat);
 	endif
-	time := CInt(time/(24*3600));
-	
-	// 2026-09-22: was the runtime key #GiftedAlready, forgotten at every restart (another present per restart); the game clock survives restarts
-	var GiftedAlready :=CInt(GetObjProperty(who, "GiftedAlready")), secclock:=ReadGameClock();
+	var age_days := CInt((ReadGameClock() - created) / (24*3600));
+
+	var GiftedAlready := CInt(GetObjProperty(who, "GiftedAlready")), secclock := ReadGameClock();
 	if(secclock < GiftedAlready && !who.cmdlevel)
-		SendSysMessage(who, "You can only recieve one christmas present per day.");
+		SendSysMessage(who, "You can only recieve one christmas present per cooldown period. Time left: " + FormatDuration(GiftedAlready - secclock) + ".");
 		return;
-	elseif(time < 10)
+	elseif(age_days < GIFT_MIN_AGE_DAYS && !who.cmdlevel)
 		SendSysMessage(who, "You are too young to recieve a gift.");
 		return;
 	endif
-	SetObjProperty(who, "GiftedAlready", ReadGameClock() + (24*3600));
+	SetObjProperty(who, "GiftedAlready", ReadGameClock() + GiftCooldownSeconds());
 
 	PrintTextAbovePrivate(santa, "Ho Ho Ho", who);
 	SleepMS(1000);
@@ -49,3 +59,57 @@ program santaman(who, santa)
 	endif
 	return;
 endprogram
+
+function GiftCooldownSeconds()
+	var cooldown := CInt(GetGlobalProperty("ChristmasGiftCooldownSeconds"));
+	if(cooldown <= 0)
+		cooldown := DEFAULT_GIFT_COOLDOWN;
+	endif
+	return cooldown;
+endfunction
+
+function FormatDuration(seconds)
+	seconds := CInt(seconds);
+	if(seconds < 0)
+		seconds := 0;
+	endif
+
+	var days := CInt(seconds/86400);
+	seconds := seconds - (days*86400);
+	var hours := CInt(seconds/3600);
+	seconds := seconds - (hours*3600);
+	var minutes := CInt(seconds/60);
+	seconds := seconds - (minutes*60);
+
+	var parts := "";
+	if(days > 0)
+		parts := days + " day" + PluralS(days);
+	endif
+	if(hours > 0)
+		if(parts)
+			parts := parts + ", ";
+		endif
+		parts := parts + hours + " hour" + PluralS(hours);
+	endif
+	if(minutes > 0)
+		if(parts)
+			parts := parts + ", ";
+		endif
+		parts := parts + minutes + " minute" + PluralS(minutes);
+	endif
+	if(seconds > 0 || !parts)
+		if(parts)
+			parts := parts + ", ";
+		endif
+		parts := parts + seconds + " second" + PluralS(seconds);
+	endif
+
+	return parts;
+endfunction
+
+function PluralS(value)
+	if(CInt(value) == 1)
+		return "";
+	endif
+	return "s";
+endfunction

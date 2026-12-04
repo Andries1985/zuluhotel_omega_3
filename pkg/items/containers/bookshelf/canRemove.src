@@ -8,13 +8,20 @@ use uo;
 include ":containers:checks";
 include ":containers:canRemove";
 
-program canRemoveScript( mobile, container, unused item, unused movetype )
-	if( !Anti_Fast_Loot( mobile ))
+program canRemoveScript( mobile, container, unused item, movetype )
+	// 2026-12-03 (review): the lock check comes first, so a locked bookshelf
+	// refuses script moves too (it always did); script moves then skip only
+	// the loot throttle (same throttle fix as container/canRemove.src).
+	if( CP_IsLocked( container ))
+		SendSysMessage( mobile, "You can't remove items from locked containers." );
 		return 0;
 	endif
 
-	if( CP_IsLocked( container ))
-		SendSysMessage( mobile, "You can't remove items from locked containers." );
+	if( movetype == MOVETYPE_COREMOVE )
+		return 1;
+	endif
+
+	if( !Anti_Fast_Loot( mobile ))
 		return 0;
 	endif
 

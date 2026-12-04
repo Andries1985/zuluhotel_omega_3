@@ -1,0 +1,23 @@
+// Mount Dye Station use script (2026-12-03): opens the whistle menu, where
+// the Hue button works while standing near a station. Mount Dyes are used ON
+// the station (mountdye.src).
+use uo;
+use os;
+
+include ":omegamounts:include/omegamounts";
+include ":omegamounts:include/omegagumps";
+
+program use_station( who, station )
+	if( Distance(who, station) > OM_STATION_RANGE )
+		SendSysMessage( who, "You need to stand closer to the station.", FONT_NORMAL, OM_ERR_COLOR );
+		return 0;
+	endif
+	SendSysMessage( who, "Use a Mount Dye on this station to unlock its colour.", FONT_NORMAL, OM_MSG_COLOR );
+	var whistle := OM_FindWhistle( who );
+	if( !whistle )
+		SendSysMessage( who, "Put your Omega Mount Whistle in the top level of your backpack to recolour your mounts here.", FONT_NORMAL, OM_MSG_COLOR );
+		return 0;
+	endif
+	OM_WhistleMenu( who, whistle );
+	return 1;
+endprogram

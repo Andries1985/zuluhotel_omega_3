@@ -1,0 +1,37 @@
+// Rebirth Potion on an Omega Mount Whistle (2026-12-03). Run with Run_Script from
+// pkg/opt/alchemyplus/newpotions.src: params array{ who, whistle }.
+// Returns 1 when a charge was added (the caller then uses up the potion).
+use uo;
+use os;
+
+include ":omegamounts:include/omegamounts";
+
+program addcharge( params )
+	var who := params[1];
+	var whistle := params[2];
+	if( !who or !whistle )
+		return 0;
+	endif
+	if( !OM_ValidateWhistle(who, whistle) )
+		return 0;
+	endif
+	set_critical( 1 );
+	var rec := OM_LoadRecord( who );
+	if( !rec )
+		set_critical( 0 );
+		return 0;
+	endif
+	if( CInt(rec.Charges) >= OM_MAX_CHARGES )
+		set_critical( 0 );
+		SendSysMessage( who, "Your whistle already holds " + OM_MAX_CHARGES + " rebirth charges.", FONT_NORMAL, OM_MSG_COLOR );
+		return 0;
+	endif
+	rec.Charges := CInt( rec.Charges ) + 1;
+	if( !OM_SaveRecord(who, rec) )
+		set_critical( 0 );
+		return 0;
+	endif
+	set_critical( 0 );
+	SendSysMessage( who, "Your whistle now holds " + CInt(rec.Charges) + " rebirth charges.", FONT_NORMAL, OM_MSG_COLOR );
+	return 1;
+endprogram

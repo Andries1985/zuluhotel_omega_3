@@ -1,0 +1,11 @@
+// Random Mount Dye - vanity shop create script (2026-12-04). The shop runs it
+// with Run_Script_To_Completion (itemdesc VanityCreateScript on 0x4000C6)
+// instead of creating the item: the buyer gets a Mount Dye in a random
+// droppable hue. Returns the dye, or an error (the shop then takes no tokens).
+use uo;
+
+include ":omegamounts:include/omegamounts";
+
+program randomdye( who )
+	return OM_CreateRandomDye( who );
+endprogram

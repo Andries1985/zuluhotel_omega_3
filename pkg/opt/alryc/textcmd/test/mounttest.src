@@ -41,7 +41,7 @@ function DeleteCurrentMount(who)
 		ApplyRawDamage(equipped_mount, CInt(GetHP(equipped_mount) + 3));
 	endif
 
-	var mount_serial := CInt(GetObjProperty(who, "DMountSerial"));
+	var mount_serial := CInt(GetObjProperty(who, "OmegaMountSerial"));	// 2026-12-03: Omega Mounts pointer
 	if (mount_serial)
 		var old_mount := SystemFindObjectBySerial(mount_serial);
 		if (old_mount)
@@ -51,8 +51,8 @@ function DeleteCurrentMount(who)
 		endif
 	endif
 
-	EraseObjProperty(who, "DonatorMounted");
-	EraseObjProperty(who, "DMountSerial");
+	EraseObjProperty(who, "OmegaMountSerial");
+	EraseObjProperty(who, "OmegaMountId");
 endfunction
 
 function BuildMountList()
@@ -86,15 +86,15 @@ function BuildMountList()
 	mounts.append(array{"Horse Light Brown", "horse2", 0x3E9F, 0});
 	mounts.append(array{"Horse Dark Brown", "horse", 0x3EA2, 0});
 	mounts.append(array{"Desert Ostard", "desertostard", 0x3EA3, 0});
-	mounts.append(array{"Polar Bear", "donatorbear", 0x3EC5, 33784});
+	mounts.append(array{"Polar Bear", "omegamountbear", 0x3EC5, 33784});
 	mounts.append(array{"Frenzied Ostard", "frenziedostard", 0x3EA4, 0});
 	mounts.append(array{"Forest Ostard", "forestostard", 0x3EA5, 0});
 	mounts.append(array{"Llama", "llama", 0x3EA6, 0});
 	mounts.append(array{"Horse Light Grey", "horse3", 0x3EA0, 0});
 	mounts.append(array{"Horse Grey Brown", "horse4", 0x3EA1, 0});
-	mounts.append(array{"Hai Riyo", "mounthairiyo", 0x3E94, 0});
-	mounts.append(array{"Raptalon", "mountraptalon", 0x3E90, 0});
-	mounts.append(array{"CuShidhe Storm Wolf", "mountwolf", 0x3E91, 0});
+	mounts.append(array{"Hai Riyo", "omegamounthairiyo", 0x3E94, 0});
+	mounts.append(array{"Raptalon", "omegamountraptalon", 0x3E90, 0});
+	mounts.append(array{"CuShidhe Storm Wolf", "omegamountwolf", 0x3E91, 0});
 	mounts.append(array{"Mondain's Steed", "horse", 0x3E92, 0});
 	mounts.append(array{"Boura", "horse", 0x3EC6, 0});
 	mounts.append(array{"Giant Beetle 2", "beetle", 0x3EBC, 0});
@@ -208,7 +208,6 @@ function CreateAndMount(who, mount_entry)
 		return 0;
 	endif
 
-	SetObjProperty(who, "DonatorMounted", 1);
 	SendSysMessage(who, "Mounted: " + mount_entry[1] + ".");
 	return 1;
 endfunction
