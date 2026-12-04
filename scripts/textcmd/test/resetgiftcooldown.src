@@ -1,0 +1,28 @@
+// Synopsis: Clear the Christmas gift cooldown for a targeted player
+use uo;
+use os;
+
+// 2026-12-03: ported from ZH2.5 (b674d56).
+
+program resetgiftcooldown(who)
+	SendSysMessage(who, "Target a player to clear their Christmas gift cooldown.");
+	var mobile := Target(who);
+
+	if(!mobile)
+		SendSysMessage(who, "Cancelled.");
+		return 0;
+	endif
+
+	if(!mobile.isa(POLCLASS_MOBILE))
+		SendSysMessage(who, "Target must be a mobile.");
+		return 0;
+	endif
+
+	EraseObjProperty(mobile, "GiftedAlready");	// 2026-12-03: ZH3.0 keeps the durable plain key (Christmasgifts.src)
+	SendSysMessage(who, "Gift cooldown cleared for " + mobile.name + ".");
+	if(mobile != who)
+		SendSysMessage(mobile, "Your Christmas gift cooldown has been reset by staff.");
+	endif
+
+	return 1;
+endprogram

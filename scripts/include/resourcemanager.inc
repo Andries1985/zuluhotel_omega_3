@@ -155,7 +155,8 @@ endfunction
 // present before the FIRST one is charged -- there is no refund path.
 // req2/req3 may be 0. Nested ifs on purpose: this repo compiles with
 // ShortCircuitEvaluation=0, so "req2 and GetAvailable..." would still call it.
-function HasCraftingResources(who, req1, amt1, req2 := 0, amt2 := 0, req3 := 0, amt3 := 0)
+// 2026-12-03: optional 4th pair for Alchemy Plus (Tamla/Rebirth have 4 ingredients).
+function HasCraftingResources(who, req1, amt1, req2 := 0, amt2 := 0, req3 := 0, amt3 := 0, req4 := 0, amt4 := 0)
 	if(GetAvailableResource(who, req1).total < amt1)
 		return 0;
 	endif
@@ -166,6 +167,11 @@ function HasCraftingResources(who, req1, amt1, req2 := 0, amt2 := 0, req3 := 0, 
 	endif
 	if(req3)
 		if(GetAvailableResource(who, req3).total < amt3)
+			return 0;
+		endif
+	endif
+	if(req4)
+		if(GetAvailableResource(who, req4).total < amt4)
 			return 0;
 		endif
 	endif

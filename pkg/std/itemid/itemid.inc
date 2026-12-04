@@ -99,7 +99,11 @@ function SelectItemToID( who, delay )
 	 	if ((skillID >= MIN_SKILLFORBATCH) && (intelligence >= MIN_INTFORBATCH))
 			var itemlist := {};
 			foreach thing in EnumerateItemsInContainer(the_item)
-				if (GetObjProperty(thing, "UnIDedMagicalItem"))
+				// 2026-12-03: same rule as the "Unidentified" tooltip (CanBeIDed), not
+				// just UnIDedMagicalItem -- pre-built Mystical/Swift/Stygian weapons
+				// (throwing weapons, or a weapon that missed its magic roll) carry
+				// only an Enchanted tag and were skipped by batch ID.
+				if( !CanBeIDed( thing ) )
 					itemlist.append(thing);
 				endif
 			endforeach

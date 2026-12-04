@@ -1,0 +1,79 @@
+// Omega Mount events from the core scripts (2026-12-03). Started with
+// Start_Script so death.src and tamed.src don't depend on this package.
+//   array{ "died",   owner_serial, mount_id, life }
+//       the mount NPC was killed: mark the entry dead (next summon costs a
+//       rebirth charge). Idempotent (a mount can produce two death events).
+//   array{ "stored", owner_serial, mount_id, life, hp, mana, stam, name }
+//       the mount was put away without dying (it went wild): save its state.
+//
+// 2026-12-03 review: "life" is the summon number (OmegaMountLife). An event
+// for an earlier summon of the entry is ignored, so a late death event can
+// never mark a freshly re-summoned mount dead. The owner's live-mount pointer
+// is only cleared when it names something that no longer exists.
+use uo;
+use os;
+
+include ":omegamounts:include/omegamounts";
+
+program mountevent( params )
+	var action := params[1];
+	var owner_serial := CInt( params[2] );
+	var id := CInt( params[3] );
+	var life := CInt( params[4] );
+	if( !owner_serial or !id )
+		return 0;
+	endif
+	var owner := SystemFindObjectBySerial( owner_serial, SYSFIND_SEARCH_OFFLINE_MOBILES );
+	if( !owner )
+		return 0;
+	endif
+
+	set_critical( 1 );
+	var rec := OM_LoadRecordFor( owner.acctname, owner.serial );
+	var idx := 0;
+	if( rec )
+		idx := OM_EntryIndex( rec, id );
+	endif
+	var newly_dead := 0;
+	if( idx )
+		var mounts := rec.Mounts;
+		var entry := mounts[idx];
+		if( CInt(entry.Life) == life )
+			if( action == "died" )
+				if( !entry.Dead )
+					entry.Dead := 1;
+					entry.HP := 0;
+					entry.Mana := 0;
+					entry.Stam := 0;
+					newly_dead := 1;
+				endif
+			elseif( action == "stored" )
+				entry.HP := CInt( params[5] );
+				entry.Mana := CInt( params[6] );
+				entry.Stam := CInt( params[7] );
+				if( params[8] )
+					entry.Name := OM_CleanName( entry.Kind, params[8] );
+				endif
+			endif
+			mounts[idx] := entry;
+			rec.Mounts := mounts;
+			OM_SaveRecordFor( owner.acctname, owner.serial, rec );
+		endif
+	endif
+	if( action == "died" and CInt(GetObjProperty(owner, "OmegaMountLost")) == id )
+		EraseObjProperty( owner, "OmegaMountLost" );
+	endif
+	var pointer := CInt( GetObjProperty(owner, "OmegaMountSerial") );
+	if( pointer and CInt(GetObjProperty(owner, "OmegaMountId")) == id )
+		if( !SystemFindObjectBySerial(pointer) )
+			EraseObjProperty( owner, "OmegaMountSerial" );
+			EraseObjProperty( owner, "OmegaMountId" );
+		endif
+	endif
+	set_critical( 0 );
+
+	if( newly_dead and owner.ip )
+		SendSysMessage( owner, "Your " + OM_KindName(rec.Mounts[idx].Kind) + " has died. Summoning it again uses a rebirth charge.", FONT_NORMAL, OM_ERR_COLOR );
+	endif
+	return 1;
+endprogram

@@ -5,6 +5,7 @@
 // loadout scripts. No heavy dependencies.
 
 use uo;
+use os;
 use cfgfile;
 use datafile;
 
@@ -93,6 +94,78 @@ function GetMaxOmegaCacheForHouse(house_objtype)
 		0xA3F0: return 2;   // 13 secures
 		default: return 1;  // unknown house type — safe default
 	endcase
+endfunction
+
+// 2026-11-29: slot bookkeeping helpers, shared by the staff slot gump
+// (:omegacache:slotgump) and the deed transfer (multiDeed/changeOwner.src).
+// The house multi's "numomegacache" (slots LEFT) and "maxnumomegacache" (cap)
+// are what placecache/destroycache read; the sign copies are display only.
+
+// Counts the Omega Cache containers placed for this house.
+function CountPlacedOmegaCaches(house)
+	var count := 0;
+	if(!house)
+		return 0;
+	endif
+	var house_items := house.items;
+	foreach thing in house_items
+		if(thing.objtype == OMEGACACHE_OBJTYPE)
+			if(CInt(GetObjProperty(thing, "houseserial")) == CInt(house.serial))
+				count := count + 1;
+			endif
+		endif
+	endforeach
+	return count;
+endfunction
+
+// Returns {remaining, max} for a house, filling in the per-type default for
+// a house that has never had its slots set up.
+function GetOmegaCacheSlotState(house)
+	var max_slots := GetObjProperty(house, "maxnumomegacache");
+	if(max_slots == error)
+		max_slots := GetMaxOmegaCacheForHouse(CInt(house.objtype));
+	endif
+	max_slots := CInt(max_slots);
+	var remaining := GetObjProperty(house, "numomegacache");
+	if(remaining == error)
+		remaining := max_slots - CountPlacedOmegaCaches(house);
+	endif
+	remaining := CInt(remaining);
+	if(remaining < 0)
+		remaining := 0;
+	endif
+	return array{remaining, max_slots};
+endfunction
+
+// Writes both counts to the house and (when given) its sign.
+function StoreOmegaCacheSlots(house, sign, remaining, max_slots)
+	SetObjProperty(house, "numomegacache", CInt(remaining));
+	SetObjProperty(house, "maxnumomegacache", CInt(max_slots));
+	if(sign)
+		SetObjProperty(sign, "numomegacache", CInt(remaining));
+		SetObjProperty(sign, "maxnumomegacache", CInt(max_slots));
+	endif
+endfunction
+
+// Staff grant/removal. delta > 0 adds slots; delta < 0 only removes UNUSED
+// slots, so a placed cache never ends up over the cap. Returns the change made.
+function AdjustOmegaCacheSlots(house, sign, delta)
+	// Critical so a cache placed mid-update (placecache.src) can't have its
+	// decrement overwritten; keeps a caller's own critical state intact.
+	var was_critical := Is_Critical();
+	Set_Critical(1);
+	var state := GetOmegaCacheSlotState(house);
+	var remaining := state[1];
+	var max_slots := state[2];
+	delta := CInt(delta);
+	if(delta < 0 && (0 - delta) > remaining)
+		delta := 0 - remaining;
+	endif
+	StoreOmegaCacheSlots(house, sign, remaining + delta, max_slots + delta);
+	if(!was_critical)
+		Set_Critical(0);
+	endif
+	return delta;
 endfunction
 
 // Opens (or creates) the Omega Cache DataFile for a house.

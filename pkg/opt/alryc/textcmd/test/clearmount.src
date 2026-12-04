@@ -39,8 +39,8 @@ program clearmount(staff)
 	removed := removed + RemoveMountItemsInBackpack(mob);
 	removed := removed + RemoveMountFromRecentCorpse(mob);
 
-	EraseObjProperty(mob, "DonatorMounted");
-	EraseObjProperty(mob, "DMountSerial");
+	EraseObjProperty(mob, "OmegaMountSerial");	// 2026-12-03: Omega Mounts live-mount pointer
+	EraseObjProperty(mob, "OmegaMountId");
 	EraseObjProperty(mob, "bmSpeed");
 	EraseObjProperty(mob, "SpeedWalk");
 
@@ -69,7 +69,7 @@ endprogram
 function DiagnoseMountState(mob, label)
 	Print("=== clearmount "+label+" for "+mob.name+" ("+mob.serial+") ===");
 	Print("  dead="+mob.dead+" graphic=0x"+Hex(mob.graphic)+" x="+mob.x+" y="+mob.y+" z="+mob.z+" realm="+mob.realm);
-	Print("  DonatorMounted="+GetObjProperty(mob, "DonatorMounted")+" DMountSerial="+GetObjProperty(mob, "DMountSerial")+" SpeedWalk="+GetObjProperty(mob, "SpeedWalk")+" bmSpeed="+GetObjProperty(mob, "bmSpeed"));
+	Print("  OmegaMountSerial="+GetObjProperty(mob, "OmegaMountSerial")+" OmegaMountId="+GetObjProperty(mob, "OmegaMountId")+" SpeedWalk="+GetObjProperty(mob, "SpeedWalk")+" bmSpeed="+GetObjProperty(mob, "bmSpeed"));
 
 	var mount_layer_item := GetEquipmentByLayer(mob, 25);
 	if(mount_layer_item)

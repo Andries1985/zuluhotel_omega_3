@@ -1,0 +1,55 @@
+// Omega Mounts mouseover lines (2026-12-03). Run with Run_Script from the
+// megacliloc tooltip hook (pkg/packethooks/megacliloc/itemdata.src) with a
+// whistle or a Mount Dye; returns an array of plain text lines.
+use uo;
+use os;
+
+include ":omegamounts:include/omegamounts";
+
+program om_tooltip( thing )
+	if( OM_IsDye(thing) )
+		return DyeLines( thing );
+	endif
+	return WhistleLines( thing );
+endprogram
+
+// Mount Dye: colour name (when it has one) and rarity.
+function DyeLines( dye )
+	var lines := array{};
+	var colour_name := OM_HueName( dye.color );
+	if( colour_name )
+		lines.append( "Colour: " + colour_name );
+	endif
+	lines.append( "Rarity: " + OM_DyeTierName(OM_DyeTier(dye)) );
+	lines.append( "Use at a Mount Dye Station" );
+	return lines;
+endfunction
+
+function WhistleLines( whistle )
+	var lines := array{};
+	var owner_serial := CInt( GetObjProperty(whistle, "OmegaWhistleOwner") );
+	if( !owner_serial )
+		lines.append( "Unbound - double-click to bind it to you" );
+		return lines;
+	endif
+	var owner := SystemFindObjectBySerial( owner_serial, SYSFIND_SEARCH_OFFLINE_MOBILES );
+	if( !owner )
+		return lines;
+	endif
+	lines.append( "Bound to: " + owner.name );
+
+	var rec := OM_LoadRecordFor( owner.acctname, owner.serial );
+	if( !rec or CInt(rec.Whistle) != whistle.serial )
+		return lines;
+	endif
+	var mounts := rec.Mounts;
+	var def_idx := OM_EntryIndex( rec, rec.DefMount );
+	if( def_idx )
+		lines.append( "Default mount: " + OM_EntryLabel(mounts[def_idx]) );
+	else
+		lines.append( "Default mount: none" );
+	endif
+	lines.append( "Mounts: " + mounts.size() + " / " + OM_MAX_MOUNTS );
+	lines.append( "Rebirth charges: " + CInt(rec.Charges) + " / " + OM_MAX_CHARGES );
+	return lines;
+endfunction

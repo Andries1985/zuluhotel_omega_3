@@ -194,7 +194,7 @@ endfunction
 // The board one seat sees. st is the controller's "board" event; seat 1 or 2 is a player
 // (own side on the left, hand shown, cards live on their turn), seat 0 a watcher (seat 1 on
 // the left, no hands, closable).
-function ArcoPvpBoardFor( st, seat )
+function ArcoPvpBoardFor( st, seat, classic := 0 )
 
 	var names := st.names;
 	var sides := st.sides;
@@ -225,6 +225,9 @@ function ArcoPvpBoardFor( st, seat )
 		right := sides[2];
 	endif
 	view.log := st.log;
-	return ArcoBoardGump( view, left, right );
+	view.last_card := st.last_card;	// 2026-12-03: the art board's middle card
+	view.last_note := st.last_note;
+	view.last_discarded := st.last_discarded;
+	return ArcoBoardGump( view, left, right, classic );
 
 endfunction

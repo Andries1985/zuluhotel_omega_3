@@ -5,6 +5,7 @@
 //
 
 use uo;
+use os;
 use cfgfile;
 use polsys;
 
@@ -467,6 +468,23 @@ program itemdata(parms)
 				prop.values := array {CINT(xObject.item_count-1), xObject.weight};
 				allprops.append(prop);
 			endif
+		endif
+	endif
+
+	// 2026-12-03 Omega Mounts: whistle mouseover (bound to, default mount,
+	// mount count, rebirth charges) and Mount Dye mouseover (colour name,
+	// rarity), 0x4000C0-0x4000C3. Built by the omegamounts package so this
+	// hook doesn't depend on it.
+	// 2026-12-03 (review): Run_Script_To_Completion - this hook is itself run to
+	// completion, where Run_Script can't wait and hands back its argument.
+	if( xObject.objtype >= 0x4000C0 and xObject.objtype <= 0x4000C3 )
+		var om_lines := Run_Script_To_Completion( ":omegamounts:tooltip", xObject );
+		if( om_lines )
+			foreach om_line in om_lines
+				prop.clilocid := 1070722; // Nothing - raw text
+				prop.values := array {om_line};
+				allprops.append(prop);
+			endforeach
 		endif
 	endif
 

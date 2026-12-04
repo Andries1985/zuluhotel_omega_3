@@ -1,0 +1,10 @@
+// Omega Mount certificate CreateScript (2026-12-03): pick a random letter
+// graphic. Must return true or the engine destroys the new item.
+use uo;
+use util;
+
+program certcreate( cert )
+	var graphics := array{ 0xD208, 0xD209, 0xD20E, 0xD20F, 0xD210, 0xD211 };
+	cert.graphic := graphics[ RandomInt(graphics.size()) + 1 ];
+	return 1;
+endprogram

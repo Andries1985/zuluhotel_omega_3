@@ -1,0 +1,156 @@
+// Synopsis: Record hand-placed Christmas decorations into the christmas package's cfg files (tag | deco <name> | santa <name>)
+
+// 2026-12-03: new. Decorate a town by hand, tag the pieces, then capture a box of them as a new
+// block in autodeco.cfg / autosanta.cfg so .setupchristmas / .setupsanta rebuild it next year.
+//
+// .capturechristmas tag             target pieces one after another to tag/untag them (Esc stops);
+//                                   tagging also makes the piece immovable
+// .capturechristmas deco <name>     target two corners; every tagged piece in the box becomes
+//                                   block <name> in autodeco.cfg
+// .capturechristmas santa <name>    same, into autosanta.cfg
+use uo;
+use os;
+use basic;
+use math;
+use cfgfile;
+
+include ":christmas:christmasdeco";
+
+program textcmd_capturechristmas(who, text)
+	var words := SplitWords(Lower(CStr(text)));
+	var mode := "";
+	if(words.size() >= 1)
+		mode := words[1];
+	endif
+
+	if(mode == "tag")
+		DoChristmasTagLoop(who);
+		return 1;
+	endif
+
+	var cfgname := "";
+	if(mode == "deco")
+		cfgname := CHRISTMAS_DECO_CFG;
+	elseif(mode == "santa")
+		cfgname := CHRISTMAS_SANTA_CFG;
+	else
+		SendChristmasCaptureUsage(who);
+		return 0;
+	endif
+
+	// Block name keeps the case the GM typed; only the mode word was lowered.
+	var raw_words := SplitWords(CStr(text));
+	if(raw_words.size() != 2 or !IsChristmasBlockName(raw_words[2]))
+		SendSysMessage(who, "Give the block one name of letters and digits, e.g. .capturechristmas " + mode + " Zento");
+		return 0;
+	endif
+	var block_name := raw_words[2];
+	if(ChristmasConfigHasBlock(cfgname, block_name))
+		SendSysMessage(who, "Block " + block_name + " already exists in that file. Pick another name, or delete the block from the cfg first.");
+		return 0;
+	endif
+
+	SendSysMessage(who, "Target the first corner of the area.");
+	var corner1 := TargetCoordinates(who);
+	if(!corner1)
+		SendSysMessage(who, "Cancelled.");
+		return 0;
+	endif
+	SendSysMessage(who, "Target the opposite corner.");
+	var corner2 := TargetCoordinates(who);
+	if(!corner2)
+		SendSysMessage(who, "Cancelled.");
+		return 0;
+	endif
+	if(corner1.realm != corner2.realm)
+		SendSysMessage(who, "Both corners must be on the same map.");
+		return 0;
+	endif
+
+	var realm := corner1.realm;
+	var box_items := ListObjectsInBoxOfClass(POLCLASS_ITEM, Min(corner1.x, corner2.x), Min(corner1.y, corner2.y), -128, Max(corner1.x, corner2.x), Max(corner1.y, corner2.y), 127, realm);
+
+	var props := array{ array{"Realm", realm} };
+	var captured := 0;
+	var untagged := 0;
+	foreach thing in box_items
+		if(GetObjProperty(thing, CHRISTMAS_TAG))
+			var line := CStr(thing.x) + " " + thing.y + " " + thing.z + " " + Hex(thing.objtype);
+			if(thing.color)
+				line := line + " " + thing.color;
+			endif
+			props.append(array{"Icicle", line});
+			captured := captured + 1;
+		else
+			untagged := untagged + 1;
+		endif
+	endforeach
+
+	if(!captured)
+		SendSysMessage(who, "No tagged pieces in that area (" + untagged + " untagged item(s)). Tag them first with .capturechristmas tag");
+		return 0;
+	endif
+
+	var written := AppendConfigFileElem(cfgname, "Elem", block_name, props);
+	if(!written)
+		SendSysMessage(who, "Could not write the cfg: " + written.errortext);
+		return 0;
+	endif
+
+	SendSysMessage(who, "Saved " + captured + " piece(s) on " + realm + " as block " + block_name + ". " + untagged + " untagged item(s) in the area were left out.");
+	return 1;
+endprogram
+
+function DoChristmasTagLoop(who)
+	SendSysMessage(who, "Target pieces to tag or untag as Christmas decoration. Press Esc to stop.");
+	var tagged := 0;
+	var untagged := 0;
+	while(1)
+		var targetted := Target(who, TGTOPT_NOCHECK_LOS);
+		if(!targetted)
+			break;
+		endif
+		if(!targetted.isa(POLCLASS_ITEM))
+			SendSysMessage(who, "That's not an item.");
+			continue;
+		endif
+		if(targetted.container)
+			SendSysMessage(who, "Only pieces placed in the world can be captured.");
+			continue;
+		endif
+		if(GetObjProperty(targetted, CHRISTMAS_TAG))
+			EraseObjProperty(targetted, CHRISTMAS_TAG);
+			SendSysMessage(who, "Untagged " + targetted.desc + ".");
+			untagged := untagged + 1;
+		else
+			SetObjProperty(targetted, CHRISTMAS_TAG, 1);
+			targetted.movable := 0;
+			SendSysMessage(who, "Tagged " + targetted.desc + ".");
+			tagged := tagged + 1;
+		endif
+	endwhile
+	SendSysMessage(who, "Done: " + tagged + " tagged, " + untagged + " untagged.");
+endfunction
+
+// 1-30 letters/digits, so it is a safe cfg block key.
+function IsChristmasBlockName(block_name)
+	block_name := CStr(block_name);
+	if(len(block_name) < 1 or len(block_name) > 30)
+		return 0;
+	endif
+	var i := 1;
+	while(i <= len(block_name))
+		if(!Find("abcdefghijklmnopqrstuvwxyz0123456789", Lower(block_name[i]), 1))
+			return 0;
+		endif
+		i := i + 1;
+	endwhile
+	return 1;
+endfunction
+
+function SendChristmasCaptureUsage(who)
+	SendSysMessage(who, "Usage:");
+	SendSysMessage(who, "  .capturechristmas tag            - tag/untag pieces (Esc stops)");
+	SendSysMessage(who, "  .capturechristmas deco <name>    - save tagged pieces in an area to autodeco.cfg");
+	SendSysMessage(who, "  .capturechristmas santa <name>   - save tagged pieces in an area to autosanta.cfg");
+endfunction

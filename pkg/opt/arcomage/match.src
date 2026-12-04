@@ -204,7 +204,7 @@ function ArcoPlayerTurn( who, npc_serial, byref match, byref p, byref n, first_t
 			return ARCO_TURN_ABANDON;
 		endif
 
-		data := GFSendGump( who, ArcoBoardGump( match, p, n ) );
+		data := GFSendGump( who, ArcoBoardGump( match, p, n, ArcoWantsClassic( who ) ) );
 		if( !ArcoAtTable( who, npc_serial ) )
 			return ARCO_TURN_ABANDON;
 		endif
@@ -230,6 +230,7 @@ function ArcoPlayerTurn( who, npc_serial, byref match, byref p, byref n, first_t
 			endif
 			ArcoRemoveFromHand( p, slot );
 			ArcoLog( match, "You discarded " + card.name + ": " + card.text );
+			ArcoNoteCard( match, card, "You discarded", 1 );
 			if( match.discard_mode )
 				match.discard_mode := 0;
 				ArcoDrawInto( p );
@@ -250,6 +251,7 @@ function ArcoPlayerTurn( who, npc_serial, byref match, byref p, byref n, first_t
 			p_before := ArcoCopyStats( p );
 			n_before := ArcoCopyStats( n );
 			ArcoPlayCard( p, n, card );
+			ArcoNoteCard( match, card, "You played" );
 			ArcoLog( match, "You played " + card.name + ": "
 				+ ArcoEffectText( card, "your", match.npc_name + "'s", p_before, p, n_before, n ) );
 			if( ArcoCheckVictory( p, n, rules ) )
@@ -303,6 +305,7 @@ function ArcoNpcTurn( byref match, byref n, byref p, level )
 		ArcoRemoveFromHand( n, choice.index );
 		if( !choice.play )
 			ArcoLog( match, match.npc_name + " discarded " + card.name + ": " + card.text );
+			ArcoNoteCard( match, card, match.npc_name + " discarded", 1 );
 			if( discard_mode )
 				discard_mode := 0;
 				ArcoDrawInto( n );
@@ -314,6 +317,7 @@ function ArcoNpcTurn( byref match, byref n, byref p, level )
 		var n_before := ArcoCopyStats( n );
 		var p_before := ArcoCopyStats( p );
 		ArcoPlayCard( n, p, card );
+		ArcoNoteCard( match, card, match.npc_name + " played" );
 		ArcoLog( match, match.npc_name + " played " + card.name + ": "
 			+ ArcoEffectText( card, match.npc_name + "'s", "your", n_before, n, p_before, p ) );
 		if( ArcoCheckVictory( p, n, rules ) )

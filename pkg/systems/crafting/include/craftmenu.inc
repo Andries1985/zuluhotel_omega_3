@@ -27,10 +27,26 @@
 //                          MaterialType is a pickable family>
 //       Material2/Material2Type/Material2Objtype  <optional second slot>
 //       Material3/Material3Type/Material3Objtype  <optional third slot>
+//       Material4/Material4Type/Material4Objtype  <optional fourth slot --
+//                          2026-12-03, for Alchemy Plus's Tamla/Rebirth>
 //       ResultObjtype     <optional: crafted objtype, if different from the
 //                          Element's own key -- see bowcraft.cfg's "Improve"
 //                          recipes>
+//       RequiresCProp     <optional: hidden unless the character has this
+//                          cprop, e.g. a mage-only recipe -- 2026-12-03>
 //   }
+//
+// 2026-12-03: a MaterialType can also name an element of
+// :crafting:materialfamilies (pkg/systems/crafting/materialfamilies.cfg) --
+// a data-driven pickable family listing its objtypes (e.g. Greater Heal
+// Potion = the plain potion + its Level 1-5 versions). See the "Group
+// families" section below.
+//
+// 2026-12-03: ShowCategoryGump/CanMakeElement/ShowDetailGump take an
+// optional costDivider/costRoundUp pair: every material amount is divided by
+// costDivider (min 1, rounded down unless costRoundUp) before it's checked or
+// shown -- alchemy passes the mage class bonus here so mages see recipes at
+// their reduced reagent cost. 0 (the default) leaves amounts untouched.
 //
 // "Pickable family" material types are MaterialTypes that can resolve to
 // more than one real objtype (e.g. any color of Log, or any kind of Hide), so
@@ -83,6 +99,7 @@ const CRAFTMENU_BTN_AUTOLOOP       := 900007; // NOTE: distinct from every per-c
 const CRAFTMENU_BTN_PICK_MATERIAL  := 900010;
 const CRAFTMENU_BTN_PICK_MATERIAL2 := 900011;
 const CRAFTMENU_BTN_PICK_MATERIAL3 := 900012;
+const CRAFTMENU_BTN_PICK_MATERIAL4 := 900013; // 2026-12-03 -- shared range is now 900001-900013
 const CRAFTMENU_BTN_MATERIAL_BASE  := 800000; // + index into a family picker's option list
 const CRAFTMENU_BTN_CATEGORY_BASE  := 910000; // + index into the categories list (sidebar click / bank switch)
 
@@ -149,7 +166,10 @@ endfunction
 // ------------------------------------------------------------------
 
 function CraftMenu_IsPickableFamily( materialType )
-	return materialType == "Log" or materialType == "Hide" or materialType == "Cloth" or materialType == "Ingot";
+	if( materialType == "Log" or materialType == "Hide" or materialType == "Cloth" or materialType == "Ingot" )
+		return 1;
+	endif
+	return CraftMenu_IsGroupFamily( materialType );
 endfunction
 
 
@@ -168,6 +188,8 @@ function CraftMenu_GetFamilyTotal( character, materialType, byref cache )
 		total := CraftMenu_GetClothFamilyTotal( character, cache );
 	elseif( materialType == "Ingot" )
 		total := CraftMenu_GetIngotFamilyTotal( character, cache );
+	elseif( CraftMenu_IsGroupFamily( materialType ) )
+		total := CraftMenu_GetGroupFamilyTotal( character, materialType, cache );
 	endif
 
 	cache[cacheKey] := total;
@@ -184,6 +206,8 @@ function CraftMenu_EnumerateFamilyOptions( character, materialType, byref cache 
 		return CraftMenu_EnumerateClothOptions( character, cache );
 	elseif( materialType == "Ingot" )
 		return CraftMenu_EnumerateIngotOptions( character, cache );
+	elseif( CraftMenu_IsGroupFamily( materialType ) )
+		return CraftMenu_EnumerateGroupOptions( character, materialType, cache );
 	endif
 	return array{};
 endfunction
@@ -198,6 +222,8 @@ function CraftMenu_FamilyOptionToRequest( character, materialType, opt, byref ca
 		return CraftMenu_ClothOptionToRequest( character, opt, cache );
 	elseif( materialType == "Ingot" )
 		return CraftMenu_IngotOptionToRequest( character, opt, cache );
+	elseif( CraftMenu_IsGroupFamily( materialType ) )
+		return CraftMenu_GroupOptionToRequest( character, opt, cache );
 	endif
 	return 0;
 endfunction
@@ -251,6 +277,8 @@ function CraftMenu_ResolveFamilyDefault( character, materialType, byref cache )
 		return CraftMenu_ResolveHideDefault( character, cache );
 	elseif( materialType == "Ingot" )
 		return CraftMenu_ResolveIngotDefault( character, cache );
+	elseif( CraftMenu_IsGroupFamily( materialType ) )
+		return CraftMenu_ResolveGroupDefault( character, materialType, cache );
 	endif
 
 	// Any future family without its own "plain" default just takes
@@ -779,6 +807,220 @@ endfunction
 
 
 // ------------------------------------------------------------------
+// Group families (2026-12-03): a MaterialType that names an element of
+// :crafting:materialfamilies is a pickable family made of exactly the
+// objtypes listed there (Objtype lines, hex is fine -- GetConfigIntArray).
+// Same backpack-root + Omega Cache shape as the Cloth family above. The
+// default pick is the first listed objtype the player has any of, so list
+// the "plain" variant first.
+// ------------------------------------------------------------------
+
+function CraftMenu_GroupFamilyCfg()
+	return ReadConfigFile( ":crafting:materialfamilies" );
+endfunction
+
+
+function CraftMenu_IsGroupFamily( materialType )
+	if( !materialType )
+		return 0;
+	endif
+	var fam_cfg := CraftMenu_GroupFamilyCfg();
+	if( !fam_cfg )
+		return 0;
+	endif
+	if( FindConfigElem( fam_cfg, materialType ) )
+		return 1;
+	endif
+	return 0;
+endfunction
+
+
+function CraftMenu_GroupObjtypeCandidates( materialType )
+	var fam_cfg := CraftMenu_GroupFamilyCfg();
+	var elem := FindConfigElem( fam_cfg, materialType );
+	if( !elem )
+		return array{};
+	endif
+	return GetConfigIntArray( elem, "Objtype" );
+endfunction
+
+
+// 2026-12-03 (review): "Worth <objtype> <n>" lines in a group family say how
+// many plain units one of that objtype counts as (default 1). Returns
+// dictionary objtype -> worth for the ones listed.
+function CraftMenu_GroupWorths( materialType )
+	var worths := dictionary{};
+	var fam_cfg := CraftMenu_GroupFamilyCfg();
+	if( !fam_cfg )
+		return worths;
+	endif
+	var elem := FindConfigElem( fam_cfg, materialType );
+	if( !elem )
+		return worths;
+	endif
+	foreach worth_line in ( GetConfigStringArray( elem, "Worth" ) )
+		var words := SplitWords( StrReplace( worth_line, CChr(9), " " ) );
+		var nums := array{};
+		foreach word in words
+			if( word )
+				nums.append( CInt(word) );
+			endif
+		endforeach
+		if( nums.size() >= 2 and nums[2] > 0 )
+			worths[nums[1]] := nums[2];
+		endif
+	endforeach
+	return worths;
+endfunction
+
+// The per-item cost of a slot paid with request: cost divided by the
+// request's Worth in its group family, rounded up (minimum 1). Unchanged for
+// non-family slots, objtypes without a Worth line, and a 0 cost.
+function CraftMenu_WorthCost( materialType, request, cost )
+	cost := CInt( cost );
+	if( cost < 1 or !request or !CraftMenu_IsGroupFamily(materialType) )
+		return cost;
+	endif
+	var worths := CraftMenu_GroupWorths( materialType );
+	var ot := CInt( request.objtype );
+	if( worths.Exists(ot) )
+		cost := CInt( Ceil( cost / CDbl(worths[ot]) ) );
+		if( cost < 1 )
+			cost := 1;
+		endif
+	endif
+	return cost;
+endfunction
+
+function CraftMenu_GetGroupFamilyTotal( character, materialType, byref cache )
+	var candidates := CraftMenu_GroupObjtypeCandidates( materialType );
+	var worths := CraftMenu_GroupWorths( materialType );
+	var total := 0;
+	foreach item in EnumerateItemsInContainer( character.backpack, ENUMERATE_ROOT_ONLY )
+		var ot := CInt(item.objtype);
+		if( ot in candidates )
+			var worth := 1;
+			if( worths.Exists(ot) )
+				worth := worths[ot];
+			endif
+			total := total + item.amount * worth;
+		endif
+	endforeach
+
+	var access := CraftMenu_GetCachedAccess( character, cache );
+	if( access )
+		foreach ot in candidates
+			var stored_worth := 1;
+			if( worths.Exists(CInt(ot)) )
+				stored_worth := worths[CInt(ot)];
+			endif
+			total := total + GetStoredAmountByObjtype( access.df, ot, 0 ) * stored_worth;
+		endforeach
+	endif
+
+	return total;
+endfunction
+
+
+function CraftMenu_EnumerateGroupOptions( character, materialType, byref cache )
+	var candidates := CraftMenu_GroupObjtypeCandidates( materialType );
+	var options := array{};
+	var seen := dictionary;
+
+	foreach item in EnumerateItemsInContainer( character.backpack, ENUMERATE_ROOT_ONLY )
+		var ot := CInt(item.objtype);
+		if( ot in candidates and !seen.Exists(ot) )
+			seen[ot] := 1;
+			options.append( struct{ objtype := ot, item := item } );
+		endif
+	endforeach
+
+	var access := CraftMenu_GetCachedAccess( character, cache );
+	if( access )
+		foreach ot in candidates
+			if( !seen.Exists(CInt(ot)) )
+				if( GetStoredAmountByObjtype( access.df, ot, 0 ) > 0 )
+					seen[CInt(ot)] := 1;
+					options.append( struct{ objtype := CInt(ot), item := 0 } );
+				endif
+			endif
+		endforeach
+	endif
+
+	return options;
+endfunction
+
+
+function CraftMenu_GroupOptionToRequest( character, opt, byref cache )
+	if( opt.item )
+		return MakeBackpackRequest( character, opt.item );
+	endif
+	return CraftMenu_GetMaterialRequest( character, opt.objtype, cache );
+endfunction
+
+
+function CraftMenu_ResolveGroupDefault( character, materialType, byref cache )
+	foreach ot in CraftMenu_GroupObjtypeCandidates( materialType )
+		var req := CraftMenu_GetMaterialRequest( character, ot, cache );
+		if( GetAvailableResource(character, req).total > 0 )
+			return req;
+		endif
+	endforeach
+	return 0;
+endfunction
+
+
+// 2026-12-04: the Half-Resources Power Hour (global PHC, or the character's
+// own #PPHC from .setph) halves every crafting cost except Smelting. One
+// helper so the recipe list, the recipe page, Make Max and the crafts' own
+// loops all charge the same amount.
+function CraftMenu_PowerHourHalves( character, category )
+	if( category == "Smelting" )
+		return 0;
+	endif
+	if( GetGlobalProperty("PHC") )
+		return 1;
+	endif
+	if( GetObjProperty( character, "#PPHC" ) )
+		return 1;
+	endif
+	return 0;
+endfunction
+
+// amount halved and rounded up during that Power Hour (so 1 stays 1; 0 stays
+// 0), otherwise unchanged.
+function CraftMenu_PowerHourCost( character, amount, category )
+	amount := CInt( amount );
+	if( amount <= 0 )
+		return amount;
+	endif
+	if( !CraftMenu_PowerHourHalves( character, category ) )
+		return amount;
+	endif
+	return CInt( Ceil( amount / 2.0 ) );
+endfunction
+
+// 2026-12-03: one material amount after the optional costDivider (see the
+// header). Never below 1, so a divider can't make a material free.
+function CraftMenu_ScaleCost( amount, costDivider, costRoundUp )
+	amount := CInt(amount);
+	if( costDivider <= 0 or amount <= 0 )
+		return amount;
+	endif
+	var scaled;
+	if( costRoundUp )
+		scaled := CInt( Ceil( amount / CDbl(costDivider) ) );
+	else
+		scaled := CInt( amount / CDbl(costDivider) );
+	endif
+	if( scaled < 1 )
+		scaled := 1;
+	endif
+	return scaled;
+endfunction
+
+
+// ------------------------------------------------------------------
 // Generic per-slot resolution (fixed-objtype slots + family slots alike).
 // ------------------------------------------------------------------
 
@@ -958,7 +1200,15 @@ endfunction
 // Carpentry's Ingot/Cloth/Bone co-materials. The actual crafting roll still
 // uses whichever material the player really ends up with, computed locally
 // in that skill's own .src via CraftMenu_GetFamilyQualityDifficulty.
-function CraftMenu_CanMakeElement( character, key, cfg, skill_id, appear_at, byref cache, qualityDivider := 0, materialQualityDifficulty := 0 )
+function CraftMenu_CanMakeElement( character, key, cfg, skill_id, appear_at, byref cache, qualityDivider := 0, materialQualityDifficulty := 0, costDivider := 0, costRoundUp := 0 )
+
+	// 2026-12-03: optional per-recipe gate (e.g. Alchemy Plus's mage-only Totem/Elixir).
+	if( cfg[key].RequiresCProp )
+		if( !GetObjProperty( character, cfg[key].RequiresCProp ) )
+			CraftMenu_Debug( "REJECT key=" + key + " -- lacks cprop " + cfg[key].RequiresCProp );
+			return 0;
+		endif
+	endif
 
 	var effective_skill := GetEffectiveSkill( character, skill_id );
 	var diff := cfg[key].Skill;
@@ -988,19 +1238,34 @@ function CraftMenu_CanMakeElement( character, key, cfg, skill_id, appear_at, byr
 		endif
 	endif
 
-	if( !CraftMenu_HasEnoughOfSlot( character, cfg[key].MaterialType, cfg[key].Material, cfg[key].Material1Objtype, cache ) )
-		CraftMenu_Debug( "REJECT key=" + key + " -- slot1 " + cfg[key].MaterialType + " short of " + cfg[key].Material );
+	// 2026-12-03: amounts go through CraftMenu_ScaleCost (a no-op unless the
+	// caller passed a costDivider), and a 4th slot is checked.
+	// 2026-12-04: then the Power Hour halving, so a recipe affordable at half
+	// cost is listed during a Half-Resources Power Hour.
+	var category := cfg[key].Category;
+	var need1 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( cfg[key].Material, costDivider, costRoundUp ), category );
+	if( !CraftMenu_HasEnoughOfSlot( character, cfg[key].MaterialType, need1, cfg[key].Material1Objtype, cache ) )
+		CraftMenu_Debug( "REJECT key=" + key + " -- slot1 " + cfg[key].MaterialType + " short of " + need1 );
 		return 0;
 	endif
 	if( cfg[key].Material2Type )
-		if( !CraftMenu_HasEnoughOfSlot( character, cfg[key].Material2Type, cfg[key].Material2, cfg[key].Material2Objtype, cache ) )
-			CraftMenu_Debug( "REJECT key=" + key + " -- slot2 " + cfg[key].Material2Type + " short of " + cfg[key].Material2 );
+		var need2 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( cfg[key].Material2, costDivider, costRoundUp ), category );
+		if( !CraftMenu_HasEnoughOfSlot( character, cfg[key].Material2Type, need2, cfg[key].Material2Objtype, cache ) )
+			CraftMenu_Debug( "REJECT key=" + key + " -- slot2 " + cfg[key].Material2Type + " short of " + need2 );
 			return 0;
 		endif
 	endif
 	if( cfg[key].Material3Type )
-		if( !CraftMenu_HasEnoughOfSlot( character, cfg[key].Material3Type, cfg[key].Material3, cfg[key].Material3Objtype, cache ) )
-			CraftMenu_Debug( "REJECT key=" + key + " -- slot3 " + cfg[key].Material3Type + " short of " + cfg[key].Material3 );
+		var need3 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( cfg[key].Material3, costDivider, costRoundUp ), category );
+		if( !CraftMenu_HasEnoughOfSlot( character, cfg[key].Material3Type, need3, cfg[key].Material3Objtype, cache ) )
+			CraftMenu_Debug( "REJECT key=" + key + " -- slot3 " + cfg[key].Material3Type + " short of " + need3 );
+			return 0;
+		endif
+	endif
+	if( cfg[key].Material4Type )
+		var need4 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( cfg[key].Material4, costDivider, costRoundUp ), category );
+		if( !CraftMenu_HasEnoughOfSlot( character, cfg[key].Material4Type, need4, cfg[key].Material4Objtype, cache ) )
+			CraftMenu_Debug( "REJECT key=" + key + " -- slot4 " + cfg[key].Material4Type + " short of " + need4 );
 			return 0;
 		endif
 	endif
@@ -1077,7 +1342,7 @@ endfunction
 // case ~11 pages for its biggest category) fixed it, and scales to however
 // many categories/recipes a future craft adds without hitting the same wall
 // again.
-function CraftMenu_ShowCategoryGump( character, cfg, title, skill_id, appear_at, extra_options, qualityDivider := 0 )
+function CraftMenu_ShowCategoryGump( character, cfg, title, skill_id, appear_at, extra_options, qualityDivider := 0, costDivider := 0, costRoundUp := 0 )
 
 	var build_start := ReadGameClock();
 	CraftMenu_Debug( "ShowCategoryGump(" + title + ") starting" );
@@ -1154,7 +1419,7 @@ function CraftMenu_ShowCategoryGump( character, cfg, title, skill_id, appear_at,
 					matQual := quality_by_type[matType];
 				endif
 			endif
-			if( cfg[key].Category == cat and CraftMenu_CanMakeElement(character, key, cfg, skill_id, appear_at, total_cache, qualityDivider, matQual) )
+			if( cfg[key].Category == cat and CraftMenu_CanMakeElement(character, key, cfg, skill_id, appear_at, total_cache, qualityDivider, matQual, costDivider, costRoundUp) )
 				keys.append(key);
 			endif
 		endforeach
@@ -1355,7 +1620,7 @@ endfunction
 // already initialized with the right count for the other three modes before
 // this returns). The caller is responsible for dispatching mode/slot* into
 // its own crafting-execution functions.
-function CraftMenu_ShowDetailGump( character, cfg, objtype, skill_id, skill_label, extra_notes, qualityDivider := 0 )
+function CraftMenu_ShowDetailGump( character, cfg, objtype, skill_id, skill_label, extra_notes, qualityDivider := 0, costDivider := 0, costRoundUp := 0 )
 
 	var element := cfg[objtype];
 	if( !element )
@@ -1383,6 +1648,24 @@ function CraftMenu_ShowDetailGump( character, cfg, objtype, skill_id, skill_labe
 	var slot3Request;
 	if( element.Material3Type )
 		slot3Request := CraftMenu_ResolveDefaultSlot( character, element.Material3Type, element.Material3Objtype, cache );
+	endif
+	var slot4Request;
+	if( element.Material4Type )
+		slot4Request := CraftMenu_ResolveDefaultSlot( character, element.Material4Type, element.Material4Objtype, cache );
+	endif
+
+	// 2026-12-03: amounts as this character pays them (costDivider, see the header).
+	// 2026-12-04: and halved during a Half-Resources Power Hour, with a note.
+	var show1 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( element.Material, costDivider, costRoundUp ), element.Category );
+	var show2 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( element.Material2, costDivider, costRoundUp ), element.Category );
+	var show3 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( element.Material3, costDivider, costRoundUp ), element.Category );
+	var show4 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( element.Material4, costDivider, costRoundUp ), element.Category );
+	var notes_shown := array{};
+	foreach extra_note in extra_notes
+		notes_shown.append( extra_note );
+	endforeach
+	if( CraftMenu_PowerHourHalves( character, element.Category ) )
+		notes_shown.append( "Power Hour: half materials (the amounts above are halved)." );
 	endif
 
 	while( 1 )
@@ -1428,27 +1711,34 @@ function CraftMenu_ShowDetailGump( character, cfg, objtype, skill_id, skill_labe
 
 		var slot1Name := CraftMenu_DescribeSlot( character, element.MaterialType, element.Material1Objtype, slot1Request, cache );
 		GFAddButton( gump, 16, y, 4005, 4007, GF_CLOSE_BTN, CRAFTMENU_BTN_PICK_MATERIAL );
-		CraftMenu_Text( gump, 50, y, 460, element.MaterialType + " (" + element.Material + ") -- " + slot1Name );
+		CraftMenu_Text( gump, 50, y, 460, element.MaterialType + " (" + show1 + ") -- " + slot1Name );
 		y := y + 22;
 
 		if( element.Material2Type )
 			var slot2Name := CraftMenu_DescribeSlot( character, element.Material2Type, element.Material2Objtype, slot2Request, cache );
 			GFAddButton( gump, 16, y, 4005, 4007, GF_CLOSE_BTN, CRAFTMENU_BTN_PICK_MATERIAL2 );
-			CraftMenu_Text( gump, 50, y, 460, element.Material2Type + " (" + element.Material2 + ") -- " + slot2Name );
+			CraftMenu_Text( gump, 50, y, 460, element.Material2Type + " (" + show2 + ") -- " + slot2Name );
 			y := y + 22;
 		endif
 
 		if( element.Material3Type )
 			var slot3Name := CraftMenu_DescribeSlot( character, element.Material3Type, element.Material3Objtype, slot3Request, cache );
 			GFAddButton( gump, 16, y, 4005, 4007, GF_CLOSE_BTN, CRAFTMENU_BTN_PICK_MATERIAL3 );
-			CraftMenu_Text( gump, 50, y, 460, element.Material3Type + " (" + element.Material3 + ") -- " + slot3Name );
+			CraftMenu_Text( gump, 50, y, 460, element.Material3Type + " (" + show3 + ") -- " + slot3Name );
 			y := y + 22;
 		endif
 
-		if( len(extra_notes) > 0 )
+		if( element.Material4Type )
+			var slot4Name := CraftMenu_DescribeSlot( character, element.Material4Type, element.Material4Objtype, slot4Request, cache );
+			GFAddButton( gump, 16, y, 4005, 4007, GF_CLOSE_BTN, CRAFTMENU_BTN_PICK_MATERIAL4 );
+			CraftMenu_Text( gump, 50, y, 460, element.Material4Type + " (" + show4 + ") -- " + slot4Name );
+			y := y + 22;
+		endif
+
+		if( len(notes_shown) > 0 )
 			CraftMenu_Text( gump, 16, y+12, 200, Upper("Notes") );
 			var note_y := y + 32;
-			foreach note in extra_notes
+			foreach note in notes_shown
 				CraftMenu_Text( gump, 16, note_y, 480, note );
 				note_y := note_y + 20;
 			endforeach
@@ -1508,6 +1798,16 @@ function CraftMenu_ShowDetailGump( character, cfg, objtype, skill_id, skill_labe
 				SendSysMessage( character, "There's only one kind of that -- nothing to choose." );
 			endif
 
+		elseif( btn == CRAFTMENU_BTN_PICK_MATERIAL4 )
+			if( CraftMenu_IsPickableFamily(element.Material4Type) )
+				var picked4 := CraftMenu_PickFamilyMaterial( character, element.Material4Type, cache );
+				if( picked4 )
+					slot4Request := picked4;
+				endif
+			else
+				SendSysMessage( character, "There's only one kind of that -- nothing to choose." );
+			endif
+
 		elseif( btn == CRAFTMENU_BTN_MAKE_MAX or btn == CRAFTMENU_BTN_MAKE_NUMBER or btn == CRAFTMENU_BTN_MAKE_NOW or btn == CRAFTMENU_BTN_MAKE_BULK )
 
 			if( !slot1Request )
@@ -1519,23 +1819,31 @@ function CraftMenu_ShowDetailGump( character, cfg, objtype, skill_id, skill_labe
 			if( element.Material3Type and !slot3Request )
 				slot3Request := CraftMenu_ResolveDefaultSlot( character, element.Material3Type, element.Material3Objtype, cache );
 			endif
+			if( element.Material4Type and !slot4Request )
+				slot4Request := CraftMenu_ResolveDefaultSlot( character, element.Material4Type, element.Material4Objtype, cache );
+			endif
 
-			if( !slot1Request or (element.Material2Type and !slot2Request) or (element.Material3Type and !slot3Request) )
+			if( !slot1Request or (element.Material2Type and !slot2Request) or (element.Material3Type and !slot3Request) or (element.Material4Type and !slot4Request) )
 				SendSysMessage( character, "You don't have the materials to make that." );
 				return 0;
 			endif
 
 			// 2026-10-03: count with the Half-Resources power hour cost, rounded up like the crafts
 			// themselves do (it used the full cost, so Make Max stopped well short of your stock).
-			// Smelting has no halving, so it keeps the full cost.
-			var cost1 := CInt( element.Material );
-			var cost2 := CInt( element.Material2 );
-			var cost3 := CInt( element.Material3 );
-			if( ( GetGlobalProperty("PHC") || GetObjProperty( character, "#PPHC" ) ) && element.Category != "Smelting" )
-				cost1 := CInt( Ceil( cost1 / 2.0 ) );
-				cost2 := CInt( Ceil( cost2 / 2.0 ) );
-				cost3 := CInt( Ceil( cost3 / 2.0 ) );
-			endif
+			// 2026-12-04: show1-4 already carry the costDivider and the Power Hour
+			// halving (CraftMenu_PowerHourCost), the same amounts every craft loop
+			// now charges, so nothing more is halved here.
+			var cost1 := show1;
+			var cost2 := show2;
+			var cost3 := show3;
+			var cost4 := show4;
+
+			// 2026-12-03 (review): a family member worth more than one plain unit
+			// (materialfamilies.cfg Worth) needs fewer of itself per item.
+			cost1 := CraftMenu_WorthCost( element.MaterialType, slot1Request, cost1 );
+			cost2 := CraftMenu_WorthCost( element.Material2Type, slot2Request, cost2 );
+			cost3 := CraftMenu_WorthCost( element.Material3Type, slot3Request, cost3 );
+			cost4 := CraftMenu_WorthCost( element.Material4Type, slot4Request, cost4 );
 
 			if( cost1 < 1 )
 				cost1 := 1;
@@ -1547,6 +1855,9 @@ function CraftMenu_ShowDetailGump( character, cfg, objtype, skill_id, skill_labe
 			endif
 			if( element.Material3Type and cost3 > 0 )
 				maxCraftable := Min( maxCraftable, GetAvailableResource(character, slot3Request).total / cost3 );
+			endif
+			if( element.Material4Type and cost4 > 0 )
+				maxCraftable := Min( maxCraftable, GetAvailableResource(character, slot4Request).total / cost4 );
 			endif
 			maxCraftable := CInt(maxCraftable);
 
@@ -1570,6 +1881,7 @@ function CraftMenu_ShowDetailGump( character, cfg, objtype, skill_id, skill_labe
 					slot1        := slot1Request,
 					slot2        := slot2Request,
 					slot3        := slot3Request,
+					slot4        := slot4Request,
 					maxCraftable := maxCraftable
 				};
 			endif
@@ -1591,6 +1903,7 @@ function CraftMenu_ShowDetailGump( character, cfg, objtype, skill_id, skill_labe
 				slot1        := slot1Request,
 				slot2        := slot2Request,
 				slot3        := slot3Request,
+				slot4        := slot4Request,
 				maxCraftable := maxCraftable
 			};
 

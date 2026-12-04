@@ -1,0 +1,19 @@
+// Mount Dye CreateScript (2026-12-03): an uncoloured dye gets a random hue
+// from its tier in mountdyes.cfg (tier = the item's DyeTier CProp), then is
+// named "Mount Dye - Hue <n>". A dye created already coloured keeps its
+// colour. Must return true or the engine destroys the new item.
+use uo;
+use util;
+
+include ":omegamounts:include/omegamounts";
+
+program dyecreate( dye )
+	if( !dye.color )
+		var tier_hues := OM_TierHues( OM_DyeTier(dye) );
+		if( tier_hues.size() )
+			dye.color := CInt( tier_hues[ RandomInt(tier_hues.size()) + 1 ] );
+		endif
+	endif
+	OM_NameDye( dye );
+	return 1;
+endprogram

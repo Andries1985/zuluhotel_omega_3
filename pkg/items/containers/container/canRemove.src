@@ -25,13 +25,18 @@ program canRemove( mobile, container, unused item, move_type )
 		return 1;
 	endif
 
+	// 2026-12-03: script moves are exempt BEFORE the loot throttle -- it ran
+	// first and refused every scripted move after the first within a second
+	// (vanity shop 5x/10x bundles delivered 1 item).
+	if( move_type == MOVETYPE_COREMOVE )
+		return 1;
+	endif
+
 	 if( !Anti_Fast_Loot( mobile ))
 	 		return 0;
 	 endif
 
 	if( mobile.cmdlevel >= 2 )
-		return 1;
-	elseif( move_type == MOVETYPE_COREMOVE )
 		return 1;
 	elseif( CP_IsLocked( container ))
 		SendSysMessage( mobile, "You can't remove items from locked containers." );

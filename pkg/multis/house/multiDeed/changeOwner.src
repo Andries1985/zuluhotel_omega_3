@@ -20,6 +20,16 @@ program change_owner(who, deed)
 		SendSysMessage(who, "You already own the maximum number of houses allowed on this account.", color := 33);
 		return 0;
 	endif
+	// 2026-11-29: resolve the multi before changing anything, so a missing
+	// house can't leave the sign moved to the new owner and the multi not.
+	var home := 0;
+	if(sign)
+		home := SystemFindObjectBySerial(GetObjProperty(sign, "houseserial"));
+	endif
+	if(!home)
+		SendSysMessage(who, "Error: Could not find the house for this deed. Page a GM.", color := 33);
+		return 0;
+	endif
 	// Begin sign CProps (sign resolved above, before the cap check)
 	var old_owner_serial := GetObjProperty(sign, "ownerserial");
 	var old_owner := SystemFindObjectBySerial(old_owner_serial, SYSFIND_SEARCH_OFFLINE_MOBILES);
@@ -35,17 +45,11 @@ program change_owner(who, deed)
 	var pack_key := CreateItemInContainer(who.backpack, "goldkey");
 	ReKey(sign, pack_key, new_lock_id);
 	SetName(pack_key, "House Key");
-	var home := SystemFindObjectBySerial(GetObjProperty(sign, "houseserial"));
-	var MaxLockdowns := GetObjProperty(sign, "MaxLockdowns");
-	var MaxSecures := GetObjProperty(sign, "MaxSecures");
-	var MaxOmegaCache := GetObjProperty(sign, "maxnumomegacache");
-	if(MaxOmegaCache == error)
-		MaxOmegaCache := GetMaxOmegaCacheForHouse(CInt(GetObjType(home)));
-	endif
-	SetObjProperty(sign, "RemainingLockdowns", MaxLockdowns);
-	SetObjProperty(sign, "RemainingSecures", MaxSecures);
-	SetObjProperty(sign, "numomegacache", MaxOmegaCache);
-	SetObjProperty(sign, "maxnumomegacache", MaxOmegaCache);
+	// 2026-11-29: a transfer releases nothing (lockdowns, secures and placed
+	// caches all stay), so the remaining counts carry over unchanged. This used
+	// to reset them to the max, letting the new owner place past every cap.
+	var cache_slots := GetOmegaCacheSlotState(home);
+	StoreOmegaCacheSlots(home, sign, cache_slots[1], cache_slots[2]);
 	SetObjProperty(sign,"decay",ReadGameClock() + get_abandon_time()); // Refreshed by configured abandon timeout.
 	SetObjProperty(sign, "owneracct", who.acctname);
 	SetObjProperty(sign, "ownerserial", who.serial);
@@ -58,10 +62,6 @@ program change_owner(who, deed)
 	// End sign CProps
 
 	// Begin multi CProps
-	SetObjProperty(home, "RemainingLockdowns", MaxLockdowns);
-	SetObjProperty(home, "RemainingSecures", MaxSecures);
-	SetObjProperty(home, "numomegacache", MaxOmegaCache);
-	SetObjProperty(home, "maxnumomegacache", MaxOmegaCache);
 	SetObjProperty(home, "owneracct", who.acctname);
 	SetObjProperty(home, "ownerserial", who.serial);
 	EraseObjProperty(home, "Public");

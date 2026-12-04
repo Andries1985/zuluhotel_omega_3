@@ -1,0 +1,94 @@
+// Synopsis: Open your Omega Mount Whistle menu, summon or dismiss mount N (.omegamount 3), or replace a lost whistle for 1 Omega Token (.omegamount transfer)
+// omegamount.src -- .omegamount command (2026-12-03, Omega Mounts)
+//
+//   .omegamount            open the whistle menu
+//   .omegamount <n>        a mount is out: dismiss it (run again to summon n);
+//                          none out: summon mount n
+//   .omegamount transfer   new whistle with all your mounts for 1 Omega Token;
+//                          the old whistle is destroyed and stops working
+//
+// The whistle must be in the top level of the backpack (not for transfer).
+use uo;
+use os;
+use basic;
+
+include ":omegamounts:include/omegamounts";
+include ":omegamounts:include/omegagumps";
+
+program textcmd_omegamount( who, text )
+	var words := SplitWords( Lower(CStr(text)) );
+	var arg := "";
+	if( words.size() )
+		arg := words[1];
+	endif
+
+	if( arg == "transfer" )
+		TransferWhistle( who );
+		return 1;
+	endif
+
+	var whistle := OM_FindWhistle( who );
+	if( !whistle )
+		SendSysMessage( who, "Your Omega Mount Whistle must be in the top level of your backpack.", FONT_NORMAL, OM_ERR_COLOR );
+		return 0;
+	endif
+
+	if( !arg )
+		OM_WhistleMenu( who, whistle );
+		return 1;
+	endif
+
+	var slot := CInt( arg );
+	if( slot < 1 )
+		SendSysMessage( who, "Usage: .omegamount, .omegamount <number> or .omegamount transfer", FONT_NORMAL, OM_MSG_COLOR );
+		return 0;
+	endif
+
+	var rec := OM_ValidateWhistle( who, whistle );
+	if( !rec )
+		return 0;
+	endif
+	var mounts := rec.Mounts;
+	if( slot > mounts.size() )
+		SendSysMessage( who, "You have no mount #" + slot + ". Your whistle holds " + mounts.size() + ".", FONT_NORMAL, OM_ERR_COLOR );
+		return 0;
+	endif
+
+	var wanted := mounts[slot];
+	var live := OM_GetLiveMount( who );
+	var live_id := 0;
+	if( live )
+		live_id := CInt( GetObjProperty(live, "OmegaMountId") );
+	endif
+	OM_ToggleMount( who, rec, wanted.Id );
+	if( live_id and live_id != CInt(wanted.Id) )
+		SendSysMessage( who, "Use .omegamount " + slot + " again to summon " + OM_EntryLabel(wanted) + ".", FONT_NORMAL, OM_MSG_COLOR );
+	endif
+	return 1;
+endprogram
+
+function TransferWhistle( who )
+	var rec := OM_LoadRecord( who );
+	if( !rec )
+		SendSysMessage( who, "You have no Omega Mount Whistle to replace. Buy one in the vanity shop.", FONT_NORMAL, OM_ERR_COLOR );
+		return 0;
+	endif
+	var current := SystemFindObjectBySerial( CInt(rec.Whistle) );
+	if( current and OM_InBackpack(who, current) )
+		SendSysMessage( who, "Your Omega Mount Whistle is in your backpack; there is nothing to replace.", FONT_NORMAL, OM_MSG_COLOR );
+		return 0;
+	endif
+	if( OM_CountTokens(who) < OM_TRANSFER_TOKENS )
+		SendSysMessage( who, "Replacing your whistle costs " + OM_TRANSFER_TOKENS + " Omega Token.", FONT_NORMAL, OM_ERR_COLOR );
+		return 0;
+	endif
+	// Make the whistle first, so a full backpack costs nothing.
+	var new_whistle := OM_ReissueWhistle( who );
+	if( !new_whistle )
+		SendSysMessage( who, "There is no room in your backpack for a new whistle.", FONT_NORMAL, OM_ERR_COLOR );
+		return 0;
+	endif
+	OM_TakeTokens( who, OM_TRANSFER_TOKENS );
+	SendSysMessage( who, "A new Omega Mount Whistle with all your mounts is in your backpack. Your old whistle is gone.", FONT_NORMAL, OM_MSG_COLOR );
+	return 1;
+endfunction

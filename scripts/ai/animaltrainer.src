@@ -592,13 +592,13 @@ function stable(who)
 	if( pet.npctemplate == "donatorhorse")
 		Say("You cannot stable that!");
 		return;
-	elseif( pet.npctemplate == "donatorllama")
+	elseif( pet.npctemplate == "omegamountllama")	// 2026-12-03: was donatorllama
 		Say("You cannot stable that!");
 		return;
 	elseif( pet.npctemplate == "donatorostard")
 		Say("You cannot stable that!");
 		return;
-	elseif( pet.npctemplate == "donatorbear")
+	elseif( pet.npctemplate == "omegamountbear")	// 2026-12-03: was donatorbear
 		Say("You cannot stable that!");
 		return;
 	endif

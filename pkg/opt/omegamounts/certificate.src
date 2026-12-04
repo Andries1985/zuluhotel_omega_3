@@ -1,0 +1,79 @@
+// Omega Mount certificate use script (2026-12-03).
+// Double-click, then target your Omega Mount Whistle: the mount is added to it and
+// the certificate is used up.
+use uo;
+use os;
+
+include ":omegamounts:include/omegamounts";
+
+program use_certificate( who, cert )
+	if( !ReserveItem(cert) )
+		return 0;
+	endif
+	if( !OM_InBackpack(who, cert) )
+		SendSysMessage( who, "The certificate must be in your backpack.", FONT_NORMAL, OM_ERR_COLOR );
+		ReleaseItem( cert );
+		return 0;
+	endif
+
+	var kind := GetObjProperty( cert, "MountKind" );
+	if( !kind or !OM_KindElem(kind) )
+		SendSysMessage( who, "This certificate is blank. Please tell a staff member.", FONT_NORMAL, OM_ERR_COLOR );
+		ReleaseItem( cert );
+		return 0;
+	endif
+
+	SendSysMessage( who, "This certificate holds a " + OM_KindName(kind) + ". Target your Omega Mount Whistle.", FONT_NORMAL, OM_MSG_COLOR );
+	var targetted := Target( who );
+	if( !targetted )
+		SendSysMessage( who, "Cancelled.", FONT_NORMAL, OM_MSG_COLOR );
+		ReleaseItem( cert );
+		return 0;
+	endif
+	if( targetted.objtype != OM_OBJ_WHISTLE )
+		SendSysMessage( who, "That is not an Omega Mount Whistle.", FONT_NORMAL, OM_ERR_COLOR );
+		ReleaseItem( cert );
+		return 0;
+	endif
+	if( !Accessible(who, targetted) )
+		SendSysMessage( who, "You cannot reach that.", FONT_NORMAL, OM_ERR_COLOR );
+		ReleaseItem( cert );
+		return 0;
+	endif
+
+	// Validate (and maybe ask to bind) before the critical section: the bind
+	// prompt waits on the player.
+	if( !OM_ValidateWhistle(who, targetted) )
+		ReleaseItem( cert );
+		return 0;
+	endif
+	set_critical( 1 );
+	var rec := OM_LoadRecord( who );
+	if( !rec )
+		set_critical( 0 );
+		ReleaseItem( cert );
+		return 0;
+	endif
+	var id := OM_AddEntry( rec, kind );
+	if( !id )
+		set_critical( 0 );
+		SendSysMessage( who, "Your whistle already holds " + OM_MAX_MOUNTS + " mounts.", FONT_NORMAL, OM_ERR_COLOR );
+		ReleaseItem( cert );
+		return 0;
+	endif
+	if( !OM_SaveRecord(who, rec) )
+		set_critical( 0 );
+		SendSysMessage( who, "The mount could not be added. Please tell a staff member.", FONT_NORMAL, OM_ERR_COLOR );
+		ReleaseItem( cert );
+		return 0;
+	endif
+	DestroyItem( cert );
+	set_critical( 0 );
+
+	var mounts := rec.Mounts;
+	SendSysMessage( who, "The " + OM_KindName(kind) + " has been added to your whistle as mount #" + mounts.size() + ".", FONT_NORMAL, OM_MSG_COLOR );
+	if( CInt(rec.DefMount) == id )
+		SendSysMessage( who, "It is your default mount. Double-click the whistle to summon it.", FONT_NORMAL, OM_MSG_COLOR );
+	endif
+	return 1;
+endprogram

@@ -1,0 +1,20 @@
+// Omega Mount Whistle use script (2026-12-03).
+// Double-click: dismiss the mount that is out, otherwise summon the default.
+// Works only from the top level of the backpack; first use binds it.
+use uo;
+use os;
+
+include ":omegamounts:include/omegamounts";
+
+program use_whistle( who, whistle )
+	if( whistle.container != who.backpack )
+		SendSysMessage( who, "Your Omega Mount Whistle must be in the top level of your backpack.", FONT_NORMAL, OM_ERR_COLOR );
+		return 0;
+	endif
+	var rec := OM_ValidateWhistle( who, whistle );
+	if( !rec )
+		return 0;
+	endif
+	OM_ToggleMount( who, rec, CInt(rec.DefMount) );
+	return 1;
+endprogram

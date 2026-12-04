@@ -1,0 +1,222 @@
+// Synopsis: Show the Mount Dye hues the shard drops (mountdyes.cfg) with their rarity as swatches, and flag any that differ from the .mountdyerarity labels (.mountdyelist)
+// mountdyelist.src -- .mountdyelist (2026-12-03, Omega Mounts, test level)
+//
+// Read-only. "Drops as" is what the running shard rolls: the DyeTier lists in
+// mountdyes.cfg as loaded (config files are cached until a restart). "File"
+// is the .mountdyerarity label in the datafile. When they differ, the labels
+// haven't been exported yet (python pythonscripts/_export_mountdye_tiers.py,
+// then restart), or mountdyes.cfg was edited by hand.
+use uo;
+use os;
+use basic;
+
+include ":omegamounts:include/omegamounts";
+include ":omegamounts:include/omegagumps";
+
+const LST_COLS        := 10;
+const LST_ROWS        := 10;
+const LST_SW_W        := 80;
+const LST_SW_H        := 60;
+const LST_PITCH_X     := 83;
+const LST_PITCH_Y     := 63;
+const LST_LEFT        := 20;
+const LST_TOP         := 74;
+const LST_PANEL_X     := 875;
+const LST_GUMP_W      := 1080;
+const LST_GUMP_H      := 745;
+const LST_BAND_GUMP   := 30550;		// 10x10 solid dark grey, tiled into label bands
+const LST_GEM_UP      := 2103;
+const LST_GEM_DOWN    := 2104;
+const LST_TXT_WHITE   := 1153;
+const LST_TXT_YELLOW  := 53;
+const LST_TXT_RED     := 33;
+const LST_TXT_GREEN   := 68;
+
+const BTN_PREV        := 3;
+const BTN_NEXT        := 4;
+const BTN_FILTER      := 20;		// + filter index 1..6
+const BTN_PREVIEW     := 30000;		// + hue
+const BTN_KIND        := 40000;		// + index in OM_AllKinds()
+
+// Filters: 1 All, 2 Common, 3 Rare, 4 Legendary, 5 Doesn't drop, 6 Differs.
+const FILTER_COUNT    := 6;
+
+program textcmd_mountdyelist( who )
+	var kinds := OM_AllKinds();
+	var preview_kind := "bear";
+	if( kinds.size() )
+		preview_kind := kinds[1];
+	endif
+	var filter := 1;
+	var page_num := 1;
+	var preview_hue := 0;
+	var per_page := LST_COLS * LST_ROWS;
+
+	while( who )
+		var tiers := OM_ConfiguredTiers();
+		var labels := OM_LoadRarityLabels();
+
+		// Sort every hue into the filter lists.
+		var lists := array{};
+		var list_idx;
+		for( list_idx := 1; list_idx <= FILTER_COUNT; list_idx := list_idx + 1 )
+			lists.append( array{} );
+		endfor
+		var hue;
+		for( hue := 1; hue <= OM_MAX_HUE; hue := hue + 1 )
+			var cfg_code := CfgCode( tiers, hue );
+			lists[1].append( hue );
+			if( cfg_code == 0 )
+				lists[5].append( hue );
+			else
+				lists[cfg_code + 1].append( hue );
+			endif
+			if( cfg_code != OM_RarityLabelOf(labels, hue) )
+				lists[6].append( hue );
+			endif
+		endfor
+
+		var shown := lists[filter];
+		var pages := Max( 1, CInt( (shown.size() + per_page - 1) / per_page ) );
+		if( page_num > pages )
+			page_num := pages;
+		endif
+		var first := (page_num - 1) * per_page + 1;
+		var last := Min( shown.size(), first + per_page - 1 );
+		if( !preview_hue and shown.size() )
+			preview_hue := shown[first];
+		endif
+
+		var gump := GFCreateGump( 10, 10, LST_GUMP_W, LST_GUMP_H );
+		GFResizePic( gump, 0, 0, OM_GUMP_BG, LST_GUMP_W, LST_GUMP_H );
+		GFTextLine( gump, 460, 12, OM_TXT_TITLE, "Mount Dye List" );
+		GFTextLine( gump, LST_LEFT, 32, OM_TXT_NORMAL, "mountdyes.cfg as loaded: " + lists[2].size() + " Common, " + lists[3].size() + " Rare, " + lists[4].size() + " Legendary, " + lists[5].size() + " don't drop." );
+		if( lists[6].size() )
+			GFTextCrop( gump, LST_LEFT, 52, 840, 20, LST_TXT_RED, lists[6].size() + " hues differ from the .mountdyerarity labels: run pythonscripts/_export_mountdye_tiers.py, then restart." );
+		else
+			GFTextLine( gump, LST_LEFT, 52, LST_TXT_GREEN, "Matches the .mountdyerarity labels." );
+		endif
+
+		var opt_idx;
+		for( opt_idx := first; opt_idx <= last; opt_idx := opt_idx + 1 )
+			var slot := opt_idx - first;
+			var x := LST_LEFT + (slot % LST_COLS) * LST_PITCH_X;
+			var y := LST_TOP + CInt(slot / LST_COLS) * LST_PITCH_Y;
+			var swatch_hue := shown[opt_idx];
+			DrawListSwatch( gump, x, y, swatch_hue, CfgCode(tiers, swatch_hue), OM_RarityLabelOf(labels, swatch_hue), swatch_hue == preview_hue );
+		endfor
+		if( !shown.size() )
+			GFTextLine( gump, LST_LEFT, LST_TOP + 10, OM_TXT_DIM, "Nothing in this list." );
+		endif
+
+		var bar_y := LST_TOP + LST_ROWS * LST_PITCH_Y + 4;
+		if( page_num > 1 )
+			GFAddButton( gump, LST_LEFT, bar_y, 4014, 4016, GF_CLOSE_BTN, BTN_PREV );
+		endif
+		if( page_num < pages )
+			GFAddButton( gump, LST_LEFT + LST_COLS * LST_PITCH_X - 38, bar_y, 4005, 4007, GF_CLOSE_BTN, BTN_NEXT );
+		endif
+		GFTextLine( gump, 360, bar_y + 2, OM_TXT_DIM, "Page " + page_num + " / " + pages + "    " + shown.size() + " hues" );
+
+		// Preview panel
+		if( preview_hue )
+			OM_DrawIcon( gump, preview_kind, preview_hue, LST_PANEL_X + 90, 105 );
+			GFTextLine( gump, LST_PANEL_X, 150, OM_TXT_DEFAULT, "Hue " + preview_hue );
+			var colour_name := OM_HueName( preview_hue );
+			if( colour_name )
+				GFTextCrop( gump, LST_PANEL_X, 168, 190, 20, OM_TXT_DEFAULT, colour_name );
+			endif
+			GFTextLine( gump, LST_PANEL_X, 188, OM_TXT_NORMAL, "Drops as: " + OM_RarityName(CfgCode(tiers, preview_hue)) );
+			var label_colour := OM_TXT_NORMAL;
+			if( CfgCode(tiers, preview_hue) != OM_RarityLabelOf(labels, preview_hue) )
+				label_colour := LST_TXT_RED;
+			endif
+			GFTextLine( gump, LST_PANEL_X, 206, label_colour, "Labelled: " + OM_RarityName(OM_RarityLabelOf(labels, preview_hue)) );
+		endif
+		GFTextLine( gump, LST_PANEL_X, 230, OM_TXT_TITLE, "Preview on:" );
+		foreach kind in kinds
+			var ky := 250 + (_kind_iter - 1) * 18;
+			GFAddButton( gump, LST_PANEL_X, ky + 4, LST_GEM_UP, LST_GEM_DOWN, GF_CLOSE_BTN, BTN_KIND + _kind_iter );
+			var kind_colour := OM_TXT_NORMAL;
+			if( kind == preview_kind )
+				kind_colour := OM_TXT_DEFAULT;
+			endif
+			GFTextLine( gump, LST_PANEL_X + 16, ky, kind_colour, OM_KindName(kind) );
+		endforeach
+
+		GFTextLine( gump, LST_PANEL_X, 512, OM_TXT_TITLE, "Show:" );
+		var filter_names := array{ "All", "Common", "Rare", "Legendary", "Doesn't drop", "Differs from labels" };
+		foreach filter_name in filter_names
+			var fy := 532 + (_filter_name_iter - 1) * 20;
+			GFAddButton( gump, LST_PANEL_X, fy + 4, LST_GEM_UP, LST_GEM_DOWN, GF_CLOSE_BTN, BTN_FILTER + _filter_name_iter );
+			var filter_colour := OM_TXT_NORMAL;
+			if( _filter_name_iter == filter )
+				filter_colour := OM_TXT_DEFAULT;
+			endif
+			GFTextLine( gump, LST_PANEL_X + 16, fy, filter_colour, filter_name + " (" + lists[_filter_name_iter].size() + ")" );
+		endforeach
+
+		var res := GFSendGump( who, gump );
+		var btn := CInt( res[0] );
+		if( !btn )
+			return 1;
+		elseif( btn == BTN_PREV )
+			page_num := Max( 1, page_num - 1 );
+		elseif( btn == BTN_NEXT )
+			page_num := Min( pages, page_num + 1 );
+		elseif( btn > BTN_FILTER and btn <= BTN_FILTER + FILTER_COUNT )
+			filter := btn - BTN_FILTER;
+			page_num := 1;
+			preview_hue := 0;
+		elseif( btn > BTN_PREVIEW and btn <= BTN_PREVIEW + OM_MAX_HUE )
+			preview_hue := btn - BTN_PREVIEW;
+		elseif( btn > BTN_KIND and btn <= BTN_KIND + kinds.size() )
+			preview_kind := kinds[btn - BTN_KIND];
+		else
+			return 1;
+		endif
+	endwhile
+	return 1;
+endprogram
+
+// What the shard drops a hue as: its DyeTier (1-3), or 0 when no list has it.
+function CfgCode( byref tiers, hue )
+	if( tiers.Exists(hue) )
+		return CInt( tiers[hue] );
+	endif
+	return 0;
+endfunction
+
+// 80x60 swatch: the hue (four overlapping copies of the 57x42 square), a top
+// band with the rarity it drops as (red with the label when they differ),
+// and a bottom band with the number and a preview gem.
+function DrawListSwatch( byref gump, x, y, hue, cfg_code, label_code, previewed )
+	var gump_hue := OM_GumpHueFor( hue );
+	GFGumpPic( gump, x, y, OM_SWATCH_GUMP, gump_hue );
+	GFGumpPic( gump, x + LST_SW_W - OM_SWATCH_W, y, OM_SWATCH_GUMP, gump_hue );
+	GFGumpPic( gump, x, y + LST_SW_H - OM_SWATCH_H, OM_SWATCH_GUMP, gump_hue );
+	GFGumpPic( gump, x + LST_SW_W - OM_SWATCH_W, y + LST_SW_H - OM_SWATCH_H, OM_SWATCH_GUMP, gump_hue );
+	GFPicTiled( gump, x, y, LST_SW_W, 14, LST_BAND_GUMP );
+	GFPicTiled( gump, x, y + LST_SW_H - 14, LST_SW_W, 14, LST_BAND_GUMP );
+
+	if( cfg_code != label_code )
+		GFTextCrop( gump, x + 2, y - 2, LST_SW_W - 4, 16, LST_TXT_RED, ShortName(cfg_code) + " / file " + ShortName(label_code) );
+	else
+		GFTextCrop( gump, x + 2, y - 2, LST_SW_W - 4, 16, LST_TXT_WHITE, OM_RarityName(cfg_code) );
+	endif
+	var num_colour := LST_TXT_WHITE;
+	if( previewed )
+		num_colour := LST_TXT_YELLOW;
+	endif
+	GFTextLine( gump, x + 4, y + LST_SW_H - 16, num_colour, CStr(hue) );
+	GFAddButton( gump, x + LST_SW_W - 13, y + LST_SW_H - 12, LST_GEM_UP, LST_GEM_DOWN, GF_CLOSE_BTN, BTN_PREVIEW + hue );
+endfunction
+
+function ShortName( code )
+	case( CInt(code) )
+		1:	return "C";
+		2:	return "R";
+		3:	return "L";
+	endcase
+	return "ND";
+endfunction

@@ -8,7 +8,8 @@ include "include/client";
 include "include/constants/locations";
 
 //function returns 0 if the animal couldn't be created and/or
-//if the mount wasn't destroyed
+//if the mount wasn't destroyed; otherwise the new animal (2026-12-03: was 1,
+//so callers like hunger.src's "goes wild" could never act on the animal)
 
 function dismount( me, mount := 0 )
 
@@ -58,9 +59,23 @@ function dismount( me, mount := 0 )
 	SetObjProperty(animal, "nocut", 1);
 	SetObjProperty(animal, "noloot", 1);
 
-	if( GetObjProperty( me, "DonatorMounted") )
-		SetObjProperty( animal, "DonatorMount", 1);
-		SetObjProperty( me, "DMountSerial", animal.serial);
+	// 2026-12-03 Omega Mounts: the walking mount keeps its owner and entry id,
+	// and the owner's live-mount pointer follows it to the new NPC serial.
+	var om_owner := CInt( GetObjProperty( mount, "OmegaMountOwner" ) );
+	if( om_owner )
+		SetObjProperty( animal, "OmegaMountOwner", om_owner );
+		SetObjProperty( animal, "OmegaMountId", CInt( GetObjProperty( mount, "OmegaMountId" ) ) );
+		SetObjProperty( animal, "OmegaMountLife", CInt( GetObjProperty( mount, "OmegaMountLife" ) ) );
+		SetObjProperty( animal, "DonatorMount", 1 );
+		var om_master := SystemFindObjectBySerial( om_owner, SYSFIND_SEARCH_OFFLINE_MOBILES );
+		if( om_master )
+			SetObjProperty( om_master, "OmegaMountSerial", animal.serial );
+		endif
+	endif
+
+	// 2026-12-03: mount hunger (hunger.src) carries over to the walking pet.
+	if( GetObjProperty( mount, "hunger" ) != error )
+		SetObjProperty( animal, "hunger", CInt( GetObjProperty( mount, "hunger" ) ) );
 	endif
 
 	animal.color := mount.color;
@@ -80,10 +95,6 @@ function dismount( me, mount := 0 )
 
 	if (Getobjproperty(mount,"petstamina"))
 		SetStamina(animal, Getobjproperty(mount,"petstamina"));
-	endif
-
-	if (Getobjproperty(mount,"DMountStoneSerial"))
-		SetObjProperty(animal,"DMountStoneSerial", Getobjproperty(mount,"DMountStoneSerial"));
 	endif
 
 	if( me )
@@ -113,7 +124,7 @@ function dismount( me, mount := 0 )
 
 	if (DestroyItem( mount ))
 		set_critical(0);
-		return 1;
+		return animal;
 	else
 		set_critical(0);
 		return 0;

@@ -1,0 +1,275 @@
+// Synopsis: Label every hue 1-3000 as a Common, Rare or Legendary Mount Dye, or no drop, with swatches and a mount preview (.mountdyerarity)
+// mountdyerarity.src -- .mountdyerarity (2026-12-03, Omega Mounts, test level)
+//
+// Shows all OM_MAX_HUE hues, 100 a page, as hued swatches. Each swatch has
+// radio buttons C / R / L (top) and ND (bottom left, doesn't drop); Common is
+// the default. Every choice on the page is sent with any button press (page
+// arrows, a swatch's preview gem, a mount name, Go, Save, Set whole page), so
+// labelling is one click per change. Right-click closing also saves.
+//
+// Labels live in the datafile :omegamounts:dyerarity, element "Labels",
+// prop "Pairs": a flat int array hue, code, hue, code... holding only the
+// hues that are NOT Common (code 0 = no drop, 2 = Rare, 3 = Legendary).
+// pythonscripts/_export_mountdye_tiers.py turns it into the DyeTier lists in
+// mountdyes.cfg. Every save is written to the staff command log.
+use uo;
+use os;
+use basic;
+use datafile;
+
+include ":omegamounts:include/omegamounts";
+include ":omegamounts:include/omegagumps";
+include ":mdgumps:include/gumps_ex";
+include ":staff:include/staff";
+
+const DEV_COLS        := 10;
+const DEV_ROWS        := 10;
+const DEV_SW_W        := 80;
+const DEV_SW_H        := 60;
+const DEV_PITCH_X     := 83;
+const DEV_PITCH_Y     := 63;
+const DEV_LEFT        := 20;
+const DEV_TOP         := 56;
+const DEV_PANEL_X     := 875;
+const DEV_GUMP_W      := 1080;
+const DEV_GUMP_H      := 735;
+const DEV_BAND_GUMP   := 30550;		// 10x10 solid dark grey, tiled into label bands
+const DEV_RADIO_OFF   := 2362;		// 11x11 blue dot
+const DEV_RADIO_ON    := 2361;		// 11x11 green dot
+const DEV_GEM_UP      := 2103;		// 11x11 gem: preview this swatch / pick a mount
+const DEV_GEM_DOWN    := 2104;
+const DEV_TXT_LABEL   := 1153;		// white, on the dark bands
+const DEV_TXT_PICK    := 53;		// yellow: the swatch being previewed
+
+const BTN_SAVE        := 2;
+const BTN_PREV        := 3;
+const BTN_NEXT        := 4;
+const BTN_GO          := 5;
+const BTN_SETPAGE     := 10;		// + code 0..3
+const BTN_PREVIEW     := 30000;		// + hue
+const BTN_KIND        := 40000;		// + index in OM_AllKinds()
+const RADIO_BASE      := 100000;	// + hue * 4 + code
+const TXT_GOTO        := 90;
+
+program textcmd_mountdyerarity( who )
+	var kinds := OM_AllKinds();
+	var preview_kind := "bear";
+	if( kinds.size() )
+		preview_kind := kinds[1];
+	endif
+	var preview_hue := 1;
+	var page_num := 1;
+	var per_page := DEV_COLS * DEV_ROWS;
+	var pages := CInt( (OM_MAX_HUE + per_page - 1) / per_page );
+
+	while( who )
+		var labels := OM_LoadRarityLabels();
+		var gump := BuildGump( labels, page_num, pages, per_page, preview_hue, preview_kind, kinds );
+		var res := GFSendGump( who, gump );
+		var btn := CInt( res[0] );
+
+		// Every reply carries the page's radio choices: save them first.
+		var first := (page_num - 1) * per_page + 1;
+		var last := Min( OM_MAX_HUE, first + per_page - 1 );
+		var changed := SavePageChoices( res, first, last );
+		if( changed )
+			LogCommand( who, GetProcess(GetPid()).name, "page " + page_num, changed + " label(s) changed" );
+		endif
+
+		if( !btn )
+			if( changed )
+				SendSysMessage( who, "Saved " + changed + " change(s) on page " + page_num + ".", FONT_NORMAL, OM_MSG_COLOR );
+			endif
+			return 1;
+		elseif( btn == BTN_SAVE )
+			SendSysMessage( who, "Saved " + changed + " change(s) on page " + page_num + ".", FONT_NORMAL, OM_MSG_COLOR );
+		elseif( btn == BTN_PREV )
+			page_num := Max( 1, page_num - 1 );
+		elseif( btn == BTN_NEXT )
+			page_num := Min( pages, page_num + 1 );
+		elseif( btn == BTN_GO )
+			var goto_hue := CInt( GFExtractData(res, TXT_GOTO) );
+			if( goto_hue >= 1 and goto_hue <= OM_MAX_HUE )
+				page_num := CInt( (goto_hue - 1) / per_page ) + 1;
+				preview_hue := goto_hue;
+			else
+				SendSysMessage( who, "Type a hue from 1 to " + OM_MAX_HUE + ".", FONT_NORMAL, OM_ERR_COLOR );
+			endif
+		elseif( btn >= BTN_SETPAGE and btn <= BTN_SETPAGE + 3 )
+			var set_changed := SetPage( first, last, btn - BTN_SETPAGE );
+			LogCommand( who, GetProcess(GetPid()).name, "page " + page_num, "whole page set to " + CodeLetter(btn - BTN_SETPAGE) + " (" + set_changed + " changed)" );
+			SendSysMessage( who, "Page " + page_num + " set to " + OM_RarityName(CodeRarity(btn - BTN_SETPAGE)) + ".", FONT_NORMAL, OM_MSG_COLOR );
+		elseif( btn > BTN_PREVIEW and btn <= BTN_PREVIEW + OM_MAX_HUE )
+			preview_hue := btn - BTN_PREVIEW;
+		elseif( btn > BTN_KIND and btn <= BTN_KIND + kinds.size() )
+			preview_kind := kinds[btn - BTN_KIND];
+		else
+			return 1;
+		endif
+	endwhile
+	return 1;
+endprogram
+
+function BuildGump( byref labels, page_num, pages, per_page, preview_hue, preview_kind, byref kinds )
+	var first := (page_num - 1) * per_page + 1;
+	var last := Min( OM_MAX_HUE, first + per_page - 1 );
+
+	var gump := GFCreateGump( 10, 10, DEV_GUMP_W, DEV_GUMP_H );
+	GFResizePic( gump, 0, 0, OM_GUMP_BG, DEV_GUMP_W, DEV_GUMP_H );
+	GFTextLine( gump, 450, 12, OM_TXT_TITLE, "Mount Dye Rarity" );
+	GFTextCrop( gump, DEV_LEFT, 32, 840, 20, OM_TXT_NORMAL, "Common unless marked. C / R / L = rarity, ND = doesn't drop. Any button saves this page's choices." );
+
+	var hue;
+	for( hue := first; hue <= last; hue := hue + 1 )
+		var slot := hue - first;
+		var x := DEV_LEFT + (slot % DEV_COLS) * DEV_PITCH_X;
+		var y := DEV_TOP + CInt(slot / DEV_COLS) * DEV_PITCH_Y;
+		DrawDevSwatch( gump, x, y, hue, OM_RarityLabelOf(labels, hue), hue == preview_hue );
+	endfor
+
+	// Page bar
+	var bar_y := DEV_TOP + DEV_ROWS * DEV_PITCH_Y + 6;
+	if( page_num > 1 )
+		GFAddButton( gump, DEV_LEFT, bar_y, 4014, 4016, GF_CLOSE_BTN, BTN_PREV );
+	endif
+	if( page_num < pages )
+		GFAddButton( gump, DEV_LEFT + DEV_COLS * DEV_PITCH_X - 38, bar_y, 4005, 4007, GF_CLOSE_BTN, BTN_NEXT );
+	endif
+	GFTextLine( gump, 330, bar_y + 2, OM_TXT_DIM, "Page " + page_num + " / " + pages + "    hues " + first + " - " + last );
+
+	// Preview panel
+	OM_DrawIcon( gump, preview_kind, preview_hue, DEV_PANEL_X + 90, 95 );
+	GFTextLine( gump, DEV_PANEL_X, 150, OM_TXT_DEFAULT, "Hue " + preview_hue );
+	var colour_name := OM_HueName( preview_hue );
+	if( colour_name )
+		GFTextCrop( gump, DEV_PANEL_X, 170, 190, 20, OM_TXT_DEFAULT, colour_name );
+	endif
+	GFTextLine( gump, DEV_PANEL_X, 190, OM_TXT_NORMAL, "Label: " + OM_RarityName(CodeRarity(OM_RarityLabelOf(labels, preview_hue))) );
+	GFTextLine( gump, DEV_PANEL_X, 214, OM_TXT_TITLE, "Preview on:" );
+	foreach kind in kinds
+		var ky := 234 + (_kind_iter - 1) * 19;
+		GFAddButton( gump, DEV_PANEL_X, ky + 4, DEV_GEM_UP, DEV_GEM_DOWN, GF_CLOSE_BTN, BTN_KIND + _kind_iter );
+		var kind_colour := OM_TXT_NORMAL;
+		if( kind == preview_kind )
+			kind_colour := OM_TXT_DEFAULT;
+		endif
+		GFTextLine( gump, DEV_PANEL_X + 16, ky, kind_colour, OM_KindName(kind) );
+	endforeach
+
+	GFTextLine( gump, DEV_PANEL_X, 512, OM_TXT_TITLE, "Set whole page to:" );
+	var code;
+	for( code := 1; code <= 4; code := code + 1 )
+		var set_code := code % 4;		// C, R, L, then ND (0)
+		var sx := DEV_PANEL_X + (code - 1) * 46;
+		GFAddButton( gump, sx, 534, DEV_GEM_UP, DEV_GEM_DOWN, GF_CLOSE_BTN, BTN_SETPAGE + set_code );
+		GFTextLine( gump, sx + 15, 530, OM_TXT_NORMAL, CodeLetter(set_code) );
+	endfor
+
+	GFTextLine( gump, DEV_PANEL_X, 570, OM_TXT_TITLE, "Go to hue:" );
+	GFResizePic( gump, DEV_PANEL_X, 592, 9350, 70, 24 );
+	GFTextEntry( gump, DEV_PANEL_X + 5, 594, 60, 20, OM_TXT_NORMAL, "", TXT_GOTO, 4 );
+	GFAddButton( gump, DEV_PANEL_X + 80, 594, OM_BTN_UP, OM_BTN_DOWN, GF_CLOSE_BTN, BTN_GO );
+	GFTextLine( gump, DEV_PANEL_X + 112, 594, OM_TXT_NORMAL, "Go" );
+
+	GFAddButton( gump, DEV_PANEL_X, 640, OM_BTN_UP, OM_BTN_DOWN, GF_CLOSE_BTN, BTN_SAVE );
+	GFTextLine( gump, DEV_PANEL_X + 35, 642, OM_TXT_NORMAL, "Save" );
+	return gump;
+endfunction
+
+// One 80x60 swatch: four overlapping copies of the 57x42 square in the hue,
+// a dark band top and bottom for the controls, radio group C / R / L / ND,
+// the hue number and a preview gem.
+function DrawDevSwatch( byref gump, x, y, hue, label, previewed )
+	var gump_hue := OM_GumpHueFor( hue );
+	GFGumpPic( gump, x, y, OM_SWATCH_GUMP, gump_hue );
+	GFGumpPic( gump, x + DEV_SW_W - OM_SWATCH_W, y, OM_SWATCH_GUMP, gump_hue );
+	GFGumpPic( gump, x, y + DEV_SW_H - OM_SWATCH_H, OM_SWATCH_GUMP, gump_hue );
+	GFGumpPic( gump, x + DEV_SW_W - OM_SWATCH_W, y + DEV_SW_H - OM_SWATCH_H, OM_SWATCH_GUMP, gump_hue );
+	GFPicTiled( gump, x, y, DEV_SW_W, 14, DEV_BAND_GUMP );
+	GFPicTiled( gump, x, y + DEV_SW_H - 14, DEV_SW_W, 14, DEV_BAND_GUMP );
+
+	GFSetRadioGroup( gump, hue );
+	GFRadioButton( gump, x + 2,  y + 2, DEV_RADIO_OFF, DEV_RADIO_ON, label == 1, RADIO_BASE + hue * 4 + 1 );
+	GFTextLine( gump, x + 14, y - 2, DEV_TXT_LABEL, "C" );
+	GFRadioButton( gump, x + 29, y + 2, DEV_RADIO_OFF, DEV_RADIO_ON, label == 2, RADIO_BASE + hue * 4 + 2 );
+	GFTextLine( gump, x + 41, y - 2, DEV_TXT_LABEL, "R" );
+	GFRadioButton( gump, x + 56, y + 2, DEV_RADIO_OFF, DEV_RADIO_ON, label == 3, RADIO_BASE + hue * 4 + 3 );
+	GFTextLine( gump, x + 68, y - 2, DEV_TXT_LABEL, "L" );
+	GFRadioButton( gump, x + 2,  y + DEV_SW_H - 12, DEV_RADIO_OFF, DEV_RADIO_ON, label == 0, RADIO_BASE + hue * 4 );
+	GFTextLine( gump, x + 14, y + DEV_SW_H - 16, DEV_TXT_LABEL, "ND" );
+
+	var num_colour := DEV_TXT_LABEL;
+	if( previewed )
+		num_colour := DEV_TXT_PICK;
+	endif
+	GFTextLine( gump, x + 35, y + DEV_SW_H - 16, num_colour, CStr(hue) );
+	GFAddButton( gump, x + DEV_SW_W - 13, y + DEV_SW_H - 12, DEV_GEM_UP, DEV_GEM_DOWN, GF_CLOSE_BTN, BTN_PREVIEW + hue );
+endfunction
+
+function CodeLetter( code )
+	case( CInt(code) )
+		0:	return "ND";
+		2:	return "R";
+		3:	return "L";
+	endcase
+	return "C";
+endfunction
+
+// Code -> OM_RarityName argument (they match: 0 none, 1-3 tiers).
+function CodeRarity( code )
+	return CInt( code );
+endfunction
+
+// Reads the page's radio choices out of the reply and saves the changed ones.
+// Returns how many hues changed (0 when the reply had no choices).
+function SavePageChoices( byref res, first, last )
+	var chosen := dictionary{};
+	foreach key in ( res.keys() )
+		var key_num := CInt( key );
+		if( key_num >= RADIO_BASE + first * 4 and key_num <= RADIO_BASE + last * 4 + 3 )
+			var rel := key_num - RADIO_BASE;
+			chosen[CInt(rel / 4)] := rel % 4;
+		endif
+	endforeach
+	if( !chosen.size() )
+		return 0;
+	endif
+	var labels := OM_LoadRarityLabels();
+	var changed := 0;
+	foreach hue in ( chosen.keys() )
+		var code := CInt( chosen[hue] );
+		if( OM_RarityLabelOf(labels, hue) != code )
+			changed := changed + 1;
+			if( code == 1 )
+				labels.Erase( hue );
+			else
+				labels[hue] := code;
+			endif
+		endif
+	endforeach
+	if( changed )
+		OM_SaveRarityLabels( labels );
+	endif
+	return changed;
+endfunction
+
+// Sets every hue first..last to code. Returns how many changed.
+function SetPage( first, last, code )
+	var labels := OM_LoadRarityLabels();
+	var changed := 0;
+	var hue;
+	for( hue := first; hue <= last; hue := hue + 1 )
+		if( OM_RarityLabelOf(labels, hue) != code )
+			changed := changed + 1;
+			if( code == 1 )
+				labels.Erase( hue );
+			else
+				labels[hue] := code;
+			endif
+		endif
+	endfor
+	if( changed )
+		OM_SaveRarityLabels( labels );
+	endif
+	return changed;
+endfunction

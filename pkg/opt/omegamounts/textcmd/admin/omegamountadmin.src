@@ -1,0 +1,346 @@
+// Synopsis: Inspect and repair a character's Omega Mounts: reissue the whistle, add or remove mounts and unlocked hues, set rebirth charges, force-dismiss a stuck mount (.omegamountadmin [serial])
+// omegamountadmin.src -- .omegamountadmin (2026-12-03, Omega Mounts)
+//
+// Target a player, or give a character serial to reach an offline one.
+// Recovery stays within the same character's record (no cross-character or
+// cross-account copying). Every change is written to the staff command log.
+use uo;
+use os;
+use basic;
+
+include ":omegamounts:include/omegamounts";
+include ":mdgumps:include/gumps";
+include ":staff:include/staff";
+
+const ADM_REISSUE   := 1;
+const ADM_ADDMOUNT  := 2;
+const ADM_CHARGES   := 3;
+const ADM_ADDHUE    := 4;
+const ADM_DISMISS   := 5;
+const ADM_MOUNTS    := 6;
+const ADM_HUES      := 7;
+const ADM_PICK      := 1000;
+const ADM_CLOSE     := 99;
+
+// House sign look (multiSign/use.src HouseManagement).
+const ADM_BG        := 40288;
+const ADM_BTN_UP    := 2714;
+const ADM_BTN_DOWN  := 2715;
+const ADM_TITLE     := 20;
+const ADM_TXT       := 2302;
+
+program textcmd_omegamountadmin( who, text )
+	var targ := 0;
+	var by_serial := CInt( text );
+	if( by_serial )
+		targ := SystemFindObjectBySerial( by_serial, SYSFIND_SEARCH_OFFLINE_MOBILES );
+	else
+		SendSysMessage( who, "Target a player.", FONT_NORMAL, OM_MSG_COLOR );
+		targ := Target( who );
+	endif
+	if( !targ or !targ.isa(POLCLASS_MOBILE) or targ.npctemplate or !targ.acctname )
+		SendSysMessage( who, "That is not a player character.", FONT_NORMAL, OM_ERR_COLOR );
+		return 0;
+	endif
+
+	LogCommand( who, GetProcess(GetPid()).name, targ.name + "/" + targ.serial, "opened" );
+
+	while( who )
+		var btn := MainGump( who, targ );
+		case( btn )
+			ADM_REISSUE:  Reissue( who, targ );
+			ADM_ADDMOUNT: AddMount( who, targ );
+			ADM_CHARGES:  SetCharges( who, targ );
+			ADM_ADDHUE:   AddHue( who, targ );
+			ADM_DISMISS:  ForceDismiss( who, targ );
+			ADM_MOUNTS:   RemoveMount( who, targ );
+			ADM_HUES:     RemoveHue( who, targ );
+			default:      return 1;
+		endcase
+	endwhile
+	return 1;
+endprogram
+
+function LoadOrNew( targ )
+	var rec := OM_LoadRecordFor( targ.acctname, targ.serial );
+	if( !rec )
+		return OM_NewRecord();
+	endif
+	return rec;
+endfunction
+
+function AdminLog( who, targ, detail )
+	LogCommand( who, GetProcess(GetPid()).name, targ.name + "/" + targ.serial, detail );
+endfunction
+
+function MainGump( who, targ )
+	var has_record := OM_LoadRecordFor( targ.acctname, targ.serial );
+	var rec := LoadOrNew( targ );
+	var hues := OM_LoadHues( targ.acctname );
+	var mounts := rec.Mounts;
+
+	var whistle_text := "none";
+	if( CInt(rec.Whistle) )
+		var whistle := SystemFindObjectBySerial( CInt(rec.Whistle) );
+		if( whistle )
+			whistle_text := Hex(rec.Whistle) + " (exists)";
+		else
+			whistle_text := Hex(rec.Whistle) + " (MISSING)";
+		endif
+	endif
+	var live_text := "none";
+	var live_serial := CInt( GetObjProperty(targ, "OmegaMountSerial") );
+	if( live_serial )
+		live_text := Hex(live_serial) + " (mount #id " + CInt(GetObjProperty(targ, "OmegaMountId")) + ")";
+	endif
+
+	// 2026-12-03: styled like the house sign's House Management gump.
+	var gump := GFCreateGump( 50, 50, 460, 440 );
+	GFResizePic( gump, 0, 0, ADM_BG, 460, 440 );
+	GFTextLine( gump, 120, 15, ADM_TITLE, "Omega Mounts Admin - " + targ.name );
+	var status := "online";
+	if( !targ.ip )
+		status := "offline";
+	endif
+	GFTextLine( gump, 30, 45, ADM_TXT, "Account: " + targ.acctname + "   Serial: " + Hex(targ.serial) + "   (" + status + ")" );
+	if( !has_record )
+		GFTextLine( gump, 30, 67, 33, "No Omega Mounts record yet (shown values are defaults)." );
+	endif
+	GFTextLine( gump, 30, 89, ADM_TXT, "Whistle: " + whistle_text );
+	GFTextLine( gump, 30, 111, ADM_TXT, "Mounts: " + mounts.size() + " / " + OM_MAX_MOUNTS + "   Default id: " + CInt(rec.DefMount) + "   Charges: " + CInt(rec.Charges) );
+	GFTextLine( gump, 30, 133, ADM_TXT, "Mount out: " + live_text );
+	GFTextLine( gump, 30, 155, ADM_TXT, "Unlocked hues on account: " + hues.size() );
+
+	var labels := array{ "Issue replacement whistle (old one destroyed)", "Add a mount", "Set rebirth charges", "Add an unlocked hue", "Force-dismiss mount that is out", "Remove a mount...", "Remove an unlocked hue..." };
+	var values := array{ ADM_REISSUE, ADM_ADDMOUNT, ADM_CHARGES, ADM_ADDHUE, ADM_DISMISS, ADM_MOUNTS, ADM_HUES };
+	foreach label in labels
+		var y := 190 + (_label_iter - 1) * 26;
+		GFAddButton( gump, 35, y, ADM_BTN_UP, ADM_BTN_DOWN, GF_CLOSE_BTN, values[_label_iter] );
+		GFTextLine( gump, 70, y, ADM_TXT, label );
+	endforeach
+	GFAddButton( gump, 195, 395, 243, 241, GF_CLOSE_BTN, ADM_CLOSE );
+
+	var res := GFSendGump( who, gump );
+	return CInt( res[0] );
+endfunction
+
+// Paged pick list; returns the 1-based index chosen, or 0.
+function PickFromList( who, title, byref lines )
+	var per_page := 12;
+	var total := lines.size();
+	var pages := 1;
+	if( total > per_page )
+		pages := CInt( (total + per_page - 1) / per_page );
+	endif
+	var gump := GFCreateGump( 70, 70, 420, 490 );
+	GFResizePic( gump, 0, 0, ADM_BG, 420, 490 );
+	GFTextLine( gump, 35, 15, ADM_TITLE, title );
+	if( !total )
+		GFTextLine( gump, 35, 56, ADM_TXT, "(nothing to list)" );
+	endif
+	var page_num;
+	for( page_num := 1; page_num <= pages; page_num := page_num + 1 )
+		GFPage( gump, page_num );
+		var first := (page_num - 1) * per_page + 1;
+		var last := first + per_page - 1;
+		if( last > total )
+			last := total;
+		endif
+		var idx;
+		for( idx := first; idx <= last; idx := idx + 1 )
+			var y := 56 + (idx - first) * 28;
+			GFAddButton( gump, 35, y, ADM_BTN_UP, ADM_BTN_DOWN, GF_CLOSE_BTN, ADM_PICK + idx );
+			GFTextCrop( gump, 70, y, 320, 20, ADM_TXT, lines[idx] );
+		endfor
+		if( page_num > 1 )
+			GFAddButton( gump, 30, 420, 4014, 4016, GF_PAGE_BTN, page_num - 1 );
+		endif
+		if( page_num < pages )
+			GFAddButton( gump, 360, 420, 4005, 4007, GF_PAGE_BTN, page_num + 1 );
+		endif
+	endfor
+	GFPage( gump, 0 );
+	GFAddButton( gump, 175, 450, 243, 241, GF_CLOSE_BTN, ADM_CLOSE );
+	var res := GFSendGump( who, gump );
+	var btn := CInt( res[0] );
+	if( btn > ADM_PICK and btn <= ADM_PICK + total )
+		return btn - ADM_PICK;
+	endif
+	return 0;
+endfunction
+
+function Reissue( who, targ )
+	var new_whistle := OM_ReissueWhistle( targ );
+	if( !new_whistle )
+		SendSysMessage( who, "Could not create a whistle in their backpack (full?).", FONT_NORMAL, OM_ERR_COLOR );
+		return 0;
+	endif
+	AdminLog( who, targ, "reissued whistle " + Hex(new_whistle.serial) );
+	SendSysMessage( who, "New whistle " + Hex(new_whistle.serial) + " placed in their backpack.", FONT_NORMAL, OM_MSG_COLOR );
+	if( targ.ip )
+		SendSysMessage( targ, "Staff have placed a new Omega Mount Whistle in your backpack.", FONT_NORMAL, OM_MSG_COLOR );
+	endif
+	return 1;
+endfunction
+
+function AddMount( who, targ )
+	var kinds := OM_AllKinds();
+	var lines := array{};
+	foreach kind in kinds
+		lines.append( OM_KindName(kind) + "  [" + kind + "]" );
+	endforeach
+	var pick := PickFromList( who, "Add which mount?", lines );
+	if( !pick )
+		return 0;
+	endif
+	set_critical( 1 );
+	var rec := LoadOrNew( targ );
+	var id := OM_AddEntry( rec, kinds[pick] );
+	if( !id )
+		set_critical( 0 );
+		SendSysMessage( who, "Their whistle is full.", FONT_NORMAL, OM_ERR_COLOR );
+		return 0;
+	endif
+	OM_SaveRecordFor( targ.acctname, targ.serial, rec );
+	set_critical( 0 );
+	AdminLog( who, targ, "added mount " + kinds[pick] + " id " + id );
+	SendSysMessage( who, "Added " + OM_KindName(kinds[pick]) + " (id " + id + ").", FONT_NORMAL, OM_MSG_COLOR );
+	return 1;
+endfunction
+
+function RemoveMount( who, targ )
+	var rec := LoadOrNew( targ );
+	var mounts := rec.Mounts;
+	var lines := array{};
+	foreach entry in mounts
+		var line := "#" + _entry_iter + "  " + OM_EntryLabel(entry) + "  (id " + entry.Id + ", hue " + CInt(entry.Hue) + ")";
+		if( entry.Dead )
+			line := line + " dead";
+		endif
+		lines.append( line );
+	endforeach
+	var pick := PickFromList( who, "Remove which mount?", lines );
+	if( !pick )
+		return 0;
+	endif
+	var id := CInt( mounts[pick].Id );
+	set_critical( 1 );
+	if( CInt(GetObjProperty(targ, "OmegaMountId")) == id )
+		var live := OM_GetLiveMount( targ );
+		if( live )
+			OM_RemoveLiveObject( live );
+		endif
+		EraseObjProperty( targ, "OmegaMountSerial" );
+		EraseObjProperty( targ, "OmegaMountId" );
+	endif
+	rec := LoadOrNew( targ );
+	OM_RemoveEntry( rec, id );
+	OM_SaveRecordFor( targ.acctname, targ.serial, rec );
+	set_critical( 0 );
+	AdminLog( who, targ, "removed mount id " + id );
+	SendSysMessage( who, "Mount id " + id + " removed.", FONT_NORMAL, OM_MSG_COLOR );
+	return 1;
+endfunction
+
+function SetCharges( who, targ )
+	var answer := SendTextEntryGump( who, "Rebirth charges (0 - " + OM_MAX_CHARGES + "):", TE_CANCEL_ENABLE, TE_STYLE_NUMERICAL, OM_MAX_CHARGES );
+	if( !answer )
+		return 0;
+	endif
+	var charges := CInt( answer );
+	if( charges < 0 )
+		charges := 0;
+	elseif( charges > OM_MAX_CHARGES )
+		charges := OM_MAX_CHARGES;
+	endif
+	set_critical( 1 );
+	var rec := LoadOrNew( targ );
+	rec.Charges := charges;
+	OM_SaveRecordFor( targ.acctname, targ.serial, rec );
+	set_critical( 0 );
+	AdminLog( who, targ, "set charges " + charges );
+	SendSysMessage( who, "Rebirth charges set to " + charges + ".", FONT_NORMAL, OM_MSG_COLOR );
+	return 1;
+endfunction
+
+function AddHue( who, targ )
+	var answer := SendTextEntryGump( who, "Hue number to unlock for account " + targ.acctname + ":", TE_CANCEL_ENABLE, TE_STYLE_NUMERICAL, 9999 );
+	if( !answer )
+		return 0;
+	endif
+	var hue := CInt( answer );
+	if( hue < 1 )
+		SendSysMessage( who, "That is not a hue.", FONT_NORMAL, OM_ERR_COLOR );
+		return 0;
+	endif
+	set_critical( 1 );
+	var hues := OM_LoadHues( targ.acctname );
+	if( hue in hues )
+		set_critical( 0 );
+		SendSysMessage( who, "Hue " + hue + " is already unlocked.", FONT_NORMAL, OM_MSG_COLOR );
+		return 0;
+	endif
+	hues.append( hue );
+	OM_SaveHues( targ.acctname, hues );
+	set_critical( 0 );
+	AdminLog( who, targ, "unlocked hue " + hue + " on account " + targ.acctname );
+	SendSysMessage( who, "Hue " + hue + " unlocked for account " + targ.acctname + ".", FONT_NORMAL, OM_MSG_COLOR );
+	return 1;
+endfunction
+
+function RemoveHue( who, targ )
+	var hues := OM_LoadHues( targ.acctname );
+	var lines := array{};
+	foreach hue in hues
+		lines.append( "Hue " + CInt(hue) );
+	endforeach
+	var pick := PickFromList( who, "Remove which hue?", lines );
+	if( !pick )
+		return 0;
+	endif
+	var gone := CInt( hues[pick] );
+	set_critical( 1 );
+	hues := OM_LoadHues( targ.acctname );
+	var at := gone in hues;
+	if( at )
+		hues.erase( at );
+		OM_SaveHues( targ.acctname, hues );
+	endif
+	set_critical( 0 );
+	AdminLog( who, targ, "removed hue " + gone + " from account " + targ.acctname );
+	SendSysMessage( who, "Hue " + gone + " removed.", FONT_NORMAL, OM_MSG_COLOR );
+	return 1;
+endfunction
+
+function ForceDismiss( who, targ )
+	set_critical( 1 );
+	var rec := OM_LoadRecordFor( targ.acctname, targ.serial );
+	var done := 0;
+	if( rec )
+		done := OM_Dismiss( targ, rec );
+		if( done )
+			OM_SaveRecordFor( targ.acctname, targ.serial, rec );
+		endif
+	endif
+	if( !done )
+		// No record or the pointer is stale: remove whatever the pointer names.
+		var live_serial := CInt( GetObjProperty(targ, "OmegaMountSerial") );
+		if( live_serial )
+			var live := SystemFindObjectBySerial( live_serial );
+			if( live and CInt(GetObjProperty(live, "OmegaMountOwner")) == targ.serial )
+				OM_RemoveLiveObject( live );
+				done := 1;
+			endif
+		endif
+		EraseObjProperty( targ, "OmegaMountSerial" );
+		EraseObjProperty( targ, "OmegaMountId" );
+	endif
+	set_critical( 0 );
+	AdminLog( who, targ, "force-dismiss (" + done + ")" );
+	if( done )
+		SendSysMessage( who, "Their mount was dismissed.", FONT_NORMAL, OM_MSG_COLOR );
+	else
+		SendSysMessage( who, "They had no Omega Mount out. Live-mount pointer cleared.", FONT_NORMAL, OM_MSG_COLOR );
+	endif
+	return 1;
+endfunction

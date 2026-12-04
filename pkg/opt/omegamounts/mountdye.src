@@ -1,0 +1,70 @@
+// Mount Dye use script (2026-12-03).
+// Double-click, then target a Mount Dye Station within 3 tiles: the dye's hue
+// is unlocked for every character on the account and the dye is used up.
+// A hue the account already has is refused and the dye is kept.
+use uo;
+use os;
+
+include ":omegamounts:include/omegamounts";
+
+program use_mountdye( who, dye )
+	if( !ReserveItem(dye) )
+		return 0;
+	endif
+	if( !OM_InBackpack(who, dye) )
+		SendSysMessage( who, "The Mount Dye must be in your backpack.", FONT_NORMAL, OM_ERR_COLOR );
+		ReleaseItem( dye );
+		return 0;
+	endif
+	var hue := CInt( dye.color );
+	if( !hue )
+		SendSysMessage( who, "This Mount Dye has no colour in it.", FONT_NORMAL, OM_ERR_COLOR );
+		ReleaseItem( dye );
+		return 0;
+	endif
+
+	var colour_name := OM_HueName( hue );
+	if( colour_name )
+		colour_name := " (" + colour_name + ")";
+	endif
+	SendSysMessage( who, "This Mount Dye holds hue " + hue + colour_name + ". Target a Mount Dye Station to unlock it.", FONT_NORMAL, OM_MSG_COLOR );
+	var targetted := Target( who, TGTOPT_NOCHECK_LOS );
+	if( !targetted )
+		SendSysMessage( who, "Cancelled.", FONT_NORMAL, OM_MSG_COLOR );
+		ReleaseItem( dye );
+		return 0;
+	endif
+	if( !OM_IsStation(targetted) )
+		SendSysMessage( who, "That is not a Mount Dye Station.", FONT_NORMAL, OM_ERR_COLOR );
+		ReleaseItem( dye );
+		return 0;
+	endif
+	if( Distance(who, targetted) > OM_STATION_RANGE )
+		SendSysMessage( who, "You need to stand closer to the station.", FONT_NORMAL, OM_ERR_COLOR );
+		ReleaseItem( dye );
+		return 0;
+	endif
+
+	set_critical( 1 );
+	var hues := OM_LoadHues( who.acctname );
+	if( hue in hues )
+		set_critical( 0 );
+		SendSysMessage( who, "Your account has already unlocked hue " + hue + ". You keep the dye.", FONT_NORMAL, OM_ERR_COLOR );
+		ReleaseItem( dye );
+		return 0;
+	endif
+	hues.append( hue );
+	if( !OM_SaveHues(who.acctname, hues) )
+		set_critical( 0 );
+		SendSysMessage( who, "The hue could not be unlocked. Please tell a staff member.", FONT_NORMAL, OM_ERR_COLOR );
+		ReleaseItem( dye );
+		return 0;
+	endif
+	// 2026-12-03: dyes have StackLimit 1; take one anyway in case an old pile exists.
+	SubtractAmount( dye, 1 );
+	set_critical( 0 );
+
+	PlayObjectCenteredEffectEX( targetted, 0x376A, 0xa, 0x1e, hue, 0 );
+	SendSysMessage( who, "Hue " + hue + colour_name + " is unlocked for your account. Change a mount's colour from your whistle menu (.omegamount) near a Mount Dye Station.", FONT_NORMAL, OM_MSG_COLOR );
+	return 1;
+endprogram

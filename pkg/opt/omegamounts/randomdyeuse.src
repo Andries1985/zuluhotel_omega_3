@@ -1,0 +1,29 @@
+// Random Mount Dye use script (2026-12-04). The vanity shop never makes this
+// item (it gives the dye straight away), but one made with .create turns into
+// a Mount Dye in a random droppable hue when double-clicked.
+use uo;
+
+include ":omegamounts:include/omegamounts";
+
+program use_randomdye( who, item )
+	if( !ReserveItem(item) )
+		return 0;
+	endif
+	if( !OM_InBackpack(who, item) )
+		SendSysMessage( who, "That must be in your backpack.", FONT_NORMAL, OM_ERR_COLOR );
+		ReleaseItem( item );
+		return 0;
+	endif
+	var dye := OM_CreateRandomDye( who );
+	if( !dye )
+		var why := "Your backpack is full.";
+		if( dye.errortext )
+			why := dye.errortext;
+		endif
+		SendSysMessage( who, why, FONT_NORMAL, OM_ERR_COLOR );
+		ReleaseItem( item );
+		return 0;
+	endif
+	DestroyItem( item );
+	return 1;
+endprogram

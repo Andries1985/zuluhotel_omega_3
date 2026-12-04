@@ -12,6 +12,7 @@ use uo;
 use cfgfile;
 use basic;
 use os;
+use math;
 
 include "include/attributes";
 include "include/client";
@@ -20,6 +21,8 @@ include "include/classes";
 include "include/itemutil";
 include "include/autoloop";
 include "include/resourcemanager";
+include "include/difficulty";
+include ":crafting:craftmenu";
 
 
 const ALCH_SFX_GRIND        := 0x0243;
@@ -70,67 +73,163 @@ exported function DoAlchemy( user, mortar, via_station := 0 )
 		return;
 	endif
 
-	SendSysmessage( user, "What would you like to use that on?" );
+	// 2026-12-03: the Alchemy crafting menu (same shared menu as Blacksmithy and
+	// Tinkering) replaces the "target a reagent, pick a potion" flow below,
+	// for the Mortar and Pestle and the Elven Alchemist's Table alike. The old
+	// flow is in git history; TryToMakePotion below still pours a stored
+	// mixture.
+	RunAlchemyGump( user, mortar, via_station );
 
-	var use_on := Target( user, TGTOPT_CHECK_LOS );
-	if( !use_on )
-		return;
+endfunction
+
+
+// 2026-12-03: mages pay CInt(Ceil(amount / class bonus)) of the reagent (the
+// old CanMake rounding); everyone else the listed amount (0 = no divider).
+function Alchemy_CostDivider( user )
+	if( GetObjProperty( user, CLASSEID_MAGE ) )
+		return ClasseBonus( user, CLASSEID_MAGE );
+	endif
+	return 0;
+endfunction
+
+
+// 2026-12-03: the Alchemy crafting menu (alchemymenu.cfg on the shared
+// craftmenu.inc). mortar is the carried Mortar and Pestle or the placed
+// station; via_station says which.
+function RunAlchemyGump( user, mortar, via_station )
+
+	var menu_cfg := ReadConfigFile( ":alchemy:alchemymenu" );
+	if( !menu_cfg )
+		SendSysMessage( user, "The Alchemy recipes could not be loaded." );
+		return 0;
 	endif
 
-	if( !IsReagent( use_on ) )
-		SendSysMessage( user, "That's not a reagent!" );
-		return;
-	endif
+	var divider := Alchemy_CostDivider( user );
 
-	if( !IsOnPlayer( user.backpack , use_on ) )
-		SendSysmessage( user, "That item has to be in your backpack." );
-		return;
-	endif
+	while( 1 )
+		var choice := CraftMenu_ShowCategoryGump( user, menu_cfg, "Alchemy", SKILLID_ALCHEMY, APPEAR_AT, array{}, 0, divider, 1 );
+		if( !choice )
+			return 0;
+		endif
 
-	if( !ReserveItem( use_on ) )
-		return;
-	endif
+		var element := menu_cfg[choice];
+		if( !element )
+			continue;
+		endif
 
-	if( !ReserveContainers( user, use_on.container ) )
-		return;
-	endif
+		var notes := array{};
+		if( divider )
+			notes.append( "Amounts shown are your reduced mage amounts." );
+		endif
 
-	var elem := conf[use_on.objtype];
-	if( !elem )
-		SendSysmessage( user, "You don't know any recipe that use this reagent." );
-		return;
-	endif
+		var detail := CraftMenu_ShowDetailGump( user, menu_cfg, choice, SKILLID_ALCHEMY, "Alchemy", notes, 0, divider, 1 );
+		if( !detail )
+			continue;
+		endif
 
-	var regRequest := MakeBackpackRequest( user, use_on );
+		Alchemy_Brew( user, mortar, via_station, CInt(choice), element, detail );
+		return 1;
+	endwhile
 
-	var possibles := GetConfigStringArray( elem, "potion" );
-	if( !len(possibles) )
-		SendSysmessage( user, "You don't know any recipe that use this reagent." );
-		return;
-	endif
+endfunction
 
-	var menu := CreateMenu( "Select a potion to make" );
-	var num_possibilities;
+
+// 2026-12-03: the brewing loop for one menu pick. Same rules as the old
+// TryToMakePotion/CanMake: the reagent is ground up before the roll (lost on
+// a failure), the bottle is only used on a success, skill points are
+// difficulty x 15, a mage pays the reduced amount, everyone pays half during a
+// Half-Resources Power Hour (2026-12-04),
+// and gets the Level 1-5 potion. AutoLoop's count was already set by
+// CraftMenu_ShowDetailGump -- don't call AutoLoop_init here.
+function Alchemy_Brew( user, mortar, via_station, product, element, detail )
+
+	var regRequest := detail.slot1;
+	var bottleRequest := detail.slot2;
+	var difficulty := CInt( element.Skill );
 	var mage := GetObjProperty( user, CLASSEID_MAGE );
 
-	foreach potion_type in possibles
-		if( CanMake( user, potion_type, use_on, mage, usereg := 0, regRequest := regRequest ) )
-			AddMenuItem( menu, conf[potion_type].objtype, potion_type );
-			num_possibilities := 1;
+	var amount_needed := CInt( element.Material );
+	var bonus := 0;
+	if( mage )
+		amount_needed := CInt( Ceil( amount_needed / ClasseBonus( user, CLASSEID_MAGE ) ) );
+		if( amount_needed < 1 )
+			amount_needed := 1;
 		endif
-	endforeach
 
-	if( !num_possibilities )
-		SendSysMessage( user, "You can't make any potions!" );
-		return;
+		var itemcfg := ReadConfigFile( ":alchemy:itemdesc" );
+		var base := CInt( itemcfg[product].Strength );
+		bonus := CInt( base * ClasseBonus( user, CLASSEID_MAGE ) ) - base;
+		if( !bonus )
+			bonus := 1;
+		endif
 	endif
 
-	var choice := SelectMenuItem2( user, menu ).index;
-	if( !choice )
-		return;
-	endif
+	// 2026-12-04: the Half-Resources Power Hour halves the reagent for
+	// everyone now, like every other craft (it used to be mages only, so the
+	// menu's Make Max promised non-mages twice what they could brew). Same
+	// helper the menu uses, so the shown amount is the amount charged.
+	amount_needed := CraftMenu_PowerHourCost( user, amount_needed, element.Category );
 
-	TryToMakePotion( user, mortar, possibles[choice], use_on, mage, regRequest );
+	var make_what := ReturnTruePotion( product, bonus );
+	var made := 0;
+
+	SendSysMessage( user, "You start grinding reagents..." );
+
+	while( AutoLoop_more() and !user.dead )
+
+		if( !via_station )
+			if( !mortar or !IsOnPlayer( user.backpack, mortar ) )
+				SendSysMessage( user, "Your mortar has to be in your backpack." );
+				break;
+			endif
+		endif
+
+		var i;
+		for( i := 1 ; i <= NUM_PERFORM ; i := i + 1 )
+			PlaySoundEffect( user, ALCH_SFX_GRIND );
+			PerformAction( user, ANIM_SALUTE );
+			Sleepms( ANIM_DELAY_MS );
+		endfor
+
+		// Reagent and bottle confirmed right before charging; the reagent is
+		// spent now, the bottle only if the roll succeeds.
+		if( !HasCraftingResources( user, regRequest, amount_needed, bottleRequest, 1 ) )
+			SendSysMessage( user, "You no longer have the materials for that." );
+			break;
+		endif
+		if( !ConsumeResource( user, regRequest, amount_needed ) )
+			SendSysMessage( user, "You no longer have the materials for that." );
+			break;
+		endif
+
+		sendDiff( user, difficulty );
+
+		if( CheckSkill( user, SKILLID_ALCHEMY, difficulty, difficulty * ALCH_POINT_MULTIPLIER ) )
+			if( !ConsumeResource( user, bottleRequest, 1 ) )
+				if( !via_station )
+					SendSysMessage( user, "With no bottles, you are forced to store the mixture in your mortar" );
+					SetObjProperty( mortar, "contents", make_what );
+				else
+					SendSysMessage( user, "You have no empty bottle to pour it into, and the mixture is lost." );
+				endif
+				break;
+			endif
+			if( !AlchemyCreatePotion( user, mortar, make_what ) )
+				SendSysMessage( user, "Your backpack is full." );
+				break;
+			endif
+			made := made + 1;
+			PlaySoundEffect( user, ALCH_SFX_POUR );
+		else
+			PlaySoundEffect( user, ALCH_SFX_POUR );
+			PrintTextAbovePrivate( user, "You pour out the useless mixture", user );
+		endif
+
+	endwhile
+
+	SendSysMessage( user, "You stop grinding reagents." );
+	AutoLoop_finish();
+	return made;
 
 endfunction
 

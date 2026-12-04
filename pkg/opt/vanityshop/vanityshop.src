@@ -2,6 +2,7 @@ use uo;
 use os;
 use math;
 use cfgfile;
+use basic;
 
 include "include/client";
 include ":mdgumps:include/gumps";
@@ -12,13 +13,20 @@ const GUILD_UNIFORM_PRICE := 666;
 const ICON_OMEGA_TOKEN := 0x3679;
 const OBJ_OMEGA_TOKEN := 0x4000AA;
 
+// 2026-12-03: categorised. The shop opens on a list of categories
+// (categories.cfg); each category has its own pages, cheapest first, and a
+// Categories button back to the list. An item picks its category with
+// "VanityCategory <key>" in its itemdesc entry; no or an unknown key puts it
+// on the last category (Misc).
+const BTN_BACK     := 2;
+const BTN_CATEGORY := 100;
+const BTN_ITEM     := 1000;
+
 var vanitystuff := array{};
+var categories := array{};	// structs {Key, Title}, in display order
 var gump;
 
 program VanityShop(who)
-
-	GetConfigItems(":*:itemdesc");
-	CreateGump();
 
 	if( GetObjProperty( who, PROPID_MOBILE_BROWSING) )
 		SendSysMessage( who, "You're already browsing the Vanity Shop.", FONT_NORMAL, 2595 );
@@ -26,15 +34,110 @@ program VanityShop(who)
 	else
 		SetObjProperty( who, PROPID_MOBILE_BROWSING, 1 );
 	endif
-	
-	var ret := GFSendGump(who, gump);
-	if (ret[0])
-		ConfirmItemPurchase(who, ret[0] );
-	endif
-	
+
+	LoadCategories();
+	GetConfigItems(":*:itemdesc");
+	var stuff_idx;
+	for (stuff_idx := 1; stuff_idx <= vanitystuff.size(); stuff_idx := stuff_idx + 1)
+		vanitystuff[stuff_idx].CatIdx := CategoryIndex(vanitystuff[stuff_idx].Category);
+	endfor
+
+	var cat_idx := 0;
+	while (who)
+		if (!cat_idx)
+			CreateCategoryGump();
+			var cat_ret := GFSendGump(who, gump);
+			var cat_btn := CInt(cat_ret[0]);
+			if (cat_btn > BTN_CATEGORY && cat_btn <= BTN_CATEGORY + categories.size())
+				cat_idx := cat_btn - BTN_CATEGORY;
+			else
+				break;
+			endif
+		else
+			CreateGump(cat_idx);
+			var ret := GFSendGump(who, gump);
+			var btn := CInt(ret[0]);
+			if (btn == BTN_BACK)
+				cat_idx := 0;
+			elseif (btn > BTN_ITEM && btn <= BTN_ITEM + vanitystuff.size())
+				ConfirmItemPurchase(who, btn - BTN_ITEM);
+				break;
+			else
+				break;
+			endif
+		endif
+	endwhile
+
 	EraseObjProperty( who, PROPID_MOBILE_BROWSING );
 
 endprogram
+
+// Reads categories.cfg: "Category <key> <title>" lines, in order. Falls back
+// to one catch-all page if the file is missing.
+function LoadCategories()
+
+	var cfg := ReadConfigFile(":vanityshop:categories");
+	if (cfg)
+		var elem := FindConfigElem(cfg, "All");
+		if (elem)
+			var cat_lines := GetConfigStringArray(elem, "Category");
+			foreach cat_line in cat_lines
+				var words := SplitWords(StrReplace(cat_line, CChr(9), " "));
+				var cat_key := "";
+				var cat_title := "";
+				foreach word in words
+					if (word)
+						if (!cat_key)
+							cat_key := word;
+						elseif (cat_title)
+							cat_title := cat_title + " " + word;
+						else
+							cat_title := word;
+						endif
+					endif
+				endforeach
+				if (cat_key)
+					if (!cat_title)
+						cat_title := cat_key;
+					endif
+					categories.append(struct{ "Key" := cat_key, "Title" := cat_title });
+				endif
+			endforeach
+		endif
+	endif
+	if (!categories.size())
+		categories.append(struct{ "Key" := "Misc", "Title" := "Vanity Shop" });
+	endif
+
+endfunction
+
+// Category number for a VanityCategory key; unknown or missing = the last one.
+function CategoryIndex(cat_key)
+
+	if (cat_key)
+		foreach cat in categories
+			if (Lower(cat.Key) == Lower(cat_key))
+				return _cat_iter;
+			endif
+		endforeach
+	endif
+	return categories.size();
+
+endfunction
+
+// vanitystuff indexes in one category, cheapest first (vanitystuff is
+// already sorted by cost).
+function CategoryItems(cat_idx)
+
+	var picks := array{};
+	foreach entry in vanitystuff
+		if (entry.CatIdx == cat_idx)
+			picks.append(_entry_iter);
+		endif
+	endforeach
+	return picks;
+
+endfunction
 
 
 function GetConfigItems(file)
@@ -73,11 +176,29 @@ endfunction
 
 function AddVanityItem(key, element, clean_desc, amount)
 
-	var item := struct{"Type","Name","Desc","Graphic","Color","Cost","Amount"};
+	var item := struct{"Type","Name","Desc","Graphic","Color","Cost","Amount","Category","CatIdx","Create","CreateScript"};
 	item.Type := key;
+	item.Category := GetConfigString(element, "VanityCategory");
 	item.Name := GetConfigString(element, "Name");
+	// 2026-12-04: create by the itemdesc Name. The engine reads a numeric
+	// objtype string with strtol, which tops out at 0x7FFFFFFF on Windows, so
+	// a key like "0xd33d0999" (Gothic Rose Castle deed) asked for an objtype
+	// that doesn't exist and the shop said "You need more room".
+	item.Create := key;
+	if (item.Name)
+		item.Create := item.Name;
+	endif
+	// 2026-12-04: optional VanityCreateScript: the shop runs it (with the buyer)
+	// instead of creating the item; it returns the item it made, or an error.
+	item.CreateScript := GetConfigString(element, "VanityCreateScript");
 	item.Desc := clean_desc[1];
 	item.Graphic := GetConfigInt(element, "Graphic");
+	// 2026-12-03: ShopGraphic = picture shown in the shop when it differs from
+	// the item's own art (Omega Mount certificates are letters).
+	var shop_graphic := GetConfigInt(element, "ShopGraphic");
+	if (shop_graphic)
+		item.Graphic := shop_graphic;
+	endif
 	item.Color := GetConfigInt(element, "Color");
 	item.Cost := GetConfigInt(element, "VanityCost");
 	item.Amount := amount;
@@ -105,7 +226,10 @@ function AddVanityItem(key, element, clean_desc, amount)
 
 endfunction
 
-function CreateGump()
+// The shop frame and title, shared by the category list and item pages.
+// 2026-12-03: 112 px wider than before (two more frame pieces) so long names
+// such as "Armored Swamp Dragon Omega Mount" fit.
+function DrawShopFrame()
 
 	gump := GFCreateGump(500,200);
 	//GFClosable(gump, 1);
@@ -116,36 +240,84 @@ function CreateGump()
 	GFGumpPic(gump, 113, 0, 3901);
 	GFGumpPic(gump, 169, 0, 3901);
 	GFGumpPic(gump, 225, 0, 3901);
-	GFGumpPic(gump, 281, 0, 3902);
+	GFGumpPic(gump, 281, 0, 3901);
+	GFGumpPic(gump, 337, 0, 3901);
+	GFGumpPic(gump, 393, 0, 3902);
 	//mid 1
 	GFGumpPic(gump, 0, 140, 3903);
 	GFGumpPic(gump, 113, 140, 3904);
 	GFGumpPic(gump, 169, 140, 3904);
 	GFGumpPic(gump, 225, 140, 3904);
-	GFGumpPic(gump, 281, 140, 3905);
+	GFGumpPic(gump, 281, 140, 3904);
+	GFGumpPic(gump, 337, 140, 3904);
+	GFGumpPic(gump, 393, 140, 3905);
 	//mid 2
 	GFGumpPic(gump, 0, 181, 3903);
 	GFGumpPic(gump, 113, 181, 3904);
 	GFGumpPic(gump, 169, 181, 3904);
 	GFGumpPic(gump, 225, 181, 3904);
-	GFGumpPic(gump, 281, 181, 3905);
+	GFGumpPic(gump, 281, 181, 3904);
+	GFGumpPic(gump, 337, 181, 3904);
+	GFGumpPic(gump, 393, 181, 3905);
 	//mid 3
 	GFGumpPic(gump, 0, 222, 3903);
 	GFGumpPic(gump, 113, 222, 3904);
 	GFGumpPic(gump, 169, 222, 3904);
 	GFGumpPic(gump, 225, 222, 3904);
-	GFGumpPic(gump, 281, 222, 3905);
+	GFGumpPic(gump, 281, 222, 3904);
+	GFGumpPic(gump, 337, 222, 3904);
+	GFGumpPic(gump, 393, 222, 3905);
 
 	//bottom
 	GFGumpPic(gump, 0, 263, 3906);
 	GFGumpPic(gump, 113, 263, 3907);
 	GFGumpPic(gump, 169, 263, 3907);
 	GFGumpPic(gump, 225, 263, 3907);
-	GFGumpPic(gump, 281, 263, 3908);
+	GFGumpPic(gump, 281, 263, 3907);
+	GFGumpPic(gump, 337, 263, 3907);
+	GFGumpPic(gump, 393, 263, 3908);
 
-	GFTextLine(gump, 107, 7, 51, "Welcome to the Omega Vanity Shop!");
-	GFTextLine(gump, 62, 39, 50, "Select what you'd like to purchase:");
+	GFTextLine(gump, 163, 7, 51, "Welcome to the Omega Vanity Shop!");
+
+endfunction
+
+// First page: one row per category that has something for sale, with the
+// cheapest item's picture and the number of items.
+function CreateCategoryGump()
+
+	DrawShopFrame();
+	GFTextLine(gump, 62, 39, 50, "Choose a category:");
+
+	var prev_y := 20;
+	var prev_x := 43;
+	foreach cat in categories
+		var picks := CategoryItems(_cat_iter);
+		if (picks.size())
+			var first := vanitystuff[picks[1]];
+			GFAddButton(gump, prev_x, prev_y+54, 1209, 1210, 1, BTN_CATEGORY + _cat_iter);
+			GFTilePic(gump, prev_x+15, prev_y+50, first.Graphic, first.Color);
+			GFTextLine(gump, prev_x+65, prev_y+50, 90, cat.Title);
+			var count_text := picks.size() + " items";
+			if (picks.size() == 1)
+				count_text := "1 item";
+			endif
+			GFTextLine(gump, prev_x+300, prev_y+50, 44, count_text);
+			prev_y := prev_y+35;
+		endif
+	endforeach
+
+endfunction
+
+// One category's items, 8 to a page, cheapest first, with a button back to
+// the category list.
+function CreateGump(cat_idx)
+
+	DrawShopFrame();
+	GFTextLine(gump, 62, 39, 50, categories[cat_idx].Title);
+	GFAddButton(gump, 330, 39, 4014, 4016, 1, BTN_BACK);
+	GFTextLine(gump, 365, 39, 50, "Categories");
 		
+	var picks := CategoryItems(cat_idx);
 	GFPage(gump, 1);
 	var page := 1;
 	var count := 0;
@@ -153,30 +325,31 @@ function CreateGump()
 	var prev_y := 20;
 	var prev_x := 43;
 	
-	foreach item in vanitystuff
+	foreach pick in picks
+		var item := vanitystuff[pick];
 		if (count >= perpage)
 			page := page +1;
 			// next page
-			GFAddButton(gump, 351, 320, 9704, 5606, 0, page);
+			GFAddButton(gump, 463, 320, 9704, 5606, 0, page);
 			GFPage(gump, page);
 			if (page != 1)
-				GFAddButton(gump, 351, 75, 9700, 5604, 0, page-1);
+				GFAddButton(gump, 463, 75, 9700, 5604, 0, page-1);
 			endif
 			prev_y := 20;
 			prev_x := 43;
 			count := 0;
 
-		elseif (_item_iter == vanitystuff.size())
+		elseif (_pick_iter == picks.size())
 			if (page != 1)
-				GFAddButton(gump, 351, 75, 9700, 5604, 0, page-1);
+				GFAddButton(gump, 463, 75, 9700, 5604, 0, page-1);
 			endif
 		endif
 
-		GFAddButton(gump, prev_x, prev_y+54, 1209, 1210, 1, _item_iter);
+		GFAddButton(gump, prev_x, prev_y+54, 1209, 1210, 1, BTN_ITEM + pick);
 		GFTilePic(gump, prev_x+15, prev_y+50, item.Graphic, item.Color);
-		GFTextCrop(gump, prev_x+65, prev_y+50, 190, 25, 90, item.Desc);
-		GFTextLine(gump, prev_x+260, prev_y+50, 44, item.Cost);
-		GFTilePic(gump, prev_x+270, prev_y+50, ICON_OMEGA_TOKEN);
+		GFTextCrop(gump, prev_x+65, prev_y+50, 300, 25, 90, item.Desc);
+		GFTextLine(gump, prev_x+372, prev_y+50, 44, item.Cost);
+		GFTilePic(gump, prev_x+382, prev_y+50, ICON_OMEGA_TOKEN);
 
 		prev_y := prev_y+35;
 		count := count+1;
@@ -187,26 +360,27 @@ endfunction
 
 function ConfirmItemPurchase(who, item)
 
-	var item_type := vanitystuff[item].Type;
+	var item_type := vanitystuff[item].Create;
+	var create_script := vanitystuff[item].CreateScript;
 	var item_desc := vanitystuff[item].Desc;
 	var item_graphic := vanitystuff[item].Graphic;
 	var item_color := vanitystuff[item].Color;
 	var item_cost := vanitystuff[item].Cost;
 
-	var gump := GFCreateGump(20, 20, 180, 170);
-	GFResizePic(gump, 20, 20, 9260, 180, 170);
+	// 2026-12-03: 80 px wider so long names (Omega Mount certificates) fit.
+	var gump := GFCreateGump(20, 20, 260, 170);
+	GFResizePic(gump, 20, 20, 9260, 260, 170);
 
-	GFResizePic(gump, 30,30, 9350, 160, 150);
-	GFResizePic(gump, 44, 35, 9200, 130, 25);
-	GFTextLine(gump, 52, 36, 53, "Purchase Item?");
-	GFTextCrop(gump, 45, 61, 120, 10, 90, item_desc);
-	GFTilePic(gump, 85, 87, item_graphic, item_color);
-	GFTextLine(gump, 85, 125, 38, item_cost);
-	GFTilePic(gump, 105, 125, ICON_OMEGA_TOKEN);
-	GFHTMLArea(gump, 120, 80, 270, 70, "<CENTER>" ,0,0 );
+	GFResizePic(gump, 30,30, 9350, 240, 150);
+	GFResizePic(gump, 44, 35, 9200, 210, 25);
+	GFTextLine(gump, 92, 36, 53, "Purchase Item?");
+	GFTextCrop(gump, 45, 61, 215, 20, 90, item_desc);
+	GFTilePic(gump, 125, 87, item_graphic, item_color);
+	GFTextLine(gump, 125, 125, 38, item_cost);
+	GFTilePic(gump, 145, 125, ICON_OMEGA_TOKEN);
 
 	GFAddButton(gump, 42, 150, 2128, 2129, 1, 10);
-	GFAddButton(gump, 120, 150, 2119, 2120, 1, 0);
+	GFAddButton(gump, 200, 150, 2119, 2120, 1, 0);
 	var data := GFSendGump(who, gump);
 
 	if (data[0] == 10)
@@ -266,9 +440,20 @@ function ConfirmItemPurchase(who, item)
 			endforeach
 			DestroyItem(temp_bag);
 		else
-			var single_item := CreateItemInBackpack( who, item_type, 1 );
+			var single_item;
+			if (create_script)
+				single_item := Run_Script_To_Completion( create_script, who );
+			else
+				single_item := CreateItemInBackpack( who, item_type, 1 );
+			endif
 			if (!single_item)
-				SendSysMessage(who, "You need more room in your backpack.");
+				// A create script's own reason (e.g. no dye colours set up) wins;
+				// no tokens are taken either way.
+				if (create_script and single_item.errortext)
+					SendSysMessage(who, single_item.errortext);
+				else
+					SendSysMessage(who, "You need more room in your backpack.");
+				endif
 				EraseObjProperty( who, PROPID_MOBILE_BROWSING );
 				return 0;
 			endif

@@ -1,0 +1,26 @@
+////////////////////////////////////////////////////////////////////////////
+// alchemymachine.src -- double-click script of the Alchemy Machine
+// (0x9D83 south / 0x9D84 east, pkg/std/alchemy/itemdesc.cfg).
+//
+// 2026-12-03: opens the Alchemy Plus crafting menu (alchemyplus.inc). The
+// machine counts as the Mortar and Pestle. Everyone, Thieves included, gets
+// the same menu. It used to run the plain Alchemy station script.
+////////////////////////////////////////////////////////////////////////////
+use uo;
+use os;
+
+include "alchemyplus";
+
+program use_alchemy_machine( character, machine )
+
+	if( Distance( character, machine ) > 2 )
+		SendSysMessage( character, "You are too far away to use that." );
+		return 0;
+	endif
+
+	// 2026-12-03 (review): no ReserveItem - it locked the machine for everyone
+	// while one player's menu was open. The brew loop now stops when the
+	// brewer walks more than 2 tiles away.
+	RunAlchemyPlusGump( character, machine, 1 );
+
+endprogram

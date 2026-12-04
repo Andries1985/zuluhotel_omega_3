@@ -205,6 +205,7 @@ function ArcoPvpAct( byref st, btn )
 		endif
 		ArcoRemoveFromHand( me, slot );
 		ArcoPvpLog( st, me_name + " discarded " + card.name + ": " + card.text );
+		ArcoNoteCard( st, card, me_name + " discarded", 1 );
 		if( st.discard_mode )
 			st.discard_mode := 0;
 			ArcoDrawInto( me );
@@ -223,6 +224,7 @@ function ArcoPvpAct( byref st, btn )
 		me_before := ArcoCopyStats( me );
 		foe_before := ArcoCopyStats( foe );
 		ArcoPlayCard( me, foe, card );
+		ArcoNoteCard( st, card, me_name + " played" );
 		ArcoPvpLog( st, me_name + " played " + card.name + ": "
 			+ ArcoEffectText( card, me_name + "'s", foe_name + "'s", me_before, me, foe_before, foe ) );
 		if( card.drawdiscard )
@@ -275,6 +277,7 @@ function ArcoPvpTimeout( byref st, byref timeouts )
 	var card := ArcoGetCard( hand[slot] );
 	ArcoRemoveFromHand( me, slot );
 	ArcoPvpLog( st, st.names[seat] + " ran out of time and discarded " + card.name + "." );
+	ArcoNoteCard( st, card, st.names[seat] + " ran out of time and discarded", 1 );
 	var result := "next";
 	if( st.discard_mode )
 		st.discard_mode := 0;
@@ -417,7 +420,8 @@ function ArcoPvpRunGame( players, seats, rules, timed, byref watchers )
 	endfor
 
 	var st := struct{ "type" := "board", "seq" := 0, "rules" := rules, "names" := names, "sides" := sides,
-		"log" := array, "active" := RandomInt( 2 ) + 1, "discard_mode" := 0, "timed" := timed, "deadline" := 0 };
+		"log" := array, "active" := RandomInt( 2 ) + 1, "discard_mode" := 0, "timed" := timed, "deadline" := 0,
+		"last_card" := 0, "last_note" := "", "last_discarded" := 0 };	// 2026-12-03: last_* for the art board
 	var spots := array{ ArcoPvpSpot( players[1] ), ArcoPvpSpot( players[2] ) };
 	var timeouts := array{ 0, 0 };
 

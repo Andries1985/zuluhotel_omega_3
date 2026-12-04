@@ -38,7 +38,19 @@ program npcdeath(corpse)
 	if( GetObjProperty( corpse, "PeaceKeeper") )
 		DestroyItem(corpse);
 	endif
-	
+
+	// 2026-12-03 Omega Mounts: a killed mount is marked dead on its owner's
+	// whistle (next summon costs a rebirth charge). OmegaMountQuiet = it was
+	// dismissed, ridden or went wild, not killed. Either way, no corpse.
+	var om_owner := CInt( GetObjProperty( corpse, "OmegaMountOwner" ) );
+	if( om_owner )
+		if( !GetObjProperty( corpse, "OmegaMountQuiet" ) )
+			Start_Script( ":omegamounts:mountevent", array{ "died", om_owner, CInt( GetObjProperty( corpse, "OmegaMountId" ) ), CInt( GetObjProperty( corpse, "OmegaMountLife" ) ) } );
+		endif
+		DestroyItem( corpse );
+		return 1;
+	endif
+
 	if(masterserials)
 		if( GetObjProperty( corpse, "DonatorMount") && !GetObjProperty( corpse, "NoDelete")  )
 			masters := SystemFindObjectBySerial( masterserials );
@@ -49,7 +61,8 @@ program npcdeath(corpse)
 			DestroyItem(corpse);
 		endif
 
-		if( (corpse.npctemplate == "donatorhorse") OR (corpse.npctemplate == "donatorllama") OR (corpse.npctemplate == "donatorostard") OR (corpse.npctemplate == "donatorbear") )
+		// 2026-12-03: donatorllama/donatorbear became omegamountllama/omegamountbear (handled above).
+		if( (corpse.npctemplate == "donatorhorse") OR (corpse.npctemplate == "donatorostard") )
 			masters := SystemFindObjectBySerial( masterserials );
 			if( !masters )
 				masters := SystemFindObjectBySerial( masterserials, SYSFIND_SEARCH_OFFLINE_MOBILES );

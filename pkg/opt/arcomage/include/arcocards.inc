@@ -45,6 +45,7 @@ function ArcoGetCards()
 		card.+id := id;
 		card.+name := GetConfigString( elem, "Name" );
 		card.+text := GetConfigString( elem, "Text" );
+		card.+gump := CInt( GetConfigInt( elem, "Gump" ) );	// 2026-12-03: card art for the art board, 0 = none
 		card.+resource := Lower( GetConfigString( elem, "Resource" ) );
 		card.+cost := CInt( GetConfigInt( elem, "Cost" ) );
 		card.+special := 0;
@@ -129,6 +130,16 @@ function ArcoLog( byref match, line )
 		lines.erase( 1 );
 	endwhile
 	match.log := lines;
+
+endfunction
+
+// 2026-12-03: the art board shows the last card played or discarded in the middle.
+// match is a board view (ArcoNewView) or the PvP state; both carry last_card / last_note / last_discarded.
+function ArcoNoteCard( byref match, card, note, discarded := 0 )
+
+	match.last_card := card.id;
+	match.last_note := note;
+	match.last_discarded := discarded;
 
 endfunction
 
