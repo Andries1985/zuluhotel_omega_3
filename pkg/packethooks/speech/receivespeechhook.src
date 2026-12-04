@@ -10,6 +10,7 @@ use os;
 use cfgfile;
 use polsys;
 use datafile;
+use basic;
 
 include "include/time";
 
@@ -34,7 +35,15 @@ if (character.cmdlevel)
       speech := CStr(packet.GetString(speechstart, speechlen));
    else
       var speechlen := (packet.GetInt16(1) - 13)/2;
-      speech := CChrZ(packet.GetUnicodeString(speechstart, speechlen));
+      // 2026-12-04 (beta logs, 210 errors): this engine hands the unicode text
+      // back as a string, not the old array of character codes, so CChrZ
+      // errored and ordinary speech never reached the speech log.
+      var uni_speech := packet.GetUnicodeString(speechstart, speechlen);
+      if (TypeOf(uni_speech) == "Array")
+         speech := CChrZ(uni_speech);
+      else
+         speech := CStr(uni_speech);
+      endif
    endif 
    //SendSysMessage(character, speech);
    if (speech[1] != "." && speech[1] != "=") // don't log commands as they are done per basis in scripts

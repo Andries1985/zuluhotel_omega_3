@@ -1,6 +1,6 @@
 # Developer Changelog - v3.1.6
 
-Range: `4b33e90` (develop merge of Patch-3.1.5, PR #120)..Patch-3.1.6 (committed 2026-12-04)
+Range: `4b33e90` (develop merge of Patch-3.1.5, PR #120)..Patch-3.1.6 (commit `5bf8969` of 2026-12-04, plus the beta-log fixes in section 21)
 Branch: Patch-3.1.6 (created 2026-11-26 from `origin/develop` at `8ecb76a`)
 Date: 2026-11-26 to 2026-12-04
 
@@ -8,7 +8,7 @@ Date: 2026-11-26 to 2026-12-04
 
 ## Scope Summary
 
-- Total files changed: 116 (43 added, 63 modified, 10 deleted, 0 renamed).
+- Total files changed: 129 (43 added, 76 modified, 10 deleted, 0 renamed).
 - Net textual delta: about +13,300 / -2,900 (`git diff --cached --shortstat 4b33e90`), of which about 5,400 lines are generated data or documents: `pkg/opt/omegamounts/mountdyes.cfg` +2,938 (one `Hue` line per droppable hue, a test labelling for now), `pkg/opt/omegamounts/huenames.cfg` +1,078 (generated from hues.mul) and the three patch-note documents. Earlier estimate for the code alone: about +4,700 / -2,280 (Omega Mounts alone +2,312 / -1,336, most of the deletions being the 10 removed mount-stone scripts; the 2026-12-03 bug-fix round about +1,780 / -830, most of the deletions being the old Alchemy Plus target flow in `alchemyplus.src`; the Arcomage art board +456 / -42). No binaries changed. The Arcomage artwork itself is client-side (`gumpartLegacyMUL.uop`, gump ids 13000-13115) and not in this repo.
 - Two sources:
   - `34342c3` (Sylvash, 2026-11-08), merged to develop by PR #121 (`8ecb76a`) after Patch-3.1.5 merged. It is in none of the 3.1.5 docs, so it is recorded here as the first 3.1.6 change.
@@ -46,6 +46,7 @@ Legend: `A` added, `M` modified, `D` deleted.
 |---|---|
 | A | `ainotes/throwing-ornate-skull-axe-locations-2026-12-03.md` |
 | M | `config/command_synopses.cfg` |
+| M | `config/mrcspawn.cfg` |
 | M | `config/npcdesc.cfg` |
 | A | `patchnotes/developer-changelog-v3.1.6.md` |
 | M | `patchnotes/developer-changelog.md` |
@@ -57,11 +58,14 @@ Legend: `A` added, `M` modified, `D` deleted.
 | A | `pkg/items/deed/built/alchemyMachine.cfg` |
 | A | `pkg/items/deed/built/glassblowingTable.cfg` |
 | A | `pkg/items/deed/built/mountDyeStation.cfg` |
+| M | `pkg/items/deed/commands/player/redeed.src` |
 | M | `pkg/items/deed/config/itemdesc.cfg` |
 | M | `pkg/multis/customhousing/sign.src` |
 | M | `pkg/multis/house/config/itemdesc.cfg` |
 | M | `pkg/multis/house/multiDeed/changeOwner.src` |
+| M | `pkg/multis/house/multiDeed/use.src` |
 | M | `pkg/multis/house/multiSign/use.src` |
+| M | `pkg/multis/staticHousing/logoff.src` |
 | A | `pkg/opt/alchemyplus/alchemymachine.src` |
 | A | `pkg/opt/alchemyplus/alchemyplus.inc` |
 | M | `pkg/opt/alchemyplus/alchemyplus.src` |
@@ -96,6 +100,7 @@ Legend: `A` added, `M` modified, `D` deleted.
 | D | `pkg/opt/Donator/textcmd/test/createdonatorllama.src` |
 | D | `pkg/opt/Donator/textcmd/test/createdonatorostard.src` |
 | M | `pkg/opt/omegacache/itemdesc.cfg` |
+| M | `pkg/opt/omegacache/omegacache.inc` |
 | A | `pkg/opt/omegacache/slotgump.inc` |
 | A | `pkg/opt/omegacache/textcmd/player/cachecount.src` |
 | A | `pkg/opt/omegamounts/addcharge.src` |
@@ -123,6 +128,7 @@ Legend: `A` added, `M` modified, `D` deleted.
 | A | `pkg/opt/omegamounts/whistle.src` |
 | M | `pkg/opt/powerscrolls/itemdesc.cfg` |
 | M | `pkg/opt/spawnpoint/config/groups.cfg` |
+| M | `pkg/opt/summoning/summoning.src` |
 | A | `pkg/opt/vanityshop/categories.cfg` |
 | M | `pkg/opt/vanityshop/itemdesc.cfg` |
 | D | `pkg/opt/vanityshop/mountstone.src` |
@@ -130,6 +136,7 @@ Legend: `A` added, `M` modified, `D` deleted.
 | M | `pkg/opt/warriorforhire/itemdesc.cfg` |
 | M | `pkg/opt/zuluitems/itemdesc.cfg` |
 | M | `pkg/packethooks/megacliloc/itemdata.src` |
+| M | `pkg/packethooks/speech/receivespeechhook.src` |
 | M | `pkg/std/alchemy/alchemy_station_use.src` |
 | M | `pkg/std/alchemy/alchemyfunctions.inc` |
 | A | `pkg/std/alchemy/alchemymenu.cfg` |
@@ -140,20 +147,26 @@ Legend: `A` added, `M` modified, `D` deleted.
 | M | `pkg/std/cooking/hunger.src` |
 | M | `pkg/std/itemid/itemid.inc` |
 | M | `pkg/std/runebook/itemdesc.cfg` |
+| M | `pkg/std/tinkering/tinkeringfunctions.inc` |
 | M | `pkg/systems/combat/config/enchantableitems.cfg` |
 | M | `pkg/systems/combat/config/itemdesc.cfg` |
+| M | `pkg/systems/combat/config/modenchantdesc.cfg` |
 | M | `pkg/systems/crafting/include/craftmenu.inc` |
 | A | `pkg/systems/crafting/materialfamilies.cfg` |
 | M | `pol.cfg` |
 | A | `pythonscripts/_export_mountdye_tiers.py` |
 | A | `pythonscripts/_gen_omegamount_huenames_cfg.py` |
 | M | `scripts/ai/animaltrainer.src` |
+| M | `scripts/ai/humuc.src` |
 | M | `scripts/ai/tamed.src` |
 | M | `scripts/include/dismount.inc` |
+| M | `scripts/include/namingbyenchant.inc` |
 | M | `scripts/include/omegacache_utils.inc` |
 | M | `scripts/include/resourcemanager.inc` |
+| M | `scripts/include/starteqp.inc` |
 | M | `scripts/misc/chrdeath.src` |
 | M | `scripts/misc/death.src` |
+| M | `scripts/playermanager.src` |
 | M | `scripts/textcmd/admin/removechristmas.src` |
 | M | `scripts/textcmd/admin/setupchristmas.src` |
 | M | `scripts/textcmd/admin/setupsanta.src` |
@@ -580,6 +593,38 @@ Notable functional changes:
 Expected impact:
 - Staff decorate a town by hand once, record it, and `.setupchristmas` puts the same layout back each year on the right map without doubling pieces. Players see decorations in live towns; no other gameplay change.
 - No layouts are recorded yet; until one is, `.setupchristmas` places nothing.
+
+---
+
+### 21. Fixes from the beta logs (31 Oct - 4 Dec 2026)
+
+Files involved:
+- `pkg/packethooks/speech/receivespeechhook.src`
+- `pkg/multis/staticHousing/logoff.src`
+- `scripts/include/starteqp.inc`, `pkg/systems/combat/config/modenchantdesc.cfg`
+- `config/mrcspawn.cfg`
+- `pkg/opt/omegacache/omegacache.inc`
+- `scripts/playermanager.src`
+- `scripts/ai/humuc.src`, `scripts/include/namingbyenchant.inc`, `pkg/opt/summoning/summoning.src`, `pkg/std/tinkering/tinkeringfunctions.inc`, `pkg/items/deed/commands/player/redeed.src`
+- `pkg/systems/crafting/include/craftmenu.inc`
+- `pkg/multis/house/multiDeed/use.src`
+
+Notable functional changes (each from a recurring entry in the beta's `debug.log`, `script.log` or console logs; counts are over the whole log set):
+- Speech log (210 errors + 210 "setprop w/ an error" lines): `ReceiveSpeechPacket` called `CChrZ()` on `packet.GetUnicodeString()`, which this engine returns as a string, so ordinary (unicode) speech errored and was never logged. It now takes the string as is (and still converts an array with `CChrZ`); `use basic;` added for `TypeOf`.
+- staticHousing logoff (434 errors): `RemoveMods` called `GetProcess(GetObjProperty(item, "Pid"))` for every equipped item; it now skips items with no `Pid`.
+- Loot skill bonuses (453 errors from naming): clothing and jewelry without `AvailSkills` rolled `Random(SKILLID__HIGHEST + 1)`, i.e. 0-57, and 49-56 are unimplemented placeholder skills (useless bonus). Now `Random(SKILLID_REMOVETRAP + 2)` with 49 mapped to `SKILLID_THROWING`: skills 0-48 plus Throwing. `modenchantdesc.cfg` gets `SkillEn 57` (Throwing) names, which throwing weapons with a skill bonus also lacked. The 38 items already on the beta with skills 49-56 are left as they are.
+- Merchants (117 errors): restored from ZH2.5 - `ProductGroup powertomes` for the Shady merchant (Random Ancient Tome `0x4001AC` stock 2, Transcendence Scroll `0x4001AB` stock 50; ZH2.5 `0x9B00`/`0x9A90`) and `ProductGroup Misc` (Fireworks `0x35005`, stock 10; ZH2.5 `0x9A8b`) now sold by the Provisioner; the Provisioner's undefined `Buys Miscellaneous` line removed; the Scribe's `Sells RitualItems` (undefined) corrected to the existing `RitualScrolls` group (Demonstration Ritual scroll, added 2026-08-26 but never on sale because of the name).
+- Omega Cache (14 errors): `GetCacheIgnoreCProps` read `ReadConfigFile("stacking")`, which from a package script means `pkg/opt/omegacache/stacking.cfg`; now `"::stacking"` (`config/stacking.cfg`), so the server's `IgnoreCprops` (BackPackXYZ, IDed, #SecureRemove, BaseName, foodvalue) apply to cache keys. `OmegaCacheAudit` is switched off by a new `OMEGACACHE_AUDIT_TO_LOG := 0` (about 1,600 console lines on the beta).
+- `playermanager.src` (62 errors): the henchman check was `wfhhenchman and !SystemFindObjectBySerial(wfhhenchman)`; both sides always run, so it is nested now.
+- Smaller guards: `humuc.src` looks up `CInt(masterserial)` (12); `SetNameByEnchant` keeps the name when the itemdesc entry has no `Desc` (11); the summon script re-finds its creature after the duration and stops if it was killed (9); tinkering reads `CProp` lines only when `tinker.cfg` has an entry for that ingot type (5); `redeed` names the deed only when it has a stored `DeedName` (1).
+- Crafting menu (1,580 runaway-script warnings, all 29 Nov): `CraftMenu_ShowCategoryGump`'s counting pass looped every recipe once per category with `if( cfg[key].Category == cat and CraftMenu_CanMakeElement(...) )`; without short-circuit evaluation the full materials check ran recipes x categories times. Now one pass: each recipe is checked once and filed under its category (same order). Same menu, a fraction of the work.
+- House deed auto-placement (510 "Refusing to place house ... too far afield" lines and 14 runaway warnings from one placement): each nearby spot it tries now takes the ground height there (`GetStandingHeight`) instead of the first spot's z.
+
+Expected impact:
+- Players: the Shady merchant sells Random Ancient Tomes and Transcendence Scrolls for gold, the Provisioner sells Fireworks, the Scribe sells the Demonstration Ritual scroll; new clothing and jewelry skill bonuses are always for skills you can use; crafting menus open with less lag; a house deed on uneven ground finds a nearby spot more often. Staff: speech is logged again, and the console and error logs lose those recurring entries.
+- Not changed: `scripts/include/chaoseffects.inc` also rolls `Random(SKILLID__HIGHEST) + 1`, but nothing includes it and it does not compile with the current compiler (old syntax at lines 90, 118, 123, 141, 159), so it never runs; left alone.
+- Left as found (harmless or outside scripts): internet scanners hitting the game port, client drag-and-drop hiccups, world-save and load-stat lines, the boot-time "no townstone data" line, and 2 errors from the removed mount stone script.
+Whole tree compiled after: 1,405 scripts, 0 errors, 291 warnings (unchanged). Not tested in game.
 
 ---
 

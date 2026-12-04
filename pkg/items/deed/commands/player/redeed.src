@@ -229,7 +229,9 @@ program textcmd_redeed( mobile )
 			SetObjProperty( the_deed , "IDed" , ided );
 	endif
 	
-	SetName( the_deed , GetObjProperty( the_deed , "DeedName" )	 );
+	if( GetObjProperty( the_deed , "DeedName" ) )	// 2026-12-04: a deed with no stored name keeps its own
+		SetName( the_deed , GetObjProperty( the_deed , "DeedName" ) );
+	endif
 	SendSysMessage( mobile, "You successfully place the deed in your backpack." );
 	
 	return 1;

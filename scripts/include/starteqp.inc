@@ -4654,7 +4654,13 @@ function ApplyMiscSkillMod( item )
 	if ( skills )
 		skillid := skills[RandomDiceStr("1d" + len(skills))];
 	else		
-		skillid := Random(SKILLID__HIGHEST + 1);
+		// 2026-12-04 (beta logs): only real skills. SKILLID__HIGHEST is 57 for the
+		// client, but 49-56 are unimplemented placeholders (useless bonus, and
+		// no name entry, so identifying the item errored). 0-48 plus Throwing.
+		skillid := Random(SKILLID_REMOVETRAP + 2);
+		if( skillid > SKILLID_REMOVETRAP )
+			skillid := SKILLID_THROWING;
+		endif
 	endif
 
 	SetObjProperty( item , "skilladv" , skillid );

@@ -16,7 +16,7 @@ Const ENDHAIR := 0x2060;
 
 var me := Self();
 var masterserial := GetObjProperty( me , "master" );
-var master := SystemFindObjectBySerial( masterserial );
+var master := SystemFindObjectBySerial( CInt(masterserial) );	// 2026-12-04: CInt - a humuc without a master errored here
 var mypack := FindMyPack(me.serial);
 var now;
 var lastvamp;

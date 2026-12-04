@@ -1400,30 +1400,50 @@ function CraftMenu_ShowCategoryGump( character, cfg, title, skill_id, appear_at,
 	var cat_keys := array{};
 	var cat_page_counts := array{};
 	var cat_bank := array{};
+
+	// 2026-12-04 (beta logs: 1,580 runaway-script warnings): one pass over the
+	// recipes, each checked once and filed under its category. It used to loop
+	// every recipe once PER CATEGORY with
+	//   if( cfg[key].Category == cat and CraftMenu_CanMakeElement(...) )
+	// and both sides of "and" always run here, so the full materials check ran
+	// recipes x categories times (thousands for Carpentry's 400 recipes).
+	var cat_index := dictionary{};
 	var cat_idx := 0;
 	foreach cat in categories
 		cat_idx := cat_idx + 1;
-		var keys := array{};
-		foreach key in all_keys
-			var matQual := 0;
-			if( qualityDivider > 0 )
-				// Guard matches the populate loop above: a key with no
-				// MaterialType (e.g. carpentry.cfg's per-log-color
-				// Difficulty/Quality lookup blocks, which reuse this same
-				// file's key namespace but aren't real recipes) was never
-				// inserted into quality_by_type, so indexing it directly
-				// returns an error value that then blows up the division in
-				// CraftMenu_CanMakeElement.
-				var matType := cfg[key].MaterialType;
-				if( matType and quality_by_type.Exists(matType) )
-					matQual := quality_by_type[matType];
-				endif
-			endif
-			if( cfg[key].Category == cat and CraftMenu_CanMakeElement(character, key, cfg, skill_id, appear_at, total_cache, qualityDivider, matQual, costDivider, costRoundUp) )
-				keys.append(key);
-			endif
-		endforeach
+		cat_index[cat] := cat_idx;
+		cat_keys.append( array{} );
+	endforeach
 
+	foreach key in all_keys
+		var key_cat := cfg[key].Category;
+		if( !key_cat or !cat_index.Exists(key_cat) )
+			continue;
+		endif
+		var matQual := 0;
+		if( qualityDivider > 0 )
+			// Guard matches the populate loop above: a key with no
+			// MaterialType (e.g. carpentry.cfg's per-log-color
+			// Difficulty/Quality lookup blocks, which reuse this same
+			// file's key namespace but aren't real recipes) was never
+			// inserted into quality_by_type, so indexing it directly
+			// returns an error value that then blows up the division in
+			// CraftMenu_CanMakeElement.
+			var matType := cfg[key].MaterialType;
+			if( matType and quality_by_type.Exists(matType) )
+				matQual := quality_by_type[matType];
+			endif
+		endif
+		if( CraftMenu_CanMakeElement(character, key, cfg, skill_id, appear_at, total_cache, qualityDivider, matQual, costDivider, costRoundUp) )
+			var bucket := cat_index[key_cat];
+			cat_keys[bucket].append( key );
+		endif
+	endforeach
+
+	cat_idx := 0;
+	foreach cat in categories
+		cat_idx := cat_idx + 1;
+		var keys := cat_keys[cat_idx];
 		var pageCount;
 		if( len(keys) == 0 )
 			pageCount := 1;
@@ -1431,7 +1451,6 @@ function CraftMenu_ShowCategoryGump( character, cfg, title, skill_id, appear_at,
 			pageCount := CInt(Ceil( Cdbl(len(keys)) / CRAFTMENU_CATEGORY_PAGE_SIZE ));
 		endif
 
-		cat_keys.append(keys);
 		cat_page_counts.append(pageCount);
 		cat_bank.append( CInt(Floor( Cdbl(cat_idx-1) / CRAFTMENU_SIDEBAR_BANK_SIZE )) );
 	endforeach

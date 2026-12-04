@@ -35,7 +35,14 @@ function OmegaCacheDebug(msg)
 	endif
 endfunction
 
+// 2026-12-04: switched off at the user's request (about 1,600 console lines
+// on the beta). Set to 1 to write the audit lines to the console log again.
+const OMEGACACHE_AUDIT_TO_LOG := 0;
+
 function OmegaCacheAudit(who, action, objtype, amount, key := "", destination := 0, house := 0)
+	if(!OMEGACACHE_AUDIT_TO_LOG)
+		return 0;
+	endif
 	var msg := "[OmegaCache] action=" + action
 		+ " who_serial=" + who.serial
 		+ " who_name='" + who.name + "'"
@@ -73,7 +80,10 @@ function GetCacheIgnoreCProps()
 
 	var ignore_list := dictionary;
 
-	var stacking_cfg := ReadConfigFile("stacking");
+	// 2026-12-04 (beta logs): "::stacking" is config/stacking.cfg; a bare
+	// "stacking" from a package script looked for pkg/opt/omegacache/stacking.cfg,
+	// which doesn't exist, so the server's IgnoreCprops were never applied.
+	var stacking_cfg := ReadConfigFile("::stacking");
 	if(stacking_cfg)
 		var stacking_elem := FindConfigElem(stacking_cfg, "Stacking");
 		if(stacking_elem)
