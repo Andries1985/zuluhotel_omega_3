@@ -82,7 +82,12 @@ endfunction
 
 function RemoveMods(who)
 	foreach item in ListEquippedItems(who)
-		var proc := GetProcess(GetObjProperty(item, "Pid"));
+		// 2026-12-04 (beta logs, 434 errors): most items never stored a Pid.
+		var item_pid := GetObjProperty(item, "Pid");
+		if(!item_pid)
+			continue;
+		endif
+		var proc := GetProcess(item_pid);
 		if(proc)
 			var ev := {};
 			ev.+type := EVID_UNEQUIP;

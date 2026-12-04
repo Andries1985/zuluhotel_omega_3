@@ -302,6 +302,13 @@ function FindBestHousePlacement(character, housetype, where)
         candidate.y := where.y + dy;
         candidate.z := where.z;
         candidate.realm := where.realm;
+        // 2026-12-04 (beta logs): use the ground height at this spot. Keeping the
+        // first spot's z made every try on sloped ground fail ("result Z is too
+        // far afield", 510 lines from one placement).
+        var stand := GetStandingHeight(candidate.x, candidate.y, where.z, candidate.realm);
+        if(stand)
+          candidate.z := stand.z;
+        endif
 
         if(!IsHousePlacementCandidateAllowed(character, housetype, candidate))
           continue;

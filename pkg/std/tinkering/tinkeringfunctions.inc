@@ -487,7 +487,12 @@ function TryToMakeItem( character , resourceRequest , item )
 			endif
 
 			var theitem;
-			var cprops := GetConfigStringArray( tinker_cfg[resourceRequest.objtype], "CProp" );
+			// 2026-12-04 (beta logs): not every ingot type has an entry in tinker.cfg.
+			var cprops := array{};
+			var resource_elem := tinker_cfg[resourceRequest.objtype];
+			if( resource_elem )
+				cprops := GetConfigStringArray( resource_elem, "CProp" );
+			endif
 			var randomchance := Random(150);
 
 			if( GetObjProperty(character, "ForceExceptional") or (( randomchance < excep_ch ) && CheckSkill( character, SKILLID_TINKERING, excep_diff, 0 )) )

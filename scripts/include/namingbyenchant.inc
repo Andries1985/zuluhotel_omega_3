@@ -48,7 +48,9 @@ function SetNameByEnchant( item , cursed := 5 )
 	if( !basename )
 		var conf := ReadConfigFile(":*:itemdesc");
 		var newname := conf[item.objtype].Desc;
-		SetName( item , newname );
+		if( newname )	// 2026-12-04: some itemdesc entries have no Desc; keep the current name
+			SetName( item , newname );
+		endif
 	else
 		SetName( item , basename );
 	endif

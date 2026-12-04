@@ -162,8 +162,16 @@ program summon_creature( parms )
 	RestartScript( thecritter );
 	thecritter.hidden := 0;
 	
+	var critter_serial := thecritter.serial;
 	Sleep( duration );
-	
+
+	// 2026-12-04 (beta logs): the summon may have been killed during the
+	// duration; there's nothing left to dispel then.
+	thecritter := SystemFindObjectBySerial( critter_serial );
+	if( !thecritter )
+		return 1;
+	endif
+
 	PlaySoundEffect( thecritter , 0x01fa );
 	PlayStationaryEffect( cint(thecritter.x) , cint(thecritter.y) , cint(thecritter.z) , 0x3728 , 0xa , 0xa, 0, thecritter.realm );
 	var backpack := FindExistingPack( thecritter.serial );

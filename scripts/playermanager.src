@@ -58,9 +58,13 @@ program logon( who )
 		BuffOn( who, "magicreflection", CInt(GetObjProperty( who, "mr" )), 0 );
 	endif
 
+	// 2026-12-04 (beta logs): nested - both sides of "and" always run here, so
+	// the lookup errored for every character without a henchman.
 	var wfhhenchman := GetObjProperty(who, "henchman");
-	if (wfhhenchman and !SystemFindObjectBySerial(wfhhenchman))
-		EraseObjProperty(who, "henchman");
+	if (wfhhenchman)
+		if (!SystemFindObjectBySerial(wfhhenchman))
+			EraseObjProperty(who, "henchman");
+		endif
 	endif
 
 	var macrowhen := GetMacroString();

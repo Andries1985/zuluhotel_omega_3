@@ -249,6 +249,21 @@ Patch 3.1.6 so far gives the elemental armour a new look, lets staff grant house
 
 ---
 
+## Merchants and Other Fixes
+
+- The Shady merchant sells Random Ancient Tomes and Transcendence Scrolls for gold again.
+- The Provisioner sells Fireworks again.
+- The Scribe now sells the Demonstration Ritual scroll (5,000 gold).
+- Skill bonuses on new clothing and jewelry are always for skills you can actually use.
+- Crafting menus open with less lag, especially Blacksmithy and Carpentry.
+- A house deed placed on uneven ground finds a nearby spot more often.
+
+### Player Impact
+
+- More items for sale, no more useless skill bonuses on new loot, and smoother crafting.
+
+---
+
 ## Arcomage - Illustrated Board
 
 - Arcomage now plays on a full illustrated board, with a castle backdrop and its own artwork for every one of the 102 cards.
@@ -288,6 +303,7 @@ Patch 3.1.6 so far gives the elemental armour a new look, lets staff grant house
 - Famished characters eat from their backpack automatically, retrying every hour.
 - Ornate and Skull Axes can drop as magic weapons with bonuses.
 - Item Identification on a body also identifies Mystical, Swift and Stygian weapons, and throwing weapons get proper names.
+- The Shady merchant (tomes and Transcendence Scrolls), the Provisioner (Fireworks) and the Scribe (Demonstration Ritual scroll) stock their missing goods; new clothing and jewelry skill bonuses are only for usable skills; crafting menus open with less lag.
 - Arcomage plays on an illustrated board with artwork for every card, towers and walls built up piece by piece, and the last card played in the middle; `.arcomage classic` keeps the old text board.
 
 Thanks for playing Zuluhotel Omega 3.
