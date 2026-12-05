@@ -196,6 +196,15 @@ endfunction
 // the left, no hands, closable).
 function ArcoPvpBoardFor( st, seat, classic := 0 )
 
+	var pv := ArcoPvpViewFor( st, seat );
+	return ArcoBoardGump( pv.view, pv.left, pv.right, classic );
+
+endfunction
+
+// 2026-12-04: split out of ArcoPvpBoardFor so the result board can reuse it.
+// Returns struct{ view, left, right }.
+function ArcoPvpViewFor( st, seat )
+
 	var names := st.names;
 	var sides := st.sides;
 	var title := "Arcomage - " + names[1] + " vs " + names[2] + " - " + st.rules.npcname + "'s rules";
@@ -228,6 +237,6 @@ function ArcoPvpBoardFor( st, seat, classic := 0 )
 	view.last_card := st.last_card;	// 2026-12-03: the art board's middle card
 	view.last_note := st.last_note;
 	view.last_discarded := st.last_discarded;
-	return ArcoBoardGump( view, left, right, classic );
+	return struct{ "view" := view, "left" := left, "right" := right };
 
 endfunction

@@ -7,6 +7,14 @@ use uo;
 use os;
 use cfgfile;
 
+// 2026-12-05: BETA TESTING RULES - SET TO 0 BEFORE THE SERVER GOES LIVE.
+// 1 (beta): a disconnect mid-ritual fizzles (circle torn down, item returned unenchanted,
+//   nobody hurt), and a bystander who walks into a circle dies while the caster's ritual
+//   carries on (the caster's own pets are spared).
+// 0 (live): a disconnect counts as a failed ritual on that ritual's own risk rung, and a
+//   bystander's death also collapses the circle (the old behaviour: item destroyed, caster killed).
+const RITUAL_BETA_RULES := 1;
+
 function RITUAL_GetSettingsCfgFile()
 
 	var settings_path := ":rituals:rituals";

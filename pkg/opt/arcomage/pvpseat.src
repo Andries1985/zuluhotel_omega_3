@@ -35,7 +35,9 @@ program ArcomagePvpSeat( params )
 			return 0;
 		endif
 		controller := GetProcess( controller_pid );
-		if( !controller )
+		// 2026-12-05: a waiting result or quit is still handled after the controller has exited; it
+		// sends the result and ends at once, so the seat used to quit without showing the result.
+		if( !controller && !ArcoSeatFinalEvent( ev ))
 			ArcoPvpDebug( tag + "controller gone, seat exits" );
 			return 0;
 		endif
@@ -55,7 +57,17 @@ program ArcomagePvpSeat( params )
 			endif
 		elseif( ev.type == "result" )
 			ArcoPvpDebug( tag + "showing the result: " + ev.headline );
-			ArcoPvpResultGump( who, ev.headline, ev.reason );
+			// 2026-12-04: the final board with the result on it; the old gump only if that fails.
+			var shown := 0;
+			if( ev.board )
+				var pv := ArcoPvpViewFor( ev.board, seat );
+				var final_view := pv.view;
+				ArcoSetResult( final_view, ev.result );
+				shown := ArcoShowResultBoard( who, final_view, pv.left, pv.right );
+			endif
+			if( !shown && who )
+				ArcoPvpResultGump( who, ev.headline, ev.reason );
+			endif
 			ArcoPvpDebug( tag + "result closed, seat exits" );
 			return 1;
 		elseif( ev.type == "quit" )
@@ -124,4 +136,16 @@ function ArcoSeatShowBoard( who, seat, controller, ev, byref last, tag )
 	ArcoPvpDebug( tag + "board seq " + CStr( ev.seq ) + " closed with nothing new, showing it again" );
 	return last;
 
+endfunction
+
+// 2026-12-05: true for the events a seat handles without a running controller.
+function ArcoSeatFinalEvent( ev )
+
+	if( !ev )
+		return 0;
+	elseif( ev.type == "result" || ev.type == "quit" )
+		return 1;
+	endif
+
+	return 0;
 endfunction

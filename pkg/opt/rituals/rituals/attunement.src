@@ -15,38 +15,58 @@ program ritual_attunement( parms )
         var mobile := parms[1],
             spell_id := parms[2];
 
-        var item := PerformRitual( mobile, spell_id );
-	if( !item )
-                ChangeLightLevel( mobile, 0 );
-		return 0;
-	endif
+        // 2026-12-05: the item's own checks and choices (RitualPrecheck below) run before the circle
+        // is drawn; they used to come after the mana, the scroll and the risk roll were spent.
+        var item := RitualSelectItem( mobile, spell_id );
+        if( !item )
+                return 0;
+        endif
 
-        ApplyRitualEffect( mobile, item );
+        var choice := RitualPrecheck( mobile, item );
+        if( !choice )
+                RITUAL_ClearCasting( mobile );
+                return 0;
+        endif
+
+        if( !RitualPerform( mobile, spell_id, item ))
+                ChangeLightLevel( mobile, 0 );
+                return 0;
+        endif
+
+        ApplyRitualEffect( mobile, item, choice );
 
         return 1;
 endprogram
 
-function ApplyRitualEffect( mobile, item )
- 
-        var targ;
-	while(1)
-		SendSysMessage( mobile, "Who will be the owner of this item from now on?" );
-		targ := Target( mobile );
-		if( !targ )
+// 2026-12-05: the new owner is chosen before the circle is drawn; it was asked after the
+// ritual had been paid for, and cancelling then threw the ritual away.
+function RitualPrecheck( mobile, item )
+
+        while( mobile.connected )
+                SendSysMessage( mobile, "Who will be the owner of "+item.desc+" from now on?" );
+                var targ := Target( mobile );
+                if( !targ )
                         SendSysMessage( mobile, "Cancelled." );
-			return 0;
-		elseif( targ.IsA( POLCLASS_NPC ) || !targ.IsA( POLCLASS_MOBILE ))
-			SendSysMessage( mobile, "You must select a character." );
+                        return 0;
+                elseif( targ.IsA( POLCLASS_NPC ) || !targ.IsA( POLCLASS_MOBILE ))
+                        SendSysMessage( mobile, "You must select a character." );
                         continue;
-		endif
-  
-                break;
-	endwhile
- 
-        SetObjProperty( item, "Owner", targ.serial );
-        SetObjProperty( item, "NameSpec", "Owned by "+targ.name );
-        
-	SendSysMessage( mobile, "From now on, only "+targ.name+" will be able to equip "+item.desc+"." );
- 
+                endif
+
+                var owner := struct{};
+                owner.+serial := targ.serial;
+                owner.+name := targ.name;
+                return owner;
+        endwhile
+
+        return 0;
+endfunction
+
+function ApplyRitualEffect( mobile, item, owner )
+
+        SetObjProperty( item, "Owner", owner.serial );
+        SetObjProperty( item, "NameSpec", "Owned by "+owner.name );
+        SendSysMessage( mobile, "From now on, only "+owner.name+" will be able to equip "+item.desc+"." );
+
         return 1;
 endfunction

@@ -5,7 +5,7 @@
 // impossible.  Although the 1 benefit of it was that it was dynamic. Meaning you could set a magicitemlevel
 // HIGH and it would adjust to that.
 //
-// This new system uses 10 preset levels, all existing npcs use 1 - 9 magiclevel anyway.
+// This new system uses 11 preset levels (Magicitemlevel 1 - 11; 0 = no magic items). // 2026-12-05: was "10 preset levels ... 1 - 9"; the Apply*ModNew functions handle 1 - 11 and npcdesc uses all of them.
 //
 // It's all been changed to a chance % drop system.  Meaning that it IS possible to get a blackrock weapon
 // from a level 1 loot.  Or it IS possible to get a +1 ele prot from level 10 loot.  The chances of these extremes happeniing

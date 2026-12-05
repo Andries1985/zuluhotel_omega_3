@@ -36,15 +36,20 @@ program use_scroll( mobile, scroll )
 	var spell_id := item_cfg.SpellId,
 	    spell_elem := MS_GetSpellsCfgElem( spell_id );
  
+	// 2026-12-05: the ritual spends this scroll when its chant begins (RITUAL_SpendScroll in
+	// rituals.inc); it was used up here, even when the ritual was refused straight away.
+	SetObjProperty( mobile, "#RitualScroll", scroll.serial );
+
 	var script := Start_Script( spell_elem.SpellScript, {mobile, spell_id} );
 	if( script.errortext )
 		SendSysMessage( mobile, "Unable to start ["+spell_elem.SpellScript+"] -> "+script.errortext );
+		EraseObjProperty( mobile, "#RitualScroll" );
                 return 0;
 	endif
- 
-        if( mobile.cmdlevel < 4 )
-                SubtractAmount( scroll, 1 );
-        endif
+
+	// 2026-12-05: mark the caster as casting now, not when the ritual script first runs; two
+	// double-clicks a few ms apart started two rituals and one ran without spending the scroll.
+	SetObjProperty( mobile, "#Casting", script.pid );
 
 	return 1;
 endprogram

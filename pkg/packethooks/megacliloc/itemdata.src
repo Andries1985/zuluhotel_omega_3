@@ -116,7 +116,13 @@ program itemdata(parms)
 		prop.values := array {};
 		allprops.append(prop);
 	else
-		if(xObject.isa(POLCLASS_EQUIPMENT) || IsJewel(xObject))
+		// 2026-12-05: IsJewel only when the item is not already equipment (no short-circuit, and it
+		// now reads the enchantable list)
+		var show_equipment_props := xObject.isa(POLCLASS_EQUIPMENT);
+		if(!show_equipment_props)
+			show_equipment_props := IsJewel(xObject);
+		endif
+		if(show_equipment_props)
 			var armod := GetObjProperty(xObject, "ArBonus");
 			if(armod)
 				prop.clilocid := 1063494; // AR Mod: ~1_VAL~
@@ -477,8 +483,9 @@ program itemdata(parms)
 	// hook doesn't depend on it.
 	// 2026-12-03 (review): Run_Script_To_Completion - this hook is itself run to
 	// completion, where Run_Script can't wait and hands back its argument.
+	// 2026-12-04: the viewer is passed too, for the dye's "Collected" line.
 	if( xObject.objtype >= 0x4000C0 and xObject.objtype <= 0x4000C3 )
-		var om_lines := Run_Script_To_Completion( ":omegamounts:tooltip", xObject );
+		var om_lines := Run_Script_To_Completion( ":omegamounts:tooltip", array{ xObject, who } );
 		if( om_lines )
 			foreach om_line in om_lines
 				prop.clilocid := 1070722; // Nothing - raw text

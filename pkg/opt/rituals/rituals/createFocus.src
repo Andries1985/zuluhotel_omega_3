@@ -32,7 +32,8 @@ endprogram
 
 function ApplyRitualEffect( mobile, item )
 
-        var mana_level := GetObjProperty( item, "ManaLevel" ),
+        // 2026-12-05: CInt, so an empty crystal (no ManaLevel) starts from 0; it used to store 0 charges
+        var mana_level := CInt( GetObjProperty( item, "ManaLevel" )),
 	    //mana_amount := CInt( AP_GetStat( mobile, INTELLIGENCE ) * 2 );
             mana_amount := CInt( GetIntelligence(mobile) * 2 );
      

@@ -1,45 +1,64 @@
-// Synopsis: Give yourself a bag with a ready-to-use ritual kit (consecrated robe, staff, charged mana crystals, and one of every ritual scroll) for testing
+// Synopsis: Target a character (or yourself) to give them a ritual kit in a robe-coloured bag: consecrated robe and staff, 4 mana crystals charged to cover any ritual plus 2 empty ones, every ritual scroll and every chant book
+/*
+        2026-12-05: rebuilt as the beta testers' ritual kit (rituals review picks): targets the
+        receiver, so the robe and staff are consecrated to them and not to the staff member
+        running the command; adds every chant book; bag coloured like the ritual robe; 4 crystals
+        at 625 charges so even a caster with no mana reaches the 2,500 floor of the dearest rituals.
+*/
 use uo;
 use os;
+use basic;
 
-include "../pkg/opt/rituals/include/rituals";
+include "../pkg/opt/rituals/include/chantbook";
 
-program textcmd_ritualbag( who, what )
+const RITUAL_KIT_BAG := 0x0E76;
+const RITUAL_KIT_COLOR := 2173; // the ritual robe's colour (0xBA29 in config/itemdesc.cfg)
+const RITUAL_KIT_CRYSTAL_CHARGE := 625;
 
-        var bag := CreateItemInContainer( who.backpack, 0x0E76 );
+program textcmd_ritualbag( who )
+
+        SendSysMessage( who, "Who receives the ritual kit? (target yourself for your own)" );
+        var targetted := Target( who );
+        if( !targetted )
+                SendSysMessage( who, "Cancelled." );
+                return 0;
+        elseif( !targetted.IsA( POLCLASS_MOBILE ) || !targetted.backpack )
+                SendSysMessage( who, "That is not a character with a backpack." );
+                return 0;
+        endif
+
+        var bag := CreateItemInContainer( targetted.backpack, RITUAL_KIT_BAG );
         if( bag.errortext )
                 SendSysMessage( who, "Error creating ritual bag -->"+bag.errortext );
                 return 0;
         endif
-        SetName( bag, "ritual test kit" );
+        SetName( bag, "ritual kit" );
+        bag.color := RITUAL_KIT_COLOR;
 
         var robe := CreateItemInContainer( bag, 0xBA29 );
         if( robe.errortext )
                 SendSysMessage( who, "Error creating ritual robe -->"+robe.errortext );
-                return 0;
+        else
+                SetObjProperty( robe, "Consecrated", targetted.serial );
         endif
-        SetObjProperty( robe, "Consecrated", who.serial );
 
         var staff := CreateItemInContainer( bag, 0xBA28 );
         if( staff.errortext )
                 SendSysMessage( who, "Error creating young oak staff -->"+staff.errortext );
-                return 0;
+        else
+                SetObjProperty( staff, "Consecrated", targetted.serial );
         endif
-        SetObjProperty( staff, "Consecrated", who.serial );
 
-        // Charge amount is a placeholder pending the standing "mana crystal
-        // charge amount" decision - generous and flat until that's settled.
-        // 2 charged (usable) + 2 uncharged (to test the "no mystic energy
-        // left" rejection path in ProcessRitual).
+        // 4 charged crystals (the most a ritual can draw on) and 2 empty ones for Create Focus.
         var i;
-        for( i:=1; i<=2; i+=1 )
+        for( i:=1; i<=4; i+=1 )
                 var crystal := CreateItemInContainer( bag, 0x1f6f );
                 if( crystal.errortext )
                         SendSysMessage( who, "Error creating mana crystal -->"+crystal.errortext );
                         continue;
                 endif
-                SetObjProperty( crystal, "ManaLevel", 500 );
-                SetObjProperty( crystal, "NameSpec", "Charges: 500" );
+                SetObjProperty( crystal, "ManaLevel", RITUAL_KIT_CRYSTAL_CHARGE );
+                SetObjProperty( crystal, "NameSpec", "Charges: "+RITUAL_KIT_CRYSTAL_CHARGE );
         endfor
 
         for( i:=1; i<=2; i+=1 )
@@ -61,11 +80,27 @@ program textcmd_ritualbag( who, what )
         foreach objtype in scrolls
                 var scroll := CreateItemInContainer( bag, objtype );
                 if( scroll.errortext )
-                        SendSysMessage( who, "Error creating scroll "+objtype+" -->"+scroll.errortext );
+                        SendSysMessage( who, "Error creating scroll "+Hex( objtype )+" -->"+scroll.errortext );
                 endif
         endforeach
 
-        SendSysMessage( who, "Ritual test kit added: a bag with a consecrated robe, a consecrated staff, 2 mana crystals at 500 charges each, 2 uncharged mana crystals, and one of every ritual scroll." );
+        // Every chant book: the 25 rituals plus Drawing and Closing the Circle.
+        var ritual_ids := array{
+                131, 132, 133, 134, 135, 136, 137, 138, 139, 140,
+                141, 142, 143, 144, 145, 146, 147, 148, 149, 150,
+                151, 152, 153, 154, 155, "DrawCircle", "UndoCircle"
+        };
+        foreach ritual_id in ritual_ids
+                var book := CreateRitualChantBookInContainer( bag, ritual_id );
+                if( book.errortext )
+                        SendSysMessage( who, "Error creating chant book "+CStr( ritual_id )+" -->"+book.errortext );
+                endif
+        endforeach
+
+        SendSysMessage( who, "Ritual kit given to "+targetted.name+": robe and staff consecrated to them, 4 crystals at "+RITUAL_KIT_CRYSTAL_CHARGE+" charges, 2 empty crystals, every ritual scroll and every chant book." );
+        if( targetted.serial != who.serial )
+                SendSysMessage( targetted, "You received a ritual kit." );
+        endif
 
         return 1;
 endprogram

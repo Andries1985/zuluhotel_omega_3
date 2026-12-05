@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////////////////////////////////
 // alchemymachine.src -- double-click script of the Alchemy Machine
-// (0x9D83 south / 0x9D84 east, pkg/std/alchemy/itemdesc.cfg).
+// (0x9D84 south / 0x9D8F east animated, 0x9D83 still south; pkg/std/alchemy/itemdesc.cfg).
 //
 // 2026-12-03: opens the Alchemy Plus crafting menu (alchemyplus.inc). The
 // machine counts as the Mortar and Pestle. Everyone, Thieves included, gets

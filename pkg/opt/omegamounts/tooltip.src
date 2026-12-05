@@ -1,26 +1,40 @@
 // Omega Mounts mouseover lines (2026-12-03). Run with Run_Script from the
-// megacliloc tooltip hook (pkg/packethooks/megacliloc/itemdata.src) with a
-// whistle or a Mount Dye; returns an array of plain text lines.
+// megacliloc tooltip hook (pkg/packethooks/megacliloc/itemdata.src) with
+// { whistle or Mount Dye, viewing character }; returns an array of text lines.
 use uo;
 use os;
 
 include ":omegamounts:include/omegamounts";
 
-program om_tooltip( thing )
+program om_tooltip( parms )
+	var thing := parms[1];
+	var viewer := parms[2];
 	if( OM_IsDye(thing) )
-		return DyeLines( thing );
+		return DyeLines( thing, viewer );
 	endif
 	return WhistleLines( thing );
 endprogram
 
-// Mount Dye: colour name (when it has one) and rarity.
-function DyeLines( dye )
+// Mount Dye: colour name (when it has one), live drop rarity, and whether the viewer's
+// account has unlocked the hue (2026-12-04). The client caches the mouseover
+// until the dye's revision changes: unlocks call OM_RefreshDyeTooltips.
+function DyeLines( dye, viewer )
 	var lines := array{};
 	var colour_name := OM_HueName( dye.color );
 	if( colour_name )
 		lines.append( "Colour: " + colour_name );
 	endif
-	lines.append( "Rarity: " + OM_DyeTierName(OM_DyeTier(dye)) );
+	// 2026-12-04: the hue's CURRENT drop rarity from mountdyes.cfg, not the
+	// bottle's own tier, so a retiered hue shows its new value on old bottles.
+	lines.append( "Rarity: " + OM_RarityName(OM_HueRarity(dye.color)) );
+	if( viewer.acctname and CInt(dye.color) )
+		var unlocked := OM_LoadHues( viewer.acctname );
+		if( CInt(dye.color) in unlocked )
+			lines.append( "<basefont color=#00FF00>Collected</basefont>" );
+		else
+			lines.append( "<basefont color=#FFFF00>Not collected</basefont>" );
+		endif
+	endif
 	lines.append( "Use at a Mount Dye Station" );
 	return lines;
 endfunction

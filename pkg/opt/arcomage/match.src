@@ -74,17 +74,24 @@ program ArcomageMatch( params )
 	var gold := 0;
 	var headline;
 	var npc_line;
+	var word, word_color;	// 2026-12-04: the result board's big line
 	case( outcome.result )
 		"win":
 			gold := ArcoPayDailyGold( who, difficulty );
 			headline := "You win!";
 			npc_line := "Well played. Again sometime?";
+			word := "VICTORY";
+			word_color := "#FFD700";
 		"tie":
 			headline := "A draw.";
 			npc_line := "Neither of us, then. Another round?";
+			word := "DRAW";
+			word_color := "#D0D0D0";
 		default:
 			headline := "You lose.";
 			npc_line := "Better luck next time.";
+			word := "DEFEAT";
+			word_color := "#FF4040";
 	endcase
 
 	npc := SystemFindObjectBySerial( npc_serial );
@@ -94,7 +101,19 @@ program ArcomageMatch( params )
 
 	EraseObjProperty( who, ARCO_MATCH_PROP );
 	if( who )
-		ArcoResultGump( who, headline, outcome.reason, gold, ArcoGetRecord( who ) );
+		// 2026-12-04: the final board with the result on it, instead of a separate result gump.
+		var rec := ArcoGetRecord( who );
+		var lines := array{};
+		if( gold )
+			lines.append( struct{ "text" := "You win " + ArcoCommas( gold ) + " gold.", "color" := "#60FF60" } );
+		endif
+		lines.append( struct{ "text" := "Your record: " + CStr( rec.wins ) + " wins, " + CStr( rec.losses ) + " losses, " + CStr( rec.ties ) + " draws",
+			"color" := "#B0B0B0" } );
+		var view := outcome.match;
+		ArcoSetResult( view, ArcoNewResult( word, word_color, outcome.reason, lines ) );
+		if( !ArcoShowResultBoard( who, view, outcome.p, outcome.n ) && who )
+			ArcoResultGump( who, headline, outcome.reason, gold, rec );
+		endif
 	endif
 	return 1;
 
@@ -152,18 +171,28 @@ function ArcoRunGame( who, npc_serial, npc_name, rules, difficulty )
 			ArcoDebug( "=== Game over: " + over.result + " - " + over.reason );
 			ArcoDebug( "    " + who.name + ": " + ArcoSideSummary( p ) );
 			ArcoDebug( "    " + npc_name + ": " + ArcoSideSummary( n ) );
-			return over;
+			return ArcoSoloEnd( over, match, p, n );
 		elseif( turn == ARCO_TURN_RESIGN )
-			return struct{ "result" := "loss", "reason" := match.end_reason };
+			return ArcoSoloEnd( struct{ "result" := "loss", "reason" := match.end_reason }, match, p, n );
 		elseif( turn == ARCO_TURN_ABANDON )
-			return struct{ "result" := "loss", "reason" := "You left the table, so the game is forfeit." };
+			return ArcoSoloEnd( struct{ "result" := "loss", "reason" := "You left the table, so the game is forfeit." }, match, p, n );
 		elseif( turn == ARCO_TURN_NPC_RESIGN )
-			return struct{ "result" := "win", "reason" := npc_name + " had no card to play and concedes." };
+			return ArcoSoloEnd( struct{ "result" := "win", "reason" := npc_name + " had no card to play and concedes." }, match, p, n );
 		else
 			Print( "[Arcomage] Unexpected turn result " + CStr( turn ) );
-			return struct{ "result" := "tie", "reason" := "The game was called off." };
+			return ArcoSoloEnd( struct{ "result" := "tie", "reason" := "The game was called off." }, match, p, n );
 		endif
 	endwhile
+
+endfunction
+
+// 2026-12-04: the outcome carries the final board (view and both sides) for the result board.
+function ArcoSoloEnd( outcome, match, p, n )
+
+	outcome.+match := match;
+	outcome.+p := p;
+	outcome.+n := n;
+	return outcome;
 
 endfunction
 

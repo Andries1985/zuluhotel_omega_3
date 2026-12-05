@@ -1091,30 +1091,74 @@ function IsSign (item)
 	return 0;
 endfunction
 
+// 2026-12-04: a jewel is what the loot pool can enchant as jewellery: an objtype
+// named in Group 5 of :combat:enchantableitems (MagicAllowedandType's MISC group
+// in starteqp.inc). Was a hardcoded graphic list that missed the ankh pendant
+// (0x3BB5) and the Fellowship medallion (0xA429) and counted the NPC natural
+// armour that borrows the ring art. Add a jewel to Group 5 and it counts here.
+const ENCHANTABLE_GROUP_ARMOR    := 2;
+const ENCHANTABLE_GROUP_SHIELD   := 3;
+const ENCHANTABLE_GROUP_CLOTHING := 4;
+const ENCHANTABLE_GROUP_JEWEL    := 5;
+
 function IsJewel(item)
+	return IsInEnchantableGroup( item, ENCHANTABLE_GROUP_JEWEL );
+endfunction
 
-	case (item.graphic)
-		0x1085:
-		0x1086:
-		0x1087:
-		0x1088:
-		0x1089:
-		0x108A:
-		0x1F05:
-		0x1F06:
-		0x1F07:
-		0x1F08:
-		0x1F09:
-		0x1F0A:
-		0x5015:
-			return 1;
-	endcase
+// 2026-12-04: armour or shield the loot pool can enchant (Groups 2 and 3). For the
+// ritual target checks, which called item.IsBoneArmor() etc., methods nothing defines.
+function IsEnchantableArmor( item )
+	if( IsInEnchantableGroup( item, ENCHANTABLE_GROUP_ARMOR ) )
+		return 1;
+	endif
+	return IsInEnchantableGroup( item, ENCHANTABLE_GROUP_SHIELD );
+endfunction
 
-	// 2026-10-04: 0x1F05-0x1F0A added. tinker.cfg makes twelve jewellery pieces
-	// and only the first six were listed, so the beaded necklace, bracelet2,
-	// earrings2, necklace3, ring2 and silver necklace were invisible to the
-	// ritual jewel checks, to vitalInfusion's skilladv read and to the tooltip.
+// 2026-12-04: clothing the loot pool can enchant (Group 4). Not IsCloth(): that one
+// means bolts and folded cloth, and tailoring's craft menu counts material with it.
+function IsEnchantableClothing( item )
+	return IsInEnchantableGroup( item, ENCHANTABLE_GROUP_CLOTHING );
+endfunction
+
+// 2026-12-04: 1 when the item's objtype is named in the given Group of
+// :combat:enchantableitems. Names are matched by objtype (GetObjtypeByName ignores case).
+// 2026-12-05: the objtypes are looked up once per script (GetEnchantableGroupObjtypes); the
+// item tooltip hook calls IsJewel for every identified item.
+function IsInEnchantableGroup( item, group )
+	var objtypes := GetEnchantableGroupObjtypes( group );
+	if( objtypes.Exists( item.objtype ) )
+		return 1;
+	endif
 	return 0;
+endfunction
+
+// Built on first use, like _edible_objtypes above: group number -> dictionary of objtypes.
+var _enchantable_group_objtypes := 0;
+
+function GetEnchantableGroupObjtypes( group )
+
+	if( !_enchantable_group_objtypes )
+		_enchantable_group_objtypes := dictionary{};
+	endif
+	if( _enchantable_group_objtypes.Exists( group ) )
+		return _enchantable_group_objtypes[group];
+	endif
+
+	var objtypes := dictionary{};
+	var elem := FindConfigElem( ReadConfigFile(":combat:enchantableitems"), group );
+	if( elem )
+		var group_names := ListConfigElemProps( elem );
+		foreach group_name in group_names
+			var objtype := GetObjtypeByName( group_name );
+			if( objtype )
+				objtypes[objtype] := 1;
+			endif
+		endforeach
+	endif
+
+	_enchantable_group_objtypes[group] := objtypes;
+	return objtypes;
+
 endfunction
 
 function IsCBoost(item)

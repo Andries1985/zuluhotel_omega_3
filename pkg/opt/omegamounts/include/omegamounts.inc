@@ -996,6 +996,23 @@ function OM_NameDye( dye )
 	IncRevision( dye );
 endfunction
 
+// 2026-12-04: after a hue is unlocked or removed, make the client ask again
+// for the mouseover ("Collected" / "Not collected") of every Mount Dye of
+// that hue in who's backpack, bags inside it included. Dyes elsewhere
+// correct themselves at the next login.
+function OM_RefreshDyeTooltips( who, hue )
+	if( !who.backpack )
+		return 0;
+	endif
+	var contents := EnumerateItemsInContainer( who.backpack );
+	foreach thing in contents
+		if( OM_IsDye(thing) and CInt(thing.color) == CInt(hue) )
+			IncRevision( thing );
+		endif
+	endforeach
+	return 1;
+endfunction
+
 function OM_CountTokens( who )
 	var total := 0;
 	var contents := EnumerateItemsInContainer( who.backpack );
