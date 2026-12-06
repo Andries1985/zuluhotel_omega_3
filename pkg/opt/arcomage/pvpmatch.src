@@ -454,7 +454,7 @@ function ArcoPvpRunGame( players, seats, rules, timed, byref watchers )
 					endif
 				"resign":
 					ArcoPvpDebug( "match " + CStr( GetPid() ) + ": seat " + CStr( ev.seat ) + " resigned" );
-					return struct{ "winner" := 3 - ev.seat, "reason" := names[ev.seat] + " resigned." };
+					return ArcoPvpEnd( st, struct{ "winner" := 3 - ev.seat, "reason" := names[ev.seat] + " resigned." } );
 				"watch":
 					ArcoPvpDebug( "match " + CStr( GetPid() ) + ": watch request from " + ev.who.name );
 					ArcoPvpAddWatcher( watchers, ev.who, players, st );
@@ -466,7 +466,7 @@ function ArcoPvpRunGame( players, seats, rules, timed, byref watchers )
 		if( turn_step == "" && timed && ReadGameClock() >= st.deadline )
 			turn_step := ArcoPvpTimeout( st, timeouts );
 			if( turn_step == "forfeit" )
-				return struct{ "winner" := 3 - st.active, "reason" := names[st.active] + " ran out of time " + CStr( ARCO_PVP_MAX_TIMEOUTS ) + " times." };
+				return ArcoPvpEnd( st, struct{ "winner" := 3 - st.active, "reason" := names[st.active] + " ran out of time " + CStr( ARCO_PVP_MAX_TIMEOUTS ) + " times." } );
 			endif
 		endif
 
@@ -474,11 +474,11 @@ function ArcoPvpRunGame( players, seats, rules, timed, byref watchers )
 			turn_step := ArcoPvpStartTurn( st );
 		endif
 		if( turn_step == "over" )
-			return ArcoPvpOutcome( st );
+			return ArcoPvpEnd( st, ArcoPvpOutcome( st ) );
 		elseif( turn_step != "" )
 			sides := st.sides;
 			if( !ArcoHasLegalMove( sides[st.active], st.discard_mode ) )
-				return struct{ "winner" := 3 - st.active, "reason" := names[st.active] + " had no card to play or discard." };
+				return ArcoPvpEnd( st, struct{ "winner" := 3 - st.active, "reason" := names[st.active] + " had no card to play or discard." } );
 			endif
 			ArcoPvpBroadcast( st, players, seats, watchers );
 		endif
@@ -487,11 +487,19 @@ function ArcoPvpRunGame( players, seats, rules, timed, byref watchers )
 			absence := ArcoPvpAbsence( players[s], names[s], spots[s], timed );
 			if( absence != "" )
 				ArcoPvpDebug( "match " + CStr( GetPid() ) + ": forfeit by seat " + CStr( s ) + " - " + absence );
-				return struct{ "winner" := 3 - s, "reason" := absence };
+				return ArcoPvpEnd( st, struct{ "winner" := 3 - s, "reason" := absence } );
 			endif
 		endfor
 		ArcoPvpCheckWatchers( watchers, players );
 	endwhile
+
+endfunction
+
+// 2026-12-04: the outcome carries the final board state, so every seat ends on the result board.
+function ArcoPvpEnd( st, outcome )
+
+	outcome.+board := st;
+	return outcome;
 
 endfunction
 
@@ -512,35 +520,42 @@ endfunction
 function ArcoPvpSendResults( outcome, players, seats, watchers )
 
 	var names := array{ players[1].name, players[2].name };
-	var s, headline;
+	var s, headline, result;
 	for( s := 1; s <= 2; s := s + 1 )
 		if( outcome.winner == s )
 			headline := "You win!";
+			result := ArcoNewResult( "VICTORY", "#FFD700", outcome.reason );
 		elseif( outcome.winner == 0 )
 			headline := "A draw.";
+			result := ArcoNewResult( "DRAW", "#D0D0D0", outcome.reason );
 		else
 			headline := "You lose.";
+			result := ArcoNewResult( "DEFEAT", "#FF4040", outcome.reason );
 		endif
-		ArcoPvpSendResult( players[s], seats[s], headline, outcome.reason );
+		ArcoPvpSendResult( players[s], seats[s], headline, outcome, result );
 	endfor
 
 	if( outcome.winner )
 		headline := names[outcome.winner] + " wins!";
+		result := ArcoNewResult( Upper( names[outcome.winner] ) + " WINS", "#FFD700", outcome.reason );
 	else
 		headline := "A draw.";
+		result := ArcoNewResult( "DRAW", "#D0D0D0", outcome.reason );
 	endif
 	foreach watcher in watchers
-		ArcoPvpSendResult( watcher.who, watcher.proc, headline, outcome.reason );
+		ArcoPvpSendResult( watcher.who, watcher.proc, headline, outcome, result );
 	endforeach
 
 endfunction
 
-function ArcoPvpSendResult( who, proc, headline, reason )
+// 2026-12-04: also sends the final board and the result-board text (pvpseat shows both).
+function ArcoPvpSendResult( who, proc, headline, outcome, result )
 
 	if( !proc )
 		return 0;
 	endif
-	proc.SendEvent( struct{ "type" := "result", "headline" := headline, "reason" := reason } );
+	proc.SendEvent( struct{ "type" := "result", "headline" := headline, "reason" := outcome.reason,
+		"board" := outcome.board, "result" := result } );
 	if( who )
 		CloseGump( who, proc.pid, 0 );
 	endif

@@ -270,7 +270,83 @@ function ArcoNewView( rules, title, left_name, right_name )
 	return struct{ "title" := title, "rules" := rules, "left_name" := left_name, "right_name" := right_name,
 		"left_keep" := left_name, "right_keep" := right_name, "log" := array, "discard_mode" := 0,
 		"can_act" := 0, "show_hand" := 0, "resign" := 0, "closable" := 0, "status" := "",
-		"last_card" := 0, "last_note" := "", "last_discarded" := 0 };
+		"last_card" := 0, "last_note" := "", "last_discarded" := 0, "result" := 0 };
+
+endfunction
+
+// 2026-12-04: the end of a game is shown on the board itself. A result is
+// struct{ word ("VICTORY" / "DEFEAT" / "DRAW" / "<name> WINS"), color (HTML), reason,
+// lines (array of struct{ text, color }) }; it replaces the log, with an OK button under it.
+function ArcoNewResult( word, color, reason, lines := 0 )
+
+	if( !lines )
+		lines := array{};
+	endif
+	return struct{ "word" := word, "color" := color, "reason" := reason, "lines" := lines };
+
+endfunction
+
+// Turns a view into the final board: nothing to play, no Resign, and no right-click close
+// (only the OK button ends it).
+function ArcoSetResult( byref view, result )
+
+	view.can_act := 0;
+	view.discard_mode := 0;
+	view.resign := 0;
+	view.closable := 0;
+	view.status := "";
+	view.result := result;
+
+endfunction
+
+// The result word, big and bold. 2026-12-04: CENTER must be the innermost tag - in the client a
+// <B> resets the alignment to left, which left-aligned the word when CENTER was outside it.
+function ArcoResultWordHtml( result )
+
+	return "<BASEFONT COLOR=" + result.color + "><BIG><B><CENTER>" + result.word + "</CENTER></B></BIG></BASEFONT>";
+
+endfunction
+
+// The reason and any extra lines, centred. Drawn in its own area under the word, so the gap
+// between them is a fixed spacer line.
+function ArcoResultDetailHtml( result )
+
+	var html := "<CENTER><BASEFONT COLOR=#FFFFFF>" + result.reason + "</BASEFONT>";
+	var lines := result.lines;
+	foreach line in lines
+		html := html + "<BR><BASEFONT COLOR=" + line.color + ">" + line.text + "</BASEFONT>";
+	endforeach
+	return html + "</CENTER>";
+
+endfunction
+
+// Word box (28 high), a 16 px spacer line, then the details in the rest of the height.
+const ARCO_RESULT_WORD_H := 28;
+const ARCO_RESULT_SPACER := 16;
+
+function ArcoDrawResult( byref gump, x, y, width, height, result )
+
+	GFHTMLArea( gump, x, y, width, ARCO_RESULT_WORD_H, ArcoResultWordHtml( result ) );
+	var detail_y := y + ARCO_RESULT_WORD_H + ARCO_RESULT_SPACER;
+	GFHTMLArea( gump, x, detail_y, width, height - ( detail_y - y ), ArcoResultDetailHtml( result ) );
+
+endfunction
+
+// Shows the final board until OK is pressed (it can't be right-clicked away). Gives up after a
+// few closes without OK (logged out, or the server closed it), so it can never spin.
+function ArcoShowResultBoard( who, view, left, right )
+
+	var tries := 0;
+	while( who && tries < 5 )
+		var data := GFSendGump( who, ArcoBoardGump( view, left, right, ArcoWantsClassic( who ) ) );
+		if( data.errortext )
+			return 0;
+		elseif( CInt( data[0] ) == ARCO_BTN_OK )
+			return 1;
+		endif
+		tries := tries + 1;
+	endwhile
+	return 0;
 
 endfunction
 
@@ -369,12 +445,18 @@ function ArcoClassicBoardGump( view, left, right )
 	GFTextMid( gump, 470, ARCO_KEEP_NAME_Y, 120, ARCO_HUE_TEXT, view.right_keep );
 
 	// The last few things that happened, newest at the bottom, then the highlighted line.
-	var lines := ArcoBoardLines( view, ARCO_LOG_LINES );
-	var line_y := ARCO_LOG_Y;
-	foreach line in lines
-		GFTextMid( gump, 0, line_y, ARCO_BOARD_W, line.hue, line.text );
-		line_y := line_y + 14;
-	endforeach
+	// 2026-12-04: at the end of the game the result goes there instead, OK button top right.
+	if( view.result )
+		ArcoDrawResult( gump, 200, ARCO_LOG_Y - 12, ARCO_BOARD_W - 400, ARCO_CARD_Y - ARCO_LOG_Y + 22, view.result );
+		GFAddButton( gump, ARCO_BOARD_W - 80, 12, 247, 248, GF_CLOSE_BTN, ARCO_BTN_OK );
+	else
+		var lines := ArcoBoardLines( view, ARCO_LOG_LINES );
+		var line_y := ARCO_LOG_Y;
+		foreach line in lines
+			GFTextMid( gump, 0, line_y, ARCO_BOARD_W, line.hue, line.text );
+			line_y := line_y + 14;
+		endforeach
+	endif
 
 	if( !view.show_hand )
 		return gump;
@@ -400,8 +482,8 @@ endfunction
 const ARCO_ART_W := 1672;
 const ARCO_ART_H := 941;
 const ARCO_ART_BACKGROUND := 13106;
-const ARCO_ART_PANEL_LEFT := 13104;		// 334x402, keep column on the left
-const ARCO_ART_PANEL_RIGHT := 13105;	// 306x402, mirrored
+const ARCO_ART_PANEL_LEFT := 13104;		// 334x394 (redrawn 2026-12-04), keep column on the left
+const ARCO_ART_PANEL_RIGHT := 13105;	// 334x394, keep column on the right
 const ARCO_ART_BTN_PLAY := 13102;		// 41x14, fits the card's left slot
 const ARCO_ART_BTN_DISCARD := 13103;	// 44x16, fits the card's middle slot
 const ARCO_ART_TOWER_CAP := 13107;		// 170x140
@@ -415,18 +497,20 @@ const ARCO_ART_HUE_GREY := 946;			// tint for cards you can't afford and discard
 const ARCO_ART_PANEL_Y := 44;
 const ARCO_ART_PANEL_LEFT_X := 16;
 const ARCO_ART_PANEL_LEFT_W := 334;
-const ARCO_ART_PANEL_RIGHT_X := 1350;	// ARCO_ART_W - 306 - 16
-const ARCO_ART_PANEL_RIGHT_W := 306;
+const ARCO_ART_PANEL_RIGHT_X := 1322;	// ARCO_ART_W - 334 - 16
+const ARCO_ART_PANEL_RIGHT_W := 334;
 
 // 2026-12-03 (second pass): the keeps are stacked from whole pieces, never GFPicTiled - TazUO
 // repeats a tiled picture by its trimmed width, which shifted the pieces and left a sliver beside
 // them. Third pass (user's pick): the foot is always there and the top sits on it from the first
-// step; middle pieces go in under the top as the keep grows. With N middle pieces the goal splits
+// step; middle pieces go in under the top as the keep grows. At 0 nothing is drawn (2026-12-04). With N middle pieces the goal splits
 // into N+2 even steps: below the first step only the foot shows, then foot + top, then one more
 // middle piece per step. Tower (N=3): top at 20%, middles at 40/60/80%. Wall (N=5): top at 1/7,
 // middles every further 1/7. Walls have no goal of their own and use the tower goal too.
-// A full tower (211+3x75+140 = 576) fills the ground line to row 20.
-const ARCO_ART_GROUND_Y := 596;
+// A full tower (211+3x75+140 = 576) fills the ground line to the top of the board.
+// 2026-12-04: ground raised from 596 to 576 so each keep's number fits under it, above the hand.
+const ARCO_ART_GROUND_Y := 576;
+const ARCO_ART_KEEP_NUMBER_Y := 578;
 
 const ARCO_ART_TOWER_FOOT_H := 211;
 const ARCO_ART_TOWER_MID_H := 75;
@@ -477,6 +561,10 @@ endfunction
 // The foot on the ground line, the middle pieces stacked on it, and the top on whatever is highest.
 function ArcoArtKeepPiece( byref gump, x, value, goal, foot_id, foot_h, mid_id, mid_x, mid_h, mids, top_id, top_h )
 
+	// 2026-12-04: nothing at 0 (a wall knocked down left its foot standing).
+	if( CInt( value ) <= 0 )
+		return 0;
+	endif
 	var y := ARCO_ART_GROUND_Y - foot_h;
 	GFGumpPic( gump, x, y, foot_id );
 	var step_no := ArcoArtKeepStep( value, goal, mids );
@@ -508,20 +596,34 @@ function ArcoArtWall( byref gump, x, value, goal )
 endfunction
 
 // Where each number goes on a panel: array{ stat, centre x, y }, relative to the panel's corner.
-// Left panel (13104): keep, mines, gems down the left; wall, grove, herbs, barracks, recruits on
-// the right. The right panel (13105) has the two columns swapped.
+// 2026-12-04: re-measured for the redrawn 334x394 panels. Every number sits in the right-hand part
+// of its box, in two straight columns (centre x 140 and 283): Keep and Wall beside their titles,
+// Mines and Gems right of their pictures, Grove / Reagents / Barracks / Recruits under their labels.
+// Left panel (13104): Keep, Mines, Gems in the left column; Wall, Grove, Reagents, Barracks,
+// Recruits in the right one. The right panel (13105) swaps the columns; the rows are the same.
+const ARCO_ART_NUM_COL_A := 140;
+const ARCO_ART_NUM_COL_B := 283;
+
 function ArcoArtPanelSpots( mirrored )
 
-	if( !mirrored )
-		return array{
-			array{ "tower", 140, 51 }, array{ "oreprod", 115, 250 }, array{ "ore", 125, 328 },
-			array{ "wall", 280, 52 }, array{ "reagentprod", 245, 182 }, array{ "reagents", 245, 238 },
-			array{ "recruitprod", 255, 288 }, array{ "recruits", 253, 343 } };
+	var keep_x := ARCO_ART_NUM_COL_A;
+	var wall_x := ARCO_ART_NUM_COL_B;
+	if( mirrored )
+		keep_x := ARCO_ART_NUM_COL_B;
+		wall_x := ARCO_ART_NUM_COL_A;
 	endif
 	return array{
-		array{ "wall", 120, 52 }, array{ "reagentprod", 90, 182 }, array{ "reagents", 90, 238 },
-		array{ "recruitprod", 99, 288 }, array{ "recruits", 97, 343 },
-		array{ "tower", 253, 51 }, array{ "oreprod", 235, 250 }, array{ "ore", 245, 328 } };
+		array{ "tower", keep_x, 44 }, array{ "oreprod", keep_x, 252 }, array{ "ore", keep_x, 330 },
+		array{ "wall", wall_x, 44 }, array{ "reagentprod", wall_x, 182 }, array{ "reagents", wall_x, 236 },
+		array{ "recruitprod", wall_x, 288 }, array{ "recruits", wall_x, 339 } };
+
+endfunction
+
+// 2026-12-04: a keep's number centred under it, on a dark strip so it reads over the grass.
+function ArcoArtKeepNumber( byref gump, x, width, value )
+
+	GFAddAlphaRegion( gump, x + CInt( width / 2 ) - 24, ARCO_ART_KEEP_NUMBER_Y, 48, 20 );
+	GFTextMid( gump, x, ARCO_ART_KEEP_NUMBER_Y, width, ARCO_HUE_TITLE, CStr( CInt( value ) ) );
 
 endfunction
 
@@ -574,12 +676,16 @@ function ArcoArtBoardGump( view, left, right )
 	ArcoArtPanel( gump, ARCO_ART_PANEL_LEFT_X, ARCO_ART_PANEL_LEFT_W, ARCO_ART_PANEL_LEFT, 0, view.left_name, left );
 	ArcoArtPanel( gump, ARCO_ART_PANEL_RIGHT_X, ARCO_ART_PANEL_RIGHT_W, ARCO_ART_PANEL_RIGHT, 1, view.right_name, right );
 
-	// Keeps: each side's tower on the outside, its wall towards the middle. Their numbers are on
-	// the panels; a full tower reaches the top of the board, so there's no room above them.
+	// Keeps: each side's tower on the outside, its wall towards the middle. A full tower reaches
+	// the top of the board, so each keep's number goes under it (2026-12-04), on the ground strip.
 	ArcoArtTower( gump, ARCO_ART_LEFT_TOWER_X, left["tower"], rules.wintower );
 	ArcoArtWall( gump, ARCO_ART_LEFT_WALL_X, left["wall"], rules.wintower );
 	ArcoArtWall( gump, ARCO_ART_RIGHT_WALL_X, right["wall"], rules.wintower );
 	ArcoArtTower( gump, ARCO_ART_RIGHT_TOWER_X, right["tower"], rules.wintower );
+	ArcoArtKeepNumber( gump, ARCO_ART_LEFT_TOWER_X, 170, left["tower"] );
+	ArcoArtKeepNumber( gump, ARCO_ART_LEFT_WALL_X, 85, left["wall"] );
+	ArcoArtKeepNumber( gump, ARCO_ART_RIGHT_WALL_X, 85, right["wall"] );
+	ArcoArtKeepNumber( gump, ARCO_ART_RIGHT_TOWER_X, 170, right["tower"] );
 
 	// The last card played (or discarded, greyed) in the middle.
 	if( view.last_card )
@@ -588,6 +694,14 @@ function ArcoArtBoardGump( view, left, right )
 			GFTextMid( gump, 0, ARCO_ART_LAST_Y - 20, ARCO_ART_W, ARCO_HUE_TITLE, view.last_note );
 			ArcoArtCard( gump, ARCO_ART_LAST_X, ARCO_ART_LAST_Y, last, view.last_discarded, ARCO_HUE_TEXT );
 		endif
+	endif
+
+	// 2026-12-04: at the end of the game the log strip shows the result, with OK under it.
+	if( view.result )
+		GFAddAlphaRegion( gump, ARCO_ART_LOG_X, ARCO_ART_LOG_Y, ARCO_ART_LOG_W, ARCO_ART_LOG_H );
+		ArcoDrawResult( gump, ARCO_ART_LOG_X + 6, ARCO_ART_LOG_Y + 10, ARCO_ART_LOG_W - 12, ARCO_ART_LOG_H - 52, view.result );
+		GFAddButton( gump, ARCO_ART_LOG_X + CInt( ARCO_ART_LOG_W / 2 ) - 31, ARCO_ART_LOG_Y + ARCO_ART_LOG_H - 36, 247, 248, GF_CLOSE_BTN, ARCO_BTN_OK );
+		return ArcoArtHand( gump, view, left );
 	endif
 
 	// The log on a see-through strip so it reads over the background; HTML so long lines wrap.
@@ -603,6 +717,13 @@ function ArcoArtBoardGump( view, left, right )
 	endforeach
 	html := html + "</CENTER>";
 	GFHTMLArea( gump, ARCO_ART_LOG_X + 6, ARCO_ART_LOG_Y + 6, ARCO_ART_LOG_W - 12, ARCO_ART_LOG_H - 12, html );
+
+	return ArcoArtHand( gump, view, left );
+
+endfunction
+
+// The viewer's hand along the bottom, with Play / Discard where allowed. Returns the gump.
+function ArcoArtHand( byref gump, view, left )
 
 	if( !view.show_hand )
 		return gump;

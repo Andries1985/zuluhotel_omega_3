@@ -15,52 +15,67 @@ program ritual_planardWard( parms )
         var mobile := parms[1],
             spell_id := parms[2];
 
-        var item := PerformRitual( mobile, spell_id );
-	if( !item )
-                ChangeLightLevel( mobile, 0 );
-		return 0;
-	endif
+        // 2026-12-05: the item's own checks and choices (RitualPrecheck below) run before the circle
+        // is drawn; they used to come after the mana, the scroll and the risk roll were spent.
+        var item := RitualSelectItem( mobile, spell_id );
+        if( !item )
+                return 0;
+        endif
 
-        ApplyRitualEffect( mobile, item );
+        var choice := RitualPrecheck( mobile, item );
+        if( !choice )
+                RITUAL_ClearCasting( mobile );
+                return 0;
+        endif
+
+        if( !RitualPerform( mobile, spell_id, item ))
+                ChangeLightLevel( mobile, 0 );
+                return 0;
+        endif
+
+        ApplyRitualEffect( mobile, item, choice );
 
         return 1;
 endprogram
 
-function ApplyRitualEffect( mobile, item )
+// 2026-12-05: the balance is chosen (or the existing one reinforced) before the circle is drawn;
+// the prompts came after the ritual had been paid for. Returns the protection property to raise,
+// or 0 to refuse.
+function RitualPrecheck( mobile, item )
 
-        var item_desc := TruncateArticle( item.desc ),
-            has_holy := CInt( GetObjProperty( item, "HolyProtection" )),
-            has_necro := CInt( GetObjProperty( item, "NecroProtection" )),
-            element;
+        var item_desc := TruncateArticle( item.desc );
 
-        if( has_holy )
-                element := "HolyProtection";
-        elseif( has_necro )
-                element := "NecroProtection";
+        if( CInt( GetObjProperty( item, "HolyProtection" )))
+                return "HolyProtection";
+        elseif( CInt( GetObjProperty( item, "NecroProtection" )))
+                return "NecroProtection";
         elseif( RitualHasOtherImmunity( item, "" ))
-		SendSysMessage( mobile, "This "+item_desc+" already carries a different enchantment and cannot hold another." );
+                SendSysMessage( mobile, "This "+item_desc+" already carries a different enchantment and cannot hold another." );
                 return 0;
         elseif( YesNo( mobile, "Ward this item with Holy balance?" ))
-                element := "HolyProtection";
+                return "HolyProtection";
         elseif( YesNo( mobile, "Ward this item with Necro balance?" ))
-                element := "NecroProtection";
-        else
-                SendSysMessage( mobile, "Cancelled." );
-                return 0;
+                return "NecroProtection";
         endif
 
-        var current := CInt( GetObjProperty( item, element )),
-            next_level := RITUAL_NextProtLevel( current );
+        SendSysMessage( mobile, "Cancelled." );
+        return 0;
+endfunction
 
+function ApplyRitualEffect( mobile, item, element )
+
+        var item_desc := TruncateArticle( item.desc ),
+            current := CInt( GetObjProperty( item, element )),
+            next_level := RITUAL_NextProtLevel( current );
         if( !next_level )
-		SendSysMessage( mobile, "There's already a stronger enchantment on "+item_desc+"." );
+                SendSysMessage( mobile, "There's already a stronger enchantment on "+item_desc+"." );
                 return 0;
         endif
 
         SetObjProperty( item, element, next_level );
-	SetNameByEnchant( item );
+        SetNameByEnchant( item );
 
-	SendSysMessage( mobile, "This "+item_desc+" now holds a balance between the brightest world and the darkest land." );
+        SendSysMessage( mobile, "This "+item_desc+" now holds a balance between the brightest world and the darkest land." );
 
         return 1;
 endfunction

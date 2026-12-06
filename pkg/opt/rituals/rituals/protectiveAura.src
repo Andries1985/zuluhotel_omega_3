@@ -17,16 +17,40 @@ program ritual_protectiveAura( parms )
         var mobile := parms[1],
             spell_id := parms[2];
 
-        var item := PerformRitual( mobile, spell_id );
-	if( !item )
-                ChangeLightLevel( mobile, 0 );
-		return 0;
-	endif
+        // 2026-12-05: the item's own checks and choices (RitualPrecheck below) run before the circle
+        // is drawn; they used to come after the mana, the scroll and the risk roll were spent.
+        var item := RitualSelectItem( mobile, spell_id );
+        if( !item )
+                return 0;
+        endif
 
-        ApplyRitualEffect( mobile, item );
+        var choice := RitualPrecheck( mobile, item );
+        if( !choice )
+                RITUAL_ClearCasting( mobile );
+                return 0;
+        endif
+
+        if( !RitualPerform( mobile, spell_id, item ))
+                ChangeLightLevel( mobile, 0 );
+                return 0;
+        endif
+
+        ApplyRitualEffect( mobile, item ); // choice is just 1 here
 
         return 1;
 endprogram
+
+// 2026-12-05: the cap is checked before the circle is drawn; it came after the ritual had been
+// paid for. ApplyRitualEffect keeps it as a safety net.
+function RitualPrecheck( mobile, item )
+
+        if( CInt( GetObjProperty( item, "ArBonus" )) >= 6 )
+                SendSysMessage( mobile, "There's already a stronger enchantment on "+TruncateArticle( item.desc )+"." );
+                return 0;
+        endif
+
+        return 1;
+endfunction
 
 function ApplyRitualEffect( mobile, item )
 

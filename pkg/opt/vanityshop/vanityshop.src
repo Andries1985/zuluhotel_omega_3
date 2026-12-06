@@ -164,6 +164,11 @@ function GetConfigItems(file)
 				AddVanityItem(key, element, clean_desc, 1);
 				AddVanityItem(key, element, clean_desc, 5);
 				AddVanityItem(key, element, clean_desc, 10);
+			elseif (key == "0x4000C6")
+				// 2026-12-04: Random Mount Dye in x5 / x10 too.
+				AddVanityItem(key, element, clean_desc, 1);
+				AddVanityItem(key, element, clean_desc, 5);
+				AddVanityItem(key, element, clean_desc, 10);
 			else
 				AddVanityItem(key, element, clean_desc, 1);
 			endif
@@ -398,12 +403,34 @@ function ConfirmItemPurchase(who, item)
 			return 0;
 		endif
 
+		// 2026-12-05: the tokens are taken before anything is made, and given back if making fails.
+		// They were taken afterwards without checking, so tokens dropped meanwhile left items free.
+		var cost_left := item_cost;
+		foreach token_pile in EnumerateItemsInContainer( who.backpack )
+			if( token_pile.objtype == OBJ_OMEGA_TOKEN )
+				var to_sub := Min(token_pile.amount, cost_left);
+				if( SubtractAmount(token_pile, to_sub) )
+					cost_left := cost_left - to_sub;
+				endif
+				if (cost_left <= 0)
+					break;
+				endif
+			endif
+		endforeach
+		if (cost_left > 0)
+			VanityRefundTokens( who, item_cost - cost_left );
+			SendSysMessage(who, "You don't have enough Omega Tokens.");
+			EraseObjProperty( who, PROPID_MOBILE_BROWSING );
+			return 0;
+		endif
+
 		var requested_amount := vanitystuff[item].Amount;
-		if (requested_amount > 1)
+		if (requested_amount > 1 and !create_script)
 			var temp_bag := CreateItemAtLocation( who.x, who.y, who.z, 0x0E76, 1, who.realm );
 			if (!temp_bag)
 				SendSysMessage(who, "You need more room in your backpack.");
-				EraseObjProperty( who, PROPID_MOBILE_BROWSING );
+				VanityRefundTokens( who, item_cost );
+					EraseObjProperty( who, PROPID_MOBILE_BROWSING );
 				return 0;
 			endif
 
@@ -413,6 +440,7 @@ function ConfirmItemPurchase(who, item)
 				if (!bundle_item)
 					DestroyItem(temp_bag);
 					SendSysMessage(who, "You need more room in your backpack.");
+					VanityRefundTokens( who, item_cost );
 					EraseObjProperty( who, PROPID_MOBILE_BROWSING );
 					return 0;
 				endif
@@ -433,6 +461,7 @@ function ConfirmItemPurchase(who, item)
 					endforeach
 					DestroyItem(temp_bag);
 					SendSysMessage(who, "You need more room in your backpack.");
+					VanityRefundTokens( who, item_cost );
 					EraseObjProperty( who, PROPID_MOBILE_BROWSING );
 					return 0;
 				endif
@@ -440,36 +469,34 @@ function ConfirmItemPurchase(who, item)
 			endforeach
 			DestroyItem(temp_bag);
 		else
-			var single_item;
-			if (create_script)
-				single_item := Run_Script_To_Completion( create_script, who );
-			else
-				single_item := CreateItemInBackpack( who, item_type, 1 );
-			endif
-			if (!single_item)
-				// A create script's own reason (e.g. no dye colours set up) wins;
-				// no tokens are taken either way.
-				if (create_script and single_item.errortext)
-					SendSysMessage(who, single_item.errortext);
+			// 2026-12-04: a create script runs once per item bought (bulk Random
+			// Mount Dye); if one fails, the ones already made are destroyed.
+			var made_items := array{};
+			while (made_items.size() < requested_amount)
+				var single_item;
+				if (create_script)
+					single_item := Run_Script_To_Completion( create_script, who );
 				else
-					SendSysMessage(who, "You need more room in your backpack.");
+					single_item := CreateItemInBackpack( who, item_type, 1 );
 				endif
-				EraseObjProperty( who, PROPID_MOBILE_BROWSING );
-				return 0;
-			endif
+				if (!single_item)
+					foreach made in made_items
+						DestroyItem(made);
+					endforeach
+					// A create script's own reason (e.g. no dye colours set up) wins;
+					// the tokens are given back either way.
+					if (create_script and single_item.errortext)
+						SendSysMessage(who, single_item.errortext);
+					else
+						SendSysMessage(who, "You need more room in your backpack.");
+					endif
+					VanityRefundTokens( who, item_cost );
+					EraseObjProperty( who, PROPID_MOBILE_BROWSING );
+					return 0;
+				endif
+				made_items.append(single_item);
+			endwhile
 		endif
-
-		var cost_left := item_cost;
-		foreach item in EnumerateItemsInContainer( who.backpack )
-			if( item.objtype == OBJ_OMEGA_TOKEN )
-				var to_sub := Min(item.amount, cost_left);
-				SubtractAmount(item, to_sub);
-				cost_left := cost_left - to_sub;
-				if (cost_left <= 0)
-					break;
-				endif
-			endif
-		endforeach
 
 		SendSysMessage(who, "The "+item_desc+" has been placed in your backpack, enjoy!", 3, 53);
 	else
@@ -478,4 +505,20 @@ function ConfirmItemPurchase(who, item)
 		return 0;
 	endif
 
+endfunction
+
+// 2026-12-05: gives back tokens taken for a purchase that could not be completed; to the
+// player's feet if the backpack has no room.
+function VanityRefundTokens( who, amount )
+
+	if( amount < 1 )
+		return 1;
+	endif
+
+	if( !CreateItemInBackpack( who, OBJ_OMEGA_TOKEN, amount ) )
+		CreateItemAtLocation( who.x, who.y, who.z, OBJ_OMEGA_TOKEN, amount, who.realm );
+		SendSysMessage(who, "Your backpack is full; your Omega Tokens were placed at your feet.");
+	endif
+
+	return 1;
 endfunction

@@ -30,26 +30,19 @@ endprogram
 
 function ApplyRitualEffect( mobile, item )
 
+        // 2026-12-05: the next form's name comes from RITUAL_TheurgyNextName (rituals.inc). This built
+        // "MysticalKatana"/"SwiftKatana" and compared the Enchanted value in lowercase against the
+        // stored "Mystical", so no weapon could ever be improved.
         var item_desc := TruncateArticle( item.desc ),
-	    weapon_type := CStr( GetObjProperty( item, "Enchanted" )),
-            item_name := GetItemDescInfo( item.objtype ).name,
-            new_name := "";
+            new_name := RITUAL_TheurgyNextName( item );
 
-        case( weapon_type )
-                "stygian":
-                        SendSysMessage( mobile, "This "+item_desc+" is already in it's strongest form." );
-                        break;
-                "mystical":
-                        item_name["Mystical"] := "";
-                        new_name := "Swift"+item_name;
-                        break;
-                "swift":
-                        item_name["Swift"] := "";
-                        new_name := "Stygian"+item_name;
-                        break;
-                default:
-                        new_name := "Mystical"+item_name;
-        endcase
+        if( RITUAL_TheurgyStage( item ) == "stygian" )
+                SendSysMessage( mobile, "This "+item_desc+" is already in it's strongest form." );
+                return 0;
+        elseif( !new_name )
+                SendSysMessage( mobile, "This "+item_desc+" can not be improved." );
+                return 0;
+        endif
 
 	var new_item := CreateItemInContainer( item.container, new_name );
 	if( new_item )

@@ -15,62 +15,75 @@ program ritual_elementalWard( parms )
         var mobile := parms[1],
             spell_id := parms[2];
 
-        var item := PerformRitual( mobile, spell_id );
-	if( !item )
-                ChangeLightLevel( mobile, 0 );
-		return 0;
-	endif
+        // 2026-12-05: the item's own checks and choices (RitualPrecheck below) run before the circle
+        // is drawn; they used to come after the mana, the scroll and the risk roll were spent.
+        var item := RitualSelectItem( mobile, spell_id );
+        if( !item )
+                return 0;
+        endif
 
-        ApplyRitualEffect( mobile, item );
+        var choice := RitualPrecheck( mobile, item );
+        if( !choice )
+                RITUAL_ClearCasting( mobile );
+                return 0;
+        endif
+
+        if( !RitualPerform( mobile, spell_id, item ))
+                ChangeLightLevel( mobile, 0 );
+                return 0;
+        endif
+
+        ApplyRitualEffect( mobile, item, choice );
 
         return 1;
 endprogram
 
-function ApplyRitualEffect( mobile, item )
+// 2026-12-05: the element is chosen (or the existing one reinforced) before the circle is drawn;
+// the prompts came after the ritual had been paid for, and answering No to all of them threw
+// a successful ritual away. Returns the protection property to raise, or 0 to refuse.
+function RitualPrecheck( mobile, item )
 
-        var item_desc := TruncateArticle( item.desc ),
-            has_fire := CInt( GetObjProperty( item, "FireProtection" )),
-            has_water := CInt( GetObjProperty( item, "WaterProtection" )),
-            has_air := CInt( GetObjProperty( item, "AirProtection" )),
-            has_earth := CInt( GetObjProperty( item, "EarthProtection" )),
-            element;
+        var item_desc := TruncateArticle( item.desc );
 
-        if( has_fire )
-                element := "FireProtection";
-        elseif( has_water )
-                element := "WaterProtection";
-        elseif( has_air )
-                element := "AirProtection";
-        elseif( has_earth )
-                element := "EarthProtection";
+        if( CInt( GetObjProperty( item, "FireProtection" )))
+                return "FireProtection";
+        elseif( CInt( GetObjProperty( item, "WaterProtection" )))
+                return "WaterProtection";
+        elseif( CInt( GetObjProperty( item, "AirProtection" )))
+                return "AirProtection";
+        elseif( CInt( GetObjProperty( item, "EarthProtection" )))
+                return "EarthProtection";
         elseif( RitualHasOtherImmunity( item, "" ))
-		SendSysMessage( mobile, "This "+item_desc+" already carries a different enchantment and cannot hold another." );
+                SendSysMessage( mobile, "This "+item_desc+" already carries a different enchantment and cannot hold another." );
                 return 0;
         elseif( YesNo( mobile, "Ward this item against Fire?" ))
-                element := "FireProtection";
+                return "FireProtection";
         elseif( YesNo( mobile, "Ward this item against Water?" ))
-                element := "WaterProtection";
+                return "WaterProtection";
         elseif( YesNo( mobile, "Ward this item against Air?" ))
-                element := "AirProtection";
+                return "AirProtection";
         elseif( YesNo( mobile, "Ward this item against Earth?" ))
-                element := "EarthProtection";
-        else
-                SendSysMessage( mobile, "Cancelled." );
-                return 0;
+                return "EarthProtection";
         endif
 
-        var current := CInt( GetObjProperty( item, element )),
-            next_level := RITUAL_NextProtLevel( current );
+        SendSysMessage( mobile, "Cancelled." );
+        return 0;
+endfunction
 
+function ApplyRitualEffect( mobile, item, element )
+
+        var item_desc := TruncateArticle( item.desc ),
+            current := CInt( GetObjProperty( item, element )),
+            next_level := RITUAL_NextProtLevel( current );
         if( !next_level )
-		SendSysMessage( mobile, "There's already a stronger enchantment on "+item_desc+"." );
+                SendSysMessage( mobile, "There's already a stronger enchantment on "+item_desc+"." );
                 return 0;
         endif
 
         SetObjProperty( item, element, next_level );
-	SetNameByEnchant( item );
+        SetNameByEnchant( item );
 
-	SendSysMessage( mobile, "This "+item_desc+" now wards its wearer against harm." );
+        SendSysMessage( mobile, "This "+item_desc+" now wards its wearer against harm." );
 
         return 1;
 endfunction

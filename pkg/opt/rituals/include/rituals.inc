@@ -63,14 +63,40 @@ endfunction
 // existed only to enforce that false exclusion, has been removed.
 function RitualHasHitscript( item )
 
+        // 2026-12-05: every plain weapon carries the default :combat:mainhit (or ctf_mainhit), which
+        // is no proc; it counted as one, so Perilous and Racial Theurgy refused every weapon.
         if( item.IsA( POLCLASS_WEAPON ))
-                return item.hitscript != "";
+                if( CInt( GetObjProperty( item, "HitscriptNumber" )) > 0 )
+                        return 1;
+                endif
+                var hit_script := Lower( CStr( item.hitscript ));
+                if( !hit_script || hit_script["mainhit"] )
+                        return 0;
+                endif
+                return 1;
         endif
 
         return CInt( GetObjProperty( item, "OnHitscriptNumber" )) > 0;
 endfunction
 
+// 2026-12-05: PerformRitual is now two halves so a ritual can run its own checks and ask its
+// choices (element, stat, owner) after the item is picked and before anything is paid:
+//   item := RitualSelectItem(); choice := RitualPrecheck( mobile, item ) [in the ritual script];
+//   RitualPerform( mobile, spell_id, item ); ApplyRitualEffect( mobile, item, choice ).
+// Rituals with nothing to ask still call PerformRitual, which runs both halves.
 function PerformRitual( mobile, spell_id )
+
+        var item := RitualSelectItem( mobile, spell_id );
+        if( !item )
+                return 0;
+        endif
+
+        return RitualPerform( mobile, spell_id, item );
+endfunction
+
+// Equipment, circle space, target, tier cap and Magery gate. Returns the item, or 0 (and the
+// casting flag cleared) when refused.
+function RitualSelectItem( mobile, spell_id )
 
         SetObjProperty( mobile, "#Casting", GetPid() );
 
@@ -106,8 +132,18 @@ function PerformRitual( mobile, spell_id )
                 return 0;
         endif
 
+        return item;
+endfunction
+
+// Draws the circle, chants and rolls. Returns the item on success, 0 otherwise (everything
+// already torn down).
+function RitualPerform( mobile, spell_id, item )
+
+        var gate_info := GetRitualGateInfo( spell_id, item ); // same item, same tier as at selection
+
         if( !DrawRitualCircle( mobile, spell_id ))
-                DestroyDone( mobile, 1 );
+                // 2026-12-05: a disconnect while drawing just tears the circle down (nothing is at stake yet)
+                DestroyDone( mobile, mobile.connected );
 		return 0;
 	endif
 
@@ -202,12 +238,70 @@ function RITUAL_FailFeedback( mobile, message )
 
 endfunction
 
+// 2026-12-05: the spoken words are matched without caring about capitalisation
+// (a plain substring test was case-sensitive). Shared by every chant loop.
+function RITUAL_SpokeWords( spoken, words )
+
+        if( Lower( CStr( spoken ))[Lower( CStr( words ))] )
+                return 1;
+        endif
+
+        return 0;
+endfunction
+
+// 2026-12-05: a disconnect mid-ritual. Beta rules (RITUAL_BETA_RULES, settings.inc): the ritual
+// fizzles, nothing lost. Live rules: it fails on the ritual's own risk rung. Always resolves the
+// circle, so callers return -1 (or 0 from UndoRitualCircle) without tearing anything down again.
+function RITUAL_ResolveDisconnect( mobile, item, rung )
+
+        var beta_rules := RITUAL_BETA_RULES; // a local, so the compiler keeps the live branch
+        if( beta_rules )
+                RITUAL_EndCircleSurvivingItem( mobile, item, 0 );
+        else
+                RITUAL_ResolveFailure( mobile, item, rung );
+        endif
+
+        return 1;
+endfunction
+
+// 2026-12-05: the ritual scroll is spent when the chant begins, not when the scroll is used, so
+// an instant refusal (no robe, wrong item, cancel) keeps it. scroll/use.src leaves the scroll's
+// serial in #RitualScroll. Returns 0 if the scroll is no longer in the caster's possession.
+function RITUAL_SpendScroll( mobile )
+
+        if( mobile.cmdlevel >= 4 )
+                return 1;
+        endif
+
+        // 2026-12-05: a player's ritual only ever starts from a scroll (scroll/use.src), so no scroll
+        // on record means it was lost or cleared: refuse rather than run for free.
+        var scroll_serial := CInt( GetObjProperty( mobile, "#RitualScroll" ));
+        if( !scroll_serial )
+                return 0;
+        endif
+
+        var scroll := SystemFindObjectBySerial( scroll_serial );
+        if( !scroll || !scroll.amount )
+                return 0;
+        endif
+        var pack_items := EnumerateItemsInContainer( mobile.backpack );
+        if( !( scroll in pack_items ))
+                return 0;
+        endif
+
+        EraseObjProperty( mobile, "#RitualScroll" );
+        SubtractAmount( scroll, 1 );
+
+        return 1;
+endfunction
+
 // 2026-09-22: PerformRitual writes its process id into #Casting and nothing
 // erased it; the earth, holy, necro and song books and .cast only test that
 // the flag is set, so every ritual left them refusing until relog.
 function RITUAL_ClearCasting( mobile )
 
         EraseObjProperty( mobile, "#Casting" );
+        EraseObjProperty( mobile, "#RitualScroll" ); // 2026-12-05: see RITUAL_SpendScroll
 
 endfunction
 
@@ -266,7 +360,7 @@ function DrawRitualCircle( mobile, spell_id )
 		        var event := os::Wait_For_Event(1);
 			if( event && event.source == mobile )
 				if( event.type == SYSEVENT_SPEECH )
-					if( event.text[speech] )
+					if( RITUAL_SpokeWords( event.text, speech ))
                                                 break;
                                         else
 						RITUAL_FailFeedback( mobile, "*Those weren't the right words!*" );
@@ -301,6 +395,10 @@ function DrawRitualCircle( mobile, spell_id )
 		current_speech += 1;
 	endwhile
 
+        if( !mobile.connected )
+                return 0; // 2026-12-05: see above
+        endif
+
 	CreateMagicCircle( x, y, z, realm );
 	CreateCandles( mobile, x, y, z, realm );
 	CircleUnDecayable( mobile );
@@ -308,12 +406,15 @@ function DrawRitualCircle( mobile, spell_id )
 	return 1;
 endfunction
 
-function UndoRitualCircle( mobile, item:=0, practice:=0 )
+// 2026-12-05: rung is the ritual's risk rung. A mistake while closing the circle fails on it
+// (RITUAL_UndoFailed; it used to destroy the item and kill the caster on every ritual), and so
+// does a disconnect under live rules. A practice circle just tears down.
+function UndoRitualCircle( mobile, item:=0, practice:=0, rung:=3 )
 
         var north_rune := GetRitualRuneNorth( mobile );
         if( !north_rune )
 		SendSysMessage( mobile, "Your circle was corrupted!" );
-                DestroyDone( mobile, !practice, item );
+                RITUAL_UndoFailed( mobile, item, practice, rung );
                 return 0;
         endif
             
@@ -334,7 +435,7 @@ function UndoRitualCircle( mobile, item:=0, practice:=0 )
                 	break;
                 elseif( !captor )
                 	RITUAL_FailFeedback( mobile, "*The ritual circle collapses - something disrupted it!*" );
-                	DestroyDone( mobile, !practice, item ); // 2026-09-22: the circle and the item were left on the ground here
+                	RITUAL_UndoFailed( mobile, item, practice, rung ); // 2026-09-22: the circle and the item were left on the ground here
                 	return 0;
                 endif
 
@@ -350,42 +451,47 @@ function UndoRitualCircle( mobile, item:=0, practice:=0 )
 
                 	if( !captor )
                 		RITUAL_FailFeedback( mobile, "*The ritual circle collapses - something disrupted it!*" );
-                		DestroyDone( mobile, !practice, item ); // 2026-09-22: the circle and the item were left on the ground here
+                		RITUAL_UndoFailed( mobile, item, practice, rung ); // 2026-09-22: the circle and the item were left on the ground here
                 		return 0;
                 	elseif( ReadGameClock() - starting_delay > speech_delay )
                                 RITUAL_FailFeedback( mobile, "*You took too long to speak the words!*" );
-                                DestroyDone( mobile, !practice, item );
+                                RITUAL_UndoFailed( mobile, item, practice, rung );
 				return 0;
 			//elseif( AP_GetVital( mobile, HITS ) < base_hp )
 			elseif( GetHP( mobile ) < base_hp )
                                 RITUAL_FailFeedback( mobile, "*You were hurt and lost your concentration!*" );
-                                DestroyDone( mobile, !practice, item );
+                                RITUAL_UndoFailed( mobile, item, practice, rung );
 				return 0;
 			endif
 
 		        var event := os::Wait_For_Event(1);
 			if( event && event.source == mobile )
 				if( event.type == SYSEVENT_SPEECH )
-					if( event.text[speech] )
+					if( RITUAL_SpokeWords( event.text, speech ))
                                                 break;
                                         else
                                                 RITUAL_FailFeedback( mobile, "*Those weren't the right words!*" );
-                                                DestroyDone( mobile, !practice, item );
+                                                RITUAL_UndoFailed( mobile, item, practice, rung );
 						return 0;
                                         endif
 				endif
 			endif
 		endwhile
 
+                if( !mobile.connected )
+                        RITUAL_UndoDisconnected( mobile, item, practice, rung );
+                        return 0;
+                endif
+
                 Sleep(1);
 
                 if( mobile.x != ( x+x_mod ) || mobile.y != ( y+y_mod ))
                         RITUAL_FailFeedback( mobile, "*You are standing in the wrong spot for this step!*" );
-                        DestroyDone( mobile, !practice, item );
+                        RITUAL_UndoFailed( mobile, item, practice, rung );
 			return 0;
                 elseif( facing != mobile.facing )
                         RITUAL_FailFeedback( mobile, "*You are facing the wrong direction for this step!*" );
-                        DestroyDone( mobile, !practice, item );
+                        RITUAL_UndoFailed( mobile, item, practice, rung );
 			return 0;
                 endif
 
@@ -395,12 +501,41 @@ function UndoRitualCircle( mobile, item:=0, practice:=0 )
 
 		current_speech += 1;
 	endwhile
+
+        if( !mobile.connected )
+                RITUAL_UndoDisconnected( mobile, item, practice, rung );
+                return 0; // 2026-12-05: a disconnect used to fall through and count as closed
+        endif
  
         Sleep(2);
         
         DestroyDone( mobile );
 
 	return 1;
+endfunction
+
+// 2026-12-05: a mistake while closing the circle.
+function RITUAL_UndoFailed( mobile, item, practice, rung )
+
+        if( practice )
+                DestroyDone( mobile, 0, item );
+        else
+                RITUAL_ResolveFailure( mobile, item, rung );
+        endif
+
+        return 1;
+endfunction
+
+// 2026-12-05: a disconnect while closing the circle.
+function RITUAL_UndoDisconnected( mobile, item, practice, rung )
+
+        if( practice )
+                DestroyDone( mobile, 0, item );
+        else
+                RITUAL_ResolveDisconnect( mobile, item, rung );
+        endif
+
+        return 1;
 endfunction
 
 function CreateMagicCircle( x, y, z, realm )
@@ -594,6 +729,10 @@ function GetRitualItem( mobile, spell_id )
 			continue;
                 endif
 
+                // 2026-12-04: the item checks are plain functions from itemutil.inc (via include/classes),
+                // matched against the loot pool's enchantableitems.cfg groups: IsJewel, IsEnchantableArmor
+                // (armour + shields), IsEnchantableClothing. They were item.IsJewel()/IsBoneArmor()/IsCloth()
+                // etc., methods no Item SystemMethod defines, so they errored and refused every target.
                 case( targ_options )
                         "crystal":
                                 if( !item.IsCrystalMana() )
@@ -608,14 +747,13 @@ function GetRitualItem( mobile, spell_id )
                                 endif
                                 break;
                         "jewel":
-                                if( !item.IsJewel() )
+                                if( !IsJewel( item ) )
 				        SendSysMessage( mobile, "You must target a jewel." );
                                         continue;
                                 endif
                                 break;
                         "armor":
-                                if( !item.IsBoneArmor() && !item.IsChainmailArmor() && !item.IsPlatemailArmor() &&
-                                    !item.IsLeatherArmor() && !item.IsRingmailArmor() && !item.IsShield() && !item.IsStuddedLeatherArmor() )
+                                if( !IsEnchantableArmor( item ) )
 				        SendSysMessage( mobile, "You must target an armor." );
                                         continue;
                                 endif
@@ -627,8 +765,7 @@ function GetRitualItem( mobile, spell_id )
                                 endif
                                 break;
                         "jewelArmor":
-                                if( !item.IsBoneArmor() && !item.IsChainmailArmor() && !item.IsPlatemailArmor() && !item.IsJewel() &&
-                                    !item.IsLeatherArmor() && !item.IsRingmailArmor() && !item.IsShield() && !item.IsStuddedLeatherArmor() )
+                                if( !IsEnchantableArmor( item ) && !IsJewel( item ) )
 				        SendSysMessage( mobile, "You must target a piece of armor or a jewel." );
                                         continue;
                                 endif
@@ -640,7 +777,7 @@ function GetRitualItem( mobile, spell_id )
                                 endif
                                 break;
                         "cloth":
-                                if( !item.IsCloth() )
+                                if( !IsEnchantableClothing( item ) )
 				        SendSysMessage( mobile, "You must target clothes." );
                                         continue;
                                 endif
@@ -652,22 +789,29 @@ function GetRitualItem( mobile, spell_id )
                                 endif
                                 break;
                         "clothJewel":
-                                if( !item.IsCloth() && !item.IsJewel() )
+                                if( !IsEnchantableClothing( item ) && !IsJewel( item ) )
 				        SendSysMessage( mobile, "You must target clothing or a jewel." );
                                         continue;
                                 endif
                                 break;
                         "wearable":
-                                if( !item.IsBoneArmor() && !item.IsChainmailArmor() && !item.IsPlatemailArmor() && !item.IsJewel() &&
-                                    !item.IsLeatherArmor() && !item.IsRingmailArmor() && !item.IsShield() && !item.IsStuddedLeatherArmor() && !item.IsCloth() )
+                                if( !IsEnchantableArmor( item ) && !IsJewel( item ) && !IsEnchantableClothing( item ) )
 				        SendSysMessage( mobile, "You must target a piece of armor, clothing, or a jewel." );
                                         continue;
                                 endif
                                 break;
                         "weaponArmor":
-                                if( !item.IsBoneArmor() && !item.IsChainmailArmor() && !item.IsPlatemailArmor() && !item.IsJewel() && !item.IsA( POLCLASS_WEAPON )
-                                    && !item.IsLeatherArmor() && !item.IsRingmailArmor() && !item.IsShield() && !item.IsStuddedLeatherArmor() )
-				        SendSysMessage( mobile, "You must target a piece of armor or a jewel." );
+                                // 2026-12-05: no jewels (Perilous Theurgy, the only user): a jewel is never the
+                                // armour piece that gets hit, so its Fury could never fire
+                                if( !IsEnchantableArmor( item ) && !item.IsA( POLCLASS_WEAPON ) )
+					        SendSysMessage( mobile, "You must target a weapon or a piece of armor." );
+                                        continue;
+                                endif
+                                break;
+                        "cursed":
+                                // 2026-12-05: Purification took items that carry no curse
+                                if( !GetObjProperty( item, "Cursed" ))
+					        SendSysMessage( mobile, "That item carries no curse." );
                                         continue;
                                 endif
                                 break;
@@ -692,7 +836,19 @@ function ProcessRitual( mobile, spell_id, item, gate_info )
         var north_rune := GetRitualRuneNorth( mobile );
         if( !north_rune )
 		SendSysMessage( mobile, "Your circle was corrupted!" );
-                return 0;
+                // 2026-12-05: nothing is paid yet and the item is still in the backpack; this used to
+                // destroy the item and kill the caster on every ritual
+                RITUAL_EndCircleSurvivingItem( mobile, 0, 0 );
+                return -1;
+        endif
+
+        // 2026-12-05: the item must still be the caster's; it was force-moved into the circle from
+        // wherever it had gone (traded or sold while the circle was drawn or a choice was open)
+        var pack_items := EnumerateItemsInContainer( mobile.backpack );
+        if( !item || !( item in pack_items ))
+		SendSysMessage( mobile, "The item you chose is no longer in your backpack. The ritual is called off." );
+                RITUAL_EndCircleSurvivingItem( mobile, 0, 0 );
+                return -1;
         endif
 
 	var x := north_rune.x,
@@ -752,6 +908,11 @@ function ProcessRitual( mobile, spell_id, item, gate_info )
 		endwhile
 	endif
 
+        if( !mobile.connected )
+                RITUAL_EndCircleSurvivingItem( mobile, item, 0 ); // 2026-12-05: nothing paid yet
+                return -1;
+        endif
+
         // Gate 2's mana floor, checked here (after the crystal offer, before
         // the chant below starts draining a quarter of current mana per
         // line) rather than at the very end against whatever the chant left
@@ -765,6 +926,13 @@ function ProcessRitual( mobile, spell_id, item, gate_info )
         // current tier, which a single flat per-spell value can't express.
         if( mobile.cmdlevel < 4 && ( GetMana( mobile ) + crystal_pool ) < gate_info[4] )
                 SendSysMessage( mobile, "You don't have enough mana to continue this ritual! It needs "+gate_info[4]+" (your mana plus your crystals: "+( GetMana( mobile ) + crystal_pool )+")." );
+                RITUAL_EndCircleSurvivingItem( mobile, item, 0 );
+                return -1;
+        endif
+
+        // 2026-12-05: the scroll is spent here, as the chant begins (it was spent on use)
+        if( !RITUAL_SpendScroll( mobile ))
+                SendSysMessage( mobile, "Your ritual scroll is no longer in your backpack, so the ritual can't begin." );
                 RITUAL_EndCircleSurvivingItem( mobile, item, 0 );
                 return -1;
         endif
@@ -810,7 +978,7 @@ function ProcessRitual( mobile, spell_id, item, gate_info )
                 if( !speech )
                 	break;
                 elseif( !captor )
-                	return 0;
+                	return RITUAL_ChantFailed( mobile, item, gate_info, "*The ritual circle collapses - something disrupted it!*" );
                 endif
 
 		var text := GetConfigString( ritual_cfg, "Print"+current_speech ),
@@ -828,32 +996,37 @@ function ProcessRitual( mobile, spell_id, item, gate_info )
 		while( mobile.connected )
 
                 	if( !captor )
-                		return 0;
+                		return RITUAL_ChantFailed( mobile, item, gate_info, "*The ritual circle collapses - something disrupted it!*" );
                 	elseif( ReadGameClock() - starting_delay > speech_delay )
-				return 0;
+				return RITUAL_ChantFailed( mobile, item, gate_info, "*You took too long to speak the words!*" );
 			//elseif( AP_GetVital( mobile, HITS ) < base_hp )
 			elseif( GetHP( mobile ) < base_hp )
-				return 0;
+				return RITUAL_ChantFailed( mobile, item, gate_info, "*You were hurt and lost your concentration!*" );
 			endif
 
 		        var event := os::Wait_For_Event(1);
 			if( event && event.source == mobile )
 				if( event.type == SYSEVENT_SPEECH )
-					if( event.text[speech] )
+					if( RITUAL_SpokeWords( event.text, speech ))
                                                 break;
                                         else
-						return 0;
+						return RITUAL_ChantFailed( mobile, item, gate_info, "*Those weren't the right words!*" );
                                         endif
 				endif
 			endif
 		endwhile
 
+                if( !mobile.connected )
+                        RITUAL_ResolveDisconnect( mobile, item, gate_info[3] ); // 2026-12-05: used to skip the chant
+                        return -1;
+                endif
+
                 Sleep(1);
 
                 if( mobile.x != ( x+x_mod ) || mobile.y != ( y+y_mod ))
-			return 0;
+			return RITUAL_ChantFailed( mobile, item, gate_info, "*You are standing in the wrong spot for this step!*" );
                 elseif( facing != mobile.facing )
-			return 0;
+			return RITUAL_ChantFailed( mobile, item, gate_info, "*You are facing the wrong direction for this step!*" );
                 endif
                 
 		if( text )
@@ -917,6 +1090,11 @@ function ProcessRitual( mobile, spell_id, item, gate_info )
 		current_speech += 1;
 		Sleep(2);
 	endwhile
+
+        if( !mobile.connected )
+                RITUAL_ResolveDisconnect( mobile, item, gate_info[3] ); // 2026-12-05: see above
+                return -1;
+        endif
  
 	Sleep(7);
 
@@ -943,7 +1121,7 @@ function ProcessRitual( mobile, spell_id, item, gate_info )
                 return -1;
         endif
 
-        var undo_ok := UndoRitualCircle( mobile, item );
+        var undo_ok := UndoRitualCircle( mobile, item, 0, gate_info[3] );
         if( !undo_ok )
                 return -1;
         endif
@@ -954,6 +1132,17 @@ function ProcessRitual( mobile, spell_id, item, gate_info )
 	MoveItemToContainer( item, mobile.backpack );
 
 	return 1;
+endfunction
+
+// 2026-12-05: a mistake during the chant (wrong words, too slow, hurt, wrong spot or facing,
+// circle broken) fails on the ritual's own risk rung and says why. It used to destroy the item
+// and kill the caster with no message on every ritual, even the fizzle-only ones.
+function RITUAL_ChantFailed( mobile, item, gate_info, message )
+
+        RITUAL_FailFeedback( mobile, message );
+        RITUAL_ResolveFailure( mobile, item, gate_info[3] );
+
+        return -1;
 endfunction
 
 // Gate 2 - the real risk, at the very end of the chant. The mana floor is
@@ -1098,8 +1287,13 @@ function RitualIsAlreadyMaxed( mobile, spell_id, item )
                                 return 1;
                         endif
                 131: // Advanced Theurgy - Enchanted variant cap at Stygian, its final step
-                        if( CStr( GetObjProperty( item, "Enchanted" )) == "stygian" )
+                        // 2026-12-05: compared "stygian" against the stored "Stygian" (case-sensitive), so it
+                        // never refused; now also refuses a weapon with no Mystical/Swift/Stygian form
+                        if( RITUAL_TheurgyStage( item ) == "stygian" )
                                 SendSysMessage( mobile, "This "+item_desc+" is already in its strongest form." );
+                                return 1;
+                        elseif( !RITUAL_TheurgyNextName( item ))
+                                SendSysMessage( mobile, "This "+item_desc+" has no stronger form to take." );
                                 return 1;
                         endif
         endcase
@@ -1268,12 +1462,76 @@ endfunction
 // reinforcement ritual there's no safe Fizzle-only step at all.
 function RITUAL_TheurgyGateInfo( item )
 
-        case( CStr( GetObjProperty( item, "Enchanted" )))
+        case( RITUAL_TheurgyStage( item )) // 2026-12-05: was the raw, capitalised Enchanted value
                 "mystical": return array{ 115, 60, 3, 500 }; // -> Swift
                 "swift":    return array{ 115, 40, 3, 500 }; // -> Stygian
                 default:    return array{ 115, 80, 2, 500 }; // blank -> Mystical
         endcase
 
+endfunction
+
+// 2026-12-05: Advanced Theurgy's stage, read without caring about case: "", "mystical", "swift" or
+// "stygian". Items store "Mystical"/"Swift"/"Stygian"; the astral staves store "Mystical Astral"
+// etc., so only the first word counts, and a plain "Astral"/"Psychic" staff counts as unimproved.
+function RITUAL_TheurgyStage( item )
+
+        var words := SplitWords( Lower( CStr( GetObjProperty( item, "Enchanted" ))));
+        case( words[1] )
+                "mystical": return "mystical";
+                "swift":    return "swift";
+                "stygian":  return "stygian";
+        endcase
+
+        return "";
+endfunction
+
+// 2026-12-05: the itemdesc name of the item's next Advanced Theurgy form, or "" if it has none.
+// The forms are named M<Name>/S<Name>/Stygian<Name> (the throwing weapons spell it out:
+// mystical<name>/swift<name>/stygian<name>). The ritual used to build "MysticalKatana" and
+// "SwiftKatana", which don't exist, so a successful cast always ended "can not be improved".
+function RITUAL_TheurgyNextName( item )
+
+        var item_cfg := ReadConfigFile( ":*:itemdesc" ),
+            item_name := CStr( item_cfg[item.objtype].Name );
+        if( !item_name )
+                return "";
+        endif
+
+        var lower_name := Lower( item_name ),
+            stage := RITUAL_TheurgyStage( item ),
+            candidates := array{};
+
+        if( stage == "" )
+                candidates := array{ "M"+item_name, "Mystical"+item_name };
+        elseif( stage == "mystical" )
+                if( SubStr( lower_name, 1, 8 ) == "mystical" )
+                        item_name := SubStr( item_name, 9, Len( item_name ) - 8 );
+                elseif( SubStr( lower_name, 1, 1 ) == "m" )
+                        item_name := SubStr( item_name, 2, Len( item_name ) - 1 );
+                else
+                        return "";
+                endif
+                candidates := array{ "S"+item_name, "Swift"+item_name };
+        elseif( stage == "swift" )
+                if( SubStr( lower_name, 1, 5 ) == "swift" )
+                        item_name := SubStr( item_name, 6, Len( item_name ) - 5 );
+                elseif( SubStr( lower_name, 1, 1 ) == "s" )
+                        item_name := SubStr( item_name, 2, Len( item_name ) - 1 );
+                else
+                        return "";
+                endif
+                candidates := array{ "Stygian"+item_name };
+        else
+                return "";
+        endif
+
+        foreach candidate in candidates
+                if( item_name && GetObjtypeByName( candidate ))
+                        return candidate;
+                endif
+        endforeach
+
+        return "";
 endfunction
 
 // Cursing's difficulty scales with the target's own existing quality, not a

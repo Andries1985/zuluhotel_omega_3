@@ -283,6 +283,7 @@ function AddHue( who, targ )
 	hues.append( hue );
 	OM_SaveHues( targ.acctname, hues );
 	set_critical( 0 );
+	OM_RefreshDyeTooltips( targ, hue );	// 2026-12-04: dye mouseover "Collected"
 	AdminLog( who, targ, "unlocked hue " + hue + " on account " + targ.acctname );
 	SendSysMessage( who, "Hue " + hue + " unlocked for account " + targ.acctname + ".", FONT_NORMAL, OM_MSG_COLOR );
 	return 1;
@@ -307,6 +308,7 @@ function RemoveHue( who, targ )
 		OM_SaveHues( targ.acctname, hues );
 	endif
 	set_critical( 0 );
+	OM_RefreshDyeTooltips( targ, gone );	// 2026-12-04: dye mouseover back to "Not collected"
 	AdminLog( who, targ, "removed hue " + gone + " from account " + targ.acctname );
 	SendSysMessage( who, "Hue " + gone + " removed.", FONT_NORMAL, OM_MSG_COLOR );
 	return 1;

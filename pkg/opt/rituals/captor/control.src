@@ -36,9 +36,17 @@ program ritual_captor( captor )
                         if( mobile.serial == wizard.serial )
                                 wizard_found := 1;
                         elseif( mobile.cmdlevel < 4 )
-			        mobile.Kill();
-
-                                DestroyItem( captor );
+                                // 2026-12-05: beta rules (RITUAL_BETA_RULES, settings.inc - SET TO 0 BEFORE LIVE):
+                                // the bystander dies but the caster's ritual carries on, and the caster's own
+                                // pets are spared. Live: the old behaviour, the circle collapses too.
+                                if( RITUAL_BETA_RULES )
+                                        if( !mobile.IsA( POLCLASS_NPC ) || mobile.master.serial != wizard.serial )
+                                                mobile.Kill();
+                                        endif
+                                else
+			                mobile.Kill();
+                                        DestroyItem( captor );
+                                endif
                         endif
    
                         SleepMS(5);
@@ -46,8 +54,11 @@ program ritual_captor( captor )
   
                 if( !wizard_found )
                         DestroyItem( captor );
-                elseif( !CheckRitualEquip( wizard, spell_id ))
-                        DestroyItem( captor );
+                elseif( spell_id != 155 )
+                        // 2026-12-05: Demonstration (155) needs no robe or staff; this check made it collapse
+                        if( !CheckRitualEquip( wizard, spell_id ))
+                                DestroyItem( captor );
+                        endif
         	endif
                 
                 Sleep(1);

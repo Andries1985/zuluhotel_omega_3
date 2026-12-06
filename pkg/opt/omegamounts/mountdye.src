@@ -63,6 +63,7 @@ program use_mountdye( who, dye )
 	// 2026-12-03: dyes have StackLimit 1; take one anyway in case an old pile exists.
 	SubtractAmount( dye, 1 );
 	set_critical( 0 );
+	OM_RefreshDyeTooltips( who, hue );	// 2026-12-04: same-hue dyes now show "Collected"
 
 	PlayObjectCenteredEffectEX( targetted, 0x376A, 0xa, 0x1e, hue, 0 );
 	SendSysMessage( who, "Hue " + hue + colour_name + " is unlocked for your account. Change a mount's colour from your whistle menu (.omegamount) near a Mount Dye Station.", FONT_NORMAL, OM_MSG_COLOR );

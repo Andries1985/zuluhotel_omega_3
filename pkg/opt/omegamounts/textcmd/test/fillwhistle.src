@@ -1,0 +1,67 @@
+// Synopsis: Fill your Omega Mount Whistle with random mounts in random hues up to the 50-mount cap (.fillwhistle)
+// fillwhistle.src -- .fillwhistle (2026-12-04, Omega Mounts, test level)
+//
+// Adds random mount types (mounttypes.cfg) to your own whistle record until
+// it holds OM_MAX_MOUNTS. Each new mount gets a random hue from the Mount
+// Dye drop lists (any DyeTier hue in mountdyes.cfg), or any hue 2-3000 when
+// those lists are empty. Existing mounts are left alone. The hues are set on
+// the mounts only; nothing is unlocked on the account. Works without a
+// whistle (the record is made, and the next whistle you bind uses it).
+// Logged to the staff command log.
+use uo;
+use os;
+use util;
+
+include ":omegamounts:include/omegamounts";
+include ":staff:include/staff";
+
+program textcmd_fillwhistle( who )
+	var kinds := OM_AllKinds();
+	if( !kinds.size() )
+		SendSysMessage( who, "No mount types in mounttypes.cfg.", FONT_NORMAL, OM_ERR_COLOR );
+		return 0;
+	endif
+
+	var hues := array{};
+	var tier;
+	for( tier := 1; tier <= 3; tier := tier + 1 )
+		var tier_hues := OM_TierHues( tier );
+		foreach hue in tier_hues
+			hues.append( CInt(hue) );
+		endforeach
+	endfor
+
+	set_critical( 1 );
+	var rec := OM_LoadRecord( who );
+	if( !rec )
+		rec := OM_NewRecord();
+	endif
+	var added := 0;
+	while( 1 )
+		var hue := 0;
+		if( hues.size() )
+			hue := hues[RandomInt(hues.size()) + 1];
+		else
+			hue := RandomInt( OM_MAX_HUE - 1 ) + 2;
+		endif
+		if( !OM_AddEntry(rec, kinds[RandomInt(kinds.size()) + 1], hue) )
+			break;
+		endif
+		added := added + 1;
+	endwhile
+	if( !added )
+		set_critical( 0 );
+		SendSysMessage( who, "Your whistle already holds " + OM_MAX_MOUNTS + " mounts.", FONT_NORMAL, OM_MSG_COLOR );
+		return 1;
+	endif
+	if( !OM_SaveRecord(who, rec) )
+		set_critical( 0 );
+		SendSysMessage( who, "The record could not be saved.", FONT_NORMAL, OM_ERR_COLOR );
+		return 0;
+	endif
+	set_critical( 0 );
+
+	LogCommand( who, GetProcess(GetPid()).name, who.name, added + " random mount(s) added" );
+	SendSysMessage( who, "Added " + added + " random mount(s). Your whistle now holds " + OM_MAX_MOUNTS + ".", FONT_NORMAL, OM_MSG_COLOR );
+	return 1;
+endprogram
