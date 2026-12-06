@@ -63,6 +63,9 @@ program cast_songofhaste( parms )
 	// 2026-10-25: NPCs skip the instrument, class and skill checks; their level comes from Musicianship (ZH2.5 1.1.5 port)
 	if (npc_cast)
 		spec := GetNpcBardLevel( mus );
+		// 2026-12-06: NPC skills stop at 200 (npcsongs.cfg SkillCap) for every formula below
+		mus := NpcSongSkill( mus );
+		peace := NpcSongSkill( peace );
 	endif
 	if ((!npc_cast and (difficulty > peace or difficulty > mus)) or !spec)
 		PlaySoundEffect( player , sfx_failure );
@@ -111,8 +114,17 @@ program cast_songofhaste( parms )
 			default: dmod := 75;
 		endcase
 		duration := 3600;
+		// 2026-12-06: an NPC singer's bonus comes from its Musicianship (npcsongs.cfg) and lasts
+		// BuffDuration (5 minutes) instead of an hour; players are unchanged.
+		if (npc_cast)
+			dmod := CInt(NpcSongPower(mus, "Buff"));
+			if (dmod < 1)
+				dmod := 1;
+			endif
+			duration := CInt(NpcSongSetting("BuffDuration", 300));
+		endif
 		PlaySoundEffect(player, SFX_SPELL_AGILITY);
-		var affected := ListMobilesInLineOfSight( player , cint( (spec+1) * 2 )) + player;
+		var affected := ListMobilesInLineOfSight( player , SongReach( spec, npc_cast )) + player;
 
 		affected := SmartBoost(player, affected);
 

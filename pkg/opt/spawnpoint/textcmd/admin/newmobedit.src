@@ -50,8 +50,8 @@ var CASTER_SCRIPTS := array{ "bardok", "chaosmultikillpcs", "chaosspellkillpcs",
 // 92 pack items drop, 93 title prefix, 94 title suffix, 95 LesserBoss, 96 Boss, 97 SuperBoss,
 // 98 Champion, 99 tame difficulty, 100 snoop difficulty, 101 steal difficulty, 102 provoke difficulty,
 // 103 peace difficulty, 104 HP regen, 105 Mana regen, 106 Stamina regen (points per minute, text)
-var NPC_TEXT_FIELDS := array{ 86, 87, 88, 93, 94, 104, 105, 106 };
-var NPC_NUMBER_FIELDS := array{ 89, 90, 98, 99, 100, 101, 102, 103 };
+var NPC_TEXT_FIELDS := array{ 86, 87, 88, 89, 90, 93, 94, 104, 105, 106 };	// 2026-12-05: 89/90 (magic level/chance) are text so "8-9" / "8,9" / "1d2+7" survive
+var NPC_NUMBER_FIELDS := array{ 98, 99, 100, 101, 102, 103 };
 var NPC_CHECK_FIELDS := array{ 91, 92, 95, 96, 97 };
 
 var old_stats := array;
@@ -1140,12 +1140,12 @@ function LoadNpcSettings(mobile)
 	var cloot := GetObjProperty(mobile, "CustomLoot");
 	if (cloot)
 		old_stats[88] := CStr(CInt(cloot[3]));
-		old_stats[89] := CInt(cloot[2]);
-		old_stats[90] := CInt(cloot[1]);
+		old_stats[89] := CStr(cloot[2]);	// 2026-12-05: as text, a range/list/dice shows as written
+		old_stats[90] := CStr(cloot[1]);
 	else
 		old_stats[88] := JoinLootGroups(GetConfigStringArray(elem, "lootgroup"));
-		old_stats[89] := CInt(GetConfigInt(elem, "MagicItemLevel"));
-		old_stats[90] := CInt(GetConfigInt(elem, "MagicItemChance"));
+		old_stats[89] := LootFieldText(GetConfigString(elem, "MagicItemLevel"));
+		old_stats[90] := LootFieldText(GetConfigString(elem, "MagicItemChance"));
 	endif
 
 	old_stats[91] := ItemsDrop(GetWornItems(mobile));
@@ -1185,7 +1185,7 @@ function ApplyNpcSettings(who, mobile)
 		// Same rule as the customnpc spawnpoint gump: loot is admin+ only
 		if (who.cmdlevel > 3)
 			var lootgroup := CInt(new_stats[88]);
-			SetObjProperty(mobile, "CustomLoot", array{ CInt(new_stats[90]), CInt(new_stats[89]), lootgroup });
+			SetObjProperty(mobile, "CustomLoot", array{ MobEditLootField(new_stats[90]), MobEditLootField(new_stats[89]), lootgroup });	// 2026-12-05: ranges stay text
 			SendSysMessage(who, "Changing Loot to: Lootgroup "+lootgroup+", Magic Item Level "+new_stats[89]+", Magic Item Chance "+new_stats[90]);
 			if (CStr(lootgroup) != new_stats[88])
 				SendSysMessage(who, "Custom loot only holds one lootgroup, kept "+lootgroup+".", FONT_NORMAL, 43);
@@ -1308,6 +1308,31 @@ function MaxZero(value)
 endfunction
 
 // Regen in points per minute as the npc has it now: instance entry, else the template field, else the engine default
+// 2026-12-05: template MagicItemLevel/Chance as gump text ("0" when unset)
+function LootFieldText(value)
+
+	if (!value)
+		return "0";
+	endif
+	return CStr(value);
+
+endfunction
+
+// 2026-12-05: a range "8-9", list "8,9,9" or dice "1d2+7" is saved to CustomLoot as text (MakeLoot rolls it per
+// kill); anything else as a plain number, as before
+function MobEditLootField(txt)
+
+	txt := CStr(txt);
+	if (txt[","] || txt["d"] || txt["D"])
+		return txt;
+	endif
+	if (txt["-"] && txt[1] != "-")
+		return txt;
+	endif
+	return CInt(txt);
+
+endfunction
+
 function RegenText(mobile, field)
 
 	var setting := GetNpcVitalSetting(mobile, field);	// hundredths per minute, -1 = no field

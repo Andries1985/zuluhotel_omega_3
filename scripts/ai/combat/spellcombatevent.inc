@@ -36,12 +36,22 @@ function spellattack(opponent)
 		return;
 	endif
 
-	if (Random(3) != 1)
-		sleep(1);
-		cast_offensive_spell(me,opponent);
+	// 2026-12-05: one check every 2 s, no 1 s wind-up. cast_pct (template, default 69) is the chance the
+	// spell goes off (was a fixed 2-in-3); num_casts caps spells per fight, reset in post_combat(); unset = unlimited.
+	SetObjProperty(me,"#lastbreath",ReadGameClock() + 2);
+
+	var casts_so_far := CInt(GetObjProperty(me, "#CastsThisFight"));
+	if (CInt(num_casts) > 0)
+		if (casts_so_far >= CInt(num_casts))
+			return;
+		endif
 	endif
 
-	SetObjProperty(me,"#lastbreath",ReadGameClock() + 2);
+	if (RandomInt(100) < CInt(cast_pct))
+		if (cast_offensive_spell(me,opponent))	// 2026-12-06: only a spell that started counts
+			SetObjProperty(me, "#CastsThisFight", casts_so_far + 1);
+		endif
+	endif
 
 endfunction
 
@@ -53,8 +63,15 @@ endfunction
 
 function prepare_for_fight(opponent)
 
+	// 2026-12-06: a new fight starts with a fresh cast count (post_combat is skipped when a fight ends in a flee)
+	EraseObjProperty(me, "#CastsThisFight");
+
+	// 2026-12-06: Magic Reflection only for casters that list it (it was cast by every spell AI at every fight
+	// start, whatever its spells: a circle 1-4 caster spent 14 mana on a circle 5 spell)
 	if( !GetObjProperty( me , "mr") )
-		CastSpell( me , me , "reflect" );
+		if( "reflect" in NpcSpellList( me ) )
+			CastSpell( me , me , "reflect" );
+		endif
 	endif
 
 	DisableMainEvents();
@@ -72,6 +89,8 @@ function post_combat()
 	DisableCombatEvents();
 	EnableMainEvents();
 
+	EraseObjProperty(me, "#CastsThisFight");	// 2026-12-05: num_casts counts per fight
+
 	SetWarMode( 0 );
 	SetOpponent( 0 );
 
@@ -80,4 +99,20 @@ function post_combat()
 	sleep(1);
 	look_around();
   
+endfunction
+
+// 2026-12-06: a caster keeps its distance only while it can still cast: mana above a third and casts left
+// under num_casts. Out of either it closes in and fights (it used to back off forever once capped).
+function CasterKeepsDistance()
+
+	if (GetMana(me) <= (GetMaxMana(me)/3))
+		return 0;
+	endif
+	if (CInt(num_casts) > 0)
+		if (CInt(GetObjProperty(me, "#CastsThisFight")) >= CInt(num_casts))
+			return 0;
+		endif
+	endif
+	return 1;
+
 endfunction

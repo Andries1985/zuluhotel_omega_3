@@ -66,7 +66,7 @@ function dismount( me, mount := 0 )
 		SetObjProperty( animal, "OmegaMountOwner", om_owner );
 		SetObjProperty( animal, "OmegaMountId", CInt( GetObjProperty( mount, "OmegaMountId" ) ) );
 		SetObjProperty( animal, "OmegaMountLife", CInt( GetObjProperty( mount, "OmegaMountLife" ) ) );
-		SetObjProperty( animal, "DonatorMount", 1 );
+		SetObjProperty( animal, "OmegaMount", 1 );	// 2026-12-06: was DonatorMount
 		var om_master := SystemFindObjectBySerial( om_owner, SYSFIND_SEARCH_OFFLINE_MOBILES );
 		if( om_master )
 			SetObjProperty( om_master, "OmegaMountSerial", animal.serial );

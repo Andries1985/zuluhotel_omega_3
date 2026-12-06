@@ -69,6 +69,9 @@ program cast_songoffire( parms )
 	// 2026-10-25: NPCs skip the instrument, class and skill checks; their level comes from Musicianship (ZH2.5 1.1.5 port)
 	if (npc_cast)
 		spec := GetNpcBardLevel( mus );
+		// 2026-12-06: NPC skills stop at 200 (npcsongs.cfg SkillCap) for every formula below
+		mus := NpcSongSkill( mus );
+		peace := NpcSongSkill( peace );
 	endif
 	if ((!npc_cast and (difficulty > peace or difficulty > mus)) or !spec)
 		PlaySoundEffect( player , sfx_failure );
@@ -108,7 +111,10 @@ program cast_songoffire( parms )
 		endif
 		sleep(2);
 		dmod := (peace/6) + spec*12;
-		var victims := ListMobilesInLineOfSight( player , cint( (spec+1) * 2 ));
+		if (npc_cast)	// 2026-12-06: an NPC singer's damage comes from its Musicianship (npcsongs.cfg)
+			dmod := CInt(NpcSongPower(mus, "Damage") + peace/6);
+		endif
+		var victims := ListMobilesInLineOfSight( player , SongReach( spec, npc_cast ));
 
 		victims := SmartAoE( player, victims);
 

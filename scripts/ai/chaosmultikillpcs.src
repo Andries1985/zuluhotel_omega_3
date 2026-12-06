@@ -579,7 +579,7 @@ if (distance(me, critter) < distance(me, opponent) and (!critter.npctemplate or 
         1:              // the most likely, so first 
         0:
 		if ( runaway < 15 )
-			if ((GetMana(me) > (GetMaxMana(me)/3)))
+			if (CasterKeepsDistance())	// 2026-12-06: mana AND casts left (num_casts)
 				RunAwayFrom( opponent );
 				Sleepms(sleepdelay);
 				return 3;
@@ -592,7 +592,7 @@ if (distance(me, critter) < distance(me, opponent) and (!critter.npctemplate or 
             	return 1;
 	default:
 		runaway := 0;
-		if (GetMana(me) < (GetMaxMana(me)/3))
+		if (!CasterKeepsDistance())	// 2026-12-06: out of mana or casts: close in and fight
 			RunToward( opponent );
 			Sleepms(sleepdelay);
 			return 0;

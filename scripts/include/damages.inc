@@ -4,6 +4,7 @@ use uo;
 use os;
 use guilds;
 use vitals;
+use cfgfile;	// 2026-12-05: NpcStatDamageMultiplier reads :combat:settings
 
 const DMGID_FIRE	:= 0x0001;
 const DMGID_AIR		:= 0x0002;
@@ -34,6 +35,36 @@ include "include/astralfights";
 
 
 const MAX_SERIAL_IN_HITLIST := 5;
+
+// 2026-12-05: NPC stat damage, opt-in per template with CProp StatDamage i1. Per-point values live in
+// pkg/systems/combat/config/settings.cfg Elem NpcStatDamage (uncapped). nsd_kind: "melee", "ranged" or "spell".
+// Players and NPCs without the CProp always get 1.0.
+function NpcStatDamageMultiplier( who, nsd_kind )
+
+	if( !who.isa(POLCLASS_NPC) )
+		return 1.0;
+	endif
+	if( !GetObjProperty( who, "StatDamage" ) )
+		return 1.0;
+	endif
+
+	var nsd_elem := FindConfigElem( ReadConfigFile( ":combat:settings" ), "NpcStatDamage" );
+	if( !nsd_elem )
+		return 1.0;
+	endif
+
+	case( nsd_kind )
+		"melee":
+			return ( 1.0 + GetStrength( who ) * CDbl( GetConfigReal( nsd_elem, "StrMelee" ) ) ) * ( 1.0 + GetDexterity( who ) * CDbl( GetConfigReal( nsd_elem, "DexMelee" ) ) );
+		"ranged":
+			return 1.0 + GetDexterity( who ) * CDbl( GetConfigReal( nsd_elem, "DexRanged" ) );
+		"spell":
+			return 1.0 + GetIntelligence( who ) * CDbl( GetConfigReal( nsd_elem, "IntSpell" ) );
+	endcase
+
+	return 1.0;
+
+endfunction
 
 // 2026-10-29: pvp_cut 0 skips the global PvP slowdown below; used by poison ticks (processpoisonmod's
 // PoisonTick(), which pre-applies its own PvP factor) (ZH2.5 1.1.5 port)

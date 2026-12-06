@@ -193,8 +193,9 @@ function MakeBlacksmithItems( character, ingotRequest, boneRequest, product_type
 		if( CheckSkill( character , SKILLID_BLACKSMITHY , skill , points ) )
 
 			if( boneRequest )
-				product_desc.CProps.insert("OnHitScript","Undead");
-				product_desc.CProps.insert("ProtectedType",":combat:raceresistonhit");
+				// 2026-12-05: values were swapped (OnHitScript "Undead" is no script, so hits on the piece did 0); now matches on-hit enchantment 32
+				product_desc.CProps.insert("OnHitScript",":combat:raceresistonhit");
+				product_desc.CProps.insert("ProtectedType","Undead");
 				product_desc.CProps.insert("OnHitscriptNumber",32);
 			endif
 

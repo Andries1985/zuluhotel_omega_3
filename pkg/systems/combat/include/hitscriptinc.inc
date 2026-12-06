@@ -367,6 +367,8 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 		if(!attacker.isA(POLCLASS_NPC))
 			basedamage *= 1 + GetStrength(attacker) * 0.0015;
 			basedamage *= 1 + GetDexterity(attacker) * 0.0005;
+		else
+			basedamage *= NpcStatDamageMultiplier( attacker, "ranged" );	// 2026-12-05: opt-in NPC DEX damage (CProp StatDamage)
 		endif
 		if(DEBUG_MODE)
 			SendSysMessage( attacker, "Stat Bonus: "+basedamage, FONT_NORMAL, 2569 );
@@ -411,6 +413,8 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 	elseif( weapon.attribute == ATTRIBUTEID_THROWING )
 		if(!attacker.isA(POLCLASS_NPC))
 			basedamage *= 1 + GetDexterity(attacker) * 0.0007;
+		else
+			basedamage *= NpcStatDamageMultiplier( attacker, "ranged" );	// 2026-12-05: opt-in NPC DEX damage (CProp StatDamage)
 		endif
 		if(DEBUG_MODE)
 			SendSysMessage( attacker, "Stat Bonus: "+basedamage, FONT_NORMAL, 2569 );
@@ -456,6 +460,7 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 		    //Control NPC Skill Damage Bonuses here
 			var tacticsSkillLevel := GetAttribute( attacker, ATTRIBUTEID_TACTICS );
 			basedamage *=  1 + (tacticsSkillLevel * 0.00025); //avg of +5% pre absorbtion
+			basedamage *= NpcStatDamageMultiplier( attacker, "melee" );	// 2026-12-05: opt-in NPC STR/DEX damage (CProp StatDamage)
 		else
 		    if(GetObjProperty(attacker, CLASSEID_WARRIOR) || GetObjProperty(attacker, CLASSEID_POWERPLAYER))
 		    	var anatomySkillLevel := GetAttribute( attacker, ATTRIBUTEID_ANATOMY );

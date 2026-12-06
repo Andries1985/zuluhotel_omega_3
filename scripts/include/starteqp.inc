@@ -64,6 +64,55 @@ var creating_starter_all_group := 0;
 
 set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
 
+// 2026-12-05: MagicItemLevel / MagicItemChance (npcdesc, CustomLoot, MakeLoot callers) may be written four ways,
+// rolled once per call: a number "8", a range "8-9" (any whole number from 8 to 9), a list "8,9,9" (one pick,
+// repeats weight it) or dice "1d2+7". Unset/0 stays 0.
+function RollLootNumber( value )
+
+	if( !value )
+		return 0;
+	endif
+	if( TypeOf( value ) == "Integer" )
+		return value;
+	elseif( TypeOf( value ) == "Double" )
+		return CInt( value );
+	endif
+
+	var rl_text := CStr( value );
+	if( rl_text[","] )
+		var rl_picks := SplitWords( rl_text, "," );
+		return CInt( rl_picks[RandomInt( rl_picks.size() ) + 1] );
+	elseif( rl_text["d"] || rl_text["D"] )
+		return CInt( RandomDiceRoll( rl_text ) );
+	elseif( rl_text["-"] && rl_text[1] != "-" )
+		var rl_bounds := SplitWords( rl_text, "-" );
+		var rl_lo := CInt( rl_bounds[1] );
+		var rl_hi := CInt( rl_bounds[2] );
+		if( rl_hi < rl_lo )
+			var rl_swap := rl_lo;
+			rl_lo := rl_hi;
+			rl_hi := rl_swap;
+		endif
+		return rl_lo + RandomInt( rl_hi - rl_lo + 1 );
+	endif
+
+	return CInt( rl_text );
+
+endfunction
+
+// 2026-12-05: a rolled MagicItemLevel stays inside the 0-11 tiers the Apply*ModNew tables handle
+function ClampLootLevel( level )
+
+	level := CInt( level );
+	if( level < 0 )
+		return 0;
+	elseif( level > 11 )
+		return 11;
+	endif
+	return level;
+
+endfunction
+
 //Touched by Dev Alryc 04-11-2026
 function MakeLoot( corpse , lootgroup := 0, magic_chance_default := 0, magic_level_default := 0 )
 
@@ -111,6 +160,10 @@ function MakeLoot( corpse , lootgroup := 0, magic_chance_default := 0, magic_lev
 		// 	baselevel  := magiclevel;
 		// endif
 		
+		// 2026-12-05: callers may pass a range/list/dice (e.g. the loot lottery passes the template's text)
+		magic_chance_default := RollLootNumber( magic_chance_default );
+		magic_level_default := ClampLootLevel( RollLootNumber( magic_level_default ) );
+
 		if( magic_chance_default )
 			//Print("In magic_chance_default for MakeLoot");
 			magicspawnchance := magic_chance_default;
@@ -137,12 +190,12 @@ function MakeLoot( corpse , lootgroup := 0, magic_chance_default := 0, magic_lev
 		// * added a check in customnpc script so only admin+ can set custom loot
 		if (GetObjProperty(corpse, "CustomLoot"))
 			var cloot := GetObjProperty(corpse, "CustomLoot");
-			mprop  := CInt(cloot[1]);
-			mlevel := CInt(cloot[2]);
+			mprop  := RollLootNumber(cloot[1]);	// 2026-12-05: number, range, list or dice, rolled per kill
+			mlevel := ClampLootLevel(RollLootNumber(cloot[2]));
 			lootgroups := {cloot[3]};
 		elseif( elem )
-			mprop  := GetConfigInt( elem, "Magicitemchance");
-			mlevel := GetConfigInt( elem, "Magicitemlevel");
+			mprop  := RollLootNumber( GetConfigString( elem, "Magicitemchance") );	// 2026-12-05: was GetConfigInt, which read "8-9" as 8
+			mlevel := ClampLootLevel( RollLootNumber( GetConfigString( elem, "Magicitemlevel") ) );
 			lootgroups := GetConfigStringArray( elem, "lootgroup" );
 		endif
 

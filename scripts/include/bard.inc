@@ -2,6 +2,7 @@ use uo;
 use os;
 use basic;
 use cfgfile;
+use math;	// 2026-12-06: Pow for NpcSongPower
 
 include "include/client";
 include "include/skillpoints";
@@ -96,18 +97,78 @@ function GetSongInstrument(singer, npc_cast)
 	return instrument;
 endfunction
 
-// 2026-10-25: an NPC's bard level from its Musicianship, on the class level scale in classes.inc
-// (AVERAGE_SKILL 75 = level 1, +AVERAGE_LEVEL_MOD 15 per level): 90 = 2, 105 = 3, 120 = 4, 135 = 5, 150 = 6.
-// Literals on purpose: classes.inc is a heavy include and not every bard.inc user has it. (ZH2.5 1.1.5 port)
+// 2026-12-06: an NPC's bard level from its Musicianship (capped at 200), with NO minimum (it used to be
+// 0 = can't sing below 75): 1 + Musicianship / MusicianshipPerLevel (35), max 6, so 0-34 = 1 ... 175-200 = 6.
+// For NPCs the level sets reach (SongReach) and the Fright / Cloaking times; power comes from NpcSongPower().
+// Settings: pkg/opt/songbook/config/npcsongs.cfg.
 function GetNpcBardLevel(musicianship)
-	if (musicianship < 75)
-		return 0;
-	endif
-	var level := 1 + CInt((musicianship - 75) / 15);
+	var level := 1 + CInt(CDbl(NpcSongSkill(musicianship)) / CDbl(NpcSongSetting("MusicianshipPerLevel", 35)));
 	if (level > 6)
 		level := 6;
 	endif
 	return level;
+endfunction
+
+// 2026-12-06: one value from npcsongs.cfg, or the default if the file or key is missing.
+function NpcSongSetting(song_key, song_default)
+	var song_elem := FindConfigElem(ReadConfigFile(":songbook:npcsongs"), "NpcSongs");
+	if (!song_elem)
+		return song_default;
+	endif
+	var song_value := GetConfigReal(song_elem, song_key);
+	if (song_value == error)
+		return song_default;
+	endif
+	return song_value;
+endfunction
+
+// 2026-12-06: an NPC singer's base power for a song effect, before the song adds its skill term:
+// Max<kind> x (Musicianship / 200) ^ Exponent, Musicianship capped at 200. Max<kind> is the power at 200.
+// kind = "Damage", "Heal", "Buff" or "Armor".
+function NpcSongPower(musicianship, song_kind)
+	var song_max := CDbl(NpcSongSetting("Max" + song_kind, 0));
+	var song_exp := CDbl(NpcSongSetting("Exponent", 2.5));
+	var song_frac := CDbl(NpcSongSkill(musicianship)) / 200.0;
+	if (song_frac <= 0.0)
+		return 0.0;
+	endif
+	return song_max * Pow(song_frac, song_exp);
+endfunction
+
+// 2026-12-06: an NPC skill as the songs use it: Musicianship, Peacemaking and Provocation stop at SkillCap (200).
+function NpcSongSkill(song_skill)
+	var song_cap := CDbl(NpcSongSetting("SkillCap", 200));
+	var song_value := CDbl(song_skill);
+	if (song_value > song_cap)
+		return CInt(song_cap);
+	elseif (song_value < 0.0)
+		return 0;
+	endif
+	return CInt(song_value);
+endfunction
+
+// 2026-12-06: how far a song reaches. Players keep (level + 1) x 2 tiles; NPC singers get 2 x level + 3
+// (5 at level 1, 15 at level 6), never above MaxReach (15).
+function SongReach(song_level, song_npc)
+	if (!song_npc)
+		return CInt((song_level + 1) * 2);
+	endif
+	var song_reach := CInt(2 * song_level + 3);
+	var song_max := CInt(NpcSongSetting("MaxReach", 15));
+	if (song_reach > song_max)
+		song_reach := song_max;
+	endif
+	return song_reach;
+endfunction
+
+// 2026-12-06: stamina an NPC bard pays for a song, flat by the song's circle in songbook/spells.cfg
+// (25 light, 26 middle, 27 heavy).
+function NpcSongStamina(song_circle)
+	case (CInt(song_circle))
+		25: return CInt(NpcSongSetting("StaminaLight", 10));
+		26: return CInt(NpcSongSetting("StaminaMiddle", 15));
+	endcase
+	return CInt(NpcSongSetting("StaminaHeavy", 20));
 endfunction
 
 function ValidSongBoost(player, cast_near)

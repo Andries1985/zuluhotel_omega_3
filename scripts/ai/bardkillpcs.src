@@ -1,144 +1,127 @@
+/////////////////////////////////////////////////////////////////////////////
+//
+//  bardkillpcs.src: bard AI
+//
+//  2026-12-06: rebuilt from the old provoker AI (Ratman bards plan, rounds 1-2). A bard sings from its
+//  template's "song" lines on its own timer and picks by priority (combat/bardcombatevent.inc):
+//    song         one line per song it knows (songoflife, songofhaste, songoffire ...)
+//    song_pct     % chance a song goes off at each check (default 50)
+//    song_delay   seconds between checks (default 8)
+//    num_songs    songs per fight (unset = no cap)
+//  Musicianship lets it sing (power and reach, pkg/opt/songbook/config/npcsongs.cfg); Provocation adds
+//  rallying idle monsters, Peacemaking adds dazzling players next to it. Songs cost stamina, never below the
+//  reserve. It hovers 2-3 tiles from its target while it can sing, and fights in melee when cornered or
+//  when it has nothing left to sing. It casts no spells.
+//
+/////////////////////////////////////////////////////////////////////////////
+
 use npc;
 use os;
 use uo;
+use util;
 use cfgfile;
 
+include "include/myutil";
+include "../pkg/mobiles/npcs/include/NPCBackpacks";
 include "include/eventid";
 include "include/randname";
 include "include/npcutil";
 include "include/objtype";
-
 include "include/anchors";
 include "ai/main/killpcsloop";
 include "ai/combat/fight";
-
-include "ai/main/defaultnoncombatevent";
-include "ai/combat/explosioncombatevent";
-include "ai/setup/archersetup";
+include "ai/combat/bardcombatevent";
+include "ai/setup/modsetup";
+include "ai/setup/killpcssetup";
 include "ai/main/loot";
 include "ai/main/sleepmode";
-include "include/client";
-include "../pkg/mobiles/npcs/include/NPCBackpacks";
-include "ai/setup/modsetup";
 include "include/attributes";
+include "include/dotempmods";
+include "include/bard";
 
 const HALT_THRESHOLD := 10; // how close before he attacks?
 
-var runaway := 0;
+// Song settings from the template (killpcssetup.inc reads speechelem).
+var bard_songs := BardTemplateSongs();
+var song_pct := 50;	// 2026-12-06: default only when the key is missing; song_pct 0 means never sing
+var song_pct_line := GetConfigString(speechelem, "song_pct");
+if (song_pct_line)
+	song_pct := CInt(song_pct_line);
+endif
+var song_delay := CInt(speechelem.song_delay);
+if (song_delay < 2)
+	song_delay := 8;
+endif
+var num_songs := CInt(speechelem.num_songs);
+var bard_backoffs := 0;
 
 program KillPlayers()
 
+	if (GetObjProperty(me, "frozen"))
+		me.frozen := 1;
+	endif
+
 	SetWarMode( 0 );
-    	main_AI_loop();
-        
+	main_AI_loop();
+
 endprogram
 
-function CloseDistance( opponent )
-	var helper;
-	var provod :=0;
-	var ev := struct;
-	ev.+type;
-	ev.type := EVID_PEACEMADE;
-	foreach mobile in ListMobilesNearLocation( me.x, me.y, me.z, 15, me.realm ) 
-		if (CheckLineOfSight( me, mobile ) and mobile.npctemplate and mobile != opponent and mobile != me)
-			if (mobile.warmode == 0 and (GetObjProperty(mobile,"Karma") < (-500)) )	
-				helper := mobile;
-			endif
-		endif
-	endforeach
-	if (helper and provod == 0 and Random (5) == 1 )
-		while(distance(me,helper) > 2)
-			if ((distance(me,opponent) < 2))
-					RunAwayFrom(opponent);
-			else
-				RunToward(helper);
-			endif
-		endwhile
-		sleep(1);
-		var circle :=0;
-		while (circle < 10)
-			PlaySoundEffect(me,0x039);		
-			PlaySoundEffect(me,0x04d);
-			PlaySoundEffect(me,0x053);
-			RunToward(helper);
-			circle := circle +1;
-		endwhile
-		if (!helper.dead and !opponent.dead)
-			PerformAction( me, 0X020 );
-			if (helper.name and opponent.name)
-				PrintTextAbove(me,me.name+" provokes "+helper.name+" to attack "+opponent.name+"!");
-			endif
-			provod := 1;
-			get_help(opponent);
-			return;
-		endif
-	endif
-	var fwosb := 0;
-	var lasthp := GetObjProperty(me,"lasthp");
-	if (!lasthp)
-		lasthp := me.hp;
-	endif
-	var argh;
-	var closest := 10;
-	if (me.hp < lasthp)
-		foreach mobile in ListMobilesNearLocation( me.x, me.y, me.z, 9, me.realm)
-			if (CheckLineOfSight( me, mobile ) and mobile.warmode and mobile != me )	
-				if (distance(me,mobile) < closest)
-					argh := mobile;
-					closest := distance(me,mobile);
-				endif
-			endif
-		endforeach
-		if (argh)
-			opponent := argh;
-		endif
-	endif
-	SetObjProperty(me,"lasthp",me.hp);
+// The template's song lines, lower case.
+function BardTemplateSongs()
 
-	if (distance(me, opponent) <= 4)
-		if (opponent.warmode == 1 and (GetObjProperty(me,"lastprovod") != opponent.serial) or argh )
-			PlaySoundEffect(me,0x039);		
-			PlaySoundEffect(me,0x04d);
-			PlaySoundEffect(me,0x053);
-			SendEvent( opponent, ev );
-			PrintTextAbove(opponent,opponent.name+" is dazzled by the beautiful music!");
-			opponent.warmode := 0;
-			SetObjProperty(me,"lastprovod",opponent.serial);
+	var song_lines := GetConfigStringArray(speechelem, "song");
+	var song_names := array{};
+	foreach song_line in song_lines
+		song_names.append(Lower(song_line));
+	endforeach
+	return song_names;
+
+endfunction
+
+// Return 1 if no move is needed, 0 if it moved, 3 while backing off (fight.inc).
+function CloseDistance( opponent )
+
+	var sleepdelay := GetNpcMoveDelay(me);	// MoveSpeed template field / instance override / Dex default (attributes.inc)
+	var d := Distance(me, opponent);
+
+	if (d > 10)
+		RunToward(opponent);
+		Sleepms(sleepdelay);
+		return 0;
+	endif
+
+	// Hover 2-3 tiles away while it still has a song to sing (stamina and num_songs). Backed into a corner
+	// (10 tries in a row) or out of songs, it stands and fights.
+	if (BardCanSing())
+		if (d <= 1)
+			if (bard_backoffs < 10)
+				bard_backoffs := bard_backoffs + 1;
+				RunAwayFrom(opponent);
+				Sleepms(sleepdelay);
+				return 3;
+			endif
+			return 1;
+		endif
+		bard_backoffs := 0;
+		if (d > 3)
+			RunToward(opponent);
+			Sleepms(sleepdelay);
 			return 0;
 		endif
-	endif
-	if (argh)
-		runaway := 0;
-		while (runaway < 7)
-			RunAwayFrom(argh);
-			runaway := runaway + 1;
-		endwhile
-	endif
-
-    if ( (runaway < 100) or (!theammo) )
-    	if (distance(me, opponent) <= 6)
-		RunAwayFrom(opponent);
-    	else
-		runaway := 0;
+		if (!CheckLineOfSight(me, opponent))
+			RunToward(opponent);
+			Sleepms(sleepdelay);
+			return 0;
+		endif
 		return 1;
-    	endif
-    else
-	case (Distance( me, opponent ))
-        	1:
-        	0:
-            		return 1;
-        	default:
-            		RunToward( opponent );
-            		return 0;
-    	endcase
-    endif
-
-if (!helper)
-		while ((distance(me, opponent) < 4) and (fwosb < 30) and opponent.warmode)
-			RunAwayFrom(opponent);
-			fwosb := fwosb + 1;
-		endwhile	
-		fwosb := 0;
 	endif
-		
+
+	bard_backoffs := 0;
+	if (d > 1)
+		RunToward(opponent);
+		Sleepms(sleepdelay);
+		return 0;
+	endif
+	return 1;
+
 endfunction

@@ -288,6 +288,7 @@ function CalcSpellDamage( caster, cast_on, circle, area_spell := SINGLE_TARGET_S
 	if( dmg > CInt(circle * (13 + circle)) ) dmg := CInt(circle * (13 + circle)); endif
 
 	dmg := ModifyWithMagicEfficiency( caster, dmg );
+	dmg := CInt( dmg * NpcStatDamageMultiplier( caster, "spell" ) );	// 2026-12-05: opt-in NPC INT spell damage (CProp StatDamage)
 
 	if( !cast_on.npctemplate ) 
 		dmg := CInt(dmg / SPELL_DAMAGES_ON_PLAYER_DIVIDER);

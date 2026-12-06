@@ -20,8 +20,12 @@ program rise(corpse)
 
 		var the_critter := CreateNpcFromTemplate( template , x , y , z, 0, realm );
 		if( the_critter )
-			SetObjProperty( the_critter , "noloot" , 1 );
-			SetObjProperty( the_critter , "RiseLootTransfer" , 1 );
+			// 2026-12-06: with CProp LootOnRisen the risen body rolls its own loot group when it dies (death.src gave
+			// the first corpse none); without it, the old carry-over: the first corpse's loot moves into this pack
+			if( !GetObjProperty( corpse , "LootOnRisen" ) )
+				SetObjProperty( the_critter , "noloot" , 1 );
+				SetObjProperty( the_critter , "RiseLootTransfer" , 1 );
+			endif
 				
 			if ( !the_critter.backpack )
 				var newbackpack := CreateItemAtLocation(the_critter.x , the_critter.y , the_critter.z , 0xe75 , 1, the_critter.realm );

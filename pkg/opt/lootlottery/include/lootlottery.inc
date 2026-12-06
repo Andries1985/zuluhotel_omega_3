@@ -108,8 +108,9 @@ function LootLottery(who)
 	//get the original loot parameters
 	var npcdesc := ReadConfigFile( "::npcdesc" );
 	var elem := FindConfigElem( npcdesc, GetObjProperty( who, "npctemplate" ) );
-	var magic_chance := GetConfigInt( elem, "Magicitemchance");
-	var magic_level := GetConfigInt( elem, "Magicitemlevel");
+	// 2026-12-05: pass the template's text; MakeLoot rolls a range/list/dice ("8-9", "8,9,9", "1d2+7") per bag
+	var magic_chance := GetConfigString( elem, "Magicitemchance");
+	var magic_level := GetConfigString( elem, "Magicitemlevel");
 	var lootgroup := Cint(GetConfigInt( elem, "lootgroup" ));
 	var mobname := GetConfigString(elem, "name");
 	lootbag.name := mobname +" Loot Bag";

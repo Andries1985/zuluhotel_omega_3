@@ -205,6 +205,21 @@ endforeach
 
 endfunction
 
+// 2026-12-05: a MagicItemLevel/MagicItemChance field typed as a range "8-9", list "8,9,9" or dice "1d2+7" stays
+// text (MakeLoot rolls it per kill via RollLootNumber); anything else is a plain number as before.
+function CustomLootField( txt )
+
+	txt := CStr( txt );
+	if( txt[","] || txt["d"] || txt["D"] )
+		return txt;
+	endif
+	if( txt["-"] && txt[1] != "-" )
+		return txt;
+	endif
+	return CInt( txt );
+
+endfunction
+
 function CustomNPCGump(who, point, o, vits, cprops, npc, help := 0)
 
 var mprop, mlevel, lootgroup;
@@ -212,8 +227,8 @@ var mprop, mlevel, lootgroup;
 if (!GetObjProperty(npc, "CustomLoot"))
 	var npcdesc := ReadConfigFile( "::npcdesc" );
 	var elem := FindConfigElem( npcdesc,npc.npctemplate );
-	mprop  := GetConfigInt( elem, "MagicItemChance");
-	mlevel := GetConfigInt( elem, "MagicItemLevel");
+	mprop  := GetConfigString( elem, "MagicItemChance");	// 2026-12-05: text, so a range ("8-9") shows and round-trips
+	mlevel := GetConfigString( elem, "MagicItemLevel");
 	lootgroup := GetConfigInt( elem, "lootgroup" );
 else
 	var cloot := GetObjProperty(npc, "CustomLoot");
@@ -351,8 +366,8 @@ o.script := (result[31][5, len(result[31])]);
 o.runspeed := (result[32][5, len(result[32])]);
 
 var lootgroup2 := CInt(result[33][5, len(result[33])]);
-var mlevel2 := CInt(result[34][5, len(result[34])]);
-var mprop2 := CInt(result[35][5, len(result[35])]);
+var mlevel2 := CustomLootField(result[34][5, len(result[34])]);	// 2026-12-05: keeps "8-9" / "8,9" / "1d2+7" as text
+var mprop2 := CustomLootField(result[35][5, len(result[35])]);
 
 if (result[11] || result[12])
 	foreach item in EnumerateItemsInContainer(point)
@@ -369,7 +384,7 @@ if (result[11] || result[12])
 endif
 
 if (who.cmdlevel > 3)
-	if (lootgroup2 != lootgroup || mlevel2 != mlevel || mprop2 != mprop)
+	if (lootgroup2 != lootgroup || CStr(mlevel2) != CStr(mlevel) || CStr(mprop2) != CStr(mprop))	// 2026-12-05: compare as text
 		SetObjProperty(point, "CustomLoot", {mprop2, mlevel2, lootgroup2});
 	endif
 else

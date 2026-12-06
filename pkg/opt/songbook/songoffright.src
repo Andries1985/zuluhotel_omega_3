@@ -76,6 +76,9 @@ program cast_songoffright( parms )
 	// 2026-10-25: NPCs skip the instrument, class and skill checks; their level comes from Musicianship (ZH2.5 1.1.5 port)
 	if (npc_cast)
 		spec := GetNpcBardLevel( mus );
+		// 2026-12-06: NPC skills stop at 200 (npcsongs.cfg SkillCap) for every formula below
+		mus := NpcSongSkill( mus );
+		peace := NpcSongSkill( peace );
 	endif
 	if ((!npc_cast and (difficulty > peace or difficulty > mus)) or !spec)
 		PlaySoundEffect( player , sfx_failure );
@@ -118,7 +121,7 @@ program cast_songoffright( parms )
 			var duration := (peace/250)+(spec*4);
 			EraseObjProperty( player , "#Casting" );
 			
-			var affected := ListMobilesInLineOfSight( player , cint( (spec+1) * 2 ));
+			var affected := ListMobilesInLineOfSight( player , SongReach( spec, npc_cast ));
 			// 2026-10-25: an NPC's song only frightens the other side (players' pets, or monsters for a pet) (ZH2.5 1.1.5 port)
 			if (npc_cast)
 				affected := NpcSmartAoE( player, affected );

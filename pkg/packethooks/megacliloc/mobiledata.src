@@ -110,21 +110,21 @@ program mobiledata(parms)
 			else
 				var _npcdesc := ReadConfigFile("::npcdesc");
 				var _elem := FindConfigElem(_npcdesc, xObject.npctemplate);
-				loot_mprop     := GetConfigInt(_elem, "MagicItemChance");
-				loot_mlevel    := GetConfigInt(_elem, "MagicItemLevel");
+				loot_mprop     := GetConfigString(_elem, "MagicItemChance");	// 2026-12-05: text, so a range shows as "8-9"
+				loot_mlevel    := GetConfigString(_elem, "MagicItemLevel");
 				loot_lootgroup := GetConfigInt(_elem, "lootgroup");
 			endif
 			var loot_line := "";
 			if (TypeOf(loot_lootgroup) == "Integer")
 				loot_line := "Loot Grp: " + loot_lootgroup;
 			endif
-			if (TypeOf(loot_mlevel) == "Integer")
+			if (TypeOf(loot_mlevel) == "Integer" || (TypeOf(loot_mlevel) == "String" && loot_mlevel))
 				if (loot_line)
 					loot_line := loot_line + "  ";
 				endif
 				loot_line := loot_line + "Lvl: " + loot_mlevel;
 			endif
-			if (TypeOf(loot_mprop) == "Integer")
+			if (TypeOf(loot_mprop) == "Integer" || (TypeOf(loot_mprop) == "String" && loot_mprop))
 				if (loot_line)
 					loot_line := loot_line + "  ";
 				endif

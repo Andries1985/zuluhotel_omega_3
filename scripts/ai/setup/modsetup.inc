@@ -9,6 +9,7 @@ include "include/attributes";
 include "include/random";
 include ":attributes:regen";
 include ":attributes:npcvitals";	// 2026-09-30: HITSREGEN / MANAREGEN / STAMREGEN template fields
+include ":karmafame:karmafame";	// 2026-12-06: NpcTemplateKarmaFame (ZH2.5 1cf11dc port)
 
 var modnpc := Self();
 
@@ -52,84 +53,19 @@ if( !GetObjProperty(modnpc, "WarriorForHire") )
 endif
 
 
-if( !GetObjProperty( modnpc , "Karma" ) )
-	var npc_cfg	:= ReadConfigFile( "::npcdesc" );
-	var stat_tot	:= GetStrength(modnpc) + GetDexterity(modnpc) + GetIntelligence(modnpc);
-	var ar	:= modnpc.ar + 3;
-	var base	:= Cint(stat_tot * ar / 12);
-	if( !base )
-		base	:= 1;
+// 2026-12-06 (ZH2.5 1cf11dc port): karma and fame come from the template's alignment / Karma / Fame
+// fields (npcdesc.cfg header). Kill awards read the template directly; these CProps are kept for the
+// other checks that read an NPC's karma or fame (Wrath of God, the corpse-raising AIs, stealing, the
+// hit-list karma check). Set on every AI start so template changes take effect. The old stats x AR
+// formula (with its hitscript / protection bonuses and +-10% roll) is gone.
+var kf_values := NpcTemplateKarmaFame( modnpc.npctemplate );
+if( kf_values )
+	if( CInt(GetObjProperty( modnpc , "Karma" )) != kf_values.karma )
+		SetObjProperty( modnpc , "Karma" , kf_values.karma );
 	endif
-	
-	var multiply	:= 1;
-	case( modnpc.script )
-		"spellkillpcs":	
-		"firebreather":	multiply := 1.2;
-				break;	
-		default:
-	endcase
-	
-	base := Cint(base * multiply);
-		
-	var bonus := 0;
-	foreach item in ListEquippedItems( modnpc )
-		if( item.attribute )
-			case( item.hitscript )
-				":combat:mainhit":			break;
-				":combat:banishscript":		bonus := 250;	break;
-				":combat:poisonhit":			bonus := 100 + (GetObjProperty( item , "Poisonlvl" ) * 150);	break;
-				":combat:piercingscript":		bonus := 500;
-				":combat:voidscript":			bonus := 1000;
-				":combat:lifedrainscript":	bonus := 250;
-				":combat:manadrainscript":	bonus := 200;
-				":combat:spellstrikescript":	bonus := 100 + (GetObjProperty( item , "EffectCircle" ) * 50);	break;
-				default:
-			endcase
-		endif
-	endforeach
-
-	// 2026-09-30: the regen bonus (raw BaseHpRegen/BaseManaRegen CProp values, which put 46
-	// templates straight at the 15,000 cap) is out of the formula -- npcdesc reformat decision R3.
-	// Re-tune the affected templates when karma/fame is revisited.
-
-	var possible_prots := { "PermPoisonImmunity",
-			 	  "PermMagicImmunity",
-			 	  "Permmr",
-			 	  "FireProtection",
-			 	  "WaterProtection",
-			 	  "AirProtection",
-			 	  "EarthProtection",
-			 	  "FreeAction",
-			 	  "NecroProtection",
-			 	  "HolyProtection",
-			 	  "PhysicalProtection",
-			 	  "HealingIncrease" };
-			 	  
-	foreach prot in possible_prots
-		if( GetObjProperty( modnpc , prot ) )
-			bonus := bonus + (GetObjProperty( modnpc , prot ) * 100);
-		endif
-	endforeach
-	
-	base := base + bonus;
-	if( base > 15000 )
-		base := 15000;
+	if( CInt(GetObjProperty( modnpc , "Fame" )) != kf_values.fame )
+		SetObjProperty( modnpc , "Fame" , kf_values.fame );
 	endif
-	
-	var karma := Cint( base * (Random(21)+90) / 100 );
-	var famodnpc  := Cint( base * (Random(21)+90) / 100 * 0.875 );
-
-	// 2026-09-30: was ".alignmodnpcnt" (a mangled "alignment") -- it never matched, so every NPC
-	// fell through to the default (negative karma) branch, "alignment good" templates included.
-	case( npc_cfg[modnpc.npctemplate].alignment )
-		"evil":		karma := 0 - karma;	break;
-		"good":		break;
-		
-		default:	karma := 0 - karma;	break;
-	endcase
-	
-	SetObjProperty( modnpc , "Karma" , karma );
-	SetObjProperty( modnpc , "Fame"  , famodnpc  );
 endif
 
 

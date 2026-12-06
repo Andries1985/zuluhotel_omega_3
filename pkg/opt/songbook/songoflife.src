@@ -71,6 +71,9 @@ program cast_songoflife( parms )
 	// 2026-10-25: NPCs skip the instrument, class and skill checks; their level comes from Musicianship (ZH2.5 1.1.5 port)
 	if (npc_cast)
 		spec := GetNpcBardLevel( mus );
+		// 2026-12-06: NPC skills stop at 200 (npcsongs.cfg SkillCap) for every formula below
+		mus := NpcSongSkill( mus );
+		peace := NpcSongSkill( peace );
 	endif
 	if ((!npc_cast and (difficulty > peace or difficulty > mus)) or !spec)
 		PlaySoundEffect( player , sfx_failure );
@@ -113,7 +116,7 @@ program cast_songoflife( parms )
 		duration := dmod*30;
 //		needs to be 0 for the message  -  ClasH
 		duration := 0;
-		var affected := ListMobilesInLineOfSight( player , cint( (spec+1) * 2 )) + player;
+		var affected := ListMobilesInLineOfSight( player , SongReach( spec, npc_cast )) + player;
 
 		affected := SmartBoost(player, affected);
 
@@ -128,6 +131,9 @@ program cast_songoflife( parms )
 			SPELL_EFFECT_LOOP);
 			PlaySoundEffect( cast_near , SFX_SPELL_TOUCH_OF_GOD );
 			healed := (peace/5) + (spec*10);
+			if (npc_cast)	// 2026-12-06: an NPC singer heals from its Musicianship (npcsongs.cfg)
+				healed := CInt(NpcSongPower(mus, "Heal")) + CInt(peace/5);
+			endif
 			bonus := GetObjProperty( cast_near , "HealingIncrease" );
 			if( bonus )
 				healed := healed + Cint( healed * bonus * 0.2 );

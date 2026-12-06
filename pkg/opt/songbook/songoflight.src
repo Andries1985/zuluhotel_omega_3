@@ -59,6 +59,9 @@ program cast_songoflight( parms )
 	// 2026-10-25: NPCs skip the instrument, class and skill checks; their level comes from Musicianship (ZH2.5 1.1.5 port)
 	if (npc_cast)
 		spec := GetNpcBardLevel( mus );
+		// 2026-12-06: NPC skills stop at 200 (npcsongs.cfg SkillCap) for every formula below
+		mus := NpcSongSkill( mus );
+		peace := NpcSongSkill( peace );
 	endif
 	if ((!npc_cast and (difficulty > peace or difficulty > mus)) or !spec)
 		PlaySoundEffect( player , sfx_failure );
@@ -98,7 +101,7 @@ program cast_songoflight( parms )
 		endif
 		sleep(1);
 		var duration := mus * 100;
-		var affected := ListMobilesInLineOfSight( player , cint( (spec+1) * 2 )) + player;
+		var affected := ListMobilesInLineOfSight( player , SongReach( spec, npc_cast )) + player;
 
 		affected := SmartBoost(player, affected);
 

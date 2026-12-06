@@ -56,7 +56,9 @@ endfunction
 function prepare_for_fight(opponent)
 
 	if( !GetObjProperty( me , "mr" ) )
-		CastSpell( me , me , "reflect" );
+		if( "reflect" in NpcSpellList( me ) )	// 2026-12-06: only casters that list it
+			CastSpell( me , me , "reflect" );
+		endif
 	endif
 
 	DisableMainEvents();

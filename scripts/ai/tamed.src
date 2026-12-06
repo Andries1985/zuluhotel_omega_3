@@ -79,6 +79,13 @@ endif
 
 program TamedAI()
 
+	// 2026-12-06: the Omega Mount flag was called DonatorMount (left over from the donator stones); a mount
+	// spawned or dismounted before the rename still carries the old name, so move it over once.
+	if( GetObjProperty( me, "DonatorMount" ) )
+		SetObjProperty( me, "OmegaMount", 1 );
+		EraseObjProperty( me, "DonatorMount" );
+	endif
+
 	if (!master)
 		GoWild();
 		return;
@@ -348,7 +355,7 @@ endfunction
 
 function Transfer()
 
-	if( GetObjProperty( me, "DonatorMount") )
+	if( GetObjProperty( me, "OmegaMount") )
 		return;
 	endif
 
@@ -445,7 +452,7 @@ endfunction
 
 function Release()
 
-	if( GetObjProperty( me, "DonatorMount") )
+	if( GetObjProperty( me, "OmegaMount") )
 		return;
 	endif
 
@@ -669,38 +676,6 @@ function PetCount()
 
 endfunction
 
-// function SpecialFrenzyRelease( against )
-
-// 	if( GetObjProperty( me, "DonatorMount") )
-// 		return;
-// 	endif
-
-// 	var npccfgfile := ReadConfigFile( "npcdesc" );
-
-// 	me.script	:= npccfgfile[me.npctemplate].script;
-// 	me.name		:= npccfgfile[me.npctemplate].name;
-// 	if( me.name["<random>"] )
-// 		SetName ( me , RandomName( me ) );
-// 	endif
-
-// 	PrintTextAbove( me , me.name + " can roam free again!" );
-// 	me.setmaster( 0 );
-// 	EraseObjProperty( me , "master" );
-// 	SetObjProperty( me , "tametimer" , ReadGameClock() + 10000 );
-// 	RestartScript( me );
-
-// 	var ev := array;
-// 	ev.+ type;
-// 	ev.+ source;
-// 	ev.type := EVID_PEACEMADE;
-// 	ev.source := against;
-// 	SendEvent( me , ev );
-
-// 	ev.type := SYSEVENT_ENGAGED;
-// 	SendEvent( me , ev );
-
-// endfunction
-
 function OpenMyPack();
 
 	if (!master)
@@ -864,9 +839,6 @@ function OpenMyPack();
 			endif
 			mount.graphic := mounttype;
 			EquipItem(master,mount);
-			if( GetObjProperty( me, "DonatorMount") )
-				SetObjProperty( me, "NoDelete", 1);
-			endif
 			if( om_owner )
 				// Being ridden is not a death: death.src must not mark the entry dead.
 				SetObjProperty( me, "OmegaMountQuiet", 1 );
@@ -1662,7 +1634,7 @@ endfunction
 
 function GoWild()
 
-	if( GetObjProperty( me, "DonatorMount") )
+	if( GetObjProperty( me, "OmegaMount") )
 		// 2026-12-03 Omega Mounts: a mount that goes wild is put back on its
 		// owner's whistle (state saved, not counted as a death).
 		var om_owner := CInt( GetObjProperty( me, "OmegaMountOwner" ) );

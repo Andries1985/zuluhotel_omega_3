@@ -183,7 +183,8 @@ function CheckHitChance(attacker, defender)
 	// chance should track what they actually trained for the weapon in hand,
 	// not get capped by whichever unrelated class skill (Lockpicking, Stealth...)
 	// they happen to have neglected. Mage/Bard are untouched, out of scope here.
-	if(GetObjProperty( attacker , CLASSEID_MAGE) || GetObjProperty( attacker , CLASSEID_BARD))
+	// 2026-12-05: NPCs skip the class-skill rule and use their weapon skill (ZH2.5 373d236); IsMage bosses were stuck at the 10% floor
+	if(!attacker.isA(POLCLASS_NPC) && (GetObjProperty( attacker , CLASSEID_MAGE) || GetObjProperty( attacker , CLASSEID_BARD)))
 		attacker_wep_skill := CDbl(GetLowestClassSkillValue(attacker));
 	else
 		attacker_wep_skill := CDbl(GetEffectiveSkill(attacker, wep_skill));

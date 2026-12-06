@@ -37,6 +37,13 @@ function RandomName( me )
 	    OBJ_RATMAN:		newname := AssignName( me , RATMAN_IDX );
 	    OBJ_RATMAN_SWORD:	newname := AssignName( me , RATMAN_IDX );
 	    OBJ_RATMAN_AXE:	newname := AssignName( me , RATMAN_IDX );
+	    // 2026-12-06: the other ratkin bodies (tier 2 and 3 ratmen); without them <random> hit `default: exit` and the AI stopped at spawn
+	    274:		newname := AssignName( me , RATMAN_IDX );	// twin blades
+	    275:		newname := AssignName( me , RATMAN_IDX );	// flail
+	    288:		newname := AssignName( me , RATMAN_IDX );	// twin blades, green armour
+	    1282:		newname := AssignName( me , RATMAN_IDX );	// big blade
+	    1310:		newname := AssignName( me , RATMAN_IDX );	// bow
+	    1827:		newname := AssignName( me , RATMAN_IDX );	// robed, staff
 	    0x22a:
 	    0x1b3:		if( RandomInt(2) )
 	    				newname := AssignName( me , MALE_IDX );
@@ -63,9 +70,24 @@ function AssignName( me , index )
 
     var str := GetConfigString( elem , entry );
     var title := PreserveTitle( me );
-   
+
     str := str + title;
+    // 2026-12-06: keep text before <random> too ("Elder <random> the Ratmage" -> "Elder Grak the Ratmage"); it was dropped
+    str := PreservePrefix( me ) + str;
     return( str );
+
+endfunction
+
+
+// 2026-12-06: whatever the template name has before "<random>" ("" when the name starts with it)
+function PreservePrefix( me )
+
+	var myname := me.name;
+	var start := find( myname , "<random>" , 1 );
+	if( start <= 1 )
+		return "";
+	endif
+	return myname[ 1 , start - 1 ];
 
 endfunction
 
@@ -79,7 +101,7 @@ if( !start )
   return;
 endif
 
-  var title := myname[ start+1 , (len( myname ) - 8) ];
+  var title := myname[ start+1 , (len( myname ) - start) ];	// 2026-12-06: was len-8, which only fits when <random> starts the name
 if( !title )
   return("");
 endif
