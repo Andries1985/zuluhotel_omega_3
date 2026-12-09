@@ -1,0 +1,224 @@
+// Synopsis: Build a fenced test arena (iron fence, in/out teleporters, its own area spawner) centred on you; .testarena remove deletes one
+//
+// 2026-12-06: test pen for area spawn groups. The iron fence (0x821-0x823) is Blocking + BlockSight and not
+// OverFlight, so nothing inside can walk, fly, shoot or cast out (NPC spells, songs and AI targeting all need
+// line of sight). The pads are system teleporters (0x6200, dungtele.src), which refuse NPCs.
+//
+//   .testarena <width> [height]   inside space width x height (5-60, height defaults to width), centred on you
+//   .testarena remove             target any fence piece or pad: deletes that arena, its pads and its spawner
+use uo;
+use os;
+use basic;
+
+include ":areaspawner:areaspawner";
+
+const TA_MIN_SIZE		:= 5;
+const TA_MAX_SIZE		:= 60;
+const TA_FENCE_NS		:= 0x821;	// runs north-south (west/east sides)
+const TA_FENCE_CORNER	:= 0x822;	// south-east corner piece
+const TA_FENCE_EW		:= 0x823;	// runs east-west (north/south sides)
+const TA_PAD_OBJTYPE	:= 0x6200;	// systemteleporter, WalkOnScript dungtele (players only)
+
+program testarena(who, text)
+
+	var words := SplitWords(Lower(text));
+	if( words.size() < 1 )
+		SendSysMessage(who, "Usage: .testarena <width> [height]   or   .testarena remove");
+		return 0;
+	endif
+
+	if( words[1] == "remove" )
+		return TA_RemoveArena(who);
+	endif
+
+	var width := TA_ClampSize(CInt(words[1]));
+	var height := width;
+	if( words.size() > 1 )
+		height := TA_ClampSize(CInt(words[2]));
+	endif
+
+	return TA_BuildArena(who, width, height);
+
+endprogram
+
+
+function TA_ClampSize(size)
+	if( size < TA_MIN_SIZE )
+		return TA_MIN_SIZE;
+	elseif( size > TA_MAX_SIZE )
+		return TA_MAX_SIZE;
+	endif
+	return size;
+endfunction
+
+
+// Ground height at a tile, starting the search from the caller's z
+function TA_GroundZ(x, y, startz, realm)
+	var stand := GetStandingHeight(x, y, startz, realm);
+	if( stand )
+		return CInt(stand.z);
+	endif
+	return CInt(GetWorldHeight(x, y, realm));
+endfunction
+
+
+function TA_PlacePiece(objtype, x, y, startz, realm, info)
+	var piece := CreateItemAtLocation(x, y, TA_GroundZ(x, y, startz, realm), objtype, 1, realm);
+	if( !piece )
+		return 0;
+	endif
+	piece.movable := 0;
+	piece.decayat := 0;
+	SetObjProperty(piece, "TestArena", info);
+	return piece;
+endfunction
+
+
+function TA_BuildArena(who, width, height)
+
+	var realm := who.realm;
+	var startz := who.z;
+
+	// inside space, centred on the caller
+	var ix0 := who.x - CInt((width - 1) / 2);
+	var iy0 := who.y - CInt((height - 1) / 2);
+	var ix1 := ix0 + width - 1;
+	var iy1 := iy0 + height - 1;
+
+	// fence ring, one tile outside the inside space
+	var fx0 := ix0 - 1;
+	var fy0 := iy0 - 1;
+	var fx1 := ix1 + 1;
+	var fy1 := iy1 + 1;
+
+	var bounds := AreaSpawnerRealmBounds(realm);
+	if( fx0 < bounds.minx || fy0 < bounds.miny || fx1 > bounds.maxx || fy1 + 3 > bounds.maxy )
+		SendSysMessage(who, "That arena would run off the edge of the map.");
+		return 0;
+	endif
+
+	var midx := ix0 + CInt((width - 1) / 2);
+	var midy := iy0 + CInt((height - 1) / 2);
+
+	// pads first: the in-pad's serial names the arena
+	var inpad := CreateItemAtLocation(midx, fy1 + 2, TA_GroundZ(midx, fy1 + 2, startz, realm), TA_PAD_OBJTYPE, 1, realm);
+	if( !inpad )
+		SendSysMessage(who, "Could not create the teleporter: " + inpad.errortext);
+		return 0;
+	endif
+
+	var arena_id := Hex(inpad.serial);
+	var spawner_name := "TestArena_" + arena_id;
+	var longest := width;
+	if( height > longest )
+		longest := height;
+	endif
+	var info := struct{ "id" := arena_id, "realm" := realm, "midx" := midx, "midy" := midy,
+				"range" := CInt(longest / 2) + 4, "spawner" := spawner_name };
+
+	inpad.movable := 0;
+	inpad.decayat := 0;
+	inpad.invisible := 0;	// show the rune tile so the pad can be found
+	SetObjProperty(inpad, "TestArena", info);
+	SetObjProperty(inpad, "DestX", midx);
+	SetObjProperty(inpad, "DestY", midy);
+	SetObjProperty(inpad, "DestZ", TA_GroundZ(midx, midy, startz, realm));
+	SetObjProperty(inpad, "DestRealm", realm);
+
+	// out-pad just inside the south fence; drops you one tile south of the in-pad (not on it)
+	var outpad := TA_PlacePiece(TA_PAD_OBJTYPE, midx, iy1, startz, realm, info);
+	if( outpad )
+		outpad.invisible := 0;
+		SetObjProperty(outpad, "DestX", midx);
+		SetObjProperty(outpad, "DestY", fy1 + 3);
+		SetObjProperty(outpad, "DestZ", TA_GroundZ(midx, fy1 + 3, startz, realm));
+		SetObjProperty(outpad, "DestRealm", realm);
+	endif
+
+	// fence: north/south rows east-west pieces, west/east columns north-south pieces;
+	// corners NW 0x823, NE 0x823, SW 0x821, SE 0x822 (checked against the client art)
+	var placed := 0;
+	var failed := 0;
+	var objtype;
+	var x, y;
+	for( x := fx0; x <= fx1; x := x + 1 )
+		for( y := fy0; y <= fy1; y := y + 1 )
+			if( x != fx0 && x != fx1 && y != fy0 && y != fy1 )
+				continue;
+			endif
+			if( x == fx1 && y == fy1 )
+				objtype := TA_FENCE_CORNER;
+			elseif( y == fy0 || y == fy1 )
+				if( x == fx0 && y == fy1 )
+					objtype := TA_FENCE_NS;
+				else
+					objtype := TA_FENCE_EW;
+				endif
+			else
+				objtype := TA_FENCE_NS;
+			endif
+			if( TA_PlacePiece(objtype, x, y, startz, realm, info) )
+				placed := placed + 1;
+			else
+				failed := failed + 1;
+			endif
+		endfor
+	endfor
+
+	// its own area spawner, box = the inside space, left disabled until groups are added
+	var spawner_msg := "Area spawner '" + spawner_name + "' created (disabled): add groups and enable it in .areaspawner.";
+	if( CreateAreaSpawner(realm, spawner_name, who) )
+		var record := LoadAreaSpawner(realm, spawner_name);
+		record.minx := ix0;
+		record.maxx := ix1;
+		record.miny := iy0;
+		record.maxy := iy1;
+		record.area_label := "Test arena";
+		record.enabled := 0;
+		SaveAreaSpawner(realm, spawner_name, record, who);
+	else
+		spawner_msg := "Could not create the area spawner '" + spawner_name + "'.";
+	endif
+
+	SendSysMessage(who, "Test arena " + arena_id + ": " + width + " x " + height + " inside, " + placed + " fence pieces"
+				+ (failed ? " (" + failed + " FAILED - check for gaps)" : "") + ".");
+	SendSysMessage(who, "Teleporter in: 2 tiles south of the south fence. Teleporter out: just inside the south fence.");
+	SendSysMessage(who, spawner_msg);
+	return 1;
+
+endfunction
+
+
+function TA_RemoveArena(who)
+
+	SendSysMessage(who, "Target a fence piece or teleporter of the test arena to remove.");
+	var targetted := Target(who, TGTOPT_NOCHECK_LOS);
+	if( !targetted )
+		SendSysMessage(who, "Cancelled.");
+		return 0;
+	endif
+
+	var info := GetObjProperty(targetted, "TestArena");
+	if( !info )
+		SendSysMessage(who, "That is not part of a test arena.");
+		return 0;
+	endif
+
+	var removed := 0;
+	var nearby := ListItemsNearLocation(info.midx, info.midy, LIST_IGNORE_Z, info.range, info.realm);
+	foreach thing in nearby
+		var thing_info := GetObjProperty(thing, "TestArena");
+		if( thing_info && thing_info.id == info.id )
+			if( DestroyItem(thing) )
+				removed := removed + 1;
+			endif
+		endif
+	endforeach
+
+	// despawns everything the spawner made, then deletes its record
+	DeleteAreaSpawner(info.realm, info.spawner);
+
+	SendSysMessage(who, "Test arena " + info.id + " removed: " + removed + " pieces, and area spawner '" + info.spawner + "'.");
+	return 1;
+
+endfunction

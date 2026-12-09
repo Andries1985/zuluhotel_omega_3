@@ -213,11 +213,13 @@ function RecalcPhysicalDmg( attacker, defender, weapon, armor, byref basedamage,
 		endif
 	endif
 
+	var clog_shielded := basedamage;	// 2026-12-06: .combatlog - damage left after the shield
 	if( !piercing )
 		if(DEBUG_MODE)
 			SendSysMessage( attacker, "Basedamage before absorption is: "+basedamage, FONT_NORMAL, 2569 );
 		endif
 		rawdamage := GetShieldAbsorption( attacker , defender , weapon , basedamage );
+		clog_shielded := rawdamage;	// 2026-12-06: .combatlog
 		absorbed  := ArAbsorptionCalc(ar, basedamage);
 		CheckEquipmentDamage(defender, armor);
 	else
@@ -226,6 +228,7 @@ function RecalcPhysicalDmg( attacker, defender, weapon, armor, byref basedamage,
 	endif
 
 	rawdamage -= absorbed;
+	CLogMelee( attacker, defender, basedamage, basedamage - clog_shielded, ar, absorbed, rawdamage );	// 2026-12-06: .combatlog
 
 
 	if(DEBUG_MODE)

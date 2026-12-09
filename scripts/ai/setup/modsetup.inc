@@ -10,8 +10,12 @@ include "include/random";
 include ":attributes:regen";
 include ":attributes:npcvitals";	// 2026-09-30: HITSREGEN / MANAREGEN / STAMREGEN template fields
 include ":karmafame:karmafame";	// 2026-12-06: NpcTemplateKarmaFame (ZH2.5 1cf11dc port)
+include "include/npcrollprops";	// 2026-12-09: RollTemplateCProps (dice-string protections)
 
 var modnpc := Self();
+
+// 2026-12-09: dice-string protection CProps (CProp FireProtection s1d21+99) become a rolled number, once per NPC
+RollTemplateCProps( modnpc );
 
 // 2026-09-30: the BaseStrmod/BaseIntmod/BaseDexmod CProps were folded into each template's
 // STR/INT/DEX (and RunSpeed pinned to the old DEX), so there is no stat mod to apply here any

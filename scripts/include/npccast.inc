@@ -9,6 +9,7 @@ include "include/random";
 include "include/fields";
 include "include/objtype";
 include "include/attributes";
+include "include/combatlog";	// 2026-12-06: CLogCast (.combatlog)
 include "include/classes";
 include "include/npccastspells";
 
@@ -86,6 +87,7 @@ function castspell( caster, cast_on, spellname )
 	endcase
 	// 2026-12-06: 1 = a spell started (the special branches above always start); 0 = nothing was cast,
 	// so num_casts only counts real casts
+	CLogCast( caster, cast_on, spellname );	// 2026-12-06: .combatlog
 	return 1;
 endfunction
 

@@ -284,6 +284,7 @@ function BardSongCheck(opponent)
 	SetObjProperty(me, "#SongsThisFight", songs_sung + 1);
 	var song_parms := array{"#MOB", me, opponent};
 	start_script(":songbook:" + Lower(song_name), song_parms);
+	CLogCast(me, opponent, Lower(song_name));	// 2026-12-06: .combatlog (CAST line per song)
 
 endfunction
 

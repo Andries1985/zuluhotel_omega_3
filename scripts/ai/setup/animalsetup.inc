@@ -1,5 +1,6 @@
 // include "include/starteqp";
 include ":spawnpoint:customnpc";
+include "include/npcspawncolor";	// 2026-12-09: colorlist / colorrange spawn hue (ApplySpawnHue)
 
 	set_critical(0);
 	var me := self();
@@ -10,11 +11,7 @@ include ":spawnpoint:customnpc";
 		var npccfg := readconfigfile("::npcdesc"); // 2026-10-29: "::" so a package script reads config/, not its own package config (ZH2.5 1.1.5 port)
 		var newbackpack := CreateItemAtLocation( DEFAULT_LOCATION_ITEM_CREATION_X, DEFAULT_LOCATION_ITEM_CREATION_Y, DEFAULT_LOCATION_ITEM_CREATION_Z, 0xe75, 1, DEFAULT_LOCATION_ITEM_CREATION_R );
 		EquipItem(me, newbackpack);
-		if (npccfg[me.npctemplate].colorrange)
-			var parms := splitwords(npccfg[me.npctemplate].colorrange);
-			me.color := Random(cint(parms[2]) - cint(parms[1]))+cint(parms[1]);
-			setobjproperty(me,"color",me.color);
-		endif
+		ApplySpawnHue( me, npccfg[me.npctemplate] );	// 2026-12-09: colorlist / colorrange, also sets truecolor (include/npcspawncolor)
 
 		if (npccfg[me.npctemplate].Name == "a Horse")
 			if(!GetObjProperty(me, "nocut"))

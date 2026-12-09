@@ -90,7 +90,7 @@ function SummonWithPortal()
 		"wizardfrog",        "kraken",            "vrykollakas",
 		"blueslaad",         "hulk",              "thor",
 		"loke",              "scourgegladiator",  "scourgecommander",
-		"titanwarmaster",    "hyperion",           "buran",
+		"titanwarmaster",    "worldpillar",	// 2026-12-09: hyperion + buran deleted, merged into worldpillar
 		"summonboss",        "balrongeneral",      "dreadhorn",
 		"ladymelisande",     "darkfather",         "tiamat",
 		"scourgewyrm",       "dragonqueen",        "dragonking",

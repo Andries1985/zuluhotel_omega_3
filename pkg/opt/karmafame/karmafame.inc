@@ -15,6 +15,10 @@ const FACTOR_FAME  := 0.1;
 
 const FAME_LOST_ON_DEATH := -125;
 
+// 2026-12-08: slow zone. From this much karma or fame, an NPC kill that pays at all pays exactly 1 point,
+// so the last 2,500 to the 10,500 cap take ~2,500 tier 9+ kills (tier 8 templates stop at 8000).
+const KF_SLOW_ZONE := 8000;
+
 const KARMA_CRIMINAL_LIMIT := -750;
 const KARMA_MURDERER_LIMIT := -3000;
 
@@ -129,11 +133,16 @@ function AffectKarmaAndFameForKill( attacker, defender, factor := 1.0 )
 	endif
 
 	// Award the fame if you killed something more famous than you, if so award fame
-	var delta_fame := kill_fame - GetFame(attacker);
+	var attacker_fame := GetFame(attacker);
+	var delta_fame := kill_fame - attacker_fame;
 	if( delta_fame > 0 )
 		delta_fame := CInt( delta_fame * FACTOR_FAME * factor );
 		if( delta_fame <= 0 )
 			delta_fame := 1;
+		endif
+		// 2026-12-08: slow zone, NPC kills only (AwardFame divides by 50, so 50 = 1 point)
+		if( kill_kf and attacker_fame >= KF_SLOW_ZONE )
+			delta_fame := 50;
 		endif
 		AwardFame( attacker , delta_fame );
 	endif
@@ -181,6 +190,12 @@ function AffectKarmaAndFameForKill( attacker, defender, factor := 1.0 )
 	endif
 
 	delta_karma := CInt( delta_karma * factor );
+
+	// 2026-12-08: slow zone, NPC kills only: a karma gain at KF_SLOW_ZONE or more is 1 point (AwardKarma divides by 50).
+	// 2026-12-09: positive karma only, on purpose (user): a karma loss is never slowed, however low the karma
+	if( kill_kf and delta_karma > 0 and attacker_karma >= KF_SLOW_ZONE )
+		delta_karma := 50;
+	endif
 
 	if( delta_karma <> 0.0 )
 		AwardKarma( attacker , delta_karma );

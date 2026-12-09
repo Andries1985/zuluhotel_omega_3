@@ -27,17 +27,21 @@ program rise(corpse)
 				SetObjProperty( the_critter , "RiseLootTransfer" , 1 );
 			endif
 				
-			if ( !the_critter.backpack )
-				var newbackpack := CreateItemAtLocation(the_critter.x , the_critter.y , the_critter.z , 0xe75 , 1, the_critter.realm );
-				EquipItem( the_critter , newbackpack );
-			endif
+			// 2026-12-07: CProp RiseLeavesLoot (the Tainted shrines): the corpse and its loot stay for the players;
+			// the carry-over below put it in the risen Shrine Lord's pack, and the Lord is invulnerable
+			if( !GetObjProperty( corpse , "RiseLeavesLoot" ) )
+				if ( !the_critter.backpack )
+					var newbackpack := CreateItemAtLocation(the_critter.x , the_critter.y , the_critter.z , 0xe75 , 1, the_critter.realm );
+					EquipItem( the_critter , newbackpack );
+				endif
 
-			foreach item in EnumerateItemsInContainer( corpse )
-				SetObjProperty( item , "KeepOnNoLootDeath" , 1 );
-				MoveItemToContainer( item, the_critter.backpack );
-			endforeach
-			
-			DestroyItem( corpse );
+				foreach item in EnumerateItemsInContainer( corpse )
+					SetObjProperty( item , "KeepOnNoLootDeath" , 1 );
+					MoveItemToContainer( item, the_critter.backpack );
+				endforeach
+
+				DestroyItem( corpse );
+			endif
 			if ( IsPhoenix ( the_critter ) )
 				ShowFlame( the_critter );
 			endif

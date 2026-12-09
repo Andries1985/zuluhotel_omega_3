@@ -42,10 +42,16 @@ program paralyzehit( attacker, defender, weapon, armor, basedamage, rawdamage )
                     targ := defender;
                 endif
 
+                // 2026-12-07: CLogEffect lines for .combatlog
                 if( CanMod( targ , "p" ) )
                     if( !GetObjProperty( targ , "FreeAction" ) )
+                        CLogEffect( attacker, targ, "paralyze 15s (weapon hit " + chance + "%)" );
                         DoTempMod( targ , "p" , 1 , 15 );
+                    else
+                        CLogEffect( attacker, targ, "paralyze blocked (FreeAction, weapon hit)" );
                     endif
+                else
+                    CLogEffect( attacker, targ, "paralyze (weapon hit): already paralyzed, no refresh" );
                 endif
             endif
         endif

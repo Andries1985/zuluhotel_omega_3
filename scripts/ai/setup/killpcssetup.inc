@@ -1,5 +1,6 @@
 // include "include/starteqp";
 include ":spawnpoint:customnpc";
+include "include/npcspawncolor";	// 2026-12-09: colorlist / colorrange spawn hue (ApplySpawnHue)
 include "ai/setup/modsetup";
 set_critical(0);
 var me := self();
@@ -18,10 +19,8 @@ endif
 if (!me.backpack)
 	var newbackpack := CreateItemAtLocation( DEFAULT_LOCATION_ITEM_CREATION_X, DEFAULT_LOCATION_ITEM_CREATION_Y, DEFAULT_LOCATION_ITEM_CREATION_Z, 0xe75,1, DEFAULT_LOCATION_ITEM_CREATION_R );
 	EquipItem(me, newbackpack);
-	if (npccfg[me.npctemplate].colorrange && !GetObjProperty(me, "customnpc"))
-		var parms := SplitWords(npccfg[me.npctemplate].colorrange);
-		me.color := Random(CInt(parms[2]) - CInt(parms[1]))+CInt(parms[1]);
-		SetObjProperty(me,"color",me.color);
+	if (!GetObjProperty(me, "customnpc"))
+		ApplySpawnHue( me, npccfg[me.npctemplate] );	// 2026-12-09: colorlist / colorrange, also sets truecolor (include/npcspawncolor)
 	endif
 	if (npccfg[me.npctemplate].dress)
 		var parms := {};

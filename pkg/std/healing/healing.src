@@ -7,6 +7,7 @@ include "include/classes";
 include "include/random";
 include "include/res";
 include "include/attributes";
+include "include/combatlog";	// 2026-12-06: CLogHeal (.combatlog)
 include "include/difficulty";
 
 const SOUND_EFFECT_RES 	  := 0x215;
@@ -322,32 +323,35 @@ function TryToHeal( character , patient , bandages )
 
 	healed := Cint( healed * count / 10 );
 
-	if( CheckSkill( character , SKILLID_HEALING , diff , points ) )
-		HealDamage( patient , healed );
-		SendSysMessage( character , "You healed " + healed + " damage." );
-	if( character != patient )
-		SendSysmessage( patient , character.name + " healed " + healed + " damage." );
-	endif
+	var heal_ok := CheckSkill( character , SKILLID_HEALING , diff , points );
 
 	// Second check against % TO heal and vet skill % to max.  So if an npc has 1k max hp and is on 500hp, he has
 	// 50% to heal.  If players skill is 100 he will be able to heal it
-	elseif ((healskillper >= percent_to_heal) && CheckSkill( character , SKILLID_HEALING , (healingskill-10) , CInt((healingskill/2)*POINTS_MULTIPLIER) ) )
-			// players total heal skill perecnt is greater or equal to damage needed healing, HEAL
-			HealDamage( patient , healed );
-			SendSysMessage( character , "You healed " + healed + " damage." );
-			if (character != patient)
-				SendSysmessage( patient , character.name + " healed " + healed + " damage." );
-			endif
+	// 2026-12-06: nested so the skill check only rolls when the % test passes (no short-circuit: it used to roll,
+	// and award Healing points, on every failed first check even though it could never heal)
+	if( !heal_ok && healskillper >= percent_to_heal )
+		heal_ok := CheckSkill( character , SKILLID_HEALING , (healingskill-10) , CInt((healingskill/2)*POINTS_MULTIPLIER) );
+	endif
+
+	if( heal_ok )
+		CLogHeal( character, patient, healed, count );	// 2026-12-06: .combatlog
+		HealDamage( patient , healed );
+		SendSysMessage( character , "You healed " + healed + " damage." );
+		if( character != patient )
+			SendSysmessage( patient , character.name + " healed " + healed + " damage." );
+		endif
 
 	// Toadstool -  If first check fails, decrease difficulty and points gained by 2.5
 	// 		This will help people healing with a greater than 130 damage gap
 
 	elseif(CheckSkill( character, SKILLID_HEALING, CInt(diff/2.5), CInt(points/2.5) ) )
 		healed:=Cint(healed/2.5);
+		CLogHeal( character, patient, healed, count );	// 2026-12-06: .combatlog
 		HealDamage( patient, healed );
 		SendSysMessage( character, "You healed " +healed + " damage." );
 		SendSysMessage( patient, character.name + " healed " + healed + " damage." );
 	else
+		CLogHeal( character, patient, 0, count );	// 2026-12-06: .combatlog (failed heal)
 		SendSysmessage( character , "You couldn't heal your patient." );
 	endif
 
@@ -478,21 +482,25 @@ function ThiefHeal(who, bandages)
 	healed := Cint( healed * count / 10 );
 
 	if( (skilltotal-RandomInt(3)+RandomInt(5)) >= diff )
+		CLogHeal( who, who, healed, count );	// 2026-12-06: .combatlog
 		HealDamage( who , healed );
 		SendSysMessage( who , "You healed " + healed + " damage." );
 
 	elseif ((healskillper >= percent_to_heal) )
 		// players total heal skill perecnt is greater or equal to damage needed healing, HEAL
+		CLogHeal( who, who, healed, count );	// 2026-12-06: .combatlog
 		HealDamage( who , healed );
 		SendSysMessage( who , "You healed " + healed + " damage." );
 
 	elseif((skilltotal-RandomInt(3)+RandomInt(5)) >= diff/2.5)
 
 		healed:=Cint(healed/2.5);
+		CLogHeal( who, who, healed, count );	// 2026-12-06: .combatlog
 		HealDamage( who, healed );
 		SendSysMessage( who, "You healed " +healed + " damage." );
 
 	else
+		CLogHeal( who, who, 0, count );	// 2026-12-06: .combatlog (failed heal)
 		SendSysmessage( who , "You couldn't heal yourself." );
 		SubtractAmount( bandages , BANDAGES_TO_HEAL );
 		CreateItemInBackpack( who , BLOODY_BANDAGE , BANDAGES_TO_HEAL );

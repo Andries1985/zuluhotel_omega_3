@@ -1,5 +1,6 @@
 // include "include/starteqp";
 include ":spawnpoint:customnpc";
+include "include/npcspawncolor";	// 2026-12-09: colorlist / colorrange spawn hue (ApplySpawnHue)
 
 set_critical(0);
 var ammotype;
@@ -23,11 +24,7 @@ var mybow := npccfg[me.npctemplate].missileweapon;
 if (!me.backpack)
 	var newbackpack := CreateItemAtLocation(me.x, me.y, me.z, 0xe75, 1, me.realm);
 	EquipItem(me, newbackpack);
-	if (npccfg[me.npctemplate].colorrange)
-		var parms := splitwords(npccfg[me.npctemplate].colorrange);
-		me.color := Random(cint(parms[2]) - cint(parms[1]))+cint(parms[1]);
-		setobjproperty(me,"color",me.color);
-	endif
+	ApplySpawnHue( me, npccfg[me.npctemplate] );	// 2026-12-09: colorlist / colorrange, also sets truecolor (include/npcspawncolor)
 	if (npccfg[me.npctemplate].dress)
 		var parms := {};
 		parms[1]:= me;

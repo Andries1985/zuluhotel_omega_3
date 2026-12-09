@@ -186,12 +186,12 @@ endfunction
 
 function ShowRealmPicker(who, title := "Area Spawner - Choose Realm")
 
-	var realms := AreaSpawnerRealms();
+	var realm_list := AreaSpawnerRealms();	// 2026-12-06: was "realms", which clashes with polsys.em Realms() once damages.inc brings polsys in (combatlog.inc)
 	var labels := array{ "Britannia", "Britannia Alt", "Malas", "Tokuno", "Ilshenar", "Termur" };
 
 	var gumpwidth := 260;
 	var layout := array{ "page 0",
-		"resizepic 0 0 "+CStr(GUMPID_BKGND_AREASPAWNER)+" "+CStr(gumpwidth)+" "+CStr(40 + realms.size()*30 + AS_GUMP_Y_SHIFT + AS_GUMP_BOTTOM_PAD) };
+		"resizepic 0 0 "+CStr(GUMPID_BKGND_AREASPAWNER)+" "+CStr(gumpwidth)+" "+CStr(40 + realm_list.size()*30 + AS_GUMP_Y_SHIFT + AS_GUMP_BOTTOM_PAD) };
 	var data := array{};
 	var tid := 0;
 
@@ -201,7 +201,7 @@ function ShowRealmPicker(who, title := "Area Spawner - Choose Realm")
 
 	var i;
 	var y := 45 + AS_GUMP_Y_SHIFT;
-	for( i := 1; i <= realms.size(); i := i + 1 )
+	for( i := 1; i <= realm_list.size(); i := i + 1 )
 		layout.append( "text 55 "+CStr(y)+" "+CStr(Cint(COLOR_BLUE_LIGHT))+" "+CStr(tid) );
 		data.append( labels[i] );
 		tid := tid + 1;
@@ -215,9 +215,9 @@ function ShowRealmPicker(who, title := "Area Spawner - Choose Realm")
 		return "";
 	endif
 
-	for( i := 1; i <= realms.size(); i := i + 1 )
+	for( i := 1; i <= realm_list.size(); i := i + 1 )
 		if( keyret[i] )
-			return realms[i];
+			return realm_list[i];
 		endif
 	endfor
 

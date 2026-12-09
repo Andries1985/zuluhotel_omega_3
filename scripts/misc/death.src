@@ -9,6 +9,7 @@ include "include/areas";
 include "include/starteqp";
 include "../pkg/mobiles/npcs/include/NPCBackpacks";
 include "include/eventid";
+include "include/combatlog";	// 2026-12-06: CLogDeath (.combatlog)
 include ":karmafame:karmafame";
 include "include/dismount";
 include "include/managers";
@@ -24,6 +25,8 @@ include ":warriorforhire:include/wfhcommon";	// 2026-10-10: WFH_MAX_DEATHS
 include ":warriorforhire:include/wfhescrow";	// 2026-10-10: WFH_EscrowCorpseGear for a warrior its owner gave up
 
 program npcdeath(corpse)
+
+	CLogDeath( corpse, corpse.name );	// 2026-12-06: .combatlog (only NPCs seen in a logged fight)
 
 	if((GetObjProperty(corpse, "SpawnPoint")))
 		var spawnpoint := SystemFindObjectBySerial(GetObjProperty(corpse, "SpawnPoint"));

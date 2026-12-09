@@ -1,0 +1,167 @@
+// Synopsis: Spawn one frozen NPC per hue in a range on a body (default 847), 20 to a row, or clear them.
+
+// Added 2026-12-09: preview every hue in a range on one creature body. Each NPC is the
+// animationtest template (neutral sheep, guards ignore it) with its body, hue and name
+// overridden at creation, frozen, never saved. Its name shows the hue it wears.
+
+use os;
+use uo;
+
+include "::include/constants/propids";
+include "::include/constants/privilegeids";
+
+const DEFAULT_BODY  := 847;     // acid elemental model (shadow elemental 1311 is the same art)
+const PER_ROW       := 20;
+const MAX_SPAWN     := 600;
+const MAX_HUE       := 0xFFFF;
+const X_SPACING     := 4;     // 2026-12-09: 4 apart (was 2) for a clearer view
+const Y_SPACING     := 4;
+const CLEAR_RADIUS  := 130;   // 20 a row x 4 = 80 wide; 600 hues = 30 rows x 4 = 120 deep
+const BASE_TEMPLATE := "animationtest";
+const TEST_TAG      := "BodyColorsTestNpc";
+
+program bodycolors( who, text )
+
+    var args := SplitWords( text );
+
+    if( !len( args ) OR Lower( text ) == "help" OR text == "?" )
+        SendSysMessage( who, "Usage: .bodycolors <starthue> <endhue> [body]", color := 88 );
+        SendSysMessage( who, "       .bodycolors 1100 1199        - hues 1100..1199 on body " + DEFAULT_BODY, color := 88 );
+        SendSysMessage( who, "       .bodycolors 0x455 0x4a0 1311 - hex works too", color := 88 );
+        SendSysMessage( who, "       .bodycolors clear            - removes them within " + CLEAR_RADIUS + " tiles", color := 88 );
+        return;
+    endif
+
+    if( Lower( args[1] ) == "clear" )
+        ClearTestNpcs( who );
+        return;
+    endif
+
+    if( len( args ) < 2 )
+        SendSysMessage( who, "Give a start and an end hue: .bodycolors <starthue> <endhue> [body]" );
+        return;
+    endif
+
+    // CInt reads "0x" hex as well as decimal
+    var start_hue := CInt( args[1] );
+    var end_hue   := CInt( args[2] );
+    var body      := DEFAULT_BODY;
+    if( len( args ) >= 3 )
+        body := CInt( args[3] );
+    endif
+
+    if( start_hue < 0 OR end_hue > MAX_HUE OR end_hue < start_hue )
+        SendSysMessage( who, "Hues run 0.." + MAX_HUE + " and the end must not be lower than the start." );
+        return;
+    endif
+    if( body <= 0 )
+        SendSysMessage( who, "The body must be a positive number." );
+        return;
+    endif
+
+    var total := ( end_hue - start_hue ) + 1;
+    if( total > MAX_SPAWN )
+        SendSysMessage( who, "That is " + total + " hues; the limit is " + MAX_SPAWN + ". Narrow the range." );
+        return;
+    endif
+
+    SendSysMessage( who, "Target the top-left corner of the rows." );
+    var loc := TargetCoordinates( who );
+    if( !loc )
+        SendSysMessage( who, "Targeting canceled." );
+        return;
+    endif
+
+    SendSysMessage( who, "Spawning " + total + " NPCs on body " + body + ", hues " + start_hue + ".." + end_hue + "..." );
+    SpawnHueRange( who, loc, start_hue, end_hue, body );
+
+endprogram
+
+
+function SpawnHueRange( who, loc, start_hue, end_hue, body )
+
+    var created    := 0;
+    var failed     := 0;
+    var first_fail := "";
+    var index      := 0;
+    var hue;
+
+    for( hue := start_hue; hue <= end_hue; hue := hue + 1 )
+
+        var col := index % PER_ROW;
+        var row := CInt( index / PER_ROW );
+        var x := loc.x + ( col * X_SPACING );
+        var y := loc.y + ( row * Y_SPACING );
+        index := index + 1;
+
+        var z := loc.z;
+        var stand := GetStandingHeight( x, y, loc.z, loc.realm );
+        if( stand )
+            z := stand.z;
+        endif
+
+        // these override the template's own lines when the NPC is built (uomod.cpp replace_properties).
+        // 2026-12-09: not ObjType: the engine takes the body from the template BEFORE the overrides
+        // (elem.remove_ushort("OBJTYPE")), so the body is set on the NPC below instead.
+        var props := struct;
+        props.+facing    := who.facing;
+        props.+Color     := hue;
+        props.+TrueColor := hue;
+        props.+Name      := "Hue " + hue + " (" + Hex( hue ) + ")";
+
+        var npc := CreateNpcFromTemplate( BASE_TEMPLATE, x, y, z, props, loc.realm );
+        if( !npc )
+            failed := failed + 1;
+            if( !first_fail )
+                first_fail := hue + ": " + npc.errortext;
+            endif
+            continue;
+        endif
+
+        created := created + 1;
+        // trueobjtype too: ai/setup/setup.inc puts graphic back to trueobjtype when an AI starts
+        npc.trueobjtype := body;
+        npc.graphic := body;
+        npc.frozen := 1;
+        SetObjProperty( npc, "frozen", 1 );     // the AI re-freezes on start while this is set
+        // test scaffolding: must never survive a world save or a restart
+        npc.saveonexit := 0;
+        SetObjProperty( npc, TEST_TAG, 1 );
+        SetObjProperty( npc, "StaffCreatedSerial", who.serial );
+
+        SleepMS( 5 );
+    endfor
+
+    SendSysMessage( who, "Created " + created + ", failed " + failed + ". " + PER_ROW + " to a row, the hue is in each name.", color := 68 );
+    if( failed )
+        SendSysMessage( who, "First failure: " + first_fail, color := 38 );
+    endif
+    SendSysMessage( who, "Use .bodycolors clear to remove them." );
+
+    Print( "[bodycolors] " + who.name + " spawned " + created + "/" + ( ( end_hue - start_hue ) + 1 )
+           + " on body " + body + ", hues " + start_hue + ".." + end_hue + "." );
+
+endfunction
+
+
+
+function ClearTestNpcs( who )
+
+    var nearby := ListMobilesNearLocation( who.x, who.y, who.z, CLEAR_RADIUS, who.realm );
+    var removed := 0;
+
+    foreach mob in nearby
+        if( mob.IsA( POLCLASS_NPC ) AND GetObjProperty( mob, TEST_TAG ) )
+            // guardkill: death.src destroys the corpse and everything on it
+            SetObjProperty( mob, PROPID_MOBILE_GUARD_KILLED, 1 );
+            RevokePrivilege( mob, PRIVILEGEID_INVULNERABLE );
+            mob.kill();
+            removed := removed + 1;
+        endif
+        SleepMS( 1 );
+    endforeach
+
+    SendSysMessage( who, "Removed " + removed + " test NPCs within " + CLEAR_RADIUS + " tiles.", color := 68 );
+    Print( "[bodycolors] " + who.name + " cleared " + removed + " test NPCs." );
+
+endfunction

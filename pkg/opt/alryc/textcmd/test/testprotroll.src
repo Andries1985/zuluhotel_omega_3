@@ -1,0 +1,230 @@
+// Synopsis: Test the once-per-spawn roll of dice-string NPC protections (.testprotroll [keep|check|clear])
+// 2026-12-09 (Elementals designer): checks RollTemplateCProps (scripts/include/npcrollprops.inc, run from
+// ai/setup/modsetup.inc). Without an argument: spawns one frozen NPC of every npcdesc template that has a
+// dice-string protection CProp (CProp FireProtection s1d21+99), waits for their AI start, checks every such
+// CProp is now a whole number inside its dice range, reports, and removes them.
+//	keep	the same, but leaves them standing (saved) with their numbers stored, for a restart test
+//	check	after a restart: the kept NPCs must still hold the same numbers (nothing re-rolled)
+//	clear	removes the kept NPCs
+use uo;
+use os;
+use cfgfile;
+
+include "include/npcrollprops";
+
+const PROTROLL_GPROP := "ProtRollTestNPCs";	// serials of the kept test NPCs
+const PROTROLL_CPROP := "ProtRollTest";		// on each kept NPC: dictionary CProp name -> rolled value
+
+program textcmd_testprotroll( who, text )
+
+	var mode := Lower( text );
+	if( mode == "check" )
+		CheckKeptNpcs( who );
+		return;
+	elseif( mode == "clear" )
+		ClearKeptNpcs( who );
+		return;
+	elseif( mode != "" && mode != "keep" )
+		SendSysMessage( who, "Usage: .testprotroll [keep|check|clear]" );
+		return;
+	endif
+
+	// every template with at least one dice-string protection
+	var npccfg := ReadConfigFile( "::npcdesc" );
+	if( !npccfg )
+		SendSysMessage( who, "Could not read npcdesc.cfg" );
+		return;
+	endif
+	var roll_names := NpcRollPropNames();
+	var tests := array;
+	foreach tpl_elem in npccfg
+		var dice := dictionary;
+		var cprops := GetConfigStringArray( tpl_elem, "CProp" );
+		foreach cp_line in cprops
+			var cp_words := SplitWords( cp_line );
+			if( cp_words.size() >= 2 && (cp_words[1] in roll_names) )
+				var cp_val := cp_words[2];
+				if( cp_val[1] == "s" && Find( Lower(cp_val), "d", 1 ) )
+					dice[cp_words[1]] := cp_val[2, len(cp_val) - 1];
+				endif
+			endif
+		endforeach
+		if( dice.keys().size() )
+			tests.append( struct{ "tpl" := _tpl_elem_iter, "dice" := dice, "mob" := 0 } );
+		endif
+	endforeach
+	if( !tests.size() )
+		SendSysMessage( who, "No template has a dice-string protection." );
+		return;
+	endif
+	SendSysMessage( who, "Spawning " + tests.size() + " test NPCs next to you..." );
+
+	var kept := array;
+	var made := 0;
+	foreach test in tests
+		var grid_i := _test_iter - 1;
+		var spawn_x := who.x - 10 + (grid_i % 10) * 2;
+		var spawn_y := who.y + 2 + CInt( grid_i / 10 ) * 2;
+		var test_mob := CreateNpcFromTemplate( test.tpl, spawn_x, spawn_y, who.z, 0, who.realm );
+		if( !test_mob )
+			SendSysMessage( who, "FAIL " + test.tpl + ": could not spawn (" + test_mob.errortext + ")" );
+			Print( "testprotroll FAIL " + test.tpl + ": could not spawn (" + test_mob.errortext + ")" );
+			continue;
+		endif
+		test_mob.frozen := 1;
+		SetObjProperty( test_mob, "frozen", 1 );	// the AI re-freezes on start while this is set
+		if( mode != "keep" )
+			test_mob.saveonexit := 0;
+		endif
+		tests[_test_iter].mob := test_mob;
+		made := made + 1;
+	endforeach
+
+	Sleep( 5 );	// every AI has started (modsetup.inc ran) by now
+
+	var passed := 0;
+	var failed := 0;
+	foreach test in tests
+		if( !test.mob )
+			failed := failed + 1;
+			continue;
+		endif
+		var problems := array;
+		var stored := dictionary;
+		var test_dice := test.dice;
+		var prop_names := test_dice.keys();
+		foreach prop_name in prop_names
+			var dice_range := DiceRangeOf( test_dice[prop_name] );
+			var got := GetObjProperty( test.mob, prop_name );
+			stored[prop_name] := got;
+			if( TypeOf(got) != "Integer" )
+				problems.append( prop_name + " is " + TypeOf(got) + " '" + got + "' (dice " + test.dice[prop_name] + ")" );
+			elseif( got < dice_range[1] || got > dice_range[2] )
+				problems.append( prop_name + " " + got + " outside " + dice_range[1] + ".." + dice_range[2] + " (dice " + test.dice[prop_name] + ")" );
+			endif
+		endforeach
+		if( problems.size() )
+			failed := failed + 1;
+			foreach problem in problems
+				SendSysMessage( who, "FAIL " + test.tpl + ": " + problem );
+				Print( "testprotroll FAIL " + test.tpl + ": " + problem );
+			endforeach
+		else
+			passed := passed + 1;
+			Print( "testprotroll PASS " + test.tpl + " " + stored );
+		endif
+		if( mode == "keep" )
+			SetObjProperty( test.mob, PROTROLL_CPROP, stored );
+			kept.append( test.mob.serial );
+		else
+			RemoveTestNpc( test.mob );
+		endif
+	endforeach
+
+	SendSysMessage( who, "testprotroll: " + passed + " passed, " + failed + " failed (" + made + " of " + tests.size() + " spawned)." );
+	Print( "testprotroll: " + passed + " passed, " + failed + " failed (" + made + " of " + tests.size() + " spawned)." );
+	if( mode == "keep" )
+		var old_kept := GetGlobalProperty( PROTROLL_GPROP );
+		if( !old_kept )
+			old_kept := array;
+		endif
+		foreach kept_serial in kept
+			old_kept.append( kept_serial );
+		endforeach
+		SetGlobalProperty( PROTROLL_GPROP, old_kept );
+		SendSysMessage( who, kept.size() + " kept. After a restart run .testprotroll check, then .testprotroll clear." );
+	endif
+
+endprogram
+
+// "1d21+99" -> {100, 120}; "1d111-11" -> {-10, 100}
+function DiceRangeOf( dice_str )
+
+	dice_str := Lower( dice_str );
+	var d_at := Find( dice_str, "d", 1 );
+	var dice_count := CInt( dice_str[1, d_at - 1] );
+	var rest := dice_str[d_at + 1, len(dice_str) - d_at];
+	var sign := 1;
+	var op_at := Find( rest, "+", 1 );
+	if( !op_at )
+		op_at := Find( rest, "-", 1 );
+		sign := -1;
+	endif
+	var faces;
+	var bonus := 0;
+	if( op_at )
+		faces := CInt( rest[1, op_at - 1] );
+		bonus := sign * CInt( rest[op_at + 1, len(rest) - op_at] );
+	else
+		faces := CInt( rest );
+	endif
+	return { dice_count + bonus, dice_count * faces + bonus };
+
+endfunction
+
+function CheckKeptNpcs( who )
+
+	var kept := GetGlobalProperty( PROTROLL_GPROP );
+	if( !kept || !kept.size() )
+		SendSysMessage( who, "No kept test NPCs. Run .testprotroll keep first." );
+		return;
+	endif
+	var same := 0;
+	var changed := 0;
+	var missing := 0;
+	foreach kept_serial in kept
+		var kept_mob := SystemFindObjectBySerial( kept_serial );
+		if( !kept_mob )
+			missing := missing + 1;
+			continue;
+		endif
+		var stored := GetObjProperty( kept_mob, PROTROLL_CPROP );
+		var npc_ok := 1;
+		var prop_names := stored.keys();
+		foreach prop_name in prop_names
+			var now_val := GetObjProperty( kept_mob, prop_name );
+			if( now_val != stored[prop_name] )
+				npc_ok := 0;
+				SendSysMessage( who, "CHANGED " + kept_mob.npctemplate + ": " + prop_name + " was " + stored[prop_name] + ", now " + now_val );
+				Print( "testprotroll CHANGED " + kept_mob.npctemplate + ": " + prop_name + " was " + stored[prop_name] + ", now " + now_val );
+			endif
+		endforeach
+		if( npc_ok )
+			same := same + 1;
+		else
+			changed := changed + 1;
+		endif
+	endforeach
+	SendSysMessage( who, "testprotroll check: " + same + " unchanged, " + changed + " changed, " + missing + " missing." );
+	Print( "testprotroll check: " + same + " unchanged, " + changed + " changed, " + missing + " missing." );
+
+endfunction
+
+function ClearKeptNpcs( who )
+
+	var kept := GetGlobalProperty( PROTROLL_GPROP );
+	if( !kept )
+		kept := array;
+	endif
+	var removed := 0;
+	foreach kept_serial in kept
+		var kept_mob := SystemFindObjectBySerial( kept_serial );
+		if( kept_mob )
+			RemoveTestNpc( kept_mob );
+			removed := removed + 1;
+		endif
+	endforeach
+	EraseGlobalProperty( PROTROLL_GPROP );
+	SendSysMessage( who, "testprotroll: removed " + removed + " kept test NPCs." );
+
+endfunction
+
+// no rise, no corpse, no loot: death.src destroys a guard-killed corpse with its gear
+function RemoveTestNpc( test_mob )
+
+	EraseObjProperty( test_mob, "rise" );
+	SetObjProperty( test_mob, "guardkill", 1 );
+	SetObjProperty( test_mob, "noloot", 1 );
+	test_mob.kill();
+
+endfunction

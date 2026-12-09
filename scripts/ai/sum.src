@@ -173,7 +173,8 @@ function CloseDistance( opponent )
 				//�vre raden
 				thecritter := CreateNPCfromTemplate( "undeadflayer" ,me.x ,me.y ,me.z ,1 , me.realm );
 				thecritter := CreateNPCfromTemplate( "skeletalwarrior" ,me.x ,me.y ,me.z ,1 , me.realm );
-				thecritter := CreateNPCfromTemplate( "umbralflicker" ,me.x ,me.y ,me.z ,1 , me.realm );
+				// 2026-12-09: umbralflickerminion = the old umbral flicker (the spawned umbralflicker was reworked)
+				thecritter := CreateNPCfromTemplate( "umbralflickerminion" ,me.x ,me.y ,me.z ,1 , me.realm );
 				thecritter := CreateNPCfromTemplate( "skeletalwarrior" ,me.x ,me.y ,me.z ,1 , me.realm );
 				thecritter := CreateNPCfromTemplate( "ebonyhorror" ,me.x ,me.y ,me.z ,1 , me.realm );
 				najs := 1;
@@ -191,7 +192,7 @@ function CloseDistance( opponent )
 				//�vre raden
 				thecritter := CreateNPCfromTemplate( "undeadflayer" ,me.x ,me.y ,me.z ,1 , me.realm );
 				thecritter := CreateNPCfromTemplate( "skeletalwarrior" ,me.x ,me.y ,me.z ,1 , me.realm );
-				thecritter := CreateNPCfromTemplate( "umbralflicker" ,me.x ,me.y ,me.z ,1 , me.realm );
+				thecritter := CreateNPCfromTemplate( "umbralflickerminion" ,me.x ,me.y ,me.z ,1 , me.realm );
 				thecritter := CreateNPCfromTemplate( "skeletalwarrior" ,me.x ,me.y ,me.z ,1 , me.realm );
 				thecritter := CreateNPCfromTemplate( "ebonyhorror" ,me.x ,me.y ,me.z ,1 , me.realm );
 				najs2 := 1;

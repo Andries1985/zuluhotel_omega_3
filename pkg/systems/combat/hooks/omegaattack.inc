@@ -10,6 +10,10 @@ include ":combat:hitscriptinc";
 include ":armor:armorZones";
 include "include/random";
 
+// 2026-12-06: graphic -> array of attack actions it can play, built on the first swing (OmegaSwingAction). Literal here
+// on purpose: this include is also pulled in by warrior.src, spellonhit.src and spellstrikescript.src.
+var g_swing_body_actions := 0;
+
 function OmegaAttack(attacker, defender)
 
 	//var attackerweaponType := cfg[attacker.weapon.objtype];
@@ -41,7 +45,7 @@ function OmegaAttack(attacker, defender)
 				return;
 			endif
 		endif
-		PerformAction( attacker, attackerweaponType.Anim);
+		PerformAction( attacker, OmegaSwingAction( attacker, attackerweaponType.Anim ) );	// 2026-12-06: the swing this body can play
 		if(attacker.weapon.attribute == ATTRIBUTEID_ARCHERY)
 			PlayArcheryAnimation(attacker, defender, attackerweaponType);
 		else
@@ -60,7 +64,7 @@ function OmegaAttack(attacker, defender)
 			return;
 		endif
 	else
-		PerformAction( attacker, attackerweaponType.Anim);
+		PerformAction( attacker, OmegaSwingAction( attacker, attackerweaponType.Anim ) );	// 2026-12-06: the swing this body can play
 		if(CheckHitChance(attacker, defender))
 			if(attackerweaponType.HitSound)
 				PlaySoundEffect( attacker, attackerweaponType.HitSound );
@@ -164,16 +168,19 @@ function CheckHitChance(attacker, defender)
 
 	var skill_factor := 214.285714285714;
 	var class_factor := 0.0238;
-	// 2026-09-14: kept at 0.05 (not rescaled) -- hunger's ceiling moved from
-	// 10 to 15 (pkg/std/cooking/hunger.src), so max hunger now gives a 75%
-	// hit-chance penalty (15 * 0.05) instead of the old 50% (10 * 0.05).
-	// Deliberate: being famished should hurt more now.
+	// 2026-12-06: hunger 0-5 costs no hit chance; each level above 5 costs 5%,
+	// so famished (15) is -50% as before the 0-15 rescale (it was -5% per level
+	// from hunger 1, up to -75%).
 	var hunger_factor := 0.05;
+	var hunger_free := 5.0;
 	var min_hit_chance := 0.1;
 	var weapon := attacker.weapon;
 	var wep_attr := attacker.weapon.attribute;
 	var wep_skill := GetSkillIdByAttributeId(wep_attr);
-	var hunger := CDBl(GetObjProperty(attacker, "hunger"));
+	var hunger := CDBl(GetObjProperty(attacker, "hunger")) - hunger_free;
+	if( hunger < 0.0 )
+		hunger := 0.0;
+	endif
 	var class_level := CDbl(GetClasseLevel(attacker));
 	var attacker_wep_skill;
 	//award skill points regardless of hit or miss
@@ -201,11 +208,13 @@ function CheckHitChance(attacker, defender)
 		hit_chance := min_hit_chance;
 	endif
 	
+	// 2026-12-06: .combatlog - one SWING line per attack (hit chance and result)
+	var landed := 0;
 	if( chance < hit_chance )
-		return 1;
-	else 
-		return 0;
+		landed := 1;
 	endif
+	CLogSwing( attacker, defender, hit_chance, landed );
+	return landed;
 	
 endfunction
 
@@ -367,4 +376,51 @@ function GetHitArmor(who)
 		return 0;
 	endif
 
+endfunction
+
+
+// 2026-12-06: the attack animation this attacker's body can actually play. config/animxlate.cfg translates script
+// actions per body type: on Monster bodies 4-6 are attacks 1-3 and 7-9 / 13-14 are undefined, so a weapon's human swing
+// (0x9 sword, 0xD axe/staff, 0x12 bow) played nothing and 0xA / 0xB played get-hit / eat; Animal and Sea bodies attack
+// with 5-6. Human and Equipment bodies (and any body not listed) keep the weapon's own Anim.
+// A body whose client art lacks some of those attacks only picks from its Action lines in config/swingactions.cfg.
+function OmegaSwingAction( attacker, weapon_anim )
+	if( !g_swing_body_actions )
+		g_swing_body_actions := dictionary;
+		var xlate := ReadConfigFile( "::animxlate" );
+		var kinds := array{ "Monster", "Animal", "Sea" };
+		foreach kind in kinds
+			var kind_actions := array{ 5, 6 };
+			if( kind == "Monster" )
+				kind_actions := array{ 4, 5, 6 };
+			endif
+			var graphics := GetConfigIntArray( FindConfigElem( xlate, kind ), "Graphic" );
+			foreach gfx in graphics
+				g_swing_body_actions[gfx] := kind_actions;
+			endforeach
+		endforeach
+		var limited := ReadConfigFile( ":combat:swingactions" );
+		if( limited )
+			var limited_bodies := g_swing_body_actions.keys();
+			foreach gfx in limited_bodies
+				var body_elem := FindConfigElem( limited, gfx );
+				if( body_elem )
+					var body_actions := GetConfigIntArray( body_elem, "Action" );
+					if( body_actions.size() )
+						g_swing_body_actions[gfx] := body_actions;
+					endif
+				endif
+			endforeach
+		endif
+	endif
+
+	var actions := g_swing_body_actions[attacker.graphic];
+	if( actions )
+		return actions[RandomInt( actions.size() ) + 1];
+	endif
+
+	if( !weapon_anim )
+		return 0x9;
+	endif
+	return weapon_anim;
 endfunction

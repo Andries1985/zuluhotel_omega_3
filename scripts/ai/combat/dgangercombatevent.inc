@@ -1,3 +1,4 @@
+// 2026-12-09: the self-heal / shape-change triggers use GetMaxHP, not GetStrength (STR no longer mirrors HP)
 function process_combat_event(ev)
 
 	if (spellcast)
@@ -5,7 +6,7 @@ function process_combat_event(ev)
 	endif
 
         if (ev.type == SYSEVENT_DAMAGED)
-			if ( (spellcast) and ( GetHP(me) < (GetStrength(me)/2)) and !(GetObjProperty( me , "Type" ) == "Undead" ) )
+			if ( (spellcast) and ( GetHP(me) < (GetMaxHP(me)/2)) and !(GetObjProperty( me , "Type" ) == "Undead" ) )
 				CastSpell(me,me,"gheal");
 				if( me.poisoned )
 					CastSpell(me,me,"cure");
@@ -88,7 +89,7 @@ function post_combat()
 	SetWarMode( 0 );
 	SetOpponent( 0 );
 
-	if ( (spellcast) and ( GetHP(me) < (GetStrength(me)/2)) )
+	if ( (spellcast) and ( GetHP(me) < (GetMaxHP(me)/2)) )
 		CastSpell(me,me,"gheal");
 	endif
 

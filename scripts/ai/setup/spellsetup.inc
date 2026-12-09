@@ -1,6 +1,7 @@
 use npc;
 
 include "include/starteqp";
+include "include/npcspawncolor";	// 2026-12-09: colorlist / colorrange spawn hue (ApplySpawnHue)
 include ":spawnpoint:customnpc";
 include "include/random";
 include "include/randname";
@@ -27,7 +28,7 @@ cast_pct := speechelem.cast_pct;
 num_casts  := speechelem.num_casts;	// 2026-12-05: casts allowed per fight (spellcombatevent.inc); unset = unlimited. count_casts removed.
 saywords := speechelem.saywords;
 if (!cast_pct)
-        cast_pct := 69;	// 2026-12-05: % chance per 2 s check that a spell goes off (was an unused 10)
+        cast_pct := 50;	// 2026-12-06: % chance per 2 s check that a spell goes off; 50 = the old fixed rate (~15 casts a minute)
 endif
 flee_point := speechelem.flee_point;
 if (!flee_point)
@@ -41,11 +42,7 @@ endif
 if (!me.backpack)
 	var newbackpack := CreateItemAtLocation(me.x, me.y, me.z, 0xe75, 1, me.realm);
 	EquipItem(me, newbackpack);
-	if (npccfg[me.npctemplate].colorrange)
-		var parms := splitwords(npccfg[me.npctemplate].colorrange);
-		me.color := Random(cint(parms[2]) - cint(parms[1]))+cint(parms[1]);
-		setobjproperty(me,"color",me.color);
-	endif
+	ApplySpawnHue( me, npccfg[me.npctemplate] );	// 2026-12-09: colorlist / colorrange, also sets truecolor (include/npcspawncolor)
 	if (npccfg[me.npctemplate].dress)
 		var parms := {};
 		parms[1]:= me;
