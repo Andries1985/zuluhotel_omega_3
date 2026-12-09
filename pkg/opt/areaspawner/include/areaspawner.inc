@@ -1016,8 +1016,8 @@ function AreaSpawnerNpcLootInfo(template)
 
 	var info := struct;
 	info.+lootgroup	:= GetConfigInt(elem, "lootgroup");
-	info.+miclevel	:= GetConfigInt(elem, "MagicItemLevel");
-	info.+micchance	:= GetConfigInt(elem, "MagicItemChance");
+	info.+miclevel	:= GetConfigString(elem, "MagicItemLevel");	// 2026-12-05: text, so a range shows as "8-9"
+	info.+micchance	:= GetConfigString(elem, "MagicItemChance");
 	return info;
 endfunction
 

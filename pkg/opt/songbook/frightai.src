@@ -24,11 +24,14 @@ program fright()
 		endif
 		var loop := 0;
 		while (loop < frightlength);
-			if(opponent)
-				RunAwayFrom(opponent);
-				loop := loop + 1;
-				sleepms(100);
+			// 2026-12-06: stop when the singer is gone (logged out, deleted); the loop used to spin
+			// forever without sleeping because loop and sleepms only ran while opponent was valid.
+			if(!opponent)
+				break;
 			endif
+			RunAwayFrom(opponent);
+			loop := loop + 1;
+			sleepms(100);
 		endwhile
 		KillAI(npc);
 	endif

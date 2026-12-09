@@ -60,11 +60,19 @@ function castspell( caster, cast_on, spellname )
 	default:
 		var SpellID := GetSpellID(spellname);
 		if (!spellID)
-			return;
+			return 0;
+		endif
+
+		// 2026-12-06: a song waits for the singer's previous song to finish (the song scripts set
+		// #Casting while they play); nothing checked it, so one NPC could start songs on top of each other.
+		if (IsNpcSongSpellId(SpellID))
+			if (GetObjProperty(caster, "#Casting"))
+				return 0;
+			endif
 		endif
 
 		If (!PrepareToCast(caster,cast_on,spellid))
-			return;
+			return 0;
 		endif
 
 		var parms array;
@@ -76,6 +84,9 @@ function castspell( caster, cast_on, spellname )
 
 		start_script( GetScript( spellid ), parms );
 	endcase
+	// 2026-12-06: 1 = a spell started (the special branches above always start); 0 = nothing was cast,
+	// so num_casts only counts real casts
+	return 1;
 endfunction
 
 function Massvatten(me)
@@ -573,7 +584,7 @@ function PrepareToCast(caster, cast_on, spellid)
 		endcase
 		PerformAction(caster,ANIM_CAST_DIR);
 		sleep(1);
-	elseif (saywords)
+	elseif (saywords && !IsNpcSongSpellId(spellid))	// 2026-12-06: songs print their own words
 		SpeakPowerWords( me, spellid);
 		PerformAction(caster,ANIM_CAST_DIR);
 		sleep(1);
@@ -614,10 +625,9 @@ function cast_offensive_spell(caster, cast_on)
 
 	// 2026-10-25: all helpful spells go on the caster, not just gheal (ZH2.5 1.1.5 port)
 	if( IsNpcSelfSpell( thespell ) )
-		CastSpell(caster, caster, thespell);
-	else
-		CastSpell(caster, cast_on, thespell);
+		return CastSpell(caster, caster, thespell);
 	endif
+	return CastSpell(caster, cast_on, thespell);
 
 endfunction
 
@@ -642,10 +652,46 @@ function IsNpcSelfSpell( spellname )
 		"earthblessing":
 		"naturestouch":
 		"antidote":
+		// 2026-12-06: songs that help the singer's side are aimed at the singer (they reach its allies in
+		// radius anyway), so they no longer need line of sight to the enemy.
+		"songoflight":
+		"songofhaste":
+		"songofdefense":
+		"songofglory":
+		"songofcloaking":
+		"songofremedy":
+		"songoflife":
 			return 1;
 	endcase
 
 	return 0;
+
+endfunction
+
+// 2026-12-06: songbook song ids (songbook/spells.cfg 182-197).
+function IsNpcSongSpellId( song_spellid )
+
+	var song_id := CInt(song_spellid);
+	if (song_id >= 182)
+		if (song_id <= 197)
+			return 1;
+		endif
+	endif
+	return 0;
+
+endfunction
+
+// 2026-12-06: the spells an NPC casts: its CustomSpells (.newmobedit) or else its template's spell lines.
+function NpcSpellList( caster )
+
+	var spell_list := GetObjProperty( caster, "CustomSpells" );
+	if( spell_list == error )
+		spell_list := GetConfigStringArray( ReadConfigFile("::npcdesc")[caster.npctemplate], "spell" );
+	endif
+	if( !spell_list )
+		return array{};
+	endif
+	return spell_list;
 
 endfunction
 

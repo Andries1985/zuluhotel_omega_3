@@ -142,6 +142,7 @@ Why it matters: the usual "create it, `Sleep(n)`, destroy it" pattern has no cle
 - Rotate-script items (`Script :itemutils:rotate/rotate`) never get a deed — craft them direct (`ApplyMaterialProperties` + `CreateItemInBackpack`), no `MakeDeed`.
 - Before inventing Material/Skill/CoSkill numbers, grep POLMD's actual `pkg/skills/<skill>/config/<skill>.cfg` for the objtype — if it's not there, POLMD never made it craftable; don't invent a recipe.
 - Every deeded item needs a `pkg/items/deed/built/<name>.cfg` — `deed/use.src` hard-requires a non-blank `BuildCFG`.
+- After adding a recipe (or a recipe cfg — then also add it to `RECIPE_CFGS`), run `python pythonscripts/_gen_craft_preview_art_cfg.py` once so the crafting detail gump's item preview is centred; never hand-edit `pkg/systems/crafting/previewart.cfg`. A graphic missing there still shows, just at a fixed top-left spot.
 - `CoSkillid` only works via the Ingots/Cloth/Bones branch in `carpentry.src` — never the Logs branch, and never at all in `tinkering.src` (no second-resource mechanism exists there).
 
 ## Objtype relocation checklist (abbreviated)

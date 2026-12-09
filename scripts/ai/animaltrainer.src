@@ -584,21 +584,14 @@ function stable(who)
     return;
   endif
 
-	if( GetObjProperty( pet, "DonatorMount") )
+	// 2026-12-06: no Omega Mount can be stabled: any NPC carrying the OmegaMountOwner CProp (every summoned or
+	// dismounted Omega Mount), or any omegamount* template as a backstop. Was only the llama and bear templates;
+	// the donatorhorse / donatorostard checks went with their templates (unused since 3.1.6).
+	if( GetObjProperty( pet, "OmegaMountOwner" ) )
 		Say("You cannot stable that!");
 		return;
 	endif
-
-	if( pet.npctemplate == "donatorhorse")
-		Say("You cannot stable that!");
-		return;
-	elseif( pet.npctemplate == "omegamountllama")	// 2026-12-03: was donatorllama
-		Say("You cannot stable that!");
-		return;
-	elseif( pet.npctemplate == "donatorostard")
-		Say("You cannot stable that!");
-		return;
-	elseif( pet.npctemplate == "omegamountbear")	// 2026-12-03: was donatorbear
+	if( Lower( CStr( pet.npctemplate ) )[1, 10] == "omegamount" )
 		Say("You cannot stable that!");
 		return;
 	endif

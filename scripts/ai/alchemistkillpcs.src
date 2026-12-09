@@ -1,0 +1,83 @@
+// 2026-12-06: AI for the ratkin lesser boss "the Gutter Alchemist". A copy of explosionkillpcs.src with its own
+// CloseDistance: that one, with no ammo, runs from anyone within 4 tiles forever and, after 50 steps, creates and
+// equips a new halberd every step. This one keeps 3-8 tiles away and throws explosion potions
+// (ExplosionPotionType CProp, ai/combat/explosioncombatevent.inc), backs off a few steps when a player closes in,
+// then stands and fights with its own weapon. Once the player steps 5+ tiles away it kites again next time.
+use npc;
+use os;
+use uo;
+use cfgfile;
+
+include "include/eventid";
+include "include/randname";
+include "include/npcutil";
+include "include/objtype";
+
+include "include/anchors";
+include "ai/main/killpcsloop";
+include "ai/combat/fight";
+
+include "ai/main/defaultnoncombatevent";
+include "ai/combat/explosioncombatevent";
+include "ai/setup/archersetup";
+include "ai/main/loot";
+include "ai/main/sleepmode";
+include "include/client";
+include "../pkg/mobiles/npcs/include/NPCBackpacks";
+include "ai/setup/modsetup";
+include "include/attributes";
+
+const HALT_THRESHOLD := 10; // how close before he attacks?
+const ALCH_MAX_BACKOFF := 12; // steps it backs away from a player who closes in before it stands and fights
+
+var alch_backoff := 0;
+
+program KillPlayers()
+
+	SetWarMode( 0 );
+	main_AI_loop();
+
+endprogram
+
+function CloseDistance( opponent )
+
+	var sleepdelay := GetNpcMoveDelay(me);	// MoveSpeed template field / instance override / Dex default (attributes.inc)
+	var d := Distance(me, opponent);
+
+	// Too far to throw: close in
+	if (d > 8)
+		RunToward(opponent);
+		Sleepms(sleepdelay);
+		return 0;
+	endif
+
+	// The player stepped well away: kite again the next time they close in
+	if (d >= 5)
+		alch_backoff := 0;
+	endif
+
+	// Throwing range (3-8): hold still while it can see the target; ThrowPotion runs from the combat loop
+	if (d >= 3)
+		if (!CheckLineOfSight(me, opponent))
+			RunToward(opponent);
+			Sleepms(sleepdelay);
+			return 0;
+		endif
+		return 1;
+	endif
+
+	// 0-2 tiles: back off a few steps first, then stand and fight with its own weapon
+	if (alch_backoff < ALCH_MAX_BACKOFF)
+		alch_backoff := alch_backoff + 1;
+		RunAwayFrom(opponent);
+		Sleepms(sleepdelay);
+		return 0;
+	endif
+	if (d > 1)
+		RunToward(opponent);
+		Sleepms(sleepdelay);
+		return 0;
+	endif
+	return 1;
+
+endfunction

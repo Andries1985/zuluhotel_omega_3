@@ -33,6 +33,7 @@ function Fight( opponent )
 	SetOpponent( opponent );
     	prepare_for_fight( opponent );
 	turntoward( opponent );
+	PlayAngerSound( me );	// 2026-12-06: template AngerSound, if set (npcinfo.inc)
 
 	if ( GetObjProperty( me, "keywordbattlecry") )
 		Say ( GetObjProperty( me, "keywordbattlecry") );
@@ -195,7 +196,7 @@ function flee(opponent)
 			//RevokePrivilege( me, "invul" );
 			//SetObjProperty(me,"guardkill",1);
 			//damage( me, me.maxhp + 3 );
-			EraseObjProperty( me, "#fless");
+			numflees := 0;	// 2026-12-06: reset (was a misspelled "#fless" erase, which the SetObjProperty below undid anyway)
 		else
 			numflees := numflees + 1;
 		endif

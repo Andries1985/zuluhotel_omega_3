@@ -32,9 +32,6 @@ program npcdeath(corpse)
 		endif
 	endif
 
-	var masterserials := GetObjProperty( corpse, "master" );
-	var masters;
-
 	if( GetObjProperty( corpse, "PeaceKeeper") )
 		DestroyItem(corpse);
 	endif
@@ -51,26 +48,8 @@ program npcdeath(corpse)
 		return 1;
 	endif
 
-	if(masterserials)
-		if( GetObjProperty( corpse, "DonatorMount") && !GetObjProperty( corpse, "NoDelete")  )
-			masters := SystemFindObjectBySerial( masterserials );
-			if( !masters )
-				masters := SystemFindObjectBySerial( masterserials, SYSFIND_SEARCH_OFFLINE_MOBILES );
-			endif
-			EraseObjProperty( masters, "DonatorMounted");
-			DestroyItem(corpse);
-		endif
-
-		// 2026-12-03: donatorllama/donatorbear became omegamountllama/omegamountbear (handled above).
-		if( (corpse.npctemplate == "donatorhorse") OR (corpse.npctemplate == "donatorostard") )
-			masters := SystemFindObjectBySerial( masterserials );
-			if( !masters )
-				masters := SystemFindObjectBySerial( masterserials, SYSFIND_SEARCH_OFFLINE_MOBILES );
-			endif
-			EraseObjProperty( masters, "DonatorMounted");
-			DestroyItem(corpse);
-		endif
-	endif
+	// 2026-12-06: the donator-mount corpse branch is gone: nothing sets the player's DonatorMounted flag any more
+	// (the donator stones were removed in 3.1.6), and owned Omega Mounts are handled by the OmegaMountOwner block above.
 	set_script_option( SCRIPTOPT_NO_RUNAWAY , 1 );
 
 	// so we know when it died
@@ -248,6 +227,12 @@ program npcdeath(corpse)
 	if (IsInSafeArea(corpse) && GetObjProperty(corpse,"npctemplate") != "warriorforhire" && !GetObjProperty( corpse, "master" ))
 		PrintTextAbove(corpse, "*The magic surrounding the area strips the corpse of any items*", 3, 87);
 		SetObjProperty(corpse, "noloot", 1);
+	endif
+
+	// 2026-12-06: CProp LootOnRisen (the Rat King): this corpse rolls no loot and keeps no gear; the body it
+	// rises into rolls its own loot group instead (rise.src leaves that one lootable)
+	if( GetObjProperty( corpse, "rise" ) and GetObjProperty( corpse, "LootOnRisen" ) )
+		SetObjProperty( corpse, "noloot", 1 );
 	endif
 
 	if( GetObjProperty( corpse, "noloot") )

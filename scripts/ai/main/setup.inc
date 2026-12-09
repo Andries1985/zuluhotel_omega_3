@@ -9,7 +9,6 @@ var spells := {};
 
 var cast_pct;
 var num_casts;
-var count_casts ;
 var saywords := 1;
 var summons := 3;
 
@@ -26,12 +25,11 @@ var speechelem := npccfg[me.npctemplate];
 speech := getconfigstring(speechelem, "speech") ;
 spells := GetConfigStringArray( speechelem, "spell" );
 cast_pct := speechelem.cast_pct;
-num_casts  := speechelem.num_casts;
-count_casts  := speechelem.count_casts;
+num_casts  := speechelem.num_casts;	// 2026-12-05: casts allowed per fight (spellcombatevent.inc); unset = unlimited. count_casts removed.
 var equipname := speechelem.equip;
 saywords := speechelem.saywords;
 if (!cast_pct)
-        cast_pct := 10;
+        cast_pct := 69;	// 2026-12-05: % chance per 2 s check that a spell goes off (was an unused 10)
 endif
 flee_point := speechelem.flee_point;
 if (!flee_point)

@@ -18,7 +18,9 @@ program spellstrikescript(attacker, defender, weapon, armor, basedamage, rawdama
 	endif
 
 	// This is a workaround, need to find everything that is calling the hitscript besides omegaattack
-	if(IsThief(attacker) || IsBard(attacker) || IsMage(attacker))
+	// 2026-12-05: same gate as RecalcPhysicalDmg (players with Mage/Bard only). Thief left ClassWeapons in the
+	// Throwing rework, so the old IsThief test zeroed every Thief swing with a casting weapon; NPCs are never gated.
+	if(!attacker.isA(POLCLASS_NPC) && (GetObjProperty( attacker , CLASSEID_MAGE) || GetObjProperty( attacker , CLASSEID_BARD)))
 		if(!(weapon.graphic in ClassWeapons(GetClass(attacker))))
 			if(DEBUG_MODE)
 				PrintTextAbovePrivate( attacker, "Out of class weapon exiting hitscript.", attacker );

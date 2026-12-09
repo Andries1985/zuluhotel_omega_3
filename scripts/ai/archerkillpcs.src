@@ -39,9 +39,14 @@ function CloseDistance( opponent )
 
 	var sleepdelay := GetNpcMoveDelay(me);	// 2026-09-30: MoveSpeed template field / instance override / Dex default (attributes.inc)
 
-	var archerymovement := HasBow();
-
 	var d := distance(me, opponent);
+
+	// 2026-12-06: the target stepped away again: take the stowed bow back out (was stowed for good)
+	if ( d > 1 )
+		RedrawBow();
+	endif
+
+	var archerymovement := HasBow();
 	if ( d > 15 )
 		RunToward( opponent );
 		Sleepms(sleepdelay);
@@ -59,6 +64,7 @@ function CloseDistance( opponent )
 	else
 		if (d == 1)
 			ChangeWeapons();
+			return 1;	// 2026-12-06: it fell through with no return value
 		elseif ( d < 4 )
 			RunAwayFrom(opponent);
 			Sleepms(sleepdelay);
@@ -76,37 +82,45 @@ function CloseDistance( opponent )
 
 endfunction
 
+// 2026-12-06: any equipped Archery weapon counts (was a fixed list: Bow, Crossbow, HeavyCrossbow, firebow),
+// so NPC-only bows kite too. Out of ammo still stows it and fights bare-handed, as before.
 function HasBow()
 
-	var ammotype := 0;
-	var bowarmed := 0;
 	var weapon := me.weapon;
 	if (!weapon.objtype)
 		return 0;
 	endif
-	case (weapon.objtype)
-		0x13B2:
-			bowarmed := 1;
-			ammotype := 0xf3f;//bow and arrows
-		0x0f4f:
-		0x13fd:
-			bowarmed := 1;
-			ammotype := 0x1bfb;//xbow and bolts
-		0x6050:
-			bowarmed := 1;
-			ammotype := 0x6051;//firebow and firearrows
-		default: return 0;
-	endcase
-	if (!bowarmed) return 0; endif
+	if (weapon.attribute != ATTRIBUTEID_ARCHERY)
+		return 0;
+	endif
 
-	var myammo := EnumerateItemsInContainerOfObjtype(me.backpack, ammotype);
-
-	if (!len(myammo))
+	if (!BowHasAmmo(weapon))
 		ChangeWeapons();
 		return 0;
-	else
+	endif
+
+	return 1;
+
+endfunction
+
+// 2026-12-06: ammo = the weapon's own itemdesc ProjectileType (what the attack hook spends; it matches the
+// old hard-coded arrows/bolts/firearrows). A NonConsumingProjectile weapon needs none.
+function BowHasAmmo( bow )
+
+	if (GetObjProperty(bow, "NonConsumingProjectile"))
 		return 1;
 	endif
+
+	var bow_desc := FindConfigElem(ReadConfigFile(":*:itemdesc"), bow.objtype);
+	if (!bow_desc)
+		return 0;
+	endif
+	var bow_ammo := CInt(GetConfigInt(bow_desc, "ProjectileType"));
+	if (!bow_ammo)
+		return 0;
+	endif
+
+	return (Len(EnumerateItemsInContainerOfObjtype(me.backpack, bow_ammo)) > 0);
 
 endfunction
 
@@ -114,12 +128,68 @@ function ChangeWeapons()
 
 	var weapon := GetEquipmentByLayer(me,LAYER_HAND1);
 	var shield := GetEquipmentByLayer(me,LAYER_HAND2);
+	var stowed_serials := array{};	// 2026-12-06: remembered so RedrawBow() takes the same items back out
 
 	if (weapon)
-		MoveItemToContainer(weapon, me.backpack);
+		if (MoveItemToContainer(weapon, me.backpack))
+			stowed_serials.append(weapon.serial);
+		endif
 	endif
 	if (shield)
-		MoveItemToContainer(shield, me.backpack);
+		if (MoveItemToContainer(shield, me.backpack))
+			stowed_serials.append(shield.serial);
+		endif
 	endif
+
+	if (stowed_serials.size())
+		SetObjProperty(me, "#StowedWeapons", stowed_serials);
+		SetObjProperty(me, "#StowedAt", ReadGameClock());
+	endif
+
+endfunction
+
+// 2026-12-06: re-equip what ChangeWeapons() stowed once the target is no longer adjacent, at least 2 s after
+// stowing (no swapping every step), and only when the bow has ammo. A CProp, not a global, so it survives the
+// RestartScript() at the end of flee(); a looter's picked-up bows are never touched.
+function RedrawBow()
+
+	var stowed_serials := GetObjProperty(me, "#StowedWeapons");
+	if (!stowed_serials)
+		return 0;
+	endif
+	if (ReadGameClock() < CInt(GetObjProperty(me, "#StowedAt")) + 2)
+		return 0;
+	endif
+
+	var stowed_bow := 0;
+	var stowed_others := array{};
+	foreach stowed_serial in stowed_serials
+		var stowed_item := SystemFindObjectBySerial(stowed_serial);
+		if (stowed_item)
+			if (stowed_item.container == me.backpack)
+				if (stowed_item.attribute == ATTRIBUTEID_ARCHERY)
+					stowed_bow := stowed_item;
+				else
+					stowed_others.append(stowed_item);
+				endif
+			endif
+		endif
+	endforeach
+
+	if (!stowed_bow)
+		EraseObjProperty(me, "#StowedWeapons");	// gone from the pack: nothing left to draw
+		return 0;
+	endif
+	if (!BowHasAmmo(stowed_bow))
+		return 0;	// keep it stowed and fight bare-handed
+	endif
+
+	EquipItem(me, stowed_bow);
+	foreach stowed_other in stowed_others
+		EquipItem(me, stowed_other);	// a shield won't fit beside a two-handed bow; that's fine
+	endforeach
+	EraseObjProperty(me, "#StowedWeapons");
+	EraseObjProperty(me, "#StowedAt");
+	return 1;
 
 endfunction
