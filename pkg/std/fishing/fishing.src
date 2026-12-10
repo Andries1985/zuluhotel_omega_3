@@ -185,7 +185,7 @@ program use_fishpole( character , pole )
 			endif
 
 			SendSysmessage(character, "You catch a fish!");
-			ResolveFishCatch(character, fish_amount, equipped, deep_water, fishing_location, tool_bon, rare_div, legendary_div, thepoints, big_lure);
+			ResolveFishCatch(character, fish_amount, equipped, fishing_location, tool_bon, rare_div, legendary_div, thepoints, big_lure);
 		endif
 	else
 		SendSysMessage(character, "They don't seem to be biting.");

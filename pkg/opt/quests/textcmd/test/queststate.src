@@ -3,11 +3,13 @@ use uo;
 use os;
 
 include ":quests:questdebuggump";
+include ":adminpanel:include/panelpick";
+include ":staff:include/staff";
 
-program queststate(who, text)
+program queststate(who, unused text)
 
 	SendSysMessage(who, "Target the character to inspect.");
-	var subject := Target(who);
+	var subject := AP_TargetOrPick(who); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 	if(!subject)
 		SendSysMessage(who, "Cancelled.");
 		return 0;
@@ -16,6 +18,7 @@ program queststate(who, text)
 		return 0;
 	endif
 
+	LogCommand(who, GetProcess(GetPid()).name, subject.name + "/" + subject.serial, "Opened quest state"); // 2026-12-10: was not logged
 	ShowQuestDebugGump(who, subject);
 
 	return 1;

@@ -1,0 +1,1549 @@
+// Synopsis: Edit one NPC in a two-tab window (.npcedit): stats, vitals, defence, loot, behaviour, skills and spells, with its template's values beside every box
+//
+// 2026-12-10: replaces .mobedit and .newmobedit (both now in pkg/systems/oldmobedit, disabled).
+// Design picked on the "NPC editor: plan" page:
+//   - level 4, NPCs only (players are edited with .editcharacter)
+//   - two tabs, NPC and Skills; nothing changes until Apply, which saves both tabs at once and
+//     writes ONE command-log line listing every changed field, old -> new
+//   - beside every box: the template's value or range in grey. Box colours: black = fits the
+//     template, orange = differs from the template, green = you changed it and have not applied yet
+//   - a blank box means "back to the template" for max HP/mana/stamina, regen, Move speed, kill
+//     karma/fame, loot, tame, snoop, steal, provoke and peacemake
+//   - Reset tab stages the template's values (dice re-rolled) for you to Apply; Reset whole NPC
+//     re-rolls it from its template at once, as if it had just spawned (same NPC, same spawner, same owner)
+//   - Save as template writes a new block to pkg/opt/spawnpoint/newnpcs.cfg: the template's own
+//     lines (dice ranges kept) with this NPC's value wherever it differs
+//   - an NPC that belongs to a player: Yes/No and a reason first, and the change is noted on the
+//     owner's account (NP_Record)
+// It writes the same per-NPC properties .newmobedit wrote (the game reads them): vital overrides
+// (npcvitals.inc), CustomLoot, CustomSpells, MoveSpeed, tamableAt/untamable, snoopme, stealme,
+// provoke, peacemake; plus StatDamage, SlainOnlyBy, AttackTypeImmunities, nocorpse, rise, risedelay,
+// LootOnRisen, FinalDeath and KillKarmaFame (karmafame.inc NpcKillKarmaFame).
+// Alignment, the built-in weapon, cast chance and spell words are read from npcdesc.cfg by the game,
+// so they are shown and cannot be changed for one NPC.
+use uo;
+use os;
+use basic;
+use cfgfile;
+use util;
+use vitals;
+use attributes;
+use math;
+
+include ":adminpanel:include/panelgump";
+include ":npcpanel:include/npcinfo";
+include ":attributes:npcvitals";
+include ":attributes:regen";
+include ":mdgumps:yesNo";
+include "include/client";
+include "include/npcdifficulty";
+include "include/npcspellnames";
+include "include/npceditar";
+
+const NE_BTN_APPLY := 9001;
+const NE_BTN_CANCEL := 9002;
+const NE_BTN_RECALC := 9003;
+const NE_BTN_RESETTAB := 9004;
+const NE_BTN_RESETALL := 9005;
+const NE_BTN_SAVE := 9006;
+const NE_BTN_SPELLS := 9007;
+const NE_BTN_SETSKILLS := 9008;
+const NE_BTN_TAB_BASE := 9010; // + 1 (NPC) or 2 (Skills)
+
+const NE_CHK_BASE := 500;   // + field index
+const NE_SKILL_BASE := 200; // + skill id
+const NE_SETALL_ID := 299;
+
+const NE_HUE_SAME := 0;     // fits the template
+const NE_HUE_DIFFERS := 43; // differs from the template
+const NE_HUE_STAGED := 68;  // changed here, not applied yet
+
+const NE_MAX_SKILLID := 57;
+const NE_ROW := 22;
+const NE_TOP := 104;
+
+program textcmd_npcedit(who)
+	var reason := AP_PanelReason(who); // .npcpanel already asked for one on a player's NPC
+	if(!AP_FromPanel(who))
+		SendSysMessage(who, "Target the NPC to edit.");
+	endif
+	var npc := AP_TargetOrPick(who, TGTOPT_NOCHECK_LOS);
+	if(!npc)
+		SendSysMessage(who, "Cancelled.");
+		return 0;
+	endif
+	if(!npc.isa(POLCLASS_NPC))
+		SendSysMessage(who, "That is not an NPC.");
+		return 0;
+	endif
+	var elem := NP_TemplateElem(npc.npctemplate);
+	if(!elem)
+		SendSysMessage(who, "Its template " + npc.npctemplate + " is not in npcdesc.cfg, so it can't be edited here.");
+		return 0;
+	endif
+	var owner := NP_OwnerOf(npc);
+	if(owner && !reason)
+		if(!YesNo(who, npc.name + " belongs to " + owner.name + ". Edit it?"))
+			SendSysMessage(who, "Cancelled.");
+			return 0;
+		endif
+		reason := PnlAsk(who, "Editing " + owner.name + "'s " + npc.name + ": reason?");
+		if(!reason)
+			SendSysMessage(who, "Cancelled: a reason is needed for a player's NPC.");
+			return 0;
+		endif
+	endif
+	NP_LogView(who, npc, "Opened in the NPC editor");
+
+	var serial := npc.serial;
+	var fields := NeFields();
+	var loaded := NeLoad(npc, elem);
+	var values := loaded.orig;
+	var spells := 0; // the staged spell list (an array) once the Spells window changed it
+	var tab := 1;
+	var note := "";
+	while(1)
+		npc := SystemFindObjectBySerial(serial);
+		if(!npc)
+			SendSysMessage(who, "That NPC no longer exists.");
+			return 0;
+		endif
+		var reply := NeGump(who, npc, elem, fields, loaded, values, tab, spells, note);
+		note := "";
+		if(!reply)
+			SendSysMessage(who, "NPC editor closed.");
+			return 0;
+		endif
+		var btn := CInt(reply[0]);
+		if(!btn || btn == NE_BTN_CANCEL)
+			SendSysMessage(who, "NPC editor closed; anything not applied was dropped.");
+			return 0;
+		endif
+		npc := SystemFindObjectBySerial(serial);
+		if(!npc)
+			SendSysMessage(who, "That NPC no longer exists.");
+			return 0;
+		endif
+		NeCollect(reply, fields, values, tab);
+
+		if(btn == NE_BTN_TAB_BASE + 1)
+			tab := 1;
+		elseif(btn == NE_BTN_TAB_BASE + 2)
+			tab := 2;
+		elseif(btn == NE_BTN_RECALC)
+			note := "Recalculated from what you typed. Nothing is applied yet.";
+		elseif(btn == NE_BTN_SETSKILLS)
+			var every := GFExtractData(reply, NE_SETALL_ID);
+			if(every == error || every == "")
+				note := "Type a number in the \"Set every skill to\" box first.";
+			else
+				var skillid;
+				for(skillid := 0; skillid <= NE_MAX_SKILLID; skillid := skillid + 1)
+					values["s" + skillid] := CStr(CInt(every));
+				endfor
+				note := "Every skill staged at " + CInt(every) + ". Press Apply to set them.";
+			endif
+		elseif(btn == NE_BTN_SPELLS)
+			var chosen := NeEditSpells(who, npc, NeCurrentSpells(npc, spells));
+			if(TypeOf(chosen) == "Array")
+				spells := chosen;
+				note := chosen.size() + " spell(s) staged. Press Apply to set them.";
+			endif
+		elseif(btn == NE_BTN_RESETTAB)
+			NeStageTemplate(npc, elem, values, tab);
+			if(tab == 1)
+				spells := GetConfigStringArray(elem, "spell");
+			endif
+			note := "The template's values are staged on this tab (dice re-rolled). Press Apply to set them.";
+		elseif(btn == NE_BTN_RESETALL)
+			var reset_ask := "Re-roll " + npc.name + " from its template now? Its stats, max HP/mana/stamina, skills, protections, flags, loot, spells, body and colour all go back to the template";
+			if(owner)
+				reset_ask := reset_ask + " (it keeps its name, its AI and its owner).";
+			else
+				reset_ask := reset_ask + ", and so do its name and AI script.";
+			endif
+			if(YesNo(who, reset_ask))
+				npc := SystemFindObjectBySerial(serial); // it may have died while the question was open
+				if(!npc)
+					SendSysMessage(who, "That NPC no longer exists.");
+					return 0;
+				endif
+				NeResetWhole(npc, elem, owner);
+				NP_Record(who, npc, "Reset to its template (re-rolled)", reason);
+				loaded := NeLoad(npc, elem);
+				values := loaded.orig;
+				spells := 0;
+				note := "Re-rolled from its template.";
+			endif
+		elseif(btn == NE_BTN_SAVE)
+			note := NeSaveTemplate(who, npc, elem);
+		elseif(btn == NE_BTN_APPLY)
+			var changes := NeApply(who, npc, elem, loaded.orig, values, spells);
+			if(changes.size())
+				var summary := "Edited: ";
+				foreach change in changes
+					if(_change_iter > 1)
+						summary := summary + "; ";
+					endif
+					summary := summary + change;
+				endforeach
+				NP_Record(who, npc, summary, reason);
+				note := "Applied " + changes.size() + " change(s).";
+			else
+				note := "Nothing was changed.";
+			endif
+			loaded := NeLoad(npc, elem);
+			values := loaded.orig;
+			spells := 0;
+		endif
+	endwhile
+endprogram
+
+///////////////////////////////////////////////////////////////////////////
+// The fields of the NPC tab
+///////////////////////////////////////////////////////////////////////////
+
+// kind: "t" text box, "n" number box, "c" checkbox, "r" read-only line. col 1-3. wide: a long box.
+function NeField(key, label, kind, col, wide := 0)
+	var field := struct;
+	field.+key := key;
+	field.+label := label;
+	field.+kind := kind;
+	field.+col := col;
+	field.+wide := wide;
+	return field;
+endfunction
+
+function NeFields()
+	return array{
+		NeField("name", "Name", "t", 1, 1),
+		NeField("prefix", "Title before", "t", 1, 1),
+		NeField("suffix", "Title after", "t", 1, 1),
+		NeField("body", "Body graphic", "n", 1),
+		NeField("colour", "Colour", "n", 1),
+		NeField("script", "AI script", "t", 1, 1),
+		NeField("alignment", "Alignment", "r", 1),
+		NeField("str", "STR", "n", 1),
+		NeField("dex", "DEX", "n", 1),
+		NeField("int", "INT", "n", 1),
+		NeField("statdmg", "Stat damage (STR and DEX add damage)", "c", 1),
+		NeField("maxhp", "Max HP", "n", 1),
+		NeField("maxmana", "Max mana", "n", 1),
+		NeField("maxstam", "Max stamina", "n", 1),
+		NeField("fill", "Fill HP, mana and stamina on Apply", "c", 1),
+		NeField("hpregen", "HP regen /min", "t", 1),
+		NeField("manaregen", "Mana regen /min", "t", 1),
+		NeField("stamregen", "Stam regen /min", "t", 1),
+		NeField("ar", "Armour (AR)", "n", 1),
+		NeField("runspeed", "Run speed", "n", 1),
+		NeField("movespeed", "Move speed", "t", 1),
+
+		NeField("fire", "Fire prot.", "n", 2),
+		NeField("water", "Water prot.", "n", 2),
+		NeField("air", "Air prot.", "n", 2),
+		NeField("earth", "Earth prot.", "n", 2),
+		NeField("necro", "Necro prot.", "n", 2),
+		NeField("holy", "Holy prot.", "n", 2),
+		NeField("physical", "Physical prot.", "n", 2),
+		NeField("poison", "Poison immunity", "n", 2),
+		NeField("magicimm", "Magic immunity", "n", 2),
+		NeField("permmr", "Reflect (Permmr)", "n", 2),
+		NeField("freeaction", "Free action", "n", 2),
+		NeField("healing", "Healing increase", "n", 2),
+		NeField("slain", "Slain only by", "n", 2),
+		NeField("attackimm", "Attack immunities", "n", 2),
+		NeField("karma", "Kill karma", "n", 2),
+		NeField("fame", "Kill fame", "n", 2),
+		NeField("tame", "Tame difficulty", "n", 2),
+		NeField("snoop", "Snoop difficulty", "n", 2),
+		NeField("steal", "Steal difficulty", "n", 2),
+		NeField("provoke", "Provoke diff.", "n", 2),
+		NeField("peace", "Peacemake diff.", "n", 2),
+
+		NeField("lootgroup", "Loot group", "t", 3),
+		NeField("magicchance", "Magic item chance", "t", 3),
+		NeField("magiclevel", "Magic item level", "t", 3),
+		NeField("worndrop", "Its worn gear drops on death", "c", 3),
+		NeField("packdrop", "Its pack drops on death", "c", 3),
+		NeField("nocorpse", "No corpse", "c", 3),
+		NeField("rise", "Rises as", "t", 3, 1),
+		NeField("risedelay", "Rise delay (s)", "n", 3),
+		NeField("lootonrisen", "Loot is on the risen one", "c", 3),
+		NeField("finaldeath", "Final death", "c", 3),
+		NeField("lesser", "Lesser boss", "c", 3),
+		NeField("boss", "Boss", "c", 3),
+		NeField("superboss", "Super boss", "c", 3),
+		NeField("champion", "Champion", "n", 3),
+		NeField("casting", "Casting", "r", 3),
+		NeField("words", "Spell words", "r", 3),
+		NeField("speech", "Speech", "r", 3)
+	};
+endfunction
+
+// The CProp a number field is kept in ("" for the fields that are not a plain CProp).
+function NeCPropOf(key)
+	case(key)
+		"fire":       return "FireProtection";
+		"water":      return "WaterProtection";
+		"air":        return "AirProtection";
+		"earth":      return "EarthProtection";
+		"necro":      return "NecroProtection";
+		"holy":       return "HolyProtection";
+		"physical":   return "PhysicalProtection";
+		"poison":     return "PermPoisonImmunity";
+		"magicimm":   return "PermMagicImmunity";
+		"permmr":     return "Permmr";
+		"freeaction": return "FreeAction";
+		"healing":    return "HealingIncrease";
+		"slain":      return "SlainOnlyBy";
+		"attackimm":  return "AttackTypeImmunities";
+		"risedelay":  return "risedelay";
+		"champion":   return "Champion";
+		"statdmg":    return "StatDamage";
+		"nocorpse":   return "nocorpse";
+		"lootonrisen": return "LootOnRisen";
+		"finaldeath": return "FinalDeath";
+		"lesser":     return "LesserBoss";
+		"boss":       return "Boss";
+		"superboss":  return "SuperBoss";
+	endcase
+	return "";
+endfunction
+
+// Fields where a blank box means "back to the template".
+function NeBlankIsTemplate(key)
+	return (key in array{ "maxhp", "maxmana", "maxstam", "hpregen", "manaregen", "stamregen", "movespeed", "karma", "fame", "ar",
+		"lootgroup", "magicchance", "magiclevel", "tame", "snoop", "steal", "provoke", "peace", "rise", "prefix", "suffix" });
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// Loading
+///////////////////////////////////////////////////////////////////////////
+
+function NeFlag(npc, prop)
+	if(GetObjProperty(npc, prop))
+		return 1;
+	endif
+	return 0;
+endfunction
+
+// Regen in points per minute as the NPC has it now: its own entry, else the template field, else the engine default.
+function NeRegenText(npc, field)
+	var setting := GetNpcVitalSetting(npc, field); // hundredths per minute, -1 = no field
+	if(setting < 0)
+		setting := CORE_SETTINGS_DEFAULT_REGEN_RATE;
+	endif
+	if(setting % 100)
+		return CStr(CDbl(setting) / 100);
+	endif
+	return CStr(setting / 100);
+endfunction
+
+function NeMoveSpeedWord(npc, elem)
+	var word := GetObjProperty(npc, "MoveSpeed");
+	if(!word)
+		word := NP_Field(elem, "MoveSpeed");
+	endif
+	if(!word)
+		return "";
+	endif
+	return CStr(word);
+endfunction
+
+// Hair, beard and the mount piece are equipped too but are not loot.
+function NeWornItems(npc)
+	var skip_layers := array{ LAYER_HAIR, LAYER_BEARD, LAYER_MOUNT, LAYER_PACK };
+	var items := array;
+	foreach item in ListEquippedItems(npc)
+		if(!(item.layer in skip_layers))
+			items.append(item);
+		endif
+	endforeach
+	return items;
+endfunction
+
+function NePackItems(npc)
+	if(!npc.backpack)
+		return array;
+	endif
+	return EnumerateItemsInContainer(npc.backpack);
+endfunction
+
+// 1 unless every item is flagged noloot (death.src destroys those instead of leaving them on the corpse).
+function NeItemsDrop(items)
+	foreach item in items
+		if(!GetObjProperty(item, "noloot"))
+			return 1;
+		endif
+	endforeach
+	if(items.size())
+		return 0;
+	endif
+	return 1;
+endfunction
+
+function NeSetItemsNoLoot(items, noloot)
+	foreach item in items
+		if(noloot)
+			SetObjProperty(item, "noloot", 1);
+		else
+			EraseObjProperty(item, "noloot");
+		endif
+	endforeach
+endfunction
+
+// As taming.src: notame/untamable block it, tamableAt overrides the template's tameskill.
+function NeTameDifficulty(npc, elem)
+	if(GetObjProperty(npc, "notame") || GetObjProperty(npc, "untamable"))
+		return 0;
+	endif
+	var difficulty := CInt(GetObjProperty(npc, "tamableAt"));
+	if(!difficulty)
+		difficulty := NP_FieldInt(elem, "tameskill");
+	endif
+	return CInt(difficulty);
+endfunction
+
+// As provocation.src / peacemaking.src: the NPC's own value beats the template, 0 = never;
+// otherwise invul templates can't be provoked or peaced and a missing template value is 100, capped at 150.
+function NeBardDifficulty(npc, elem, field)
+	var custom := GetNpcDifficultyOverride(npc, field);
+	if(custom >= 0)
+		return custom;
+	endif
+	if(NP_Field(elem, "Privs") == "invul")
+		return 0;
+	endif
+	var difficulty := NP_FieldInt(elem, field);
+	if(!difficulty)
+		difficulty := 100;
+	elseif(difficulty > 150)
+		difficulty := 150;
+	endif
+	return CInt(difficulty);
+endfunction
+
+// "" if `value` fits the template field `raw` (a number or dice), else 1.
+function NeOutside(value, raw)
+	var parts := NP_DiceParts(raw);
+	var low := parts[3];
+	var high := parts[3];
+	if(parts[1])
+		low := parts[1] + parts[3];
+		high := parts[1] * parts[2] + parts[3];
+	endif
+	return (CInt(value) < low || CInt(value) > high);
+endfunction
+
+function NeJoin(list, separator)
+	var joined := "";
+	foreach entry in list
+		if(joined)
+			joined := joined + separator;
+		endif
+		joined := joined + CStr(entry);
+	endforeach
+	return joined;
+endfunction
+
+// Everything the window shows, read from the NPC now:
+//   orig     key -> the value in its box ("s<skillid>" for skills); checkboxes 0/1
+//   tpl      key -> the grey template text beside the box
+//   differs  key -> 1 when the NPC's value is not what its template gives
+function NeLoad(npc, elem)
+	var orig := dictionary;
+	var tpl := dictionary;
+	var differs := dictionary;
+	var props := NP_TemplateCProps(elem);
+
+	orig["name"] := npc.name;
+	tpl["name"] := CStr(NP_Field(elem, "Name"));
+	differs["name"] := (!Find(tpl["name"], "<", 1) && tpl["name"] != npc.name);
+	orig["prefix"] := CStr(npc.title_prefix);
+	orig["suffix"] := CStr(npc.title_suffix);
+	tpl["prefix"] := "";
+	tpl["suffix"] := "";
+	orig["body"] := CStr(npc.graphic);
+	tpl["body"] := CStr(NP_FieldInt(elem, "ObjType"));
+	differs["body"] := (NP_FieldInt(elem, "ObjType") != npc.graphic);
+	orig["colour"] := CStr(npc.color);
+	tpl["colour"] := CStr(NP_FieldInt(elem, "Color"));
+	if(NP_Field(elem, "colorlist") || NP_Field(elem, "colorrange"))
+		tpl["colour"] := tpl["colour"] + " or a list";
+	else
+		differs["colour"] := (NP_FieldInt(elem, "Color") != npc.color);
+	endif
+	orig["script"] := CStr(npc.script);
+	tpl["script"] := CStr(NP_Field(elem, "Script"));
+	differs["script"] := (Lower(tpl["script"]) != Lower(orig["script"]));
+	orig["alignment"] := NP_Field(elem, "alignment", "none") + " (from the template)";
+
+	var raw;
+	raw := CStr(NP_Field(elem, "STR"));
+	orig["str"] := CStr(GetStrength(npc) - GetStrengthMod(npc));
+	tpl["str"] := NP_DiceRange(raw);
+	differs["str"] := NeOutside(orig["str"], raw);
+	raw := CStr(NP_Field(elem, "DEX"));
+	orig["dex"] := CStr(GetDexterity(npc) - GetDexterityMod(npc));
+	tpl["dex"] := NP_DiceRange(raw);
+	differs["dex"] := NeOutside(orig["dex"], raw);
+	raw := CStr(NP_Field(elem, "INT"));
+	orig["int"] := CStr(GetIntelligence(npc) - GetIntelligenceMod(npc));
+	tpl["int"] := NP_DiceRange(raw);
+	differs["int"] := NeOutside(orig["int"], raw);
+	orig["statdmg"] := NeFlag(npc, "StatDamage");
+	differs["statdmg"] := (orig["statdmg"] != props.exists("StatDamage"));
+
+	raw := CStr(NP_Field(elem, "HITS"));
+	orig["maxhp"] := CStr(GetMaxHP(npc));
+	tpl["maxhp"] := NP_DiceRange(raw);
+	differs["maxhp"] := NeOutside(orig["maxhp"], raw);
+	raw := CStr(NP_Field(elem, "MANA"));
+	orig["maxmana"] := CStr(GetMaxMana(npc));
+	tpl["maxmana"] := NP_DiceRange(raw);
+	differs["maxmana"] := NeOutside(orig["maxmana"], raw);
+	raw := CStr(NP_Field(elem, "STAM"));
+	orig["maxstam"] := CStr(GetMaxStamina(npc));
+	tpl["maxstam"] := NP_DiceRange(raw);
+	differs["maxstam"] := NeOutside(orig["maxstam"], raw);
+	orig["fill"] := 0;
+
+	var regens := array{ array{ "hpregen", "HITSREGEN" }, array{ "manaregen", "MANAREGEN" }, array{ "stamregen", "STAMREGEN" } };
+	foreach pair in regens
+		orig[pair[1]] := NeRegenText(npc, pair[2]);
+		raw := CStr(NP_Field(elem, pair[2]));
+		if(!raw)
+			raw := "12";
+		endif
+		tpl[pair[1]] := raw; // as written: regen can be a decimal ("2.5")
+		if(Find(Lower(raw), "d", 1))
+			tpl[pair[1]] := NP_DiceRange(raw);
+		endif
+		differs[pair[1]] := (!Find(Lower(raw), "d", 1) && raw != orig[pair[1]]);
+	endforeach
+
+	orig["ar"] := CStr(npc.ar);
+	tpl["ar"] := "its armour (blank)";
+	differs["ar"] := (TypeOf(GetObjProperty(npc, "EditedAR")) == "Integer");
+	orig["runspeed"] := CStr(npc.run_speed);
+	tpl["runspeed"] := CStr(NP_FieldInt(elem, "RunSpeed"));
+	differs["runspeed"] := (NP_FieldInt(elem, "RunSpeed") != npc.run_speed);
+	orig["movespeed"] := NeMoveSpeedWord(npc, elem);
+	tpl["movespeed"] := CStr(NP_Field(elem, "MoveSpeed"));
+	differs["movespeed"] := (GetObjProperty(npc, "MoveSpeed") != error);
+
+	// number CProps: protections, immunities, masks
+	foreach key in (array{ "fire", "water", "air", "earth", "necro", "holy", "physical", "poison", "magicimm", "permmr", "freeaction", "healing", "slain", "attackimm", "risedelay", "champion" })
+		var pname := NeCPropOf(key);
+		orig[key] := CStr(CInt(GetObjProperty(npc, pname)));
+		if(props.exists(pname))
+			raw := CStr(props[pname]);
+			tpl[key] := NP_DiceRange(raw);
+			differs[key] := NeOutside(orig[key], raw);
+		else
+			tpl[key] := "0";
+			differs[key] := (CInt(orig[key]) != 0);
+		endif
+	endforeach
+	tpl["slain"] := tpl["slain"] + " (1 fire 2 air 4 earth 8 water 16 necro 32 holy)";
+	foreach key in (array{ "nocorpse", "lootonrisen", "finaldeath", "lesser", "boss", "superboss" })
+		orig[key] := NeFlag(npc, NeCPropOf(key));
+		differs[key] := (orig[key] != props.exists(NeCPropOf(key)));
+	endforeach
+
+	// kill karma and fame: blank = the template's
+	var own_kf := GetObjProperty(npc, "KillKarmaFame");
+	orig["karma"] := "";
+	orig["fame"] := "";
+	if(TypeOf(own_kf) == "Array")
+		orig["karma"] := CStr(CInt(own_kf[1]));
+		orig["fame"] := CStr(CInt(own_kf[2]));
+		differs["karma"] := 1;
+		differs["fame"] := 1;
+	endif
+	tpl["karma"] := CStr(NP_FieldInt(elem, "Karma")) + " (blank)";
+	tpl["fame"] := CStr(NP_FieldInt(elem, "Fame")) + " (blank)";
+
+	// loot: CustomLoot is { MagicItemChance, MagicItemLevel, lootgroup }
+	var cloot := GetObjProperty(npc, "CustomLoot");
+	tpl["lootgroup"] := NP_TemplateLootGroups(elem);
+	tpl["magicchance"] := CStr(NP_Field(elem, "MagicItemChance"));
+	tpl["magiclevel"] := CStr(NP_Field(elem, "MagicItemLevel"));
+	if(TypeOf(cloot) == "Array")
+		orig["lootgroup"] := CStr(cloot[3]);
+		orig["magiclevel"] := CStr(cloot[2]);
+		orig["magicchance"] := CStr(cloot[1]);
+		differs["lootgroup"] := 1;
+		differs["magiclevel"] := 1;
+		differs["magicchance"] := 1;
+	else
+		orig["lootgroup"] := tpl["lootgroup"];
+		orig["magiclevel"] := tpl["magiclevel"];
+		orig["magicchance"] := tpl["magicchance"];
+	endif
+	orig["worndrop"] := NeItemsDrop(NeWornItems(npc));
+	orig["packdrop"] := NeItemsDrop(NePackItems(npc));
+
+	orig["rise"] := "";
+	if(GetObjProperty(npc, "rise"))
+		orig["rise"] := CStr(GetObjProperty(npc, "rise"));
+	endif
+	tpl["rise"] := "";
+	if(props.exists("rise"))
+		tpl["rise"] := CStr(props["rise"]);
+	endif
+	differs["rise"] := (Lower(orig["rise"]) != Lower(tpl["rise"]));
+
+	orig["tame"] := CStr(NeTameDifficulty(npc, elem));
+	tpl["tame"] := CStr(NP_FieldInt(elem, "tameskill")) + " (0 = never)";
+	differs["tame"] := (CInt(orig["tame"]) != NP_FieldInt(elem, "tameskill"));
+	orig["snoop"] := CStr(GetSnoopDifficulty(npc));
+	tpl["snoop"] := CStr(NP_FieldInt(elem, "snoopme"));
+	differs["snoop"] := (GetNpcDifficultyOverride(npc, "snoopme") >= 0);
+	orig["steal"] := CStr(GetStealDifficulty(npc));
+	tpl["steal"] := CStr(NP_FieldInt(elem, "stealme"));
+	differs["steal"] := (GetNpcDifficultyOverride(npc, "stealme") >= 0);
+	orig["provoke"] := CStr(NeBardDifficulty(npc, elem, "provoke"));
+	tpl["provoke"] := CStr(NP_FieldInt(elem, "provoke")) + " (0 = never)";
+	differs["provoke"] := (GetNpcDifficultyOverride(npc, "provoke") >= 0);
+	orig["peace"] := CStr(NeBardDifficulty(npc, elem, "peacemake"));
+	tpl["peace"] := CStr(NP_FieldInt(elem, "peacemake")) + " (0 = never)";
+	differs["peace"] := (GetNpcDifficultyOverride(npc, "peacemake") >= 0);
+
+	orig["casting"] := "no cast chance on the template";
+	if(NP_Field(elem, "cast_pct"))
+		orig["casting"] := NP_Field(elem, "cast_pct") + "% a check, casts a fight: " + NP_Field(elem, "num_casts", "no limit") + " (template)";
+	endif
+	orig["words"] := NP_Field(elem, "saywords", "none") + " (template)";
+	orig["speech"] := NP_Field(elem, "speech", "none") + " (template)";
+
+	var skillid;
+	for(skillid := 0; skillid <= NE_MAX_SKILLID; skillid := skillid + 1)
+		var key := "s" + skillid;
+		raw := CStr(NP_Field(elem, GetAttributeIdBySkillId(skillid)));
+		orig[key] := CStr(GetBaseSkill(npc, skillid));
+		if(raw)
+			tpl[key] := NP_DiceRange(raw);
+			differs[key] := NeOutside(orig[key], raw);
+		else
+			tpl[key] := "";
+			differs[key] := (CInt(orig[key]) != 0);
+		endif
+	endfor
+
+	var loaded := struct;
+	loaded.+orig := orig;
+	loaded.+tpl := tpl;
+	loaded.+differs := differs;
+	return loaded;
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// The window
+///////////////////////////////////////////////////////////////////////////
+
+function NeHue(key, byref loaded, byref values)
+	if(CStr(values[key]) != CStr(loaded.orig[key]))
+		return NE_HUE_STAGED;
+	endif
+	if(loaded.differs[key])
+		return NE_HUE_DIFFERS;
+	endif
+	return NE_HUE_SAME;
+endfunction
+
+function NeTopButton(byref gump, x, label, button)
+	GFAddButton(gump, x, 46, 4011, 4013, GF_CLOSE_BTN, button);
+	GFTextLine(gump, x + 35, 46, PNL_HUE_HEAD, label);
+	return x + 35 + GFTextWidth(label) + 22;
+endfunction
+
+function NeGump(who, npc, elem, byref fields, byref loaded, byref values, tab, spells, note)
+	var width := 960;
+	var height := 670;
+	var gump := PnlGump(width, height, "NPC editor: " + npc.name + "   (" + NP_BareTemplate(npc.npctemplate) + ", " + NP_SlayType(elem) + ")");
+	GFAddButton(gump, 760, 16, 2123, 2124, GF_CLOSE_BTN, NE_BTN_APPLY);
+	GFAddButton(gump, 850, 16, 2121, 2120, GF_CLOSE_BTN, NE_BTN_CANCEL);
+
+	var x := 20;
+	var names := array{ "NPC", "Skills" };
+	var t;
+	for(t := 1; t <= 2; t := t + 1)
+		var hue := PNL_HUE_DIM;
+		if(t == tab)
+			hue := PNL_HUE_TITLE;
+		endif
+		GFAddButton(gump, x, 50, 2103, 2104, GF_CLOSE_BTN, NE_BTN_TAB_BASE + t);
+		GFTextLine(gump, x + 14, 46, hue, names[t]);
+		x := x + 14 + GFTextWidth(names[t]) + 20;
+	endfor
+	x := x + 20;
+	x := NeTopButton(gump, x, "Recalculate", NE_BTN_RECALC);
+	x := NeTopButton(gump, x, "Reset this tab", NE_BTN_RESETTAB);
+	x := NeTopButton(gump, x, "Reset whole NPC", NE_BTN_RESETALL);
+	x := NeTopButton(gump, x, "Save as template", NE_BTN_SAVE);
+	if(tab == 1)
+		NeTopButton(gump, x, "Spells (" + NeCurrentSpells(npc, spells).size() + ")", NE_BTN_SPELLS);
+	endif
+	if(note)
+		GFTextCrop(gump, 20, 74, 900, 20, PNL_HUE_GOOD, note);
+	endif
+
+	if(tab == 1)
+		NeNpcTab(gump, npc, fields, loaded, values);
+	else
+		NeSkillsTab(gump, loaded, values);
+	endif
+	GFTextLine(gump, 20, height - 46, NE_HUE_SAME, "black: fits the template");
+	GFTextLine(gump, 200, height - 46, NE_HUE_DIFFERS, "orange: differs from the template");
+	GFTextLine(gump, 440, height - 46, NE_HUE_STAGED, "green: changed here, not applied yet");
+	GFTextLine(gump, 700, height - 46, PNL_HUE_DIM, "grey: the template's value");
+
+	var reply := GFSendGump(who, gump);
+	if(!reply)
+		return 0;
+	endif
+	return reply;
+endfunction
+
+function NeNpcTab(byref gump, npc, byref fields, byref loaded, byref values)
+	var col_x := array{ 20, 330, 640 };
+	var rows := array{ 0, 0, 0 };
+	var i;
+	for(i := 1; i <= fields.size(); i := i + 1)
+		var field := fields[i];
+		var x := col_x[field.col];
+		var y := NE_TOP + rows[field.col] * NE_ROW;
+		rows[field.col] := rows[field.col] + 1;
+		var key := field.key;
+		if(field.kind == "c")
+			GFCheckBox(gump, x, y, 210, 211, CInt(values[key]), NE_CHK_BASE + i);
+			GFTextCrop(gump, x + 25, y, 270, 20, NeHue(key, loaded, values), field.label);
+		elseif(field.kind == "r")
+			GFTextLine(gump, x, y, PNL_HUE_HEAD, field.label);
+			GFTextCrop(gump, x + 105, y, 195, 20, PNL_HUE_DIM, CStr(values[key]));
+		else
+			var box := 62;
+			if(field.wide)
+				box := 185;
+			endif
+			GFTextLine(gump, x, y, PNL_HUE_HEAD, field.label);
+			GFResizePic(gump, x + 105, y - 1, 9350, box + 8, 21);
+			GFTextEntry(gump, x + 109, y, box, 20, NeHue(key, loaded, values), CStr(values[key]), i);
+			if(!field.wide)
+				GFTextCrop(gump, x + 180, y, 125, 20, PNL_HUE_GREY, CStr(loaded.tpl[key]));
+			endif
+		endif
+	endfor
+	// the melee line follows what is typed (after Recalculate), so a STR or DEX change shows before Apply
+	var weapon := NP_WeaponOf(npc);
+	var melee := "Melee: no weapon found";
+	if(weapon)
+		var skill := CInt(GetAttribute(npc, NP_SkillName(weapon.attribute)));
+		melee := "Melee with what is in the boxes: " + NP_MeleeLine(weapon, CInt(values["str"]), CInt(values["dex"]), skill, GetAttribute(npc, ATTRIBUTEID_TACTICS), CInt(values["statdmg"]));
+	endif
+	GFTextCrop(gump, 20, NE_TOP + 21 * NE_ROW + 8, 920, 20, PNL_HUE_TEXT, melee);
+	GFTextCrop(gump, 20, NE_TOP + 22 * NE_ROW + 8, 920, 20, PNL_HUE_DIM, "Weapon, alignment, casting and speech come from the template. A blank box = back to the template, where the grey text says (blank) or for max HP/mana/stamina, regen, Move speed, loot and the difficulties.");
+endfunction
+
+function NeSkillsTab(byref gump, byref loaded, byref values)
+	GFTextLine(gump, 20, NE_TOP - 8, PNL_HUE_HEAD, "Set every skill to");
+	GFResizePic(gump, 150, NE_TOP - 9, 9350, 60, 21);
+	GFTextEntry(gump, 154, NE_TOP - 8, 52, 20, NE_HUE_SAME, "", NE_SETALL_ID);
+	GFAddButton(gump, 220, NE_TOP - 8, 4005, 4006, GF_CLOSE_BTN, NE_BTN_SETSKILLS);
+	GFTextLine(gump, 255, NE_TOP - 8, PNL_HUE_HEAD, "Set");
+	var skillid;
+	for(skillid := 0; skillid <= NE_MAX_SKILLID; skillid := skillid + 1)
+		var key := "s" + skillid;
+		var x := 20 + CInt(skillid / 20) * 310;
+		var y := NE_TOP + 22 + (skillid % 20) * NE_ROW;
+		GFTextCrop(gump, x, y, 150, 20, PNL_HUE_HEAD, GetAttributeIdBySkillId(skillid));
+		GFResizePic(gump, x + 155, y - 1, 9350, 56, 21);
+		GFTextEntry(gump, x + 159, y, 48, 20, NeHue(key, loaded, values), CStr(values[key]), NE_SKILL_BASE + skillid);
+		GFTextCrop(gump, x + 218, y, 85, 20, PNL_HUE_GREY, CStr(loaded.tpl[key]));
+	endfor
+endfunction
+
+function NeReplyText(reply, id)
+	var text := GFExtractData(reply, id);
+	if(text == error)
+		return "";
+	endif
+	return CStr(text);
+endfunction
+
+// Reads the shown tab's boxes into `values` (the other tab's boxes are not in the reply).
+function NeCollect(reply, byref fields, byref values, tab)
+	if(tab == 1)
+		var i;
+		for(i := 1; i <= fields.size(); i := i + 1)
+			var field := fields[i];
+			if(field.kind == "c")
+				values[field.key] := 0;
+				if(reply[NE_CHK_BASE + i])
+					values[field.key] := 1;
+				endif
+			elseif(field.kind != "r")
+				values[field.key] := NeReplyText(reply, i);
+			endif
+		endfor
+	else
+		var skillid;
+		for(skillid := 0; skillid <= NE_MAX_SKILLID; skillid := skillid + 1)
+			values["s" + skillid] := NeReplyText(reply, NE_SKILL_BASE + skillid);
+		endfor
+	endif
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// Applying
+///////////////////////////////////////////////////////////////////////////
+
+// The five Move speed words in their canonical spelling, or "".
+function NeMoveSpeedCanonical(text)
+	case(Lower(CStr(text)))
+		"fastest": return "Fastest";
+		"fast":    return "Fast";
+		"normal":  return "Normal";
+		"slow":    return "Slow";
+		"slowest": return "Slowest";
+	endcase
+	return "";
+endfunction
+
+// A range "8-9", list "8,9,9" or dice "1d2+7" stays text in CustomLoot (MakeLoot rolls it per kill); anything else a number.
+function NeLootField(txt)
+	txt := CStr(txt);
+	if(txt[","] || txt["d"] || txt["D"])
+		return txt;
+	endif
+	if(txt["-"] && txt[1] != "-")
+		return txt;
+	endif
+	return CInt(txt);
+endfunction
+
+function NeApplyRegen(npc, field, vitalid, text)
+	if(!text)
+		ClearNpcVitalOverride(npc, field);
+	else
+		var points := CDbl(text);
+		if(points < 0 || (points == 0 && text[1, 1] != "0"))
+			return 0;
+		endif
+		SetNpcVitalOverride(npc, field, points);
+	endif
+	var setting := GetNpcVitalSetting(npc, field);
+	if(setting >= 0)
+		SetVitalRegenRateMod(npc, vitalid, "template", setting - CORE_SETTINGS_DEFAULT_REGEN_RATE);
+	else
+		ClearVitalRegenRateMod(npc, vitalid, "template");
+	endif
+	return 1;
+endfunction
+
+// "" if a number box holds a usable whole number (or the box is not a number box), else what is
+// wrong with it. Protections may be negative; stats, vitals and the body must be 1 or more.
+function NeNumberRefused(byref fields, key, value)
+	var text := CStr(value);
+	var is_number := (key[1] == "s" && CStr(CInt(key[2, Len(key) - 1])) == key[2, Len(key) - 1]);
+	foreach field in fields
+		if(field.key == key && field.kind == "n")
+			is_number := 1;
+		endif
+	endforeach
+	if(!is_number || text == "")
+		return ""; // a blank is "back to the template" here: boxes that can't be blank were refused earlier
+	endif
+	var may_be_negative := (key in array{ "fire", "water", "air", "earth", "necro", "holy", "physical" });
+	if(!NP_IsWholeNumber(text, may_be_negative))
+		return "is not a whole number";
+	endif
+	if(CInt(text) < 1 && (key in array{ "str", "dex", "int", "maxhp", "maxmana", "maxstam", "body" }))
+		return "must be 1 or more";
+	endif
+	return "";
+endfunction
+
+function NeLabelOf(byref fields, key)
+	foreach field in fields
+		if(field.key == key)
+			return field.label;
+		endif
+	endforeach
+	if(key[1] == "s")
+		return GetAttributeIdBySkillId(CInt(key[2, Len(key) - 1]));
+	endif
+	return key;
+endfunction
+
+function NeShown(value)
+	if(CStr(value) == "")
+		return "(template)";
+	endif
+	return CStr(value);
+endfunction
+
+// Writes every box that differs from what was loaded. Returns the changes as "STR: 400 -> 500" lines.
+function NeApply(who, npc, elem, orig, byref values, spells)
+	var changes := array;
+	var fields := NeFields();
+	var props := NP_TemplateCProps(elem);
+	var restart := 0;
+	var resend := 0;
+	var loot_changed := 0;
+	var kf_changed := 0;
+
+	foreach key in (values.keys())
+		var now := values[key];
+		var was := orig[key];
+		if(CStr(now) == CStr(was))
+			continue;
+		endif
+		if(key == "fill")
+			continue; // done last
+		endif
+		var ok := 1;
+		var pname := NeCPropOf(key);
+		if(CStr(now) == "" && !NeBlankIsTemplate(key))
+			SendSysMessage(who, NeLabelOf(fields, key) + " can't be blank; left as it was.");
+			values[key] := was;
+			continue;
+		endif
+		// 2026-12-10 review: a number box takes digits only ("1,000" used to become 1 and "abc" 0)
+		var refused := NeNumberRefused(fields, key, now);
+		if(refused)
+			SendSysMessage(who, NeLabelOf(fields, key) + ": \"" + now + "\" " + refused + "; left as it was.");
+			values[key] := was;
+			continue;
+		endif
+		if(key in array{ "lootgroup", "magicchance", "magiclevel" })
+			loot_changed := 1;
+			continue; // written once, as one change, below
+		elseif(key in array{ "karma", "fame" })
+			kf_changed := 1;
+			continue; // written once, as one change, below
+		endif
+		if(key[1] == "s" && CStr(CInt(key[2, Len(key) - 1])) == key[2, Len(key) - 1])
+			SetBaseSkill(npc, CInt(key[2, Len(key) - 1]), CInt(now));
+		elseif(key in array{ "statdmg", "nocorpse", "lootonrisen", "finaldeath", "lesser", "boss", "superboss" })
+			if(now)
+				SetObjProperty(npc, pname, 1);
+			else
+				EraseObjProperty(npc, pname);
+			endif
+			if(key in array{ "lesser", "boss", "superboss" })
+				resend := 1; // boss name colours come from the name colour hook
+			endif
+		elseif(key in array{ "slain", "attackimm", "risedelay", "champion" })
+			if(CInt(now) > 0)
+				SetObjProperty(npc, pname, CInt(now));
+			else
+				EraseObjProperty(npc, pname);
+			endif
+		elseif(pname)
+			SetObjProperty(npc, pname, CInt(now)); // protections and immunities: a plain number
+		else
+			case(key)
+				"name":    SetName(npc, now);
+				"prefix":  npc.title_prefix := now;
+				"suffix":  npc.title_suffix := now;
+				"body":    npc.graphic := CInt(now);
+				"colour":
+					npc.color := CInt(now);
+					npc.truecolor := CInt(now);
+				"script":
+					npc.script := now;
+					restart := 1;
+				"str":     SetBaseStrength(npc, CInt(now));
+				"dex":     SetBaseDexterity(npc, CInt(now));
+				"int":     SetBaseIntelligence(npc, CInt(now));
+				"maxhp":
+					if(now == "")
+						ClearNpcVitalOverride(npc, "HITS");
+					else
+						SetNpcVitalOverride(npc, "HITS", CInt(now));
+					endif
+				"maxmana":
+					if(now == "")
+						ClearNpcVitalOverride(npc, "MANA");
+					else
+						SetNpcVitalOverride(npc, "MANA", CInt(now));
+					endif
+				"maxstam":
+					if(now == "")
+						ClearNpcVitalOverride(npc, "STAM");
+					else
+						SetNpcVitalOverride(npc, "STAM", CInt(now));
+					endif
+				"hpregen":
+					ok := NeApplyRegen(npc, "HITSREGEN", VITALID_LIFE, now);
+					if(!ok)
+						SendSysMessage(who, "HP regen must be a number of points a minute, 0 or more.");
+					endif
+				"manaregen":
+					ok := NeApplyRegen(npc, "MANAREGEN", VITALID_MANA, now);
+					if(!ok)
+						SendSysMessage(who, "Mana regen must be a number of points a minute, 0 or more.");
+					endif
+				"stamregen":
+					ok := NeApplyRegen(npc, "STAMREGEN", VITALID_STAMINA, now);
+					if(!ok)
+						SendSysMessage(who, "Stamina regen must be a number of points a minute, 0 or more.");
+					endif
+				"ar":
+					// kept in CProp EditedAR and put back at every AI start (include/npceditar): the engine
+					// does not save ar_mod, so a bare ar_mod edit was lost at the next server restart
+					if(now == "")
+						EraseObjProperty(npc, "EditedAR");
+					else
+						SetObjProperty(npc, "EditedAR", CInt(now));
+					endif
+					NpcApplyEditedAR(npc);
+				"runspeed":  npc.run_speed := CInt(now);
+				"movespeed":
+					if(now == "")
+						EraseObjProperty(npc, "MoveSpeed");
+					elseif(NeMoveSpeedCanonical(now))
+						SetObjProperty(npc, "MoveSpeed", NeMoveSpeedCanonical(now));
+						restart := 1;
+					else
+						SendSysMessage(who, "Move speed must be Fastest, Fast, Normal, Slow or Slowest.");
+						ok := 0;
+					endif
+				"worndrop":  NeSetItemsNoLoot(NeWornItems(npc), !now);
+				"packdrop":  NeSetItemsNoLoot(NePackItems(npc), !now);
+				"rise":
+					if(now == "")
+						EraseObjProperty(npc, "rise");
+					elseif(NP_TemplateElem(now))
+						SetObjProperty(npc, "rise", now);
+					else
+						SendSysMessage(who, "Rises as: " + now + " is not a template in npcdesc.cfg.");
+						ok := 0;
+					endif
+				"tame":
+					if(now == "")
+						// back to the template: its tameskill, and untamable only if the template says so
+						EraseObjProperty(npc, "tamableAt");
+						if(props.exists("untamable"))
+							SetObjProperty(npc, "untamable", 1);
+						else
+							EraseObjProperty(npc, "untamable");
+						endif
+					elseif(CInt(now) > 0)
+						EraseObjProperty(npc, "notame");
+						EraseObjProperty(npc, "untamable");
+						SetObjProperty(npc, "tamableAt", CInt(now));
+					else
+						EraseObjProperty(npc, "tamableAt");
+						SetObjProperty(npc, "untamable", 1); // the prop taming, Spell Bind, Control Undead and herding all check
+					endif
+				"snoop":   NeSetDifficulty(npc, "snoopme", now);
+				"steal":   NeSetDifficulty(npc, "stealme", now);
+				"provoke": NeSetDifficulty(npc, "provoke", now);
+				"peace":   NeSetDifficulty(npc, "peacemake", now);
+				default:   ok := 0;
+			endcase
+		endif
+		if(ok)
+			changes.append(NeLabelOf(fields, key) + ": " + NeShown(was) + " -> " + NeShown(now));
+		else
+			values[key] := was;
+		endif
+	endforeach
+
+	if(loot_changed)
+		if(values["lootgroup"] == "" && values["magicchance"] == "" && values["magiclevel"] == "")
+			EraseObjProperty(npc, "CustomLoot");
+			changes.append("Loot: back to the template");
+		else
+			// 2026-12-10 review: one blank box means the template's value for that box (it used to store 0)
+			var loot_group := values["lootgroup"];
+			var loot_chance := values["magicchance"];
+			var loot_level := values["magiclevel"];
+			if(loot_group == "")
+				loot_group := NP_TemplateLootGroups(elem);
+			endif
+			if(loot_chance == "")
+				loot_chance := NP_Field(elem, "MagicItemChance", "0");
+			endif
+			if(loot_level == "")
+				loot_level := NP_Field(elem, "MagicItemLevel", "0");
+			endif
+			// CustomLoot holds a single loot group: of "45/46" the first is kept
+			var one_group := CInt(SplitWords(CStr(loot_group), "/")[1]);
+			if(CStr(one_group) != CStr(loot_group))
+				SendSysMessage(who, "An NPC's own loot holds one loot group: kept " + one_group + ".");
+			endif
+			SetObjProperty(npc, "CustomLoot", array{ NeLootField(loot_chance), NeLootField(loot_level), one_group });
+			changes.append("Loot: group " + NeShown(orig["lootgroup"]) + ", chance " + NeShown(orig["magicchance"]) + ", level " + NeShown(orig["magiclevel"])
+				+ " -> group " + one_group + ", chance " + loot_chance + ", level " + loot_level);
+		endif
+	endif
+	if(kf_changed)
+		if(values["karma"] == "" && values["fame"] == "")
+			NP_SetKillKarmaFame(npc, 0);
+			changes.append("Kill karma and fame: back to the template");
+		else
+			var karma := NP_FieldInt(elem, "Karma");
+			var fame := NP_FieldInt(elem, "Fame");
+			if(values["karma"] != "")
+				karma := CInt(values["karma"]);
+			endif
+			if(values["fame"] != "")
+				fame := CInt(values["fame"]);
+			endif
+			NP_SetKillKarmaFame(npc, array{ karma, fame });
+			changes.append("Kill karma and fame: " + NeShown(orig["karma"]) + " / " + NeShown(orig["fame"]) + " -> " + Abs(karma) + " / " + fame);
+		endif
+	endif
+	if(TypeOf(spells) == "Array")
+		var before := NeJoin(NeCurrentSpells(npc, 0), ", ");
+		if(NeSameSpells(spells, GetConfigStringArray(elem, "spell")))
+			EraseObjProperty(npc, "CustomSpells");
+		else
+			SetObjProperty(npc, "CustomSpells", spells); // even an empty list replaces the template's (npccast.inc)
+		endif
+		var after := NeJoin(spells, ", ");
+		if(before != after)
+			changes.append("Spells: " + NeShown(before) + " -> " + NeShown(after));
+		endif
+	endif
+	if(restart)
+		var restarted := RestartScript(npc);
+		if(!restarted)
+			SendSysMessage(who, "Could not restart its AI: " + restarted.errortext);
+		endif
+	endif
+	if(values["fill"])
+		SetHP(npc, GetMaxHP(npc));
+		SetMana(npc, GetMaxMana(npc));
+		SetStamina(npc, GetMaxStamina(npc));
+		changes.append("HP, mana and stamina filled");
+	endif
+	if(resend)
+		MoveObjectToLocation(npc, npc.x, npc.y, npc.z, npc.realm, MOVEOBJECT_FORCELOCATION); // resends it to nearby clients
+	endif
+	return changes;
+endfunction
+
+// Blank: back to the template (the NPC's own value is erased). Otherwise the number, 0 = never.
+function NeSetDifficulty(npc, prop, text)
+	if(text == "")
+		EraseObjProperty(npc, prop);
+		return 1;
+	endif
+	var value := CInt(text);
+	if(value < 0)
+		value := 0;
+	endif
+	SetObjProperty(npc, prop, value); // kept even at 0: npcdifficulty.inc reads a 0 on the NPC as "cannot"
+	return 1;
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// Back to the template
+///////////////////////////////////////////////////////////////////////////
+
+// A template CProp rolled: a dice string is rolled, a number returned, absent = 0.
+function NeTemplateProp(byref props, pname)
+	if(!props.exists(pname))
+		return 0;
+	endif
+	return NP_RollField(props[pname]);
+endfunction
+
+// Puts the template's values in the boxes of one tab (dice re-rolled); nothing is written until Apply.
+function NeStageTemplate(npc, elem, byref values, tab)
+	var props := NP_TemplateCProps(elem);
+	if(tab == 2)
+		var skillid;
+		for(skillid := 0; skillid <= NE_MAX_SKILLID; skillid := skillid + 1)
+			var raw := NP_Field(elem, GetAttributeIdBySkillId(skillid));
+			if(raw)
+				values["s" + skillid] := CStr(NP_RollField(raw));
+			else
+				values["s" + skillid] := "0";
+			endif
+		endfor
+		return 1;
+	endif
+	var tpl_name := CStr(NP_Field(elem, "Name"));
+	if(tpl_name && !Find(tpl_name, "<", 1))
+		values["name"] := tpl_name; // a <random> name stays as it was rolled
+	endif
+	values["body"] := CStr(NP_FieldInt(elem, "ObjType"));
+	if(!NP_Field(elem, "colorlist") && !NP_Field(elem, "colorrange"))
+		values["colour"] := CStr(NP_FieldInt(elem, "Color"));
+	endif
+	if(!NP_OwnerSerial(npc))
+		values["script"] := CStr(NP_Field(elem, "Script")); // a pet keeps its "tamed" AI
+	endif
+	values["str"] := CStr(NP_RollField(NP_Field(elem, "STR")));
+	values["dex"] := CStr(NP_RollField(NP_Field(elem, "DEX")));
+	values["int"] := CStr(NP_RollField(NP_Field(elem, "INT")));
+	values["runspeed"] := CStr(NP_FieldInt(elem, "RunSpeed"));
+	foreach key in (array{ "maxhp", "maxmana", "maxstam", "hpregen", "manaregen", "stamregen", "movespeed", "karma", "fame", "ar", "lootgroup", "magicchance", "magiclevel", "tame", "snoop", "steal", "provoke", "peace" })
+		values[key] := ""; // blank = back to the template on Apply
+	endforeach
+	foreach key in (array{ "fire", "water", "air", "earth", "necro", "holy", "physical", "poison", "magicimm", "permmr", "freeaction", "healing", "slain", "attackimm", "risedelay", "champion" })
+		values[key] := CStr(NeTemplateProp(props, NeCPropOf(key)));
+	endforeach
+	foreach key in (array{ "statdmg", "nocorpse", "lootonrisen", "finaldeath", "lesser", "boss", "superboss" })
+		values[key] := props.exists(NeCPropOf(key));
+	endforeach
+	values["rise"] := "";
+	if(props.exists("rise"))
+		values["rise"] := CStr(props["rise"]);
+	endif
+	return 1;
+endfunction
+
+// Re-rolls the NPC from its template now, as if it had just spawned: stats, vitals, skills and
+// protections rolled again, every per-NPC change dropped. It stays the same NPC (serial, spawner,
+// owner, position, gear); an owned NPC keeps its AI script.
+function NeResetWhole(npc, elem, owner)
+	var props := NP_TemplateCProps(elem);
+	SetBaseStrength(npc, NP_RollField(NP_Field(elem, "STR")));
+	SetBaseDexterity(npc, NP_RollField(NP_Field(elem, "DEX")));
+	SetBaseIntelligence(npc, NP_RollField(NP_Field(elem, "INT")));
+	var skillid;
+	for(skillid := 0; skillid <= NE_MAX_SKILLID; skillid := skillid + 1)
+		var raw := NP_Field(elem, GetAttributeIdBySkillId(skillid));
+		if(raw)
+			SetBaseSkill(npc, skillid, NP_RollField(raw));
+		else
+			SetBaseSkill(npc, skillid, 0);
+		endif
+	endfor
+	// CProps the template sets go back as written (a dice string is rolled again by the AI start,
+	// include/npcrollprops); the ones it does not set are removed
+	foreach pname in (array{ "FireProtection", "WaterProtection", "AirProtection", "EarthProtection", "NecroProtection", "HolyProtection", "PhysicalProtection",
+			"PermPoisonImmunity", "PermMagicImmunity", "Permmr", "FreeAction", "HealingIncrease", "StatDamage", "SlainOnlyBy", "AttackTypeImmunities",
+			"nocorpse", "rise", "risedelay", "LootOnRisen", "RiseLeavesLoot", "FinalDeath", "LesserBoss", "Boss", "SuperBoss", "Champion", "untamable", "notame" })
+		if(props.exists(pname))
+			SetObjProperty(npc, pname, props[pname]);
+		else
+			EraseObjProperty(npc, pname);
+		endif
+	endforeach
+	foreach pname in (array{ "CustomLoot", "CustomSpells", "MoveSpeed", "tamableAt", "snoopme", "stealme", "provoke", "peacemake" })
+		EraseObjProperty(npc, pname);
+	endforeach
+	NP_SetKillKarmaFame(npc, 0);
+	// vitals and regen: drop this NPC's rolls and overrides, so the next calculation rolls the template again
+	EraseObjProperty(npc, NPCVITALS_CACHE_CPROP);
+	RecalcVitals(npc);
+	npc.graphic := NP_FieldInt(elem, "ObjType");
+	if(!NP_Field(elem, "colorlist") && !NP_Field(elem, "colorrange"))
+		npc.color := NP_FieldInt(elem, "Color");
+		npc.truecolor := NP_FieldInt(elem, "Color");
+	endif
+	npc.run_speed := NP_FieldInt(elem, "RunSpeed");
+	EraseObjProperty(npc, "EditedAR");
+	NpcApplyEditedAR(npc);
+	// 2026-12-10 review: a player's NPC keeps the name its owner gave it, and its AI script
+	if(!owner)
+		var tpl_name := NP_Field(elem, "Name");
+		if(tpl_name && !Find(tpl_name, "<", 1))
+			SetName(npc, tpl_name);
+		endif
+		npc.script := NP_Field(elem, "Script");
+	endif
+	RestartScript(npc); // the AI start rolls the dice-string protections and applies regen, karma and fame
+	SetHP(npc, GetMaxHP(npc));
+	SetMana(npc, GetMaxMana(npc));
+	SetStamina(npc, GetMaxStamina(npc));
+	return 1;
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// Spells
+///////////////////////////////////////////////////////////////////////////
+
+// The staged list if there is one, else the NPC's own list (CustomSpells), else its template's.
+function NeCurrentSpells(npc, spells)
+	if(TypeOf(spells) == "Array")
+		return spells;
+	endif
+	var custom := GetObjProperty(npc, "CustomSpells");
+	if(TypeOf(custom) == "Array")
+		return custom;
+	endif
+	var elem := NP_TemplateElem(npc.npctemplate);
+	if(!elem)
+		return array;
+	endif
+	return GetConfigStringArray(elem, "spell");
+endfunction
+
+// Compares as sets: a template that lists a spell twice (to cast it more often) still matches.
+function NeSameSpells(list_a, list_b)
+	foreach spell in list_a
+		if(!(spell in list_b))
+			return 0;
+		endif
+	endforeach
+	foreach spell in list_b
+		if(!(spell in list_a))
+			return 0;
+		endif
+	endforeach
+	return 1;
+endfunction
+
+// Checkbox list of every spell an NPC can cast. Returns the ticked list (an array), or 0 when cancelled.
+function NeEditSpells(who, npc, current)
+	var keyed := dictionary;
+	foreach spell in GetNpcSpellNames()
+		keyed[spell] := 1;
+	endforeach
+	foreach spell in current
+		keyed[spell] := 1;
+	endforeach
+	var all_spells := keyed.keys();
+	var per_column := 18;
+	var columns := CInt((all_spells.size() + per_column - 1) / per_column);
+	if(columns < 1)
+		columns := 1;
+	endif
+	var width := 60 + columns * 170;
+	if(width < 560)
+		width := 560;
+	endif
+	var height := 150 + per_column * 23;
+	var gump := PnlGump(width, height, "Spells for " + npc.name + ": tick the ones it should cast");
+	GFTextCrop(gump, 20, 44, width - 40, 20, PNL_HUE_DIM, "Its AI script is " + npc.script + ": only the casting AIs (spellkillpcs and the like) use this list.");
+	var i;
+	for(i := 1; i <= all_spells.size(); i := i + 1)
+		var x := 20 + CInt((i - 1) / per_column) * 170;
+		var y := 72 + ((i - 1) % per_column) * 23;
+		// `in` gives the position in the list, and the client only ticks a box whose state is exactly 1
+		var ticked := 0;
+		if(all_spells[i] in current)
+			ticked := 1;
+		endif
+		GFCheckBox(gump, x, y, 210, 211, ticked, NE_CHK_BASE + i);
+		GFTextCrop(gump, x + 25, y, 140, 20, PNL_HUE_TEXT, all_spells[i]);
+	endfor
+	GFAddButton(gump, 20, height - 40, 2123, 2124, GF_CLOSE_BTN, 1);
+	GFAddButton(gump, 110, height - 40, 2121, 2120, GF_CLOSE_BTN, 2);
+	GFAddButton(gump, 200, height - 38, 4005, 4006, GF_CLOSE_BTN, 3);
+	GFTextLine(gump, 235, height - 38, PNL_HUE_HEAD, "The template's own spells");
+	var reply := GFSendGump(who, gump);
+	if(!reply)
+		return 0;
+	endif
+	if(CInt(reply[0]) == 3)
+		return GetConfigStringArray(NP_TemplateElem(npc.npctemplate), "spell");
+	elseif(CInt(reply[0]) != 1)
+		return 0;
+	endif
+	var chosen := array;
+	for(i := 1; i <= all_spells.size(); i := i + 1)
+		if(reply[NE_CHK_BASE + i])
+			chosen.append(all_spells[i]);
+		endif
+	endfor
+	return chosen;
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// Save as a template
+///////////////////////////////////////////////////////////////////////////
+
+function NePair(pname, value)
+	return array{ CStr(pname), CStr(value) };
+endfunction
+
+// "i5" for a number, "sText" for anything else: the packed form a CProp line carries.
+function NePacked(value)
+	if(TypeOf(value) == "Integer")
+		return "i" + value;
+	endif
+	return "s" + CStr(value);
+endfunction
+
+// Writes the NPC as a new template block in :spawnpoint:newnpcs (pkg/opt/spawnpoint/newnpcs.cfg),
+// for copying into npcdesc.cfg by hand: the template's own lines, dice ranges included, with this
+// NPC's value wherever it does not fit the template. Returns the line to show in the window.
+function NeSaveTemplate(who, npc, elem)
+	var base := NP_BareTemplate(npc.npctemplate);
+	var serial := npc.serial;
+	var newname := PnlAsk(who, "Save as a template block in newnpcs.cfg. Name of the new template (letters and digits):", base + "2");
+	if(!newname)
+		return "";
+	endif
+	npc := SystemFindObjectBySerial(serial); // it may have died while the question was open
+	if(!npc)
+		return "Not saved: that NPC no longer exists.";
+	endif
+	var checked := "";
+	var c;
+	for(c := 1; c <= Len(newname); c := c + 1)
+		var ch := CAsc(Lower(newname[c]));
+		if((ch >= 97 && ch <= 122) || (ch >= 48 && ch <= 57) || ch == 95)
+			checked := checked + newname[c];
+		endif
+	endfor
+	if(!checked || checked != newname)
+		return "Not saved: a template name can only hold letters, digits and _.";
+	endif
+	if(NP_TemplateElem(newname))
+		return "Not saved: " + newname + " is already a template in npcdesc.cfg.";
+	endif
+
+	var loaded := NeLoad(npc, elem);
+	var orig := loaded.orig;
+	var differs := loaded.differs;
+	// template line name -> this NPC's value, for the lines where it differs
+	var own := dictionary;
+	if(differs["name"])
+		own["name"] := orig["name"];
+	endif
+	if(differs["body"])
+		own["objtype"] := orig["body"];
+	endif
+	if(differs["colour"])
+		own["color"] := orig["colour"];
+		own["truecolor"] := orig["colour"];
+	endif
+	if(differs["script"])
+		own["script"] := orig["script"];
+	endif
+	if(differs["str"])
+		own["str"] := orig["str"];
+	endif
+	if(differs["dex"])
+		own["dex"] := orig["dex"];
+	endif
+	if(differs["int"])
+		own["int"] := orig["int"];
+	endif
+	if(differs["maxhp"])
+		own["hits"] := orig["maxhp"];
+	endif
+	if(differs["maxmana"])
+		own["mana"] := orig["maxmana"];
+	endif
+	if(differs["maxstam"])
+		own["stam"] := orig["maxstam"];
+	endif
+	if(differs["hpregen"])
+		own["hitsregen"] := orig["hpregen"];
+	endif
+	if(differs["manaregen"])
+		own["manaregen"] := orig["manaregen"];
+	endif
+	if(differs["stamregen"])
+		own["stamregen"] := orig["stamregen"];
+	endif
+	if(differs["runspeed"])
+		own["runspeed"] := orig["runspeed"];
+	endif
+	if(differs["movespeed"])
+		own["movespeed"] := orig["movespeed"];
+	endif
+	if(differs["magicchance"])
+		own["magicitemchance"] := orig["magicchance"];
+		own["magicitemlevel"] := orig["magiclevel"];
+		own["lootgroup"] := orig["lootgroup"];
+	endif
+	if(differs["karma"])
+		own["karma"] := orig["karma"];
+		own["fame"] := orig["fame"];
+	endif
+	if(differs["tame"])
+		own["tameskill"] := orig["tame"];
+	endif
+	if(differs["snoop"])
+		own["snoopme"] := orig["snoop"];
+	endif
+	if(differs["steal"])
+		own["stealme"] := orig["steal"];
+	endif
+	if(differs["provoke"])
+		own["provoke"] := orig["provoke"];
+	endif
+	if(differs["peace"])
+		own["peacemake"] := orig["peace"];
+	endif
+	if(differs["ar"])
+		own["ar"] := orig["ar"]; // a template AR line is the NPC's whole armour rating
+	endif
+	var skillid;
+	for(skillid := 0; skillid <= NE_MAX_SKILLID; skillid := skillid + 1)
+		if(differs["s" + skillid])
+			own[Lower(GetAttributeIdBySkillId(skillid))] := orig["s" + skillid];
+		endif
+	endfor
+	var own_spells := GetObjProperty(npc, "CustomSpells");
+
+	// CProps this editor manages: the NPC's value replaces the template's line when it differs
+	var own_cprops := dictionary;
+	foreach key in (array{ "fire", "water", "air", "earth", "necro", "holy", "physical", "poison", "magicimm", "permmr", "freeaction", "healing", "slain", "attackimm", "risedelay", "champion" })
+		if(differs[key])
+			own_cprops[Lower(NeCPropOf(key))] := array{ NeCPropOf(key), CInt(orig[key]) };
+		endif
+	endforeach
+	foreach key in (array{ "statdmg", "nocorpse", "lootonrisen", "finaldeath", "lesser", "boss", "superboss" })
+		if(differs[key])
+			own_cprops[Lower(NeCPropOf(key))] := array{ NeCPropOf(key), CInt(orig[key]) };
+		endif
+	endforeach
+	if(differs["rise"])
+		own_cprops["rise"] := array{ "rise", orig["rise"] };
+	endif
+
+	var lines := array;
+	var written := dictionary;
+	foreach pname in (ListConfigElemProps(elem))
+		var lname := Lower(pname);
+		if(lname == "cprop")
+			foreach cprop in (GetConfigStringArray(elem, pname))
+				var text := Trim(StrReplace(CStr(cprop), CChr(9), " "));
+				var cname := Lower(SplitWords(text)[1]);
+				if(own_cprops.exists(cname))
+					continue; // written below with this NPC's value
+				endif
+				lines.append(NePair("CProp", text));
+			endforeach
+		elseif(lname == "spell" && TypeOf(own_spells) == "Array")
+			continue; // this NPC's own spell list is written below
+		elseif(own.exists(lname))
+			if(!written.exists(lname))
+				lines.append(NePair(pname, own[lname]));
+				written[lname] := 1;
+			endif
+		else
+			foreach value in (GetConfigStringArray(elem, pname))
+				lines.append(NePair(pname, value));
+			endforeach
+		endif
+	endforeach
+	foreach lname in (own.keys())
+		if(!written.exists(lname))
+			lines.append(NePair(lname, own[lname])); // a line the template did not have
+		endif
+	endforeach
+	foreach cname in (own_cprops.keys())
+		var entry := own_cprops[cname];
+		if(entry[2]) // a 0 or cleared flag simply leaves the line out
+			lines.append(NePair("CProp", entry[1] + " " + NePacked(entry[2])));
+		endif
+	endforeach
+	if(TypeOf(own_spells) == "Array")
+		foreach spell in own_spells
+			lines.append(NePair("spell", spell));
+		endforeach
+	endif
+
+	var saved := AppendConfigFileElem(":spawnpoint:newnpcs", "NpcTemplate", newname, lines);
+	if(!saved)
+		return "Not saved: " + saved.errortext;
+	endif
+	UnloadConfigFile(":spawnpoint:newnpcs");
+	LogCommand(who, AP_RunningScriptName(), npc.name + "/" + npc.serial + "/" + base, "Saved as template " + newname + " in newnpcs.cfg");
+	return "Saved as NpcTemplate " + newname + " in pkg/opt/spawnpoint/newnpcs.cfg (copy it into npcdesc.cfg to use it).";
+endfunction

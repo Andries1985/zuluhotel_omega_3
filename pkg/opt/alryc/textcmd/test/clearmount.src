@@ -6,10 +6,11 @@ use polsys;
 include ":staff:include/staff";
 include "include/myutil";
 include "include/constants/cids";
+include ":adminpanel:include/panelpick";
 
 program clearmount(staff)
 	SendSysMessage(staff, "Target the mobile to clear mount state from.");
-	var targetmount := TargetCoordinates(staff);
+	var targetmount := AP_TargetCoordsOrPick(staff); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 
 	if(!targetmount || !targetmount.mobile)
 		SendSysMessage(staff, "No mobile was targeted.");

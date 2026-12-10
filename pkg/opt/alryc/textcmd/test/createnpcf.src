@@ -1,0 +1,49 @@
+// Synopsis: Spawn a FROZEN NPC from a template at a targeted spot (it cannot move; it still swings at anything adjacent and casts)
+// 2026-12-06: copy of scripts/textcmd/seer/createnpc.src that sets the new NPC frozen. combat.cfg AttackWhileFrozen=1,
+// so it still fights back in melee range and its AI can still cast. Unfreeze with .thaw.
+use uo;
+
+include ":staff:include/staff";
+include "include/mrcspawn";
+include ":adminpanel:include/panelpick";
+
+program textcmd_createnpcf( who, template )
+
+	template := AP_PanelText( who, template ); // 2026-12-10: .npcpanel passes the template; "Spawn here" picks your own spot (panelpick.inc)
+	if( !template )
+		SendSysMessage( who, "Usage is .createnpcf <template>" );
+		return;
+	endif
+
+	var forbidden := GetGlobalProperty( "ForbiddenTemplates" );
+	if( !forbidden )
+		forbidden := array;
+	endif
+
+	foreach monstername in forbidden
+	if(Lower(monstername)== Lower(template))
+		SendSysMessage( who, "This npc type is forbidden, you aren't allowed to create it." );
+		return;
+	endif
+	endforeach
+
+	var props := struct;
+	props.+facing := who.facing;
+	var loc := AP_TargetCoordsOrPick(who);
+
+	var result := CreateNpcFromTemplate( template, loc.x, loc.y, loc.z, props, loc.realm );
+	if (!result)
+		SendSysMessage( who, "NPC Creation Failed: " + result.errortext );
+	else
+		result.frozen := 1;
+		SetObjProperty( result, "frozen", 1 );	// like .freeze: the AI re-freezes on start while this is set; .thaw clears both
+		setobjproperty(result,"LFucker",who.serial + " - " + who.name);
+		LogCommand(who, GetProcess(GetPid()).name, result.x+","+result.y+","+result.z+","+result.realm, template+"/"+result.serial);
+		if(result.script == "merchant" || result.script == "vanityvendor" || result.script == "animaltrainer")
+			var merctype := FindMerchantType( template );
+			Create_Node_Merc( merctype, Hex(result.serial), loc );
+			return;
+		endif
+	endif
+	who.hidden := 0;
+endprogram

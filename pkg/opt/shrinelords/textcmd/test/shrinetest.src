@@ -1,0 +1,73 @@
+// Synopsis: Open a Shrine Lord's claim window without the NPC, optionally setting your account's pieces first (.shrinetest <water|earth|air|fire|shadow|poison|holy|stygian> [full|clear|random|pieces])
+// 2026-12-10: staff test for :shrinelords:shrinewindow. You stand in for the lord
+// (its text prints above you and the 4-tile range is measured from you), so Hand in
+// and Claim work for real: a claim clears the set and gives the real prize.
+//   full    all nine pieces held for the lord's set(s)
+//   clear   nothing held
+//   random  a random mix held
+//   pieces  one of each piece created in your backpack (to test Hand in)
+use uo;
+use os;
+use basic;
+use util;
+
+include ":shrinelords:include/shrinepieces";
+
+program textcmd_shrinetest( who, text )
+	var words := SplitWords( Lower( CStr( text ) ) );
+	var lordkey := words[1];
+	var option := words[2];
+
+	var template := ShrineTestTemplate( lordkey );
+	if( !template )
+		SendSysMessage( who, "Usage: .shrinetest <water|earth|air|fire|shadow|poison|holy|stygian> [full|clear|random|pieces]" );
+		return 0;
+	endif
+	var setkeys := ShrineLordSets( template );
+
+	foreach setkey in setkeys
+		case( option )
+			"full":
+				ShrineSetMask( who, setkey, SHRINE_FULL );
+			"clear":
+				ShrineSetMask( who, setkey, 0 );
+			"random":
+				ShrineSetMask( who, setkey, RandomInt( SHRINE_FULL ) );
+			"pieces":
+				ShrineTestCreatePieces( who, setkey );
+		endcase
+	endforeach
+	if( option && !( option in array{ "full", "clear", "random", "pieces" } ) )
+		SendSysMessage( who, "Unknown option '" + option + "': opening the window unchanged." );
+	endif
+
+	var heading := "Test window: " + ShrineSetData( setkeys[1] ).title + " shrine lord (you stand in for the lord)";
+	Start_Script( ":shrinelords:shrinewindow", array{ who, who, setkeys, heading } );
+	return 1;
+endprogram
+
+function ShrineTestTemplate( lordkey )
+	case( lordkey )
+		"water":	return "waterlordshrine";
+		"earth":	return "earthshrine";
+		"air":		return "airshrine";
+		"fire":		return "fireshrine";
+		"shadow":	return "shadowshrine";
+		"poison":	return "poisonshrine";
+		"holy":		return "holyshrine";
+		"stygian":	return "stygianshrine";
+	endcase
+	return "";
+endfunction
+
+function ShrineTestCreatePieces( who, setkey )
+	var shrineset := ShrineSetData( setkey );
+	var objtypes := shrineset.objtypes;
+	var made := 0;
+	foreach ot in objtypes
+		if( CreateItemInBackpack( who, ot, 1 ) )
+			made += 1;
+		endif
+	endforeach
+	SendSysMessage( who, "Created " + CStr( made ) + " " + shrineset.title + " " + shrineset.noun + "s in your backpack." );
+endfunction

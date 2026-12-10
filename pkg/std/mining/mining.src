@@ -369,7 +369,7 @@ endfunction
 
 
 
-function MineForOre( character , use_on , info , tool )
+function MineForOre( character , use_on , unused info , tool )
 	
 	var initial_x	:= character.x;
 	var initial_y	:= character.y;

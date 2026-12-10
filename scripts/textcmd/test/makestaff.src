@@ -16,12 +16,14 @@ include "include/attributes";
 include ":mdgumps:include/gumps";
 include ":mdgumps:include/gumps_ex";
 include "include/privs";
+include ":adminpanel:include/panelpick";
+include ":adminpanel:include/adminactions";
 
 program makestaff(who)
 
 SendSysMessage(who, "Target a player/staff member to upgrade their command level.");
 
-var what := Target(who);
+var what := AP_TargetOrPick(who); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 
 if (!what.acctname)
 	SendSysMessage(who, "You must target a player, or staff member.");
@@ -104,6 +106,7 @@ if (data[0] == 5)
 		if (key > 9 )
 			if (SetCommandLevel(what, key-10) == 1)
 				SendSysMessage(who, what.name+" command level set to "+GetCmdLevelName((key-10)), 3, 53);
+				AP_Record(who, what, "Command level set to " + GetCmdLevelName((key-10))); // 2026-12-10: was not logged
 			else
 				SendSysMessage(who, "Failed to alter command level of "+what.name, 3, 43);
 			endif

@@ -2,11 +2,17 @@
 
 use uo;
 include ":staff:include/staff";
+include ":adminpanel:include/panelpick";
 
 program textcmd_action( who, newscript )
     SendSysMessage( who, "Target an NPC to restart" );
 
-    var npc := Target( who, TGTOPT_NOCHECK_LOS );
+    newscript := AP_PanelText( who, newscript ); // 2026-12-10: .npcpanel can start this with the NPC already chosen (panelpick.inc)
+    var npc := AP_TargetOrPick( who, TGTOPT_NOCHECK_LOS );
+    if (npc && !npc.isa(POLCLASS_NPC)) // 2026-12-10: NPCs only; on a player it could set .script
+        SendSysMessage( who, "That is not an NPC." );
+        return 0;
+    endif
     if (npc)
         if (newscript)
             npc.script := newscript;

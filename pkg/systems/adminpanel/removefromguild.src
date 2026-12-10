@@ -1,0 +1,62 @@
+// .adminpanel "Remove from guild" (2026-12-10). Started with { staff, player } so the guild code
+// stays out of the panel itself. Uses the guild package's own RemoveMember() (title, uniforms,
+// entwined items). If the player leads the guild, leadership passes to the first other member;
+// if they are its only member, the guild is disbanded (asked first).
+// Replaces .admin's Remove Guild, which read the old guild_id/gm/abv properties the current guild
+// system no longer uses, and cut the player's name to name[1,-1] when it had no " [ABV]" tag.
+use uo;
+use os;
+use guilds;
+
+include ":guilds:include/guilds";
+include ":mdgumps:yesNo";
+include ":adminpanel:include/adminactions";
+
+program adminpanel_removefromguild(params)
+	var staff := params[1];
+	var mob := params[2];
+	if(!staff || !mob)
+		return 0;
+	endif
+	var guild := mob.guild;
+	if(!guild)
+		SendSysMessage(staff, mob.name + " is not in a guild.");
+		return 0;
+	endif
+	var guild_name := guild.getprop("GuildName");
+	var members := guild.members;
+
+	if(members.size() < 2)
+		if(!YesNo(staff, mob.name + " is the only member of " + guild_name + ". Disband the guild?"))
+			SendSysMessage(staff, "Cancelled.");
+			return 0;
+		endif
+		AP_Record(staff, mob, "Removed from guild " + guild_name + " (guild disbanded)");
+		DisbandGuild(guild);
+		SendSysMessage(staff, guild_name + " has been disbanded.");
+		return 1;
+	endif
+
+	if(CInt(guild.getprop("GuildMaster")) == CInt(mob.serial))
+		var successor := 0;
+		foreach candidate in members
+			if(candidate.serial != mob.serial)
+				successor := candidate;
+				break;
+			endif
+		endforeach
+		guild.setprop("GuildMaster", successor.serial);
+		SendSysMessage(staff, successor.name + " now leads " + guild_name + ".");
+	endif
+
+	RemoveMember(mob);
+	SendSysMessage(mob, "You are no longer a member of " + guild_name + ".", 3, 43);
+	foreach person in members
+		if(person.serial != mob.serial)
+			SendSysMessage(person, mob.name + " has been removed from the guild by staff.", 3, 43);
+		endif
+	endforeach
+	SendSysMessage(staff, mob.name + " has been removed from " + guild_name + ".");
+	AP_Record(staff, mob, "Removed from guild " + guild_name);
+	return 1;
+endprogram

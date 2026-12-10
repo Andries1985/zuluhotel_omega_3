@@ -1,9 +1,11 @@
 // Synopsis: Set the facing direction of a targeted mobile
 use uo;
 include ":staff:include/staff";
+include ":adminpanel:include/panelpick";
 program textcmd_turn( who, newfacing )
+    newfacing := AP_PanelText( who, newfacing ); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
     newfacing := CInt( newfacing );
-    var what := Target( who );
+    var what := AP_TargetOrPick( who );
     what.facing := newfacing;
 	LogCommand(who, GetProcess(GetPid()).name, what.name+"/"+what.serial, "New Facing: "+newfacing);
 endprogram

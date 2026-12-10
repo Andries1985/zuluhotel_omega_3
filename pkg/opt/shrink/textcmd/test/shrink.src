@@ -6,12 +6,13 @@ use cfgfile;
 
 include ":staff:include/staff";
 include "include/attributes";
+include ":adminpanel:include/panelpick";
 
 program shrink(who)
 
 SendSysMessage(who, "Target an what to shrink into your backpack.");
 
-var what := Target(who, TGTOPT_NOCHECK_LOS);
+var what := AP_TargetOrPick(who, TGTOPT_NOCHECK_LOS); // 2026-12-10: .npcpanel can start this with the NPC already chosen (panelpick.inc)
 
 if (!what.isa(POLCLASS_NPC))
 	SendSysMessage(who, "You must target an what.");

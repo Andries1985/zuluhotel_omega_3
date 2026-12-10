@@ -10,15 +10,18 @@ include "include/reportmurder";
 include ":mdgumps:yesNo";
 include ":karmafame:karmafame";
 include "include/dismount";
+include "include/combatlog";	// 2026-12-06: CLogDeath (.combatlog)
 include "include/myutil";
 include "include/res";
 include "include/camouflage";
 include "include/constants/propids";
 include "include/packets";
 include ":areas:include/areafunctions";
-include ":admin:include/adminpanel";
+include ":adminpanel:include/adminpanel";
 
 program chrdeath(corpse,ghost) 
+
+	CLogDeath( ghost, ghost.name );	// 2026-12-06: .combatlog
 
 	corpse.decayat := ReadGameClock()+2700;
 	// Toad - Applying the latest player corpse serial to the player.  Only used for the pvp.src

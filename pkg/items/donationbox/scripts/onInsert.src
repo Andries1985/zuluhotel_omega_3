@@ -32,7 +32,7 @@ program onInsert( mobile, container, unused move_type, unused insert_type, addin
 		SetObjProperty(adding_item, DONATED_BY_PROP, donor_serial);
 	endif
 
-	DonationDebug("onInsert mobile=0x" + Hex(donor_serial) + " container=0x" + Hex(container.serial) + " adding=0x" + Hex(adding_item ? adding_item.serial : 0) + " stack=0x" + Hex(existing_stack ? existing_stack.serial : 0) + " stamp=" + now);
+	//DonationDebug("onInsert mobile=0x" + Hex(donor_serial) + " container=0x" + Hex(container.serial) + " adding=0x" + Hex(adding_item ? adding_item.serial : 0) + " stack=0x" + Hex(existing_stack ? existing_stack.serial : 0) + " stamp=" + now);
 
 	if (mobile)
 		SendSysMessage(mobile, "Thank you for your donation!", color := 67);

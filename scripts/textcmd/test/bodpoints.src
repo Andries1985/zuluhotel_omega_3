@@ -2,8 +2,11 @@
 use uo;
 
 include ":bulkorders:bulkorder_ledger";
+include ":adminpanel:include/panelpick";
+include ":adminpanel:include/adminactions";
 
 program textcmd_bodpoints( who, amount_text )
+	amount_text := AP_PanelText( who, amount_text ); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 
 	if( !amount_text )
 		SendSysMessage( who, "Usage: .bodpoints <amount>" );
@@ -17,7 +20,7 @@ program textcmd_bodpoints( who, amount_text )
 	endif
 
 	SendSysMessage( who, "Target who to give BOD reward points to." );
-	var targetted := Target( who );
+	var targetted := AP_TargetOrPick( who );
 	if( !targetted )
 		SendSysMessage( who, "Canceled." );
 		return 0;
@@ -29,6 +32,7 @@ program textcmd_bodpoints( who, amount_text )
 	endif
 
 	BOD_AddPoints( targetted, amount );
+	AP_Record( who, targetted, amount + " bulk order reward points added" ); // 2026-12-10: was not logged
 	SendSysMessage( who, "Added " + amount + " BOD reward points to " + targetted.name + ". New balance: " + BOD_GetPoints( targetted ) + ".", 3, 66 );
 	return 1;
 

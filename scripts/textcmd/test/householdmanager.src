@@ -4,6 +4,8 @@ use uo;
 include ":accounts:accounts";
 include ":mdgumps:gumps";
 include ":mdgumps:gumps_ex";
+include ":adminpanel:include/panelpick";
+include ":adminpanel:include/adminactions";
 
 const BTN_CREATE_NEW := 10;
 const BTN_CLEAR_HOUSEHOLD := 20;
@@ -16,6 +18,7 @@ program textcmd_householdmanager( who, text )
 	// 2026-10-01: ".householdmanager <account>" works on an offline account; with no name
 	// it targets a character, as before.
 	var account_name := "";
+	text := AP_PanelText( who, text ); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 	if( text )
 		account_name := ACCT_TrimDiscordID( text );
 	endif
@@ -64,6 +67,7 @@ program textcmd_householdmanager( who, text )
 		endif
 
 		SendSysMessage( who, "Removed " + label + " from household " + removed["HouseholdId"] + ".", 3, 53 );
+		AP_RecordAccount( who, account, "Removed from household", "", "household " + removed["HouseholdId"] ); // 2026-12-10: was not logged; the id goes to the command log only (notes are readable from level 1)
 		return 1;
 	elseif( button == BTN_CREATE_NEW )
 		var new_id := SendTextEntryGump( who, "Enter new HouseholdId:", TE_CANCEL_ENABLE, TE_STYLE_NORMAL, 30 );
@@ -92,6 +96,7 @@ program textcmd_householdmanager( who, text )
 		endif
 
 		SendSysMessage( who, "Assigned " + label + " to new household " + assign_new["HouseholdId"] + ".", 3, 53 );
+		AP_RecordAccount( who, account, "Put in a new household", "", "household " + assign_new["HouseholdId"] ); // 2026-12-10: was not logged
 		return 1;
 	elseif( button >= BTN_ASSIGN_BASE )
 		var idx := button - BTN_ASSIGN_BASE + 1;
@@ -113,6 +118,7 @@ program textcmd_householdmanager( who, text )
 		endif
 
 		SendSysMessage( who, "Assigned " + label + " to household " + assign_existing["HouseholdId"] + ".", 3, 53 );
+		AP_RecordAccount( who, account, "Put in another household", "", "household " + assign_existing["HouseholdId"] ); // 2026-12-10: was not logged
 		return 1;
 	endif
 

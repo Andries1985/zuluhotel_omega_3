@@ -10,8 +10,13 @@ include "include/random";
 include ":attributes:regen";
 include ":attributes:npcvitals";	// 2026-09-30: HITSREGEN / MANAREGEN / STAMREGEN template fields
 include ":karmafame:karmafame";	// 2026-12-06: NpcTemplateKarmaFame (ZH2.5 1cf11dc port)
+include "include/npcrollprops";	// 2026-12-09: RollTemplateCProps (dice-string protections)
+include "include/npceditar";	// 2026-12-10: NpcApplyEditedAR (.npcedit's armour edit)
 
 var modnpc := Self();
+
+// 2026-12-09: dice-string protection CProps (CProp FireProtection s1d21+99) become a rolled number, once per NPC
+RollTemplateCProps( modnpc );
 
 // 2026-09-30: the BaseStrmod/BaseIntmod/BaseDexmod CProps were folded into each template's
 // STR/INT/DEX (and RunSpeed pinned to the old DEX), so there is no stat mod to apply here any
@@ -53,12 +58,17 @@ if( !GetObjProperty(modnpc, "WarriorForHire") )
 endif
 
 
+// 2026-12-10: an armour rating set with .npcedit (CProp EditedAR) is put back here, after the gear above
+// is on: the engine does not save ar_mod, so it would be lost at every server restart.
+NpcApplyEditedAR( modnpc );
+
+
 // 2026-12-06 (ZH2.5 1cf11dc port): karma and fame come from the template's alignment / Karma / Fame
 // fields (npcdesc.cfg header). Kill awards read the template directly; these CProps are kept for the
 // other checks that read an NPC's karma or fame (Wrath of God, the corpse-raising AIs, stealing, the
 // hit-list karma check). Set on every AI start so template changes take effect. The old stats x AR
 // formula (with its hitscript / protection bonuses and +-10% roll) is gone.
-var kf_values := NpcTemplateKarmaFame( modnpc.npctemplate );
+var kf_values := NpcKillKarmaFame( modnpc, modnpc.npctemplate );	// 2026-12-10: or this NPC's own values (.npcedit)
 if( kf_values )
 	if( CInt(GetObjProperty( modnpc , "Karma" )) != kf_values.karma )
 		SetObjProperty( modnpc , "Karma" , kf_values.karma );

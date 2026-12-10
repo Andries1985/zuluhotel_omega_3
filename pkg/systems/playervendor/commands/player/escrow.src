@@ -14,7 +14,7 @@ const ESCROW_STORAGE_NAME := "Merchant Escrow";
 // 2026-10-04: Warrior for Hire payouts live in the same per-owner datafile (wfhescrow.inc) but are
 // recovered through the High Priest for a fee. They must never be listed or claimed here.
 // 2026-10-10: the name is WFH_ESCROW_VENDOR_NAME in :playervendor:include/escrow (one copy).
-const DEBUG_MODE := 0;	// 2026-10-10: was 1, every .escrow printed [ESCROW ...] lines to the console
+//const DEBUG_MODE := 0;	// 2026-10-10: was 1, every .escrow printed [ESCROW ...] lines to the console
 
 const ENTRY_ID_IDX := 1;
 const ENTRY_OWNERSERIAL_IDX := 2;
@@ -24,15 +24,16 @@ const ENTRY_VENDORSERIAL_IDX := 5;
 const ENTRY_CREATED_IDX := 6;
 const ENTRY_OWNERNAME_IDX := 7;
 
-function EscrowDebugMsg(who, msg)
-	if(DEBUG_MODE)
-		var source_serial := 0;
-		if(who and who.serial)
-			source_serial := who.serial;
-		endif
-		Print("[ESCROW s=" + source_serial + "] " + msg);
-	endif
-endfunction
+// 2026-12-10: debug helper commented out with all its calls (no longer needed); uncomment the const, this function and the calls to trace again.
+//function EscrowDebugMsg(who, msg)
+	//if(DEBUG_MODE)
+		//var source_serial := 0;
+		//if(who and who.serial)
+			//source_serial := who.serial;
+		//endif
+		//Print("[ESCROW s=" + source_serial + "] " + msg);
+	//endif
+//endfunction
 
 function EntryId(entry)
 	if(len(entry) >= ENTRY_ID_IDX)
@@ -66,14 +67,14 @@ function LoadEscrowEntriesForSerial(who, merchant_serial)
 	var entries := {};
 	var df_name := BuildEscrowDatafileName(who);
 	if(!df_name)
-		EscrowDebugMsg(who, "LoadEscrowEntriesForSerial: empty datafile name for merchant=" + merchant_serial);
+		//EscrowDebugMsg(who, "LoadEscrowEntriesForSerial: empty datafile name for merchant=" + merchant_serial);
 		return entries;
 	endif
-	EscrowDebugMsg(who, "LoadEscrowEntriesForSerial: df=" + df_name + " merchant=" + merchant_serial);
+	//EscrowDebugMsg(who, "LoadEscrowEntriesForSerial: df=" + df_name + " merchant=" + merchant_serial);
 
 	var file := OpenDataFile(df_name);
 	if(!file)
-		EscrowDebugMsg(who, "LoadEscrowEntriesForSerial: failed to open df=" + df_name);
+		//EscrowDebugMsg(who, "LoadEscrowEntriesForSerial: failed to open df=" + df_name);
 		return entries;
 	endif
 
@@ -100,12 +101,12 @@ function LoadEscrowEntriesForSerial(who, merchant_serial)
 				endif
 			endforeach
 		endif
-	else
-		EscrowDebugMsg(who, "LoadEscrowEntriesForSerial: no vendor element for key=" + vendor_key);
+	//else
+		//EscrowDebugMsg(who, "LoadEscrowEntriesForSerial: no vendor element for key=" + vendor_key);
 	endif
 
 	UnloadDataFile(df_name);
-	EscrowDebugMsg(who, "LoadEscrowEntriesForSerial: loaded entries=" + len(entries) + " merchant=" + merchant_serial);
+	//EscrowDebugMsg(who, "LoadEscrowEntriesForSerial: loaded entries=" + len(entries) + " merchant=" + merchant_serial);
 	return entries;
 endfunction
 
@@ -114,18 +115,18 @@ program textcmd_escrow(who)
 endprogram
 
 function ShowEscrowGump(who, page)
-	EscrowDebugMsg(who, "ShowEscrowGump: requested page=" + page);
+	//EscrowDebugMsg(who, "ShowEscrowGump: requested page=" + page);
 	// Load all entries by iterating merchant elements in player's datafile.
 	var df_name := BuildEscrowDatafileName(who);
 	if(!df_name)
-		EscrowDebugMsg(who, "ShowEscrowGump: failed to build datafile name");
+		//EscrowDebugMsg(who, "ShowEscrowGump: failed to build datafile name");
 		SendSysMessage(who, "You have no escrow packages.");
 		return;
 	endif
 
 	var df := OpenDataFile(df_name);
 	if(!df)
-		EscrowDebugMsg(who, "ShowEscrowGump: failed to open datafile " + df_name);
+		//EscrowDebugMsg(who, "ShowEscrowGump: failed to open datafile " + df_name);
 		SendSysMessage(who, "You have no escrow packages.");
 		return;
 	endif
@@ -163,7 +164,7 @@ function ShowEscrowGump(who, page)
 	UnloadDataFile(df_name);
 
 	if(!len(all_entries))
-		EscrowDebugMsg(who, "ShowEscrowGump: no entries in datafile " + df_name);
+		//EscrowDebugMsg(who, "ShowEscrowGump: no entries in datafile " + df_name);
 		SendSysMessage(who, "You have no escrow packages.");
 		return;
 	endif
@@ -177,7 +178,7 @@ function ShowEscrowGump(who, page)
 	if(page > max_pages)
 		page := max_pages;
 	endif
-	EscrowDebugMsg(who, "ShowEscrowGump: effective page=" + page + " total_entries=" + len(all_entries) + " max_pages=" + max_pages);
+	//EscrowDebugMsg(who, "ShowEscrowGump: effective page=" + page + " total_entries=" + len(all_entries) + " max_pages=" + max_pages);
 
 	var start_idx := (page - 1) * ENTRIES_PER_PAGE + 1;
 	var end_idx := start_idx + ENTRIES_PER_PAGE - 1;
@@ -225,12 +226,12 @@ function ShowEscrowGump(who, page)
 
 	var result := SendDialogGump(who, layout, data);
 	if(!result or !result[0])
-		EscrowDebugMsg(who, "ShowEscrowGump: closed without selection");
+		//EscrowDebugMsg(who, "ShowEscrowGump: closed without selection");
 		return;
 	endif
 
 	var btn := CInt(result[0]);
-	EscrowDebugMsg(who, "ShowEscrowGump: button pressed=" + btn + " on page=" + page);
+	//EscrowDebugMsg(who, "ShowEscrowGump: button pressed=" + btn + " on page=" + page);
 	if(btn == 9001)
 		ShowEscrowGump(who, page - 1);
 		return;
@@ -244,16 +245,16 @@ function ShowEscrowGump(who, page)
 	if((btn >= 1000 and btn <= 1999) or (btn >= 2000 and btn <= 2999))
 		var to_bank := (btn >= 2000) ? 1 : 0;
 		var entry_idx := (btn >= 2000) ? (btn - 2000) : (btn - 1000);
-		EscrowDebugMsg(who, "ShowEscrowGump: decoded selection entry_idx=" + entry_idx + " to_bank=" + to_bank);
+		//EscrowDebugMsg(who, "ShowEscrowGump: decoded selection entry_idx=" + entry_idx + " to_bank=" + to_bank);
 
 		if(entry_idx >= 1 and entry_idx <= len(all_entries))
 			ClaimEscrowEntry(who, all_entries[entry_idx], to_bank);
 			ShowEscrowGump(who, page);
-		else
-			EscrowDebugMsg(who, "ShowEscrowGump: selection out of range entry_idx=" + entry_idx + " total=" + len(all_entries));
+		//else
+			//EscrowDebugMsg(who, "ShowEscrowGump: selection out of range entry_idx=" + entry_idx + " total=" + len(all_entries));
 		endif
-	else
-		EscrowDebugMsg(who, "ShowEscrowGump: unhandled button=" + btn);
+	//else
+		//EscrowDebugMsg(who, "ShowEscrowGump: unhandled button=" + btn);
 	endif
 endfunction
 
@@ -269,7 +270,7 @@ function DestroyContainerAndContents(byref container)
 		item_count := item_count + 1;
 	endforeach
 
-	EscrowDebugMsg(0, "DestroyContainerAndContents: destroying " + item_count + " items in container");
+	//EscrowDebugMsg(0, "DestroyContainerAndContents: destroying " + item_count + " items in container");
 	foreach item in items_to_destroy
 		DestroyItem(item);
 		item := 0;
@@ -288,43 +289,43 @@ function ClaimEscrowEntry(who, entry, to_bank)
 
 	var area := FindStorageArea(ESCROW_STORAGE_NAME);
 	if(!area)
-		EscrowDebugMsg(who, "ClaimEscrowEntry: escrow storage unavailable for entry_id=" + EntryId(entry));
+		//EscrowDebugMsg(who, "ClaimEscrowEntry: escrow storage unavailable for entry_id=" + EntryId(entry));
 		SendSysMessage(who, "Escrow storage is unavailable.");
 		return;
 	endif
 
 	var entry_id := EntryId(entry);
 	var entry_escrow_name := EntryEscrowName(entry);
-	EscrowDebugMsg(who, "ClaimEscrowEntry: entry_id=" + entry_id + " escrow_name=" + entry_escrow_name + " to_bank=" + to_bank);
+	//EscrowDebugMsg(who, "ClaimEscrowEntry: entry_id=" + entry_id + " escrow_name=" + entry_escrow_name + " to_bank=" + to_bank);
 
 	var root := FindRootItemInStorageArea(area, entry_escrow_name);
 	if(!root)
-		EscrowDebugMsg(who, "ClaimEscrowEntry: root not found, pruning index for entry_id=" + entry_id);
+		//EscrowDebugMsg(who, "ClaimEscrowEntry: root not found, pruning index for entry_id=" + entry_id);
 		SendSysMessage(who, "That escrow package was not found.");
 		RemoveEscrowEntryById(who, entry_id);
 		return;
 	endif
 
-	EscrowDebugMsg(who, "ClaimEscrowEntry: found root " + entry_escrow_name + " root.name=" + root.name);
+	//EscrowDebugMsg(who, "ClaimEscrowEntry: found root " + entry_escrow_name + " root.name=" + root.name);
 
 	var dest;
 	if(to_bank)
 		dest := CP_GetStorageContainerForMobile(who, CP_DEFAULT_AREA, CP_CREATE);
 		if(!dest)
-			EscrowDebugMsg(who, "ClaimEscrowEntry: bank box unavailable for entry_id=" + entry_id);
+			//EscrowDebugMsg(who, "ClaimEscrowEntry: bank box unavailable for entry_id=" + entry_id);
 			SendSysMessage(who, "Your bank box is unavailable.");
 			return;
 		endif
 	else
 		dest := who.backpack;
 		if(!dest)
-			EscrowDebugMsg(who, "ClaimEscrowEntry: backpack unavailable for entry_id=" + entry_id);
+			//EscrowDebugMsg(who, "ClaimEscrowEntry: backpack unavailable for entry_id=" + entry_id);
 			SendSysMessage(who, "You have no backpack to receive escrow items.");
 			return;
 		endif
 	endif
 
-	EscrowDebugMsg(who, "ClaimEscrowEntry: destination resolved type=" + (to_bank ? "bank" : "backpack"));
+	//EscrowDebugMsg(who, "ClaimEscrowEntry: destination resolved type=" + (to_bank ? "bank" : "backpack"));
 
 	var moved := 0;
 	foreach item in EnumerateItemsInContainer(root)
@@ -351,21 +352,21 @@ function ClaimEscrowEntry(who, entry, to_bank)
 		endif
 	endforeach
 
-	EscrowDebugMsg(who, "ClaimEscrowEntry: moved=" + moved + " remaining_root_items=" + remaining_root_items + " entry_id=" + entry_id);
+	//EscrowDebugMsg(who, "ClaimEscrowEntry: moved=" + moved + " remaining_root_items=" + remaining_root_items + " entry_id=" + entry_id);
 
 	if(!remaining_root_items)
-		EscrowDebugMsg(who, "ClaimEscrowEntry: root empty, destroying and pruning entry_id=" + entry_id);
+		//EscrowDebugMsg(who, "ClaimEscrowEntry: root empty, destroying and pruning entry_id=" + entry_id);
 		DestroyContainerAndContents(root);
 		root := 0;
 		DestroyRootItemInStorageArea(area, entry_escrow_name);
 		RemoveEscrowEntryById(who, entry_id);
 		SendSysMessage(who, "Escrow package claimed.");
 	elseif(moved)
-		EscrowDebugMsg(who, "ClaimEscrowEntry: partial claim complete for entry_id=" + entry_id);
+		//EscrowDebugMsg(who, "ClaimEscrowEntry: partial claim complete for entry_id=" + entry_id);
 		SendSysMessage(who, "Partial claim completed; remaining items are still in escrow.");
 		root := 0;
 	else
-		EscrowDebugMsg(who, "ClaimEscrowEntry: no items moved for entry_id=" + entry_id);
+		//EscrowDebugMsg(who, "ClaimEscrowEntry: no items moved for entry_id=" + entry_id);
 		SendSysMessage(who, "No items could be moved from escrow.");
 		root := 0;
 	endif
@@ -374,15 +375,15 @@ endfunction
 function RemoveEscrowEntryById(who, entry_id)
 	var player_serial := who.serial;
 	var df_name := BuildEscrowDatafileName(who);
-	EscrowDebugMsg(who, "RemoveEscrowEntryById: start entry_id=" + entry_id + " df=" + df_name);
+	//EscrowDebugMsg(who, "RemoveEscrowEntryById: start entry_id=" + entry_id + " df=" + df_name);
 	if(!df_name)
-		EscrowDebugMsg(who, "RemoveEscrowEntryById: failed to build datafile name for entry_id=" + entry_id);
+		//EscrowDebugMsg(who, "RemoveEscrowEntryById: failed to build datafile name for entry_id=" + entry_id);
 		return;
 	endif
 
 	var file := OpenDataFile(df_name);
 	if(!file)
-		EscrowDebugMsg(who, "RemoveEscrowEntryById: failed to open datafile " + df_name);
+		//EscrowDebugMsg(who, "RemoveEscrowEntryById: failed to open datafile " + df_name);
 		return;
 	endif
 
@@ -403,7 +404,7 @@ function RemoveEscrowEntryById(who, entry_id)
 							new_parts.append(part);
 						elseif(len(fields) >= 1 and fields[1] == entry_id)
 							found := 1;
-							EscrowDebugMsg(who, "RemoveEscrowEntryById: found entry_id=" + entry_id + " in merchant=" + vendor_key);
+							//EscrowDebugMsg(who, "RemoveEscrowEntryById: found entry_id=" + entry_id + " in merchant=" + vendor_key);
 						endif
 					endif
 				endforeach
@@ -418,10 +419,10 @@ function RemoveEscrowEntryById(who, entry_id)
 							encoded := encoded + p;
 						endforeach
 						vendor_elem.SetProp("entries", encoded);
-						EscrowDebugMsg(who, "RemoveEscrowEntryById: updated merchant=" + vendor_key + " with " + len(new_parts) + " entries");
+						//EscrowDebugMsg(who, "RemoveEscrowEntryById: updated merchant=" + vendor_key + " with " + len(new_parts) + " entries");
 					else
 						file.DeleteElement(vendor_key);
-						EscrowDebugMsg(who, "RemoveEscrowEntryById: deleted empty vendor element " + vendor_key);
+						//EscrowDebugMsg(who, "RemoveEscrowEntryById: deleted empty vendor element " + vendor_key);
 					endif
 					break;
 				endif
@@ -430,7 +431,7 @@ function RemoveEscrowEntryById(who, entry_id)
 	endforeach
 
 	UnloadDataFile(df_name);
-	if(!found)
-		EscrowDebugMsg(who, "RemoveEscrowEntryById: entry_id " + entry_id + " not found in any merchant element");
-	endif
+	//if(!found)
+		//EscrowDebugMsg(who, "RemoveEscrowEntryById: entry_id " + entry_id + " not found in any merchant element");
+	//endif
 endfunction

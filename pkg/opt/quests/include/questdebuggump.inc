@@ -9,6 +9,7 @@ use cfgfile;
 include ":mdgumps:gumps_ex";
 include ":quests:queststate";
 include ":quests:questpkg_gumpstyle";
+include ":staff:include/staff";
 
 const QD_BTN_CLOSE := 0;
 const QD_RESET_OFFSET := 1000;
@@ -80,6 +81,7 @@ function ShowQuestDebugGump(gm, subject)
 		var reset_questid := resettable[data[0]];
 		if(reset_questid)
 			QP_ResetQuest(subject, reset_questid);
+			LogCommand(gm, GetProcess(GetPid()).name, subject.name + "/" + subject.serial, "Quest reset: " + reset_questid); // 2026-12-10: was not logged
 		endif
 	endwhile
 

@@ -1,3 +1,4 @@
+// 2026-12-09: the self-heal / shape-change triggers use GetMaxHP, not GetStrength (STR no longer mirrors HP)
 include "include/attributes";
 
 
@@ -8,7 +9,7 @@ function process_combat_event(ev)
                 SYSEVENT_DAMAGED: 
 			check_for_change();
                        	if (will_cast)
-                       		if ( (GetHP(me) < (GetStrength(me)/2)) and !(GetObjProperty( me , "Type" ) == "Undead" ) )
+                       		if ( (GetHP(me) < (GetMaxHP(me)/2)) and !(GetObjProperty( me , "Type" ) == "Undead" ) )
                                 	CastSpell(me,me,"gheal");
 					if( me.poisoned )
 						CastSpell(me,me,"cure");
@@ -70,7 +71,7 @@ function post_combat()
 
 endfunction
 
-function prepare_for_fight(opponent)
+function prepare_for_fight(unused opponent)
 
 	if (GetObjProperty(me, "mr") != "1")
 		setobjproperty(me, "mr", "1");
@@ -101,12 +102,12 @@ endfunction
 
 function check_for_change()
 
-	if (GetHP(me)< (GetStrength(me) /5))
+	if (GetHP(me)< (GetMaxHP(me) /5))
 		if (num_changes >= len(graphics))
 			return 0;
 		else
 			num_changes := num_changes + 1;
-			SetHP(me, GetStrength(me)); 
+			SetHP(me, GetMaxHP(me)); 
 			var parm := splitwords(graphics[num_changes]);
 			var form := cint(parm[1]);
 			var clr := cint(parm[2]);

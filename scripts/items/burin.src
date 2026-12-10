@@ -3,7 +3,7 @@ use uo;
 include "include/client";
 include "include/attributes";
 
-program use_burin(who, burin)
+program use_burin(who, unused burin)
 
 	SendSysMessage(who, "Select item.");
 	var TargetObj := target(who);

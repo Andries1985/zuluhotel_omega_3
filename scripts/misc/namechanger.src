@@ -3,7 +3,7 @@ use uo;
 include ":mdgumps:include/gumps";
 include ":mdgumps:include/gumps_ex";
 include "include/NameChecker";
-include ":admin:include/adminpanel";
+include ":adminpanel:include/adminpanel";
 
 program SendNameChangeGump(who, msg)
 

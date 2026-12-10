@@ -1,36 +1,24 @@
 // Synopsis: Change a targeted player's character name
+// 2026-12-10: the action itself is AP_DoRename in :adminpanel:include/adminactions, shared with .adminpanel.
 use uo;
 
-include ":staff:include/staff";
-include "include/client";
-include ":admin:include/adminpanel";
+include ":adminpanel:include/adminactions";
 
-program changename( who  )
-	SendSysMessage( who , "Who do you want to give a name change?", FONT_NORMAL, 2601 );
-		
+program changename( who )
+	SendSysMessage( who, "Who do you want to give a name change?", 3, 2601 );
 	var targ := Target( who );
 	if( !targ )
-		SendSysMessage( who , "Canceled.", FONT_NORMAL, 2595 );
+		SendSysMessage( who, "Canceled.", 3, 2595 );
 		return;
 	endif
-
-	if(!targ.IsA(POLCLASS_MOBILE))
-		SendSysMessage (who, "You must select a mobile.", FONT_NORMAL, 2595);
+	if( !targ.IsA(POLCLASS_MOBILE) )
+		SendSysMessage( who, "You must select a mobile.", 3, 2595 );
 		return;
 	endif
-
-	var oldname := targ.name;
 	var newname := RequestInput( who, who.backpack, "What do you want the name to be?" );
-
-	if(newname)
-		SetObjProperty(targ, "OldName", oldname);
-		RecordCharacterNameChange(targ, Cstr(newname), ADMINPANEL_INITIATOR_STAFF);
-		targ.name := Cstr(newname);
-		PrintTextAbove(targ, "I was known as "+oldname+" and now I'm now known as "+newname);
-	else
-		SendSysMessage( who , "Canceled.", FONT_NORMAL, 2595 );
+	if( !newname )
+		SendSysMessage( who, "Canceled.", 3, 2595 );
 		return;
 	endif
-	LogCommand(who, GetProcess(GetPid()).name, "Name changed from: "+oldname+" to "+targ.name+"/"+targ.serial);
-
+	AP_DoRename( who, targ, CStr(newname) );
 endprogram

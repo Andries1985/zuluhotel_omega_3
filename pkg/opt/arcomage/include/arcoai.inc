@@ -82,7 +82,7 @@ function ArcoAIChoose( me, foe, rules, level, discard_mode := 0 )
 		var wins_now := ArcoHasWon( me_after, foe_after, rules );
 		var loses_now := ArcoHasWon( foe_after, me_after, rules );
 		if( canuse && wins_now && !loses_now )
-			ArcoDebug( "AI level " + CStr( level ) + ": " + card.name + " wins outright, playing it" );
+			//ArcoDebug( "AI level " + CStr( level ) + ": " + card.name + " wins outright, playing it" );
 			return struct{ "index" := i, "play" := 1 };
 		endif
 
@@ -120,20 +120,20 @@ function ArcoAIChoose( me, foe, rules, level, discard_mode := 0 )
 			options.append( struct{ "index" := i, "play" := 0, "score" := -( score / ARCO_COEF_USEDISCARD ), "name" := card.name } );
 			line := line + ", discard " + CStr( CInt( -( score / ARCO_COEF_USEDISCARD ) ) );
 		endif
-		ArcoDebug( line );
+		//ArcoDebug( line );
 	endfor
 
 	if( !options.size() )
-		ArcoDebug( "AI level " + CStr( level ) + ": no legal move, concedes" );
+		//ArcoDebug( "AI level " + CStr( level ) + ": no legal move, concedes" );
 		return 0;
 	endif
 
 	var best := ArcoPickByLevel( options, level );
-	if( best.play )
-		ArcoDebug( "AI level " + CStr( level ) + " chose: play " + best.name );
-	else
-		ArcoDebug( "AI level " + CStr( level ) + " chose: discard " + best.name );
-	endif
+	//if( best.play )
+		//ArcoDebug( "AI level " + CStr( level ) + " chose: play " + best.name );
+	//else
+		//ArcoDebug( "AI level " + CStr( level ) + " chose: discard " + best.name );
+	//endif
 	return struct{ "index" := best.index, "play" := best.play };
 
 endfunction

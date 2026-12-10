@@ -56,6 +56,7 @@ if (other != 0)
 	toset := toset+" - OTHER: "+other;
 endif
 
+settingprop := StaffLogFreeKey(currentelement, settingprop);
 currentelement.SetProp(settingprop, toset);
 
 UnloadDataFile(":staff:"+filename);
@@ -97,10 +98,25 @@ endif
 
 var settingprop := "["+time+" - "+who.x+","+who.y+","+who.z+"]"; // set log with time date,
 
+settingprop := StaffLogFreeKey(currentelement, settingprop);
 currentelement.SetProp(settingprop, action);
 
 UnloadDataFile(":staff:"+filename);
 
 SetObjProperty(who, "#LogXYZ", {who.x, who.y, who.z});
 
+endfunction
+
+// 2026-12-10: log lines are keyed "[time - x,y,z]" to the second, so a second command in the same
+// second at the same spot overwrote the first (e.g. .adminpanel logging "Opened ..." and the tool it
+// started logging its own line). A taken key now gets " #2", " #3"... appended.
+function StaffLogFreeKey(elem, key)
+	if(elem.GetProp(key) == error)
+		return key;
+	endif
+	var n := 2;
+	while(elem.GetProp(key + " #" + n) != error)
+		n := n + 1;
+	endwhile
+	return key + " #" + n;
 endfunction

@@ -6,16 +6,19 @@ include "include/client";
 include ":mdgumps:include/gumps";
 include ":mdgumps:include/gumps_ex";
 include ":lootlottery:include/lootlottery";
+include ":staff:include/staff";
+include ":adminpanel:include/panelpick";
 
 program textcmd_cfglotto(who)
 
 	SendSysMessage(who, "Target a mobile or spawnpoint to edit.");
-	var thing:= target(who);
+	var thing := AP_TargetOrPick(who); // 2026-12-10: .npcpanel can start this with the NPC already chosen (panelpick.inc)
 	if(!thing && !(thing.objtype == 0xa300))
 		SendSysmessage(who, "Canceled.");
 		return 0;
 	endif
 
+	LogCommand(who, GetProcess(GetPid()).name, thing.name+"/"+thing.serial, "Loot lottery settings opened"); // 2026-12-10: was not logged
 	var has_settings := "Add to ";
 	var Lotto_trigger;
 	var Lotto_quantity;

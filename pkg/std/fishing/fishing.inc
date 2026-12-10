@@ -217,7 +217,8 @@ endfunction
 //closer to 8%). Callers pre-adjust rare_divisor/legendary_divisor themselves for a charged
 //Rare/Legendary lure (see fishing.src) rather than this function reading gear directly, so
 //it stays usable by the net (fishingnet.src), which never carries a lure.
-function ResolveFishCatch(character, fish_amount, equipped, deep_water, location, tool_bon, rare_divisor, legendary_divisor, thepoints, big_lure := 0)
+// 2026-12-10: dropped the unused 'deep_water' param (location already encodes it)
+function ResolveFishCatch(character, fish_amount, equipped, location, tool_bon, rare_divisor, legendary_divisor, thepoints, big_lure := 0)
 
 	var currentskill := GetEffectiveSkill(character, SKILLID_FISHING);
 	if (Random(currentskill) + 1 >= 100)

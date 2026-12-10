@@ -13,8 +13,11 @@ use math;
 
 include "include/constants";
 include "include/client";
+include ":staff:include/staff";
+include ":adminpanel:include/panelpick";
 
 program textcmd_forcespawnarea(who, params)
+    params := AP_PanelText(who, params); // 2026-12-10: .npcpanel passes the radius (panelpick.inc)
     var p := SplitWords(params);
     var radius;
     var points;
@@ -87,6 +90,7 @@ program textcmd_forcespawnarea(who, params)
         forced += 1;
     endfor
     
+    LogCommand(who, GetProcess(GetPid()).name, "Radius " + radius, "Forcespawned " + forced + " spawnpoint(s)"); // 2026-12-10: was not logged
     SendSysMessage(who, "Forcespawned " + forced + " spawnpoint(s) within " + radius + " tiles:");
     SendSysMessage(who, report);
     

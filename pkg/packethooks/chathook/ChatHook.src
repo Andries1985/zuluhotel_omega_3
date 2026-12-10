@@ -16,10 +16,10 @@ program ChatHook()
 	return 1;
 endprogram
 
-exported function HandleChatPacket( character, byref packet )
+exported function HandleChatPacket( character, byref unused packet )
 
-// Start a message script. When it's made :P
+	// 2026-12-10: the client's Chat button opens the .msg message log (same call as msgalert.src)
+	Start_Script(":msg:commands/player/msg", character);
+	return 1;
 
-return 1;
-	
 endfunction

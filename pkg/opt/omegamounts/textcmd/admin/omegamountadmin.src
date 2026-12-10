@@ -11,6 +11,7 @@ use basic;
 include ":omegamounts:include/omegamounts";
 include ":mdgumps:include/gumps";
 include ":staff:include/staff";
+include ":adminpanel:include/panelpick";
 
 const ADM_REISSUE   := 1;
 const ADM_ADDMOUNT  := 2;
@@ -36,7 +37,7 @@ program textcmd_omegamountadmin( who, text )
 		targ := SystemFindObjectBySerial( by_serial, SYSFIND_SEARCH_OFFLINE_MOBILES );
 	else
 		SendSysMessage( who, "Target a player.", FONT_NORMAL, OM_MSG_COLOR );
-		targ := Target( who );
+		targ := AP_TargetOrPick( who ); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 	endif
 	if( !targ or !targ.isa(POLCLASS_MOBILE) or targ.npctemplate or !targ.acctname )
 		SendSysMessage( who, "That is not a player character.", FONT_NORMAL, OM_ERR_COLOR );

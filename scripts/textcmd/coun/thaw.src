@@ -1,31 +1,19 @@
 // Synopsis: Remove the frozen state from a targeted mobile
+// 2026-12-10: the action itself is AP_DoUnfreeze in :adminpanel:include/adminactions, shared with .adminpanel.
 use uo;
-use polsys;
 
-include ":staff:include/staff";
+include ":adminpanel:include/adminactions";
+
 program thaw( gm )
-
-    SendSysMessage( gm, "Who do you wish to thaw?" );
-
-    var res := Target( gm );
-
-    if (!res.isa(POLCLASS_MOBILE))
-	SendSysMessage(gm, "You can only thaw mobiles.");
-	return 0;
-
-    else
-        if (res.frozen != 1 && res.paralyzed != 1)
+	SendSysMessage( gm, "Who do you wish to thaw?" );
+	var res := Target( gm );
+	if( !res.isa(POLCLASS_MOBILE) )
+		SendSysMessage( gm, "You can only thaw mobiles." );
+		return 0;
+	endif
+	if( res.frozen != 1 && res.paralyzed != 1 )
 		SendSysMessage( gm, "That mobile isn't frozen, cancelled." );
 		return 0;
-	else
-        	PrintTextAbovePrivate( res, res.name + " has been thawed", gm );
-	LogCommand(gm, GetProcess(GetPid()).name, res.name+"/"+res.serial);
-		res.frozen := 0;
-		res.paralyzed := 0;
-		EraseObjProperty( res, "frozen" ); // 2026-09-23: .freeze sets this cprop and the AI scripts re-freeze on start while it is set
-		EraseObjProperty( res, "frozen" ); // 2026-09-23: .freeze sets this cprop and the AI scripts re-freeze on start while it is set
-        endif
-
-    endif
-	IncRevision(res);
+	endif
+	AP_DoUnfreeze( gm, res );
 endprogram

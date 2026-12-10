@@ -141,6 +141,7 @@ program cast_songoflife( parms )
 			if( healed < 0 )
 				healed := 0;
 			endif
+			CLogSongHeal( player, cast_near, healed, "songoflife" );	// 2026-12-06: .combatlog
 			HealDamage( cast_near , healed );
 		endforeach
 	endif

@@ -5,7 +5,7 @@ include ":mdgumps:yesNo";
 include ":mdgumps:gumps_ex";
 //Include "include/gumputil";
 include ":staff:include/staff";
-include ":admin:include/adminpanel";
+include ":adminpanel:include/adminpanel";
 
 var layout3 := {
 "page 0",

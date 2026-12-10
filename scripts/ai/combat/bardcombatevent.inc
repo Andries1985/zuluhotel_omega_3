@@ -24,7 +24,7 @@ function in_combat_event_loop(opponent)
 
 endfunction
 
-function prepare_for_fight(opponent)
+function prepare_for_fight(unused opponent)
 
 	// 2026-12-06: a new fight starts with a fresh song count (post_combat is skipped when a fight ends in a flee)
 	EraseObjProperty(me, "#SongsThisFight");
@@ -284,6 +284,7 @@ function BardSongCheck(opponent)
 	SetObjProperty(me, "#SongsThisFight", songs_sung + 1);
 	var song_parms := array{"#MOB", me, opponent};
 	start_script(":songbook:" + Lower(song_name), song_parms);
+	CLogCast(me, opponent, Lower(song_name));	// 2026-12-06: .combatlog (CAST line per song)
 
 endfunction
 

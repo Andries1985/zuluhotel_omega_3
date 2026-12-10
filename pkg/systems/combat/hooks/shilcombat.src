@@ -11,7 +11,7 @@ program shilcombat()
 endprogram
 
 
-exported function ShilCombatAdvancement( attacker, weapon, defender )
+exported function ShilCombatAdvancement( attacker, weapon, unused defender )
 
 	if( weapon )
 		AwardSkillPoints( attacker, GetSkillIdByAttributeId( weapon.attribute ), 20 );

@@ -4,13 +4,14 @@ use uo;
 include "../../karmafame";
 include ":mdgumps:yesNo";
 include ":staff:include/staff";
+include ":adminpanel:include/panelpick";
 program textcmd_resetkf( who )
 
-	var tgt := TargetCoordinates( who );
+	var tgt := AP_TargetCoordsOrPick( who ); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 
 	if( tgt.mobile )
 		var mob := tgt.mobile;
-	LogCommand(who, GetProcess(GetPid()).name, tgt.name+"/"+tgt.serial);
+	LogCommand(who, GetProcess(GetPid()).name, mob.name+"/"+mob.serial); // 2026-12-10 review: tgt is the coordinates struct
 		if( !YesNo( who, "Reset karma/fame?" ) )
 			SendSysMessage( who, "Canceled." );
 			return;

@@ -1,0 +1,96 @@
+// Synopsis: Spawn the 8 Shrine Lords OR the 8 Tainted shrines in a row from a targeted spot (.spawnshrines [good|tainted] [east|south] [spacing])
+// 2026-12-10: test helper for the Elementals rework. Target a spot; the first shrine goes there and the rest follow
+// in a line to the east (default) or south, <spacing> tiles apart (default 2). One set per run: "good" (default)
+// spawns the Shrine Lords, "tainted" the 8 Tainted shrines (only the right element kills them; they rise into the Lords).
+use uo;
+use os;
+use basic;
+
+include ":staff:include/staff";
+
+const SHRINE_SPACING_DEFAULT := 2;
+const SHRINE_SPACING_MAX := 20;
+
+program textcmd_spawnshrines( who, text )
+
+	var go_south := 0;
+	var spacing := SHRINE_SPACING_DEFAULT;
+	var tainted := 0;
+
+	var words := SplitWords( Lower( text ) );
+	foreach word in words
+		case( word )
+			"east":		go_south := 0;
+			"e":		go_south := 0;
+			"south":	go_south := 1;
+			"s":		go_south := 1;
+			"tainted":	tainted := 1;
+			"evil":		tainted := 1;
+			"good":		tainted := 0;
+			"lord":		tainted := 0;
+			default:
+				if( CInt( word ) > 0 )
+					spacing := CInt( word );
+				else
+					SendSysMessage( who, "Usage: .spawnshrines [good|tainted] [east|south] [spacing]   e.g. .spawnshrines tainted south 3" );
+					return;
+				endif
+		endcase
+	endforeach
+
+	if( spacing > SHRINE_SPACING_MAX )
+		spacing := SHRINE_SPACING_MAX;
+	endif
+
+	var shrines;
+	if( tainted )
+		shrines := array{ "evilwatershrine", "evilearthshrine", "evilairshrine", "evilfireshrine",
+				  "evilshadowshrine", "evilpoisonshrine", "evilholyshrine", "evilstygianshrine" };
+	else
+		shrines := array{ "waterlordshrine", "earthshrine", "airshrine", "fireshrine",
+				  "shadowshrine", "poisonshrine", "holyshrine", "stygianshrine" };
+	endif
+
+	var dir_name := "east";
+	if( go_south )
+		dir_name := "south";
+	endif
+	SendSysMessage( who, "Target the spot for the first shrine (" + dir_name + ", " + spacing + " apart)." );
+	var loc := TargetCoordinates( who );
+	if( !loc )
+		SendSysMessage( who, "Cancelled." );
+		return;
+	endif
+
+	var made := 0;
+	foreach tpl in shrines
+		var offset := ( _tpl_iter - 1 ) * spacing;
+		var spawn_x := loc.x;
+		var spawn_y := loc.y;
+		if( go_south )
+			spawn_y := spawn_y + offset;
+		else
+			spawn_x := spawn_x + offset;
+		endif
+
+		var spawn_z := loc.z;
+		var ground := GetStandingHeight( spawn_x, spawn_y, loc.z, loc.realm );
+		if( ground )
+			spawn_z := ground.z;
+		endif
+
+		var props := struct;
+		props.+facing := who.facing;
+		var shrine := CreateNpcFromTemplate( tpl, spawn_x, spawn_y, spawn_z, props, loc.realm, 1 );
+		if( !shrine )
+			SendSysMessage( who, tpl + " failed at " + spawn_x + "," + spawn_y + ": " + shrine.errortext );
+		else
+			made := made + 1;
+			SetObjProperty( shrine, "LFucker", who.serial + " - " + who.name );
+		endif
+	endforeach
+
+	LogCommand( who, GetProcess( GetPid() ).name, loc.x + "," + loc.y + "," + loc.z + "," + loc.realm, dir_name + " " + spacing + " tainted=" + tainted );
+	SendSysMessage( who, "Spawned " + made + " of " + shrines.size() + " shrines." );
+
+endprogram

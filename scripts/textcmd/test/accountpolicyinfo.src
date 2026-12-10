@@ -2,12 +2,15 @@
 use uo;
 
 include ":accounts:accounts";
+include ":adminpanel:include/panelpick";
+include ":staff:include/staff";
 
 program textcmd_accountpolicyinfo( who, text )
 
 	// 2026-10-01: takes an account name, so it works on an offline account; with no name
 	// it targets a character, as before.
 	var account_name := "";
+	text := AP_PanelText( who, text ); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 	if( text )
 		account_name := ACCT_TrimDiscordID( text );
 	endif
@@ -25,6 +28,7 @@ program textcmd_accountpolicyinfo( who, text )
 	endif
 
 	SendSysMessage( who, "Account: " + info["AccountName"], 3, 53 );
+	LogCommand( who, GetProcess(GetPid()).name, "account " + info["AccountName"], "Viewed login policy info" ); // 2026-12-10: was not logged
 	SendSysMessage( who, "DiscordIDRaw: " + CStr( info["DiscordIDRaw"] ));
 	SendSysMessage( who, "DiscordIDNorm: " + CStr( info["DiscordIDNorm"] ));
 	SendSysMessage( who, "HouseholdId: " + CStr( info["HouseholdId"] ));

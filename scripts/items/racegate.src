@@ -1,7 +1,7 @@
 use uo;
 use basic;
 
-include ":admin:include/adminpanel";
+include ":adminpanel:include/adminpanel";
 
 program walkon_racegate(who, me)
 

@@ -2,11 +2,12 @@
 use uo;
 include ":staff:include/staff";
 include "include/client";
+include ":adminpanel:include/panelpick";
 
 program buzz( who )
 
    Sendsysmessage( who , "Who should i give a shave to?" );
-   var guy := Target( who );
+   var guy := AP_TargetOrPick( who ); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 
    var hair := GetEquipmentByLayer( guy, LAYER_BEARD );
 	LogCommand(who, GetProcess(GetPid()).name, guy.name+"/"+guy.serial);

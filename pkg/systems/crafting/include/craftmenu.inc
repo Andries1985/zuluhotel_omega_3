@@ -110,16 +110,17 @@ const CRAFTMENU_BTN_CATEGORY_BASE  := 910000; // + index into the categories lis
 // toggle (set 1 to get build-time timing in the server console).
 const CRAFTMENU_BACKDROP  := 5054;
 const CRAFTMENU_PANEL_BG  := 2624;
-const CRAFTMENU_DEBUG_ON  := 0;
+//const CRAFTMENU_DEBUG_ON  := 0;
 
 const CRAFTMENU_SIDEBAR_BANK_SIZE  := 10; // categories per sidebar page (row 11 reserved for << >> nav)
 const CRAFTMENU_CATEGORY_PAGE_SIZE := 10; // recipes per selections-panel page (row 11 reserved for Prev/Next nav)
 
-function CraftMenu_Debug( msg )
-	if( CRAFTMENU_DEBUG_ON )
-		Print( "[craftmenu] " + msg );
-	endif
-endfunction
+// 2026-12-10: debug helper commented out with all its calls (no longer needed); uncomment the const, this function and the calls to trace again.
+//function CraftMenu_Debug( msg )
+	//if( CRAFTMENU_DEBUG_ON )
+		//Print( "[craftmenu] " + msg );
+	//endif
+//endfunction
 
 
 // All gump text goes through these two rather than calling GFTextLine
@@ -135,7 +136,7 @@ endfunction
 // long/variable-length strings.
 const CRAFTMENU_APPROX_CHAR_WIDTH := 8;
 
-function CraftMenu_Text( byref gump, x, y, width, text )
+function CraftMenu_Text( byref gump, x, y, unused width, text )
 	GFTextLine( gump, x, y, 1153, text );
 endfunction
 
@@ -1207,7 +1208,7 @@ function CraftMenu_CanMakeElement( character, key, cfg, skill_id, appear_at, byr
 	// 2026-12-03: optional per-recipe gate (e.g. Alchemy Plus's mage-only Totem/Elixir).
 	if( cfg[key].RequiresCProp )
 		if( !GetObjProperty( character, cfg[key].RequiresCProp ) )
-			CraftMenu_Debug( "REJECT key=" + key + " -- lacks cprop " + cfg[key].RequiresCProp );
+			//CraftMenu_Debug( "REJECT key=" + key + " -- lacks cprop " + cfg[key].RequiresCProp );
 			return 0;
 		endif
 	endif
@@ -1223,7 +1224,7 @@ function CraftMenu_CanMakeElement( character, key, cfg, skill_id, appear_at, byr
 		diff := 150;
 	endif
 	if( effective_skill < ( diff + appear_at ) )
-		CraftMenu_Debug( "REJECT key=" + key + " -- primary skill " + effective_skill + " < needed " + (diff + appear_at) + " (diff=" + diff + " appear_at=" + appear_at + ")" );
+		//CraftMenu_Debug( "REJECT key=" + key + " -- primary skill " + effective_skill + " < needed " + (diff + appear_at) + " (diff=" + diff + " appear_at=" + appear_at + ")" );
 		return 0;
 	endif
 
@@ -1235,7 +1236,7 @@ function CraftMenu_CanMakeElement( character, key, cfg, skill_id, appear_at, byr
 			co_diff := 150;
 		endif
 		if( GetEffectiveSkill( character, CInt(cfg[key].CoSkillid) ) < ( co_diff + appear_at ) )
-			CraftMenu_Debug( "REJECT key=" + key + " -- CoSkillid " + cfg[key].CoSkillid + " skill " + GetEffectiveSkill(character, CInt(cfg[key].CoSkillid)) + " < needed " + (co_diff + appear_at) );
+			//CraftMenu_Debug( "REJECT key=" + key + " -- CoSkillid " + cfg[key].CoSkillid + " skill " + GetEffectiveSkill(character, CInt(cfg[key].CoSkillid)) + " < needed " + (co_diff + appear_at) );
 			return 0;
 		endif
 	endif
@@ -1247,32 +1248,32 @@ function CraftMenu_CanMakeElement( character, key, cfg, skill_id, appear_at, byr
 	var category := cfg[key].Category;
 	var need1 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( cfg[key].Material, costDivider, costRoundUp ), category );
 	if( !CraftMenu_HasEnoughOfSlot( character, cfg[key].MaterialType, need1, cfg[key].Material1Objtype, cache ) )
-		CraftMenu_Debug( "REJECT key=" + key + " -- slot1 " + cfg[key].MaterialType + " short of " + need1 );
+		//CraftMenu_Debug( "REJECT key=" + key + " -- slot1 " + cfg[key].MaterialType + " short of " + need1 );
 		return 0;
 	endif
 	if( cfg[key].Material2Type )
 		var need2 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( cfg[key].Material2, costDivider, costRoundUp ), category );
 		if( !CraftMenu_HasEnoughOfSlot( character, cfg[key].Material2Type, need2, cfg[key].Material2Objtype, cache ) )
-			CraftMenu_Debug( "REJECT key=" + key + " -- slot2 " + cfg[key].Material2Type + " short of " + need2 );
+			//CraftMenu_Debug( "REJECT key=" + key + " -- slot2 " + cfg[key].Material2Type + " short of " + need2 );
 			return 0;
 		endif
 	endif
 	if( cfg[key].Material3Type )
 		var need3 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( cfg[key].Material3, costDivider, costRoundUp ), category );
 		if( !CraftMenu_HasEnoughOfSlot( character, cfg[key].Material3Type, need3, cfg[key].Material3Objtype, cache ) )
-			CraftMenu_Debug( "REJECT key=" + key + " -- slot3 " + cfg[key].Material3Type + " short of " + need3 );
+			//CraftMenu_Debug( "REJECT key=" + key + " -- slot3 " + cfg[key].Material3Type + " short of " + need3 );
 			return 0;
 		endif
 	endif
 	if( cfg[key].Material4Type )
 		var need4 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( cfg[key].Material4, costDivider, costRoundUp ), category );
 		if( !CraftMenu_HasEnoughOfSlot( character, cfg[key].Material4Type, need4, cfg[key].Material4Objtype, cache ) )
-			CraftMenu_Debug( "REJECT key=" + key + " -- slot4 " + cfg[key].Material4Type + " short of " + need4 );
+			//CraftMenu_Debug( "REJECT key=" + key + " -- slot4 " + cfg[key].Material4Type + " short of " + need4 );
 			return 0;
 		endif
 	endif
 
-	CraftMenu_Debug( "ACCEPT key=" + key + " cat=" + cfg[key].Category );
+	//CraftMenu_Debug( "ACCEPT key=" + key + " cat=" + cfg[key].Category );
 	return 1;
 
 endfunction
@@ -1346,8 +1347,8 @@ endfunction
 // again.
 function CraftMenu_ShowCategoryGump( character, cfg, title, skill_id, appear_at, extra_options, qualityDivider := 0, costDivider := 0, costRoundUp := 0 )
 
-	var build_start := ReadGameClock();
-	CraftMenu_Debug( "ShowCategoryGump(" + title + ") starting" );
+	//var build_start := ReadGameClock();
+	//CraftMenu_Debug( "ShowCategoryGump(" + title + ") starting" );
 
 	var categories := CraftMenu_GetCategories( cfg );
 	var all_keys := GetConfigStringKeys( cfg );
@@ -1368,7 +1369,7 @@ function CraftMenu_ShowCategoryGump( character, cfg, title, skill_id, appear_at,
 		endif
 	endforeach
 	all_keys := real_keys;
-	CraftMenu_Debug( "ShowCategoryGump(" + title + "): " + len(categories) + " categories, " + len(all_keys) + " real recipe keys after filter, skill_id=" + skill_id + " qualityDivider=" + qualityDivider );
+	//CraftMenu_Debug( "ShowCategoryGump(" + title + "): " + len(categories) + " categories, " + len(all_keys) + " real recipe keys after filter, skill_id=" + skill_id + " qualityDivider=" + qualityDivider );
 
 	// Blacksmithy/Tinkering/Carpentry-style quality scaling (qualityDivider >
 	// 0): each distinct MaterialType's Difficulty is resolved against its
@@ -1457,8 +1458,8 @@ function CraftMenu_ShowCategoryGump( character, cfg, title, skill_id, appear_at,
 		cat_bank.append( CInt(Floor( Cdbl(cat_idx-1) / CRAFTMENU_SIDEBAR_BANK_SIZE )) );
 	endforeach
 
-	CraftMenu_Debug( "ShowCategoryGump(" + title + ") counting pass done in " + (ReadGameClock()-build_start)
-		+ "s -- categories=" + len(categories) + " recipes=" + len(all_keys) + " materials_totalled=" + total_cache.Size() );
+	//CraftMenu_Debug( "ShowCategoryGump(" + title + ") counting pass done in " + (ReadGameClock()-build_start)
+		//+ "s -- categories=" + len(categories) + " recipes=" + len(all_keys) + " materials_totalled=" + total_cache.Size() );
 
 	var total_categories := len(categories);
 	var bank_count;
@@ -1605,8 +1606,8 @@ function CraftMenu_ShowCategoryGump( character, cfg, title, skill_id, appear_at,
 			endif
 		endfor
 
-		CraftMenu_Debug( "ShowCategoryGump(" + title + ") built category " + current_cat_idx + " (" + pageCount + " pages) in "
-			+ (ReadGameClock()-build_start) + "s, sending..." );
+		//CraftMenu_Debug( "ShowCategoryGump(" + title + ") built category " + current_cat_idx + " (" + pageCount + " pages) in "
+			//+ (ReadGameClock()-build_start) + "s, sending..." );
 
 		var result := GFSendGump( character, gump );
 		if( !result )

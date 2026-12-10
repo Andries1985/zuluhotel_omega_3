@@ -1,22 +1,16 @@
 // Synopsis: Restore hits, mana, and stamina of a targeted mobile
 //////////////////////////////////////////////////////////////////////////
-//									//
-//	".refresh" - Restore Hits, Mana and Stamina of the target.	//
-//									//
+//	".refresh" - Restore Hits, Mana and Stamina of the target, and clear its hunger.
 //////////////////////////////////////////////////////////////////////////
-
-
+// 2026-12-10: the action itself is AP_DoRefresh in :adminpanel:include/adminactions, shared with .adminpanel.
 use uo;
 
-include "include/attributes";
-include ":staff:include/staff";
+include ":adminpanel:include/adminactions";
 
-program textcmd_refresh(who)
-	
-	var mobile := Target(who);
-	SetHP(mobile, GetMaxHP(mobile));
-	SetMana(mobile, GetMaxMana(mobile));
-	SetObjProperty(mobile, "hunger", 0);
-	SetStamina(mobile, GetMaxStamina(mobile));
-	LogCommand(who, GetProcess(GetPid()).name, mobile.name+"/"+mobile.serial);
+program textcmd_refresh( who )
+	var mobile := Target( who );
+	if( !mobile.isa(POLCLASS_MOBILE) )
+		return;
+	endif
+	AP_DoRefresh( who, mobile );
 endprogram

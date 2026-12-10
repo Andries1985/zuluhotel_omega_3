@@ -4,8 +4,11 @@ use os;
 
 include "include/constants";
 include "include/client";
+include ":staff:include/staff";
+include ":adminpanel:include/panelpick";
 
 program forcespawn(who, input)
+    input := AP_PanelText( who, input ); // 2026-12-10: .npcpanel passes the spawnpoint serial (panelpick.inc)
     var spawnpoint;
     if(!input)
         SendSysMessage(who, "Select Spawnpoint");
@@ -24,6 +27,7 @@ program forcespawn(who, input)
 	
     EraseObjProperty(spawnpoint, PROPID_SPAWNPOINT_NEXT_SPAWNING);
     PrintTextAbovePrivate( spawnpoint, "*primed*", who, FONT_NORMAL, 2595);
+    LogCommand(who, GetProcess(GetPid()).name, "spawnpoint "+spawnpoint.serial+" at "+spawnpoint.x+","+spawnpoint.y+" "+spawnpoint.realm, "Primed"); // 2026-12-10: was not logged
     SendSysMessage(who, "Spawnpoint is now waiting for next trigger");
 	
 endprogram

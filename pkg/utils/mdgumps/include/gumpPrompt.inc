@@ -39,13 +39,17 @@ function GumpPrompt(mobile, text, movable:=0, hue:=1153)
 	GFResizePic( gump_prompt, 0, 0, GFGetCfgConst("Defaults", "BackGround"), 300, 220 );
 	GFResizePic( gump_prompt, 15, 15, GFGetCfgConst("Defaults", "ForeGround"), 270, 190 );
 
-	GFHTMLArea( gump_prompt, 20, 20, 260, 154, text, 1, 1 );
-	// var y_pos := 25;
-	// foreach line in ( GFWordWrap( text, 260 ) )
-	// 	GFTextLine( gump_prompt, 20, y_pos, hue, line );
-	// 	y_pos := y_pos+20;
-	// 	SleepMS( 2 );
-	// endforeach
+	// 2026-12-10: hue honoured again - a custom hue draws word-wrapped coloured lines (as GumpPromptEx does), the default keeps the scrolling HTML area
+	if( hue == 1153 )
+		GFHTMLArea( gump_prompt, 20, 20, 260, 154, text, 1, 1 );
+	else
+		var y_pos := 25;
+		foreach line in ( GFWordWrap( text, 260 ) )
+			GFTextLine( gump_prompt, 20, y_pos, hue, line );
+			y_pos := y_pos+20;
+			SleepMS( 2 );
+		endforeach
+	endif
 
 	GFAddButton( gump_prompt, 120, 179, 2128, 2129, GF_CLOSE_BTN, 1 );
 

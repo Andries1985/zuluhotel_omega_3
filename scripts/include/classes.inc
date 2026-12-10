@@ -521,7 +521,7 @@ function HaveInvalidSkillEnchantmentForClasse( item , classeid )
 endfunction
 
 
-function HaveRestrictedModEnchantmentForClasse( item , classeid )
+function HaveRestrictedModEnchantmentForClasse( unused item , classeid )
 
 	var ret := 0;
 

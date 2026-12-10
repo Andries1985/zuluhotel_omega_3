@@ -59,7 +59,7 @@ case (foundwhat)
    var netpoints := 100;
    var equipped := whatequipped(character, 666);
    var net_location := GetFishingLocation(1, IsFishingInDungeon(character));
-   ResolveFishCatch(character, Random(12)+6, equipped, 1, net_location, 0, 100, 1000, netpoints);
+   ResolveFishCatch(character, Random(12)+6, equipped, net_location, 0, 100, 1000, netpoints);
 6: if (Random(10)>8)
 	it := CreateItemInBackpack( character,0x1E62,1);
         it.decay :=120;

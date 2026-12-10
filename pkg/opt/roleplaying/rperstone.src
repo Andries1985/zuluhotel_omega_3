@@ -4,9 +4,9 @@ use uo;
 include "include/client";
 include "include/classes";
 include "rper";
-include ":admin:include/adminpanel";
+include ":adminpanel:include/adminpanel";
 
-program OnUse_RPerFactionStone(who, newstone)
+program OnUse_RPerFactionStone(who, unused newstone)
 
     var alreadyjoined := GetObjProperty( who, "IsRPer" );
     var starterclass := GetObjProperty(who, "RPerStartClass");

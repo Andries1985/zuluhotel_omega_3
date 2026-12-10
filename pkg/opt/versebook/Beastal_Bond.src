@@ -94,7 +94,7 @@ program Beastal_Bond(parms)
 			// no animal bound
 			if (!has_bond && !who.concealed)
 				foreach animal in ListMobilesNearLocation( who.x, who.y, who.z, range, who.realm )
-					if (BondToAnimal(who, animal, range))
+					if (BondToAnimal(who, animal))
 						SendSysMessage(who, "You have established a magical bond between a creature.", 3, 67);
 						// 2026-09-22: used to start :versebook:Beastal_Bond_Reporting, which never
 						// existed; the wisp AI (ai_beastal_bond.src) does the reporting.
@@ -188,7 +188,8 @@ function ViewBondedBeast(who)
 
 endfunction
 
-function BondToAnimal(who, animal, range)
+// 2026-12-10: dropped the unused 'range' param (the caller already filters by range)
+function BondToAnimal(who, animal)
 	
 	if (GetObjProperty(who, "BeastalBond"))
 		return 0;

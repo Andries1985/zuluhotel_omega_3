@@ -5,7 +5,7 @@ use polsys;
 include "include/client";
 include "include/objtype";
 
-program on_insert( who, runebook, movetype, inserttype, item, existing_stack, amount_to_add )
+program on_insert( who, runebook, unused movetype, unused inserttype, item, unused existing_stack, unused amount_to_add )
 	
 	set_critical(1);
 	

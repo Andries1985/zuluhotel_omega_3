@@ -535,7 +535,7 @@ endfunction
 //
 //////////////////////////////////////////////////////////////////////////////////////
 
-function ApplyBardicHeal(who, person, amount)
+function ApplyBardicHeal(unused who, person, amount)
 
 	// healing items heal for more!
 	var healmod := CDbl(GetObjProperty(person, "HealingIncrease"));

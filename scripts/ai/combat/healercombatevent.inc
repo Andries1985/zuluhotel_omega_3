@@ -1,3 +1,4 @@
+// 2026-12-09: the self-heal / shape-change triggers use GetMaxHP, not GetStrength (STR no longer mirrors HP)
 
 
 include "include/random";
@@ -8,7 +9,7 @@ function process_combat_event(ev)
 
 	case (ev.type)
 		SYSEVENT_DAMAGED:
-			if ( (GetHP(me) < (GetStrength(me)/2)) and !(GetObjProperty( me , "Type" ) == "Undead" ) )
+			if ( (GetHP(me) < (GetMaxHP(me)/2)) and !(GetObjProperty( me , "Type" ) == "Undead" ) )
 				CastSpell(me,me,"gheal");
 				if( me.poisoned )
 					CastSpell(me,me,"cure");
@@ -53,7 +54,7 @@ function in_combat_event_loop(opponent)
 
 endfunction       
 
-function prepare_for_fight(opponent)
+function prepare_for_fight(unused opponent)
 
 	if( !GetObjProperty( me , "mr" ) )
 		if( "reflect" in NpcSpellList( me ) )	// 2026-12-06: only casters that list it

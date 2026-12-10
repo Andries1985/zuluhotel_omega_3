@@ -32,9 +32,29 @@ program cast_flame_spirit( parms )
 	endif
 
 	EraseObjProperty( caster , "#Casting" );
+	// 2026-12-09: the summoned creatures are their own templates now (Elementals designer), so the spawned
+	// holywisp / infernalwisp can be reworked freely; NPC casters with alignment good in npcdesc get the holy one
 	if (!caster.npctemplate)
-	    	SummonCreature( caster , "holywisp" , cast_loc );	
+	    	SummonCreature( caster , "holywispsummon" , cast_loc );
+	elseif( IsGoodNpcTemplate( caster.npctemplate ) )
+		SummonCreature( caster , "holywispsummon" , cast_loc );
 	else
-		SummonCreature( caster , "infernalwisp" , cast_loc );	
+		SummonCreature( caster , "infernalwispsummon" , cast_loc );
 	endif
 endprogram
+
+// 2026-12-09: alignment good in npcdesc.cfg; a package template ":pkg:name" is looked up as "name"
+function IsGoodNpcTemplate( tmpl_name )
+
+	tmpl_name := CStr( tmpl_name );
+	if( tmpl_name[1] == ":" )
+		var tmpl_parts := SplitWords( tmpl_name, ":" );
+		tmpl_name := tmpl_parts[Len(tmpl_parts)];
+	endif
+	var tmpl_elem := ReadConfigFile( "::npcdesc" )[tmpl_name];
+	if( !tmpl_elem )
+		return 0;
+	endif
+	return ( Lower( CStr( tmpl_elem.alignment ) ) == "good" );
+
+endfunction

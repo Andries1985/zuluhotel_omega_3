@@ -4,6 +4,7 @@ use os;
 
 include "include/attributes";
 include ":staff:include/staff";
+include ":adminpanel:include/panelpick";
 
 // 2026-09-23: the old version filled a local copy of the matrix in slots 0..48 and then saved the
 // number 20 as the whole matrix, which collapsed every cap on the target to the base cap
@@ -12,7 +13,7 @@ include ":staff:include/staff";
 program maxcaps( who )
 
 	SendSysMessage( who, "Target the player whose skill caps you want to raise to 150." );
-	var player := Target( who );
+	var player := AP_TargetOrPick( who ); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 	if( !player.IsA( POLCLASS_MOBILE ) )
 		SendSysMessage( who, "Cancelled." );
 		return;

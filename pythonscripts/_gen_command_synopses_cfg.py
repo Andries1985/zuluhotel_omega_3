@@ -40,6 +40,30 @@ def extract_synopsis(filepath):
         return None
 
 
+_pkg_enabled_cache = {}
+
+
+def in_disabled_package(path):
+    """True if the nearest pkg.cfg above `path` says Enabled 0 (2026-12-10: switched-off packages
+    such as pkg/systems/oldadminpanel and pkg/opt/Donator have no commands in game)."""
+    folder = os.path.dirname(os.path.abspath(path))
+    pkg_root = os.path.join(ROOT, "pkg")
+    while folder.startswith(pkg_root) and folder != pkg_root:
+        cfg = os.path.join(folder, "pkg.cfg")
+        if os.path.isfile(cfg):
+            if cfg not in _pkg_enabled_cache:
+                enabled = True
+                with open(cfg, "r", encoding="utf-8", errors="replace") as f:
+                    for line in f:
+                        m = re.match(r"\s*enabled\s+(\d+)", line, re.IGNORECASE)
+                        if m:
+                            enabled = m.group(1) != "0"
+                _pkg_enabled_cache[cfg] = enabled
+            return not _pkg_enabled_cache[cfg]
+        folder = os.path.dirname(folder)
+    return False
+
+
 def collect():
     """Return dict: command_name_lower -> (original_name, synopsis, level_label, cmdlevel).
     First occurrence wins -- scripts/textcmd/ is scanned before pkg/."""
@@ -57,6 +81,8 @@ def collect():
     for pattern, level_dir in sources:
         label, cmdlvl = LEVEL_MAP[level_dir]
         for path in sorted(glob.glob(pattern, recursive=True)):
+            if in_disabled_package(path):
+                continue
             name = os.path.splitext(os.path.basename(path))[0]
             key = name.lower()
             if key not in synopses:

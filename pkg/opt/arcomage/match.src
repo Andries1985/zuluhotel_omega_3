@@ -150,8 +150,8 @@ function ArcoRunGame( who, npc_serial, npc_name, rules, difficulty )
 		ArcoDrawInto( n );
 	endfor
 
-	ArcoDebug( "=== " + who.name + " vs " + npc_name + ", rule set " + CStr( rules.id ) + ", difficulty " + CStr( difficulty )
-		+ " (AI level " + CStr( level ) + "), goal tower " + CStr( rules.wintower ) + " / resource " + CStr( rules.winresource ) );
+	//ArcoDebug( "=== " + who.name + " vs " + npc_name + ", rule set " + CStr( rules.id ) + ", difficulty " + CStr( difficulty )
+		//+ " (AI level " + CStr( level ) + "), goal tower " + CStr( rules.wintower ) + " / resource " + CStr( rules.winresource ) );
 	ArcoLog( match, npc_name + " deals the cards. You go first." );
 	var active := 1;
 	var first_turn := 1;
@@ -168,9 +168,9 @@ function ArcoRunGame( who, npc_serial, npc_name, rules, difficulty )
 			active := 3 - active;
 		elseif( turn == ARCO_TURN_OVER )
 			var over := ArcoGameOver( p, n, rules, npc_name );
-			ArcoDebug( "=== Game over: " + over.result + " - " + over.reason );
-			ArcoDebug( "    " + who.name + ": " + ArcoSideSummary( p ) );
-			ArcoDebug( "    " + npc_name + ": " + ArcoSideSummary( n ) );
+			//ArcoDebug( "=== Game over: " + over.result + " - " + over.reason );
+			//ArcoDebug( "    " + who.name + ": " + ArcoSideSummary( p ) );
+			//ArcoDebug( "    " + npc_name + ": " + ArcoSideSummary( n ) );
 			return ArcoSoloEnd( over, match, p, n );
 		elseif( turn == ARCO_TURN_RESIGN )
 			return ArcoSoloEnd( struct{ "result" := "loss", "reason" := match.end_reason }, match, p, n );
@@ -219,8 +219,8 @@ function ArcoPlayerTurn( who, npc_serial, byref match, byref p, byref n, first_t
 	endif
 	ArcoDrawInto( p );
 	match.discard_mode := 0;
-	ArcoDebug( "-- " + match.who_name + "'s turn: " + ArcoSideSummary( p ) );
-	ArcoDebug( "   " + match.npc_name + ": " + ArcoSideSummary( n ) );
+	//ArcoDebug( "-- " + match.who_name + "'s turn: " + ArcoSideSummary( p ) );
+	//ArcoDebug( "   " + match.npc_name + ": " + ArcoSideSummary( n ) );
 
 	var empty_replies := 0;
 	var data, hand, btn, slot, card, p_before, n_before;
@@ -315,8 +315,8 @@ function ArcoNpcTurn( byref match, byref n, byref p, level )
 		return ARCO_TURN_OVER;
 	endif
 	ArcoDrawInto( n );
-	ArcoDebug( "-- " + match.npc_name + "'s turn: " + ArcoSideSummary( n ) );
-	ArcoDebug( "   " + match.who_name + ": " + ArcoSideSummary( p ) );
+	//ArcoDebug( "-- " + match.npc_name + "'s turn: " + ArcoSideSummary( n ) );
+	//ArcoDebug( "   " + match.who_name + ": " + ArcoSideSummary( p ) );
 
 	var discard_mode := 0;
 	var actions := 0;

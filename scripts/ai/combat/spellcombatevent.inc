@@ -1,3 +1,4 @@
+// 2026-12-09: the self-heal / shape-change triggers use GetMaxHP, not GetStrength (STR no longer mirrors HP)
 
 include "include/random";
 
@@ -7,7 +8,7 @@ function process_combat_event(ev)
 
 	case (ev.type)
         	SYSEVENT_DAMAGED:
-			if ( ( GetHP(me) < (GetStrength(me)/2)) and !(GetObjProperty( me , "Type" ) == "Undead" ) )
+			if ( ( GetHP(me) < (GetMaxHP(me)/2)) and !(GetObjProperty( me , "Type" ) == "Undead" ) )
 				CastSpell(me,me,"gheal");
 				Sleepms(500);
 				if( me.poisoned )
@@ -36,7 +37,7 @@ function spellattack(opponent)
 		return;
 	endif
 
-	// 2026-12-05: one check every 2 s, no 1 s wind-up. cast_pct (template, default 69) is the chance the
+	// 2026-12-05: one check every 2 s, no 1 s wind-up. cast_pct (template, default 50 = the old rate) is the chance the
 	// spell goes off (was a fixed 2-in-3); num_casts caps spells per fight, reset in post_combat(); unset = unlimited.
 	SetObjProperty(me,"#lastbreath",ReadGameClock() + 2);
 
@@ -61,7 +62,7 @@ function in_combat_event_loop(opponent)
 
 endfunction
 
-function prepare_for_fight(opponent)
+function prepare_for_fight(unused opponent)
 
 	// 2026-12-06: a new fight starts with a fresh cast count (post_combat is skipped when a fight ends in a flee)
 	EraseObjProperty(me, "#CastsThisFight");
@@ -81,7 +82,7 @@ endfunction
 
 function post_combat()
 
-	if( GetHP(me) < (GetStrength(me)/2) and !(GetObjProperty( me , "Type" ) == "Undead" ) )
+	if( GetHP(me) < (GetMaxHP(me)/2) and !(GetObjProperty( me , "Type" ) == "Undead" ) )
 		CastSpell(me,me,"gheal");
 		Sleepms(500);
 	endif

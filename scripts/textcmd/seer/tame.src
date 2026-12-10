@@ -3,11 +3,17 @@ use uo;
 
 include ":staff:include/staff";
 include "include/managers";
+include ":adminpanel:include/panelpick";
 
 program tame( who )
 
     SendSysmessage( who , "Tame what?" );
-    var npc := Target( who );
+    var npc := AP_TargetOrPick( who ); // 2026-12-10: .npcpanel can start this with the NPC already chosen (panelpick.inc)
+    // 2026-12-10: NPCs only; on a player this set a master and swapped their script to "tamed"
+    if( !npc.isa(POLCLASS_NPC) )
+        SendSysMessage( who, "That is not an NPC." );
+        return 0;
+    endif
 
     WarnManagerOfNpcDeath(npc);
     SetObjProperty( npc , "master" , who.serial );

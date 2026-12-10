@@ -11,7 +11,7 @@ include ":areaspawner:areaspawner";
 include "include/dotempmods";
 //include "util/bank";
 include "include/constants/locations";
-include ":admin:include/adminpanel";
+include ":adminpanel:include/adminpanel";
 include ":versebook:include/beastalbond";	// 2026-10-25: EndBeastalBond (ZH2.5 1.1.5 port)
 
 program logon( who )
@@ -126,10 +126,11 @@ program logon( who )
 			Eraseobjproperty(who,"starttime");
 		endif
 		var release := acc.getprop("Release");
-		if( who.x >= 5270 )
-			if( who.x <= 5312 )
-				if( who.y >= 1158 )
-					if( who.y <= 1192 )
+		// 2026-12-10: the new jail's area; this checked the old map's box and never matched.
+		if( who.x >= DEFAULT_JAIL_AREA_X1 && who.realm == DEFAULT_LOCATION_JAIL_R )
+			if( who.x <= DEFAULT_JAIL_AREA_X2 )
+				if( who.y >= DEFAULT_JAIL_AREA_Y1 )
+					if( who.y <= DEFAULT_JAIL_AREA_Y2 )
 						if( release > ReadGameClock() )
 							var timeremaining := ((release - ReadGameClock())/86400);
 							var timerh := ((release - ReadGameClock())%86400)/3600;

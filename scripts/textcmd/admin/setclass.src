@@ -6,8 +6,11 @@ use polsys;
 include ":mdgumps:include/gumps";
 include "include/classes";
 include "include/attributes";
+include ":adminpanel:include/panelpick";
+include ":adminpanel:include/adminactions";
 
 program textcmd_class(who, lvl)
+	lvl := AP_PanelText(who, lvl); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 
 	if (!lvl)
 		lvl := 1;
@@ -17,7 +20,7 @@ program textcmd_class(who, lvl)
 	// class picker/assignment entirely.
 	if( CInt(lvl) == 999 )
 		SendSysMessage(who, "Who do you want to reset to 0 skill?");
-		var resettarg := Target( who );
+		var resettarg := AP_TargetOrPick( who );
 		if( !resettarg )
 			return;
 		endif
@@ -28,12 +31,13 @@ program textcmd_class(who, lvl)
 		endforeach
 
 		IncRevision(resettarg);
+		AP_Record(who, resettarg, "All skills reset to 0"); // 2026-12-10: was not logged
 		SendSysMessage(resettarg, "Your skills have been reset to 0.", 3, 53);
 		return;
 	endif
 
 	SendSysMessage(who, "Who do you want to make spec "+lvl+"?");
-	var targ := Target( who );
+	var targ := AP_TargetOrPick( who );
 	if( !targ )
 		return;
 	elseif( !targ.acctname ) // 2026-10-25: an NPC's class assignment broke every world save (ZH2.5 1.1.5 port)
@@ -107,6 +111,7 @@ program textcmd_class(who, lvl)
 
 	AssignClasse( targ );
 	IncRevision(targ);
+	AP_Record(who, targ, "Class set to level " + lvl + " " + GetClasseName( classid )); // 2026-12-10: was not logged
 	SendSysMessage(targ, "You are now a level " + lvl + " " + GetClasseName( classid ), 3, 53);
 
 endprogram

@@ -9,6 +9,7 @@ include "include/areas";
 include "include/starteqp";
 include "../pkg/mobiles/npcs/include/NPCBackpacks";
 include "include/eventid";
+include "include/combatlog";	// 2026-12-06: CLogDeath (.combatlog)
 include ":karmafame:karmafame";
 include "include/dismount";
 include "include/managers";
@@ -24,6 +25,8 @@ include ":warriorforhire:include/wfhcommon";	// 2026-10-10: WFH_MAX_DEATHS
 include ":warriorforhire:include/wfhescrow";	// 2026-10-10: WFH_EscrowCorpseGear for a warrior its owner gave up
 
 program npcdeath(corpse)
+
+	CLogDeath( corpse, corpse.name );	// 2026-12-06: .combatlog (only NPCs seen in a logged fight)
 
 	if((GetObjProperty(corpse, "SpawnPoint")))
 		var spawnpoint := SystemFindObjectBySerial(GetObjProperty(corpse, "SpawnPoint"));
@@ -210,6 +213,11 @@ program npcdeath(corpse)
 				WFH_EscrowCorpseGear(corpse, killedowner);
 			endif
 		endif
+		// 2026-12-10: ".akill <range> credit" never counted: this early return skipped the champion step
+		// at the end. Count the kill here (no corpse wait); FindChampionSpawnKiller checks StaffChampCredit.
+		if( GetObjProperty(corpse, "iChampSpawn") and GetObjProperty(corpse, "StaffChampCredit") )
+			RegisterChampionSpawnKill(corpse);
+		endif
 		zapstorageareas(corpse);
 		return DestroyItem(corpse);
 	endif
@@ -271,7 +279,7 @@ program npcdeath(corpse)
 	endif
 
 	if(GetObjProperty(corpse, "QuestId"))
-		QP_Debug("[QuestPkg] npcdeath: QuestId tag seen on corpse "+CStr(corpse.serial)+", handing off to ProcessQuestKill"); // 2026-09-23: behind the quest debug switch like the rest
+		//QP_Debug("[QuestPkg] npcdeath: QuestId tag seen on corpse "+CStr(corpse.serial)+", handing off to ProcessQuestKill"); // 2026-09-23: behind the quest debug switch like the rest
 		ProcessQuestKill(corpse);
 	endif
 
@@ -306,6 +314,10 @@ function RegisterNPC(corpse)
 	var file := OpenDataFile("KilledNPCS");
 	if (!file)
 		CreateDataFile( "KilledNPCS");
+		file := OpenDataFile("KilledNPCS");	// 2026-12-10: re-open after creating, or the first kill ever was lost
+	endif
+	if (!file)
+		return 0;
 	endif
 
 	var currentelement := file.FindElement("NPCDeaths");

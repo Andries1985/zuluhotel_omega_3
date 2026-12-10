@@ -6,7 +6,7 @@ Use uo;
 // Constants
 
 
-program on_zap( character, item )
+program on_zap( character, unused item )
     var theitem;
     
     SendSysMessage( character, "Select item to zap." );

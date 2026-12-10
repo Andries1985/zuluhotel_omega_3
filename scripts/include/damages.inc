@@ -24,6 +24,7 @@ const DMGID_NO_RESIST	:= 0x0800;
 //include "include/storedamage";
 
 include "include/attributes";
+include "include/combatlog";	// 2026-12-06: CLogDamage (.combatlog)
 //include "include/constants";
 include ":karmafame:karmafame";
 //include "include/mobileutil";
@@ -63,6 +64,33 @@ function NpcStatDamageMultiplier( who, nsd_kind )
 	endcase
 
 	return 1.0;
+
+endfunction
+
+// 2026-12-09: SlainOnlyBy hint over the NPC, at most every 10 s ("#SlainHint" holds the next allowed time)
+function SlainOnlyByHint( who, slain_mask )
+
+	if( ReadGameClock() < CInt( GetObjProperty( who, "#SlainHint" ) ) )
+		return 0;
+	endif
+	SetObjProperty( who, "#SlainHint", ReadGameClock() + 10 );
+
+	var hint_names := array;
+	var hint_pairs := { {DMGID_FIRE, "fire"}, {DMGID_AIR, "air"}, {DMGID_EARTH, "earth"}, {DMGID_WATER, "water"}, {DMGID_NECRO, "necromancy"}, {DMGID_HOLY, "holy power"} };
+	foreach hint_pair in hint_pairs
+		if( slain_mask & hint_pair[1] )
+			hint_names.append( hint_pair[2] );
+		endif
+	endforeach
+	if( !hint_names.size() )
+		hint_names.append( "the right kind of blow" );	// 2026-12-09: a mask with none of the six element bits
+	endif
+	var hint_text := hint_names[1];
+	for hint_i := 2 to hint_names.size()
+		hint_text := hint_text + " or " + hint_names[hint_i];
+	endfor
+	PrintTextAbove( who, "*It clings on... only " + hint_text + " can end it*" );
+	return 1;
 
 endfunction
 
@@ -118,6 +146,24 @@ function ApplyTheDamage( who, by_who, dmg, attack_type := DMGID_PHYSICAL, pvp_cu
 		//endif
 	endif
 	
+	// 2026-12-09: CProp SlainOnlyBy (the Tainted shrines): a DMGID_* mask; a lethal blow of any other type leaves
+	// the NPC at 1 HP (staff .kill calls mobile.kill() and is not affected)
+	if( who.isA(POLCLASS_NPC) )
+		var slain_mask := CInt( GetObjProperty( who, "SlainOnlyBy" ) );
+		if( slain_mask && dmg >= GetHP(who) )
+			if( !(CInt(attack_type) & slain_mask) )
+				dmg := GetHP(who) - 1;
+				SlainOnlyByHint( who, slain_mask );
+				if( dmg <= 0 )
+					return 0;
+				endif
+			endif
+		endif
+	endif
+
+	// 2026-12-06: .combatlog - final damage (after immunity and the PvP cut), logged once before every exit below
+	CLogDamage( by_who, who, dmg, attack_type );
+
 	var factor := 1.0;
 	if( by_who.IsA(POLCLASS_NPC) )
 		var master := FindMaster(by_who);

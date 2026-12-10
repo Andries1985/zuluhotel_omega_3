@@ -57,6 +57,7 @@ program cast_paralyze( parms, spell_id )
 	
 	var immunity := IsProtected( caster , cast_on , circle );
 	if( immunity == IMMUNED )
+		CLogEffect( caster, cast_on, "paralyze IMMUNE" );	// 2026-12-07: .combatlog
 		return;
 	endif
 	
@@ -70,6 +71,7 @@ program cast_paralyze( parms, spell_id )
 	var prot := GetObjProperty( cast_on , "FreeAction" );
 	if( prot == 1)
 		SendSysmessage( cast_on, "You are magically protected from paralyzing effects" );
+		CLogEffect( caster, cast_on, "paralyze blocked (FreeAction)" );	// 2026-12-07: .combatlog
 		return;
 	elseif( prot == -1 )
 		magery := magery * 2;
@@ -77,7 +79,15 @@ program cast_paralyze( parms, spell_id )
 	endif
 	
 	var amt := 1 + Cint(magery / 30);
-	amt := ModifyWithMagicEfficiency( caster , Resisted( caster , cast_on , circle , amt) );
+	var rolled := amt;
+	var after_resist := Resisted( caster , cast_on , circle , amt);
+	amt := ModifyWithMagicEfficiency( caster , after_resist );
+	// 2026-12-07: .combatlog; an already-paralyzed target keeps its old timer (processtempmod skips a second "p" mod)
+	var para_note := "";
+	if( !CanMod( cast_on, "p" ) )	// 2026-12-09: the existing "p" temp mod is what skips the refresh, as in the hit scripts
+		para_note := " (already paralyzed, no refresh)";
+	endif
+	CLogEffect( caster, cast_on, "paralyze " + CInt(amt) + "s (rolled " + rolled + ", resist -> " + CInt(after_resist) + ")" + para_note );
 	DoTempMod(cast_on, "p", 1, amt);
     
 endprogram

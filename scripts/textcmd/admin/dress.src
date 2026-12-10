@@ -6,15 +6,17 @@ include ":staff:include/staff";
 include "include/attributes";
 include "include/client";
 include "include/random";
+include ":adminpanel:include/panelpick";
 
 program Dress (mstr, text)
+	text := AP_PanelText( mstr, text ); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 
 	if (!text)
 		SendSysMessage(mstr,"Usage is: DRESS [CLASS]");
 		return;
 	endif
 
-	var me := Target( mstr, TGTOPT_NOCHECK_LOS ); 
+	var me := AP_TargetOrPick( mstr, TGTOPT_NOCHECK_LOS ); 
 	if (!me)
 		return;
 	endif
@@ -533,7 +535,7 @@ function DressWar(me,gender)
 
 endfunction
 
-function DressMage(me,gender)
+function DressMage(me,unused gender)
 
 	var theitem;
 

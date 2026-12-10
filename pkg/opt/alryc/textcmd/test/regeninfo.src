@@ -5,6 +5,8 @@ use basicio;
 
 include "include/attributes";
 include ":attributes:regen";
+include ":adminpanel:include/panelpick";
+include ":staff:include/staff";
 
 // 2026-09-26: read-only QA reader for the stacking regen-rate modifier system
 // (pkg/systems/attributes/include/regen.inc). Rates are hundredths of a point per minute.
@@ -15,7 +17,7 @@ program regeninfo( who, text )
 		mob := who;
 	else
 		SendSysMessage( who, "Target the mobile to inspect (or use .regeninfo me).", 3, 66 );
-		mob := Target( who );
+		mob := AP_TargetOrPick( who ); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 	endif
 
 	if( !mob || !mob.isa(POLCLASS_MOBILE) )
@@ -23,6 +25,7 @@ program regeninfo( who, text )
 		return 0;
 	endif
 
+	LogCommand(who, GetProcess(GetPid()).name, mob.name + "/" + mob.serial, "Viewed regen rates"); // 2026-12-10: was not logged
 	SendSysMessage( who, "Regen info for " + mob.name + "  (poisoned: " + Cint(mob.poisoned) + ", default rate " + CORE_SETTINGS_DEFAULT_REGEN_RATE + ")", 3, 73 );
 
 	var vitalids := array{ VITALID_LIFE, VITALID_MANA, VITALID_STAMINA };

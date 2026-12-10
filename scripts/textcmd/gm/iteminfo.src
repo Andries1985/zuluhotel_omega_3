@@ -15,24 +15,25 @@ include "include/itemutil";
 include ":mdgumps:yesNo";
 
 //Set to 0 to silence all [iteminfo] console debug prints once this is verified working.
-const DBG_ON := 0;	// 2026-10-25: silenced on the user's request; set back to 1 to trace
+//const DBG_ON := 0;	// 2026-10-25: silenced on the user's request; set back to 1 to trace
 
-function Dbg( msg )
-
-	if( DBG_ON )
-		Print( "[iteminfo] " + msg );
-	endif
-
-endfunction
+// 2026-12-10: debug helper commented out with all its calls (no longer needed); uncomment the const, ItemIdDebug (was Dbg) and the calls to trace again.
+//function ItemIdDebug( msg )
+//
+	//if( DBG_ON )
+		//Print( "[iteminfo] " + msg );
+	//endif
+//
+//endfunction
 
 function DebugRenameItem( item )
 //Thin logging wrapper around the shared SetNameByEnchant (namingbyenchant.inc) so every
 //naming-relevant edit prints a visible before/after - this is the direct check for
 //whether Bug 2 (item never showing what was done to it) is actually fixed.
 
-	var before := item.desc;
+	//var before := item.desc;
 	SetNameByEnchant( item );
-	Dbg( "SetNameByEnchant: \"" + before + "\" -> \"" + item.desc + "\"" );
+	//ItemIdDebug( "SetNameByEnchant: \"" + before + "\" -> \"" + item.desc + "\"" );
 
 endfunction
 
@@ -673,8 +674,8 @@ program iteminfo( who )
 		return;
 	endif
 
-	Dbg( "=== targeted item: objtype=" + Hex(item.objtype) + " graphic=" + Hex(item.graphic) +
-		" serial=" + item.serial + " desc=\"" + item.desc + "\" ===" );
+	//ItemIdDebug( "=== targeted item: objtype=" + Hex(item.objtype) + " graphic=" + Hex(item.graphic) +
+		//" serial=" + item.serial + " desc=\"" + item.desc + "\" ===" );
 
 	var done := 0;
 	var safeexit := 0;
@@ -689,11 +690,11 @@ program iteminfo( who )
 		safeexit := safeexit + 1;
 
 		if( !result[0] )
-			Dbg( "loop exit: gump closed by client (X), iter=" + safeexit );
+			//ItemIdDebug( "loop exit: gump closed by client (X), iter=" + safeexit );
 			break;
 		endif
 
-		Dbg( "iter=" + safeexit + " button=" + result[0] );
+		//ItemIdDebug( "iter=" + safeexit + " button=" + result[0] );
 
 	case( result[0] )
 		1:
@@ -1115,16 +1116,16 @@ program iteminfo( who )
 	endcase
 
 		if( done )
-			Dbg( "loop exit: done flag set (item destroyed), iter=" + safeexit );
+			//ItemIdDebug( "loop exit: done flag set (item destroyed), iter=" + safeexit );
 			break;
 		endif
 
 		IncRevision( item );
-		Dbg( "post-edit state: desc=\"" + item.desc + "\" color=" + item.color );
+		//ItemIdDebug( "post-edit state: desc=\"" + item.desc + "\" color=" + item.color );
 
-		if( safeexit >= 500 )
-			Dbg( "loop exit: safeexit backstop hit - this should not normally happen" );
-		endif
+		//if( safeexit >= 500 )
+			//ItemIdDebug( "loop exit: safeexit backstop hit - this should not normally happen" );
+		//endif
 	endwhile
 endprogram
 
@@ -1548,7 +1549,7 @@ function FillInArrays( item )
 					var hitcfg := ReadConfigFile( ":combat:hitscriptdesc" );
 					var scriptnum := GetObjProperty( item , "HitscriptNumber" );
 					var CProp := hitcfg[scriptnum].CProp;
-					Dbg( "FillInArrays (weapon): HitscriptNumber=" + scriptnum + " CProp=" + CProp );
+					//ItemIdDebug( "FillInArrays (weapon): HitscriptNumber=" + scriptnum + " CProp=" + CProp );
 					if( CProp )
 						data[57] := CProp;
 						data[58] := GetObjProperty( item , CProp );
@@ -1594,7 +1595,7 @@ function FillInArrays( item )
 					var hitcfg := ReadConfigFile( ":combat:onhitscriptdesc" );
 					var scriptnum := GetObjProperty( item , "OnHitscriptNumber" );
 					var CProp := hitcfg[scriptnum].CProp;
-					Dbg( "FillInArrays (armor): OnHitscriptNumber=" + scriptnum + " CProp=" + CProp );
+					//ItemIdDebug( "FillInArrays (armor): OnHitscriptNumber=" + scriptnum + " CProp=" + CProp );
 					// 2026-10-25: no edit button for a row without a CProp, same as the weapon branch (ZH2.5 1.1.5 port)
 					if( CProp )
 						data[57] := CProp;
@@ -1809,16 +1810,16 @@ function PromptInt( who , msg )
 	var val := Cint(RequestInput( who , who.backpack , "Enter a value." ));
 
 	if( !val )
-		Dbg( "PromptInt(\"" + msg + "\"): cancelled/blank" );
+		//ItemIdDebug( "PromptInt(\"" + msg + "\"): cancelled/blank" );
 		return NOVAL;
 	endif
 
 	if( val == 9999 )
-		Dbg( "PromptInt(\"" + msg + "\"): reset to 0" );
+		//ItemIdDebug( "PromptInt(\"" + msg + "\"): reset to 0" );
 		return 0;
 	endif
 
-	Dbg( "PromptInt(\"" + msg + "\"): entered " + val );
+	//ItemIdDebug( "PromptInt(\"" + msg + "\"): entered " + val );
 	return val;
 
 endfunction
@@ -1827,7 +1828,7 @@ function ClampInt( who , val , lo , hi )
 
 	if( val < lo or val > hi )
 		SendSysmessage( who , "Value must be between " + lo + " and " + hi + ". Not applied." );
-		Dbg( "ClampInt: rejected " + val + " (range " + lo + "-" + hi + ")" );
+		//ItemIdDebug( "ClampInt: rejected " + val + " (range " + lo + "-" + hi + ")" );
 		return NOVAL;
 	endif
 
@@ -1864,13 +1865,13 @@ function PickTierValue( who , choices , title )
 	var result := SendDialogGump( who , layout2 , data2 );
 
 	if( !result[0] )
-		Dbg( "PickTierValue(\"" + title + "\"): cancelled" );
+		//ItemIdDebug( "PickTierValue(\"" + title + "\"): cancelled" );
 		return NOVAL;
 	elseif( result[0] == (len(choices)+1) )
-		Dbg( "PickTierValue(\"" + title + "\"): Clear/Remove picked" );
+		//ItemIdDebug( "PickTierValue(\"" + title + "\"): Clear/Remove picked" );
 		return 0;
 	else
-		Dbg( "PickTierValue(\"" + title + "\"): picked " + choices[result[0]] );
+		//ItemIdDebug( "PickTierValue(\"" + title + "\"): picked " + choices[result[0]] );
 		return choices[result[0]];
 	endif
 
@@ -1906,13 +1907,13 @@ function PickStringChoice( who , choices , title )
 	var result := SendDialogGump( who , layout2 , data2 );
 
 	if( !result[0] )
-		Dbg( "PickStringChoice(\"" + title + "\"): cancelled" );
+		//ItemIdDebug( "PickStringChoice(\"" + title + "\"): cancelled" );
 		return "";
 	elseif( result[0] == (len(choices)+1) )
-		Dbg( "PickStringChoice(\"" + title + "\"): Clear/Remove picked" );
+		//ItemIdDebug( "PickStringChoice(\"" + title + "\"): Clear/Remove picked" );
 		return "CLEAR";
 	else
-		Dbg( "PickStringChoice(\"" + title + "\"): picked " + choices[result[0]] );
+		//ItemIdDebug( "PickStringChoice(\"" + title + "\"): picked " + choices[result[0]] );
 		return choices[result[0]];
 	endif
 
@@ -2031,7 +2032,7 @@ function EditElementalDamage( who , item )
 			else
 				EraseObjProperty( item , "ElementalDamage" );
 			endif
-			Dbg( "ElementalDamage now: " + rebuilt );
+			//ItemIdDebug( "ElementalDamage now: " + rebuilt );
 		endif
 	endwhile
 
@@ -2083,7 +2084,7 @@ function ChangeToGMCounterpart( who , item )
 		endif
 	endforeach
 
-	Dbg( "ChangeToGMCounterpart: found " + len(names) + " candidate(s) for graphic " + Hex(item.graphic) );
+	//ItemIdDebug( "ChangeToGMCounterpart: found " + len(names) + " candidate(s) for graphic " + Hex(item.graphic) );
 
 	if( !len(names) )
 		SendSysmessage( who , "No GM counterpart found for graphic " + Hex(item.graphic) + "." );
@@ -2133,7 +2134,7 @@ function ChangeToGMCounterpart( who , item )
 	var oldz := item.z;
 	var oldrealm := item.realm;
 	var oldobjtype := item.objtype;
-	var oldgraphic := item.graphic;
+	//var oldgraphic := item.graphic;
 
 	LogCommand(who, GetProcess(GetPid()).name, "objtype "+Hex(oldobjtype)+"/"+item.serial, "Converting to GM counterpart: "+names[pick]);
 	DestroyItem( item );
@@ -2152,11 +2153,11 @@ function ChangeToGMCounterpart( who , item )
 
 	if( !newitem )
 		SendSysmessage( who , "Failed to create the GM counterpart - the original item is gone." );
-		Dbg( "ChangeToGMCounterpart: create FAILED for objtype " + Hex(objtypes[pick]) );
+		//ItemIdDebug( "ChangeToGMCounterpart: create FAILED for objtype " + Hex(objtypes[pick]) );
 		return 0;
 	endif
 
-	Dbg( "ChangeToGMCounterpart: " + Hex(oldgraphic) + "/" + Hex(oldobjtype) + " -> " + Hex(newitem.objtype) + " (\"" + names[pick] + "\") desc=\"" + newitem.desc + "\"" );
+	//ItemIdDebug( "ChangeToGMCounterpart: " + Hex(oldgraphic) + "/" + Hex(oldobjtype) + " -> " + Hex(newitem.objtype) + " (\"" + names[pick] + "\") desc=\"" + newitem.desc + "\"" );
 	SendSysmessage( who , "Converted to " + newitem.desc + "." );
 
 	return newitem;
@@ -2167,15 +2168,15 @@ function ClearOtherStatMods( item , keep )
 //str/int/dex are mutually exclusive on a real drop - never more than one.
 
 	if( keep != "str" and GetObjProperty( item , "str" ) )
-		Dbg( "ClearOtherStatMods: erasing str (keeping " + keep + ")" );
+		//ItemIdDebug( "ClearOtherStatMods: erasing str (keeping " + keep + ")" );
 		EraseObjProperty( item , "str" );
 	endif
 	if( keep != "int" and GetObjProperty( item , "int" ) )
-		Dbg( "ClearOtherStatMods: erasing int (keeping " + keep + ")" );
+		//ItemIdDebug( "ClearOtherStatMods: erasing int (keeping " + keep + ")" );
 		EraseObjProperty( item , "int" );
 	endif
 	if( keep != "dex" and GetObjProperty( item , "dex" ) )
-		Dbg( "ClearOtherStatMods: erasing dex (keeping " + keep + ")" );
+		//ItemIdDebug( "ClearOtherStatMods: erasing dex (keeping " + keep + ")" );
 		EraseObjProperty( item , "dex" );
 	endif
 
@@ -2196,7 +2197,7 @@ function ClearGroupOneMods( item , keep )
 
 	foreach prop in props
 		if( prop != keep and GetObjProperty( item , prop ) )
-			Dbg( "ClearGroupOneMods: erasing " + prop + " (keeping " + keep + ")" );
+			//ItemIdDebug( "ClearGroupOneMods: erasing " + prop + " (keeping " + keep + ")" );
 			EraseObjProperty( item , prop );
 		endif
 	endforeach
@@ -2815,9 +2816,9 @@ function EditQuality( who , item )
 	//captures that boost by setting hp:=maxhp right after creation (see
 	//pkg/std/blacksmithy/make_blacksmith_items.src); mirror that here so a GM-set quality
 	//actually behaves like a freshly crafted item instead of being cosmetic.
-	var oldhp := item.hp;
+	//var oldhp := item.hp;
 	item.hp := item.maxhp;
-	Dbg( "EditQuality: quality=" + val + " hp refreshed " + oldhp + " -> " + item.hp + " (maxhp=" + item.maxhp + ")" );
+	//ItemIdDebug( "EditQuality: quality=" + val + " hp refreshed " + oldhp + " -> " + item.hp + " (maxhp=" + item.maxhp + ")" );
 
 endfunction
 
@@ -2899,7 +2900,7 @@ function ChangeFromSkillList( who , item )
 	
 	var choices := GetSkillTierChoicesForItem( item );
 	var val := PickTierValue( who , choices , "Increase " + cfg[res[0]-1].Skill + " by:" );
-	Dbg( "ChangeFromSkillList: skill=" + cfg[res[0]-1].Skill + " picked=" + val );
+	//ItemIdDebug( "ChangeFromSkillList: skill=" + cfg[res[0]-1].Skill + " picked=" + val );
 	if( val == NOVAL or !val )
 		SendSysmessage( who , "Canceled" );
 		return;
@@ -3221,11 +3222,11 @@ function SetCreatureTypeFromList( who , item )
 	if( item.ar )
 		SetObjProperty( item , "OnHitscriptNumber" , result[0] );
 		SetObjProperty( item , "ProtectedType" , cfg[result[0]].Type );
-		Dbg( "SetCreatureTypeFromList: OnHitscriptNumber=" + result[0] + " ProtectedType=" + cfg[result[0]].Type );
+		//ItemIdDebug( "SetCreatureTypeFromList: OnHitscriptNumber=" + result[0] + " ProtectedType=" + cfg[result[0]].Type );
 	else
 		SetObjProperty( item , "HitscriptNumber" , result[0] );
 		SetObjProperty( item , "SlayType" , cfg[result[0]].Type );
-		Dbg( "SetCreatureTypeFromList: HitscriptNumber=" + result[0] + " SlayType=" + cfg[result[0]].Type );
+		//ItemIdDebug( "SetCreatureTypeFromList: HitscriptNumber=" + result[0] + " SlayType=" + cfg[result[0]].Type );
 	endif
 
 	return cfg[result[0]].Type;
@@ -3309,10 +3310,10 @@ function SetAnEffectScriptFromList( who , item )
 	ResetHitscriptPropsExcep( item );
 	if( item.ar )
 		SetObjProperty( item , "OnHitscriptNumber" , result[0] );
-		Dbg( "hitscript picker: OnHitscriptNumber := " + result[0] );
+		//ItemIdDebug( "hitscript picker: OnHitscriptNumber := " + result[0] );
 	else
 		SetObjProperty( item , "HitscriptNumber" , result[0] );
-		Dbg( "hitscript picker: HitscriptNumber := " + result[0] );
+		//ItemIdDebug( "hitscript picker: HitscriptNumber := " + result[0] );
 	endif
 
 	CProp := cfg[result[0]].CProp;
@@ -3409,10 +3410,10 @@ function SetAGreaterScriptFromList( who , item )
 	ResetHitscriptPropsExcep( item );
 	if( item.ar )
 		SetObjProperty( item , "OnHitscriptNumber" , result[0] );
-		Dbg( "hitscript picker: OnHitscriptNumber := " + result[0] );
+		//ItemIdDebug( "hitscript picker: OnHitscriptNumber := " + result[0] );
 	else
 		SetObjProperty( item , "HitscriptNumber" , result[0] );
-		Dbg( "hitscript picker: HitscriptNumber := " + result[0] );
+		//ItemIdDebug( "hitscript picker: HitscriptNumber := " + result[0] );
 	endif
 
 	CProp := cfg[result[0]].CProp;
@@ -3513,10 +3514,10 @@ function SetASpecialScriptFromList( who , item )
 	ResetHitscriptPropsExcep( item );
 	if( item.ar )
 		SetObjProperty( item , "OnHitscriptNumber" , result[0] );
-		Dbg( "hitscript picker: OnHitscriptNumber := " + result[0] );
+		//ItemIdDebug( "hitscript picker: OnHitscriptNumber := " + result[0] );
 	else
 		SetObjProperty( item , "HitscriptNumber" , result[0] );
-		Dbg( "hitscript picker: HitscriptNumber := " + result[0] );
+		//ItemIdDebug( "hitscript picker: HitscriptNumber := " + result[0] );
 	endif
 
 	CProp := cfg[result[0]].CProp;

@@ -6,10 +6,12 @@ use uo;
 
 include "include/client";
 include ":powerhour:include/powerhour"; // 2026-10-08: shared property names and PPH_ClearFlags
+include ":adminpanel:include/panelpick";
+include ":adminpanel:include/adminactions";
 
 program resetph( who )
 
-    var mobile := target(who);
+    var mobile := AP_TargetOrPick(who); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
     
     if (!mobile)
         SendSysMessage(who, "Canceled", FONT_NORMAL, 43);
@@ -43,5 +45,6 @@ program resetph( who )
     EraseObjProperty(mobile, PPH_PROP_PID);
 
     EraseObjProperty(mobile, PPH_PROP_SETTING);
+    AP_Record(who, mobile, "Power Hour use reset"); // 2026-12-10: was not logged
 
 endprogram

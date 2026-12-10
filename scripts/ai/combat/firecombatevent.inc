@@ -14,7 +14,7 @@ function process_combat_event(ev)
 
 endfunction
 
-function spellattack(opponent);
+function spellattack(unused opponent);
 
         cast_meteor(me);
 
@@ -26,7 +26,7 @@ function in_combat_event_loop(opponent)
          
 endfunction
 
-function prepare_for_fight(opponent)
+function prepare_for_fight(unused opponent)
 
 	DisableMainEvents();
 	EnableCombatEvents();

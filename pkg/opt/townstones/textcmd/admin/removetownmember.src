@@ -5,6 +5,8 @@ use basic;
 use datafile;
 use cfgfile;
 include ":townstone:tstone";
+include ":adminpanel:include/panelpick";
+include ":adminpanel:include/adminactions";
 
 const TOWNSTONE_DATAFILE := ":townstone:townstone_data";
 const TOWNSTONE_OBJTYPE := 0x35006;
@@ -17,7 +19,7 @@ var TOWNSTONE_REALMS := {"britannia", "britannia_alt", "ilshenar", "malas", "ter
 
 program textcmd_removetownmember(who)
 	SendSysMessage(who, "Select the character to remove from their town.");
-	var target_char := Target(who);
+	var target_char := AP_TargetOrPick(who); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 
 	if(!target_char)
 		SendSysMessage(who, "Cancelled.");
@@ -72,6 +74,7 @@ program textcmd_removetownmember(who)
 	SyncTownstoneState(stone);
 
 	SendSysMessage(target_char, "You are no longer citizen of " + town_name + ".");
+	AP_Record(who, target_char, "Removed from town " + town_name); // 2026-12-10: was not logged
 	SendSysMessage(who, "Removed " + target_char.name + " from " + town_name + ".");
 endprogram
 

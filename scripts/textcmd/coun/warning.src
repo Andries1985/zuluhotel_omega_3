@@ -1,27 +1,16 @@
 // Synopsis: Issue an official warning message to a targeted player
-/*
-        Maintened by *Edwards
-
-        Last Modifications 2009-05-30
-*/
+// 2026-12-10: the action itself is AP_DoWarn in :adminpanel:include/adminactions, shared with .adminpanel.
 use uo;
-use os;
 
-include ":staff:include/staff";
+include ":adminpanel:include/adminactions";
 
 program textcmd_warning( who )
-
 	SendSysMessage( who, "Select a player." );
-    	var targ :=  Target( who, TGTOPT_NOCHECK_LOS );
-        if( targ )
-    		PlayLightningBoltEffect( targ );
-		PlaySoundEffect( targ, 0x0207 );
-		SendSysMessage( targ, "You have been warned by "+who.name+"." );
-		Sleep(2);
-		PlayLightningBoltEffect( targ );
-		PlaySoundEffect( targ, 0x0029 );
+	var targ := Target( who, TGTOPT_NOCHECK_LOS );
+	if( !targ.isa(POLCLASS_MOBILE) )
+		SendSysMessage( who, "Cancelled." );
+		return 0;
 	endif
- 
-	LogCommand(who, GetProcess(GetPid()).name);
-    return 1;
+	AP_DoWarn( who, targ );
+	return 1;
 endprogram

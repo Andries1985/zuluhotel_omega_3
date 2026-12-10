@@ -59,7 +59,7 @@ program make_candles (character, item)
 	elseif (item.objtype == UOBJ_DIPPING_STICK and targetted.objtype == UOBJ_KETTLE_OF_WAX)
 		MakeCandles (character, item, targetted);
 	elseif (item.objtype == UOBJ_HEAD and targetted.objtype == UOBJ_EMPTY_KETTLE)
-		MakeSkullOutOfHead (character, item, targetted);
+		MakeSkullOutOfHead (character, item);
 	elseif (item.objtype == UOBJ_SKULL)
 		MakeSkullCandle (character, item, targetted);
 	else
@@ -140,7 +140,8 @@ endfunction
 //  called when the originally selected item was a head
 ///////////////////
 
-function MakeSkullOutOfHead (character, head, kettle)
+// 2026-12-10: dropped the unused 'kettle' param
+function MakeSkullOutOfHead (character, head)
 
 	PlaySoundEffect (character, 0x0021);
 	sleep (2);

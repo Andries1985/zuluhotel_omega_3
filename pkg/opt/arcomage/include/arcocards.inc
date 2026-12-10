@@ -18,7 +18,7 @@ const ARCO_RULESETS_CFG := ":arcomage:rulesets";
 
 // 2026-10-25: 1 = trace every game to the server console (AI options/choices, turn state).
 // Off since 2026-10-25 (game confirmed working); set to 1 to trace games again.
-const ARCO_DEBUG := 0;
+//const ARCO_DEBUG := 0;
 
 const ARCO_RESULT_NONE := 0;
 const ARCO_RESULT_A := 1;
@@ -123,7 +123,7 @@ const ARCO_LOG_KEEP := 4;
 
 function ArcoLog( byref match, line )
 
-	ArcoDebug( "  " + line );	// 2026-10-25: every board message also goes to the console trace
+	//ArcoDebug( "  " + line );	// 2026-10-25: every board message also goes to the console trace
 	var lines := match.log;
 	lines.append( line );
 	while( lines.size() > ARCO_LOG_KEEP )
@@ -195,13 +195,14 @@ function ArcoWinReason( winner, loser, rules, label, possessive )
 
 endfunction
 
-function ArcoDebug( text )
-
-	if( ARCO_DEBUG )
-		Print( "[Arcomage] " + text );
-	endif
-
-endfunction
+// 2026-12-10: debug helper commented out with all its calls (no longer needed); uncomment the const, this function and the calls to trace again.
+//function ArcoDebug( text )
+//
+	//if( ARCO_DEBUG )
+		//Print( "[Arcomage] " + text );
+	//endif
+//
+//endfunction
 
 // One line of a side's numbers, for the debug trace.
 function ArcoSideSummary( side )

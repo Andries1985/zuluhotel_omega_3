@@ -19,9 +19,11 @@ use os;
 include ":mdgumps:gumps";
 include ":mdgumps:gumps_ex";
 include ":staff:include/staff";
+include ":adminpanel:include/adminactions"; // 2026-12-10: .adminpanel starts this with the player chosen and its reason
 program silence(who)
+var panel_reason := AP_PanelReason(who);
 
-var targ := Target(who);
+var targ := AP_TargetOrPick(who);
 
 if (!targ.acct)
 	SendSysMessage(who, "You must target a player.");
@@ -94,6 +96,21 @@ endif
 SendSysMessage(who, "Player: '"+targ.name+"' chat restrictions updated.", 3, 53);
 
 SetObjProperty(targ, "SilenceOpts", silence2);
-LogCommand(who, GetProcess(GetPid()).name, targ.name+"/"+targ.serial, silence2);
+// 2026-12-10: command log + account note (with the panel's reason) via the shared helper
+var silence_names := {"speech", ".chat", "guild", ".msg", ".barter", "paging"};
+var silenced := "";
+var si;
+for (si := 1; si <= 6; si := si + 1)
+	if (silence2[si] == 1)
+		if (silenced)
+			silenced := silenced + ", ";
+		endif
+		silenced := silenced + silence_names[si];
+	endif
+endfor
+if (!silenced)
+	silenced := "nothing";
+endif
+AP_Record(who, targ, "Silence set to: " + silenced, panel_reason);
 
 endprogram

@@ -17,16 +17,17 @@ const QUESTPKG_STATE_PROP := "QuestState";
 
 // 2026-09-23: the package printed every journal open, tagged kill, fish catch and
 // giver conversation to the console; now only when QUESTPKG_DEBUG is 1.
-const QUESTPKG_DEBUG := 0;
+//const QUESTPKG_DEBUG := 0;
 
-function QP_Debug(msg)
-
-	if(QUESTPKG_DEBUG)
-		Print(msg);
-	endif
-
-	return 1;
-endfunction
+// 2026-12-10: debug helper commented out with all its calls (no longer needed); uncomment the const, this function and the calls to trace again.
+//function QP_Debug(msg)
+//
+	//if(QUESTPKG_DEBUG)
+		//Print(msg);
+	//endif
+//
+	//return 1;
+//endfunction
 
 function QP_OpenDataFile()
 
@@ -212,34 +213,34 @@ endfunction
 function QP_StartQuest(who, questid)
 
 	if(QP_IsQuestActive(who, questid))
-		QP_Debug("[QuestPkg] QP_StartQuest: quest "+CStr(questid)+" already active for "+who.name+", ignoring");
+		//QP_Debug("[QuestPkg] QP_StartQuest: quest "+CStr(questid)+" already active for "+who.name+", ignoring");
 		return 0;
 	endif
 
 	var elem := QP_GetQuestElem(questid);
 	if(elem.errortext)
-		QP_Debug("[QuestPkg] QP_StartQuest: quest "+CStr(questid)+" not found in quests.cfg -->"+elem.errortext);
+		//QP_Debug("[QuestPkg] QP_StartQuest: quest "+CStr(questid)+" not found in quests.cfg -->"+elem.errortext);
 		return 0;
 	endif
 
 	if(QP_IsQuestCompleted(who, questid) && !CInt(GetConfigString(elem, "Repeatable")))
-		QP_Debug("[QuestPkg] QP_StartQuest: quest "+CStr(questid)+" already completed and not repeatable for "+who.name+", ignoring");
+		//QP_Debug("[QuestPkg] QP_StartQuest: quest "+CStr(questid)+" already completed and not repeatable for "+who.name+", ignoring");
 		return 0;
 	endif
 
 	if(QP_IsQuestOnCooldown(who, questid))
-		QP_Debug("[QuestPkg] QP_StartQuest: quest "+CStr(questid)+" still on cooldown for "+who.name+", ignoring");
+		//QP_Debug("[QuestPkg] QP_StartQuest: quest "+CStr(questid)+" still on cooldown for "+who.name+", ignoring");
 		SendSysMessage(who, "That's not ready again yet.", 3, 73);
 		return 0;
 	endif
 
 	if(!QP_MeetsSkillGate(who, elem))
-		QP_Debug("[QuestPkg] QP_StartQuest: quest "+CStr(questid)+" skill gate not met by "+who.name+", ignoring");
+		//QP_Debug("[QuestPkg] QP_StartQuest: quest "+CStr(questid)+" skill gate not met by "+who.name+", ignoring");
 		SendSysMessage(who, "You're not skilled enough for that yet.", 3, 73);
 		return 0;
 	endif
 
-	QP_Debug("[QuestPkg] QP_StartQuest: starting quest "+CStr(questid)+" for "+who.name);
+	//QP_Debug("[QuestPkg] QP_StartQuest: starting quest "+CStr(questid)+" for "+who.name);
 
 	var qstate := dictionary;
 	qstate["Started"] := 1;
@@ -271,7 +272,7 @@ endfunction
 function QP_AbandonQuest(who, questid)
 
 	if(!QP_IsQuestActive(who, questid))
-		QP_Debug("[QuestPkg] QP_AbandonQuest: quest "+CStr(questid)+" not active for "+who.name+", ignoring");
+		//QP_Debug("[QuestPkg] QP_AbandonQuest: quest "+CStr(questid)+" not active for "+who.name+", ignoring");
 		return 0;
 	endif
 
@@ -299,7 +300,7 @@ function QP_ResetQuest(who, questid)
 	state[CInt(questid)] := 0;
 	QP_SaveState(who, state);
 
-	QP_Debug("[QuestPkg] QP_ResetQuest: reset quest "+CStr(questid)+" for "+who.name);
+	//QP_Debug("[QuestPkg] QP_ResetQuest: reset quest "+CStr(questid)+" for "+who.name);
 	if(!elem.errortext)
 		SendSysMessage(who, "Quest reset: "+GetConfigString(elem, "Name"), 3, 73);
 	endif
@@ -348,19 +349,19 @@ endfunction
 function QP_AdvanceObjective(who, questid, obj_index, amount := 1)
 
 	if(!QP_IsQuestActive(who, questid))
-		QP_Debug("[QuestPkg] QP_AdvanceObjective: quest "+CStr(questid)+" is not active for "+who.name+", ignoring");
+		//QP_Debug("[QuestPkg] QP_AdvanceObjective: quest "+CStr(questid)+" is not active for "+who.name+", ignoring");
 		return 0;
 	endif
 
 	var elem := QP_GetQuestElem(questid);
 	if(elem.errortext)
-		QP_Debug("[QuestPkg] QP_AdvanceObjective: quest "+CStr(questid)+" not found in quests.cfg -->"+elem.errortext);
+		//QP_Debug("[QuestPkg] QP_AdvanceObjective: quest "+CStr(questid)+" not found in quests.cfg -->"+elem.errortext);
 		return 0;
 	endif
 
 	var need := CInt(GetConfigString(elem, "ObjCount"+CInt(obj_index)));
 	if(!need)
-		QP_Debug("[QuestPkg] QP_AdvanceObjective: quest "+CStr(questid)+" has no ObjCount"+CStr(obj_index)+", ignoring");
+		//QP_Debug("[QuestPkg] QP_AdvanceObjective: quest "+CStr(questid)+" has no ObjCount"+CStr(obj_index)+", ignoring");
 		return 0;
 	endif
 
@@ -370,7 +371,7 @@ function QP_AdvanceObjective(who, questid, obj_index, amount := 1)
 
 	var current := CInt(objectives[CInt(obj_index)]);
 	if(current >= need)
-		QP_Debug("[QuestPkg] QP_AdvanceObjective: objective "+CStr(obj_index)+" on quest "+CStr(questid)+" already at target ("+CStr(current)+"/"+CStr(need)+"), no-op");
+		//QP_Debug("[QuestPkg] QP_AdvanceObjective: objective "+CStr(obj_index)+" on quest "+CStr(questid)+" already at target ("+CStr(current)+"/"+CStr(need)+"), no-op");
 		return 0;
 	endif
 
@@ -383,7 +384,7 @@ function QP_AdvanceObjective(who, questid, obj_index, amount := 1)
 	state[CInt(questid)] := qstate;
 	QP_SaveState(who, state);
 
-	QP_Debug("[QuestPkg] QP_AdvanceObjective: quest "+CStr(questid)+" objective "+CStr(obj_index)+" now "+CStr(current)+"/"+CStr(need)+" for "+who.name);
+	//QP_Debug("[QuestPkg] QP_AdvanceObjective: quest "+CStr(questid)+" objective "+CStr(obj_index)+" now "+CStr(current)+"/"+CStr(need)+" for "+who.name);
 	SendSysMessage(who, "Quest progress: "+GetConfigString(elem, "ObjText"+CInt(obj_index))+" ("+CStr(current)+"/"+CStr(need)+")", 3, 73);
 
 	var obj_total := QP_GetObjectiveCount(elem);
@@ -397,7 +398,7 @@ function QP_AdvanceObjective(who, questid, obj_index, amount := 1)
 	endfor
 
 	if(all_done)
-		QP_Debug("[QuestPkg] QP_AdvanceObjective: all objectives satisfied for quest "+CStr(questid)+", ready to turn in");
+		//QP_Debug("[QuestPkg] QP_AdvanceObjective: all objectives satisfied for quest "+CStr(questid)+", ready to turn in");
 		SendSysMessage(who, "All objectives complete for \""+GetConfigString(elem, "Name")+"\" -- return to the quest giver to turn it in.", 3, 73);
 	endif
 
@@ -469,7 +470,7 @@ function QP_CompleteQuest(who, questid, byref elem_in := 0)
 	var state := QP_GetState(who);
 	var qstate := state[CInt(questid)];
 	if(!qstate || CInt(qstate["Completed"]) == 1)
-		QP_Debug("[QuestPkg] QP_CompleteQuest: quest "+CStr(questid)+" not active or already completed for "+who.name+", ignoring");
+		//QP_Debug("[QuestPkg] QP_CompleteQuest: quest "+CStr(questid)+" not active or already completed for "+who.name+", ignoring");
 		return 0;
 	endif
 
@@ -514,7 +515,7 @@ function QP_CompleteQuest(who, questid, byref elem_in := 0)
 		rewards.append(reward);
 	endif
 
-	QP_Debug("[QuestPkg] QP_CompleteQuest: completing quest "+CStr(questid)+" for "+who.name);
+	//QP_Debug("[QuestPkg] QP_CompleteQuest: completing quest "+CStr(questid)+" for "+who.name);
 	qstate["Completed"] := 1;
 	qstate["LastCompleted"] := ReadGameClock();
 	state[CInt(questid)] := qstate;

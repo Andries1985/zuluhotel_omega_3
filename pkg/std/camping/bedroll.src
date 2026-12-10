@@ -4,7 +4,7 @@ use os;
 const LOGOUT_WAIT := 30;
 const UOBJECT_CAMPFIRE := 0xDE3;
 
-program use_bedroll( who, bedroll )
+program use_bedroll( who, unused bedroll )
 
    var items := ListItemsNearLocationOfType( who.x ,who.y, who.z, 2, UOBJECT_CAMPFIRE, who.realm );
    if( len(items) == 0 )

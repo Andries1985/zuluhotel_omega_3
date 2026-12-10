@@ -3,9 +3,11 @@ use uo;
 use os;
 include "include/client";
 include ":staff:include/staff";
+include ":adminpanel:include/panelpick";
 
 program GlobalNoLoot( who , time )
 
+	time := AP_PanelText( who, time ); // 2026-12-10: .npcpanel passes the minutes (panelpick.inc)
 	if( !time || GetGlobalProperty( "GlobalNoLoot" ))
 		if(!GetGlobalProperty( "GlobalNoLoot" ))
 			SendSysMessage( who , "The command works this way .globalnoloot 60 , this will set no loot for the entire world with the duration of 60 minutes" );
@@ -19,7 +21,10 @@ program GlobalNoLoot( who , time )
 	
 	time := CInt(time); // 2026-09-23: was time*60 here AND Sleep(time*60) below, so 60 minutes became 60 hours and the broadcast said 3600
 
-	SetGlobalProperty( "GlobalNoLoot", 1 );
+	// 2026-12-10 review: the flag holds this run's end time and only the run that set it clears it.
+	// Off and on again used to leave the first run's sleeper to end the second period early.
+	var ends := ReadGameClock() + time * 60 + 1;
+	SetGlobalProperty( "GlobalNoLoot", ends );
     Broadcast( "No loot area have been set for the entire world, duration: "+time+" minutes.", FONT_BOLD, 33 );
     Broadcast( "This can be removed earlier if staff decides so, no pre-warning will be given.", FONT_BOLD, 33 );
     Broadcast( "No ress killing or other bullshit to get around this, punishment will be very hard for this and no excuses will save you.", FONT_BOLD, 33 );
@@ -28,6 +33,9 @@ program GlobalNoLoot( who , time )
 	Sleep(1);
 	Sleep(time*60);
 
+	if( CInt( GetGlobalProperty( "GlobalNoLoot" ) ) != ends )
+		return; // turned off, or turned off and on again, in the meantime
+	endif
 	EraseGlobalProperty( "GlobalNoLoot" );
     Broadcast( "No loot area have been removed from the world.", FONT_BOLD, 33 );
 

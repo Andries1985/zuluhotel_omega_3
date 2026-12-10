@@ -6,7 +6,9 @@ use vitals;
 include "include/attributes";
 include ":mdgumps:include/gumps";
 include ":mdgumps:include/gumps_ex";
-include ":admin:include/adminpanel";
+include ":adminpanel:include/adminpanel";
+include ":adminpanel:include/panelpick";
+include ":adminpanel:include/adminactions";
 
 const BTN_CANCEL := 9000;
 const BTN_APPLY  := 9001;
@@ -22,7 +24,7 @@ const ENTRY_INT     := 7;
 const SKILL_ENTRY_BASE := 1000;
 
 program editcharacter( who )
-	var target_char := target( who );
+	var target_char := AP_TargetOrPick( who ); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 	if( !target_char )
 		SendSysMessage( who, "Cancelled." );
 		return;
@@ -106,6 +108,7 @@ program editcharacter( who )
 		SetBaseSkill( target_char, i, skill_value );
 	endfor
 
+	AP_Record( who, target_char, "Character edited (name, body, colour, stats, skills)" ); // 2026-12-10: was not logged
 	SendSysMessage( who, "Updated character '" + target_char.name + "'." );
 	SendSysMessage( who, "Gender=" + gender + " Graphic=" + target_char.graphic + " Color=" + target_char.color + "." );
 endprogram

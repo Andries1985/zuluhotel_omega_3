@@ -10,7 +10,7 @@ include "include/spelldata";
 include "include/classes";
 include "include/random";
 include "include/constants/locations";
-include ":admin:include/adminpanel";
+include ":adminpanel:include/adminpanel";
 include ":attributes:regen";
 include "include/spellprots";	// 2026-10-25: spell protection levels (ZH2.5 1.1.5 port)
 include "include/buffs";	// 2026-10-25: BuffOn / BuffOff / SendBuffPacket moved to buffs.inc (ZH2.5 1.1.5 port)

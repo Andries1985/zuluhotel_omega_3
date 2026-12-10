@@ -1,0 +1,41 @@
+// Synopsis: Take down a staff cage (from .adminpanel's Summon in a cage): target the caged player or any of its bars
+// 2026-12-10: the cage bars are immovable, so they never decay; this, the panel's Remove cage button
+// and Unparalyze are the ways to take one down without a restart.
+use uo;
+
+include ":adminpanel:include/adminactions";
+
+program textcmd_uncage( who )
+	SendSysMessage( who, "Target the caged player, or one of the cage bars." );
+	var targ := Target( who, TGTOPT_NOCHECK_LOS );
+	if( !targ )
+		SendSysMessage( who, "Cancelled." );
+		return 0;
+	endif
+	var mob := 0;
+	if( targ.isa(POLCLASS_MOBILE) )
+		mob := targ;
+	else
+		var owner_serial := CInt( GetObjProperty( targ, AP_CAGE_BAR_PROP ) );
+		if( !owner_serial )
+			SendSysMessage( who, "That is not a staff cage bar." );
+			return 0;
+		endif
+		mob := SystemFindObjectBySerial( owner_serial, SYSFIND_SEARCH_OFFLINE_MOBILES );
+		if( !mob )
+			// the caged character is gone: take down every bar marked for it near this one
+			var count := 0;
+			foreach item in ListItemsNearLocation( targ.x, targ.y, targ.z, 3, targ.realm )
+				if( CInt( GetObjProperty( item, AP_CAGE_BAR_PROP ) ) == owner_serial )
+					if( DestroyItem( item ) )
+						count := count + 1;
+					endif
+				endif
+			endforeach
+			SendSysMessage( who, "Removed " + count + " cage bars." );
+			return 1;
+		endif
+	endif
+	AP_DoUncage( who, mob );
+	return 1;
+endprogram

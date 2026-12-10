@@ -1,9 +1,11 @@
-// Synopsis: Instantly kill a targeted mobile
+// Synopsis: Kill a targeted mobile; an NPC leaves no corpse unless you add "corpse" (.kill corpse)
+// 2026-12-10: .kill = no corpse, no loot (as before); .kill corpse = a real death. .npcpanel can start it with the NPC chosen.
 use os;
 use uo;
 use vitals;
 
 include ":staff:include/staff";
+include ":adminpanel:include/adminactions";
 include "include/attributes";
 include "include/managers";
 
@@ -33,9 +35,11 @@ function TryForceClosePlayerVendor(byref who, byref mob)
 	return sent;
 endfunction
 
-program textcmd_kill( who )
+program textcmd_kill( who, text )
 
-	var tgt := TargetCoordinates( who );
+	text := AP_PanelText( who, text );
+	var leave_corpse := (Lower(CStr(text)) == "corpse");
+	var tgt := AP_TargetCoordsOrPick( who );
 
 	if( tgt.mobile )
  		var mob := tgt.mobile;
@@ -51,14 +55,12 @@ program textcmd_kill( who )
 			SendSysMessage( mob , who.name + " is trying to kill you." );
 			
 		elseif( !mob.dead )
-			LogCommand(who, GetProcess(GetPid()).name, mob.name+"/"+mob.serial);
-			RevokePrivilege( mob, "invul" );
-			setobjproperty( mob, "guardkill", 1);	
 			if(TryForceClosePlayerVendor(who, mob))
+				LogCommand(who, GetProcess(GetPid()).name, mob.name+"/"+mob.serial, "player vendor closed");
 				return;
 			endif
 			WarnManagerOfNpcDeath(mob);
-			mob.kill();
+			AP_DoKill( who, mob, leave_corpse ); // 2026-12-10: shared with .adminpanel (:adminpanel:include/adminactions)
 		else
 			SendSysMessage( who, "That Tickles!" );
 		endif

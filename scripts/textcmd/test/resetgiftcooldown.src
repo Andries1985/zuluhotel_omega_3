@@ -1,12 +1,14 @@
 // Synopsis: Clear the Christmas gift cooldown for a targeted player
 use uo;
 use os;
+include ":adminpanel:include/panelpick";
+include ":adminpanel:include/adminactions";
 
 // 2026-12-03: ported from ZH2.5 (b674d56).
 
 program resetgiftcooldown(who)
 	SendSysMessage(who, "Target a player to clear their Christmas gift cooldown.");
-	var mobile := Target(who);
+	var mobile := AP_TargetOrPick(who); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 
 	if(!mobile)
 		SendSysMessage(who, "Cancelled.");
@@ -19,6 +21,7 @@ program resetgiftcooldown(who)
 	endif
 
 	EraseObjProperty(mobile, "GiftedAlready");	// 2026-12-03: ZH3.0 keeps the durable plain key (Christmasgifts.src)
+	AP_Record(who, mobile, "Christmas gift cooldown reset"); // 2026-12-10: was not logged
 	SendSysMessage(who, "Gift cooldown cleared for " + mobile.name + ".");
 	if(mobile != who)
 		SendSysMessage(mobile, "Your Christmas gift cooldown has been reset by staff.");

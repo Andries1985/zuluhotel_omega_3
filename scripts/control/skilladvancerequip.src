@@ -64,7 +64,7 @@ program equip( who, it )
 		endif
 	endif
 
-	FixWeapon(who, it);
+	FixWeapon(it);
 	FixProt(who, it);	
 
 	if( it.objtype == 0x86ef or it.objtype == 0x86df or (GetObjProperty( it , "noloot" ) and !who.npctemplate) )
@@ -157,7 +157,8 @@ endfunction
 
 // This won't convert M or GM items!
 // this contains a lot of fixes for stuff i fucked up.  Not needed after an item wipe :P
-function FixWeapon(who, wep)
+// 2026-12-10: dropped the unused 'who' param
+function FixWeapon(wep)
 
 	if (GetObjProperty(wep, "SlayType") == "Human1")
 		SetObjProperty(wep, "SlayType", "Human");

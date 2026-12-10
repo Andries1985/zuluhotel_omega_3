@@ -1,29 +1,15 @@
 // Synopsis: Remove the RPer status from a targeted player
+// 2026-12-10: the action itself is AP_DoRPer in :adminpanel:include/adminactions, shared with .adminpanel.
 use uo;
-use os;
 
-include "include/client";
+include ":adminpanel:include/adminactions";
 
-program textcmd_rperoff(who)
-
-    SendSysMessage(who, "Who do you want to turn off [RPer] status for?", FONT_NORMAL, 2567 );
-
+program textcmd_rperoff( who )
+	SendSysMessage( who, "Who do you want to turn off [RPer] status for?", 3, 2567 );
 	var targ := Target( who );
-    var IsRPer := GetObjProperty(targ, "IsRPer");
-
-	if( !targ )
-        SendSysMessage(who, "Canceled!", FONT_NORMAL, 2595 );
+	if( !targ.isa(POLCLASS_MOBILE) )
+		SendSysMessage( who, "Canceled!", 3, 2595 );
 		return;
 	endif
-    
-    if(!IsRPer)
-        SendSysMessage(who, "Canceled! Target isn't part of the [RPer] faction.", FONT_NORMAL, 2595 );
-        return;
-    endif
-
-    EraseObjProperty(targ, "IsRPer");
-    SetObjProperty(targ, "WasRPer", 1);
-    SendSysMessage(who, "RPer status removed on " +targ.name, FONT_NORMAL, 2567 );
-    SendSysMessage(targ, "RPer status removed.", FONT_NORMAL, 2567 );
-
+	AP_DoRPer( who, targ, 0 );
 endprogram

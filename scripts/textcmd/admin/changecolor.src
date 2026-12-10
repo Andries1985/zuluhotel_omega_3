@@ -1,25 +1,25 @@
 // Synopsis: Change the color hue of a targeted object by color ID
+// 2026-12-10: the action itself is AP_DoSkinColour in :adminpanel:include/adminactions, shared with .adminpanel.
+// (for mobiles; items are recoloured as before)
 use uo;
 
-include "include/client";
-include "include/attributes";
+include ":adminpanel:include/adminactions";
 
-program changecolor( who , color )
-	if(!color)
-		SendSysMessage( who , "Works like this .changecolor <color-id>", FONT_NORMAL, 2595 );
+program changecolor( who, color )
+	if( !color )
+		SendSysMessage( who, "Works like this .changecolor <color-id>", 3, 2595 );
 		return;
 	endif
-	SendSysMessage( who , "Who do you want to give a permanent color change?", FONT_NORMAL, 2569 );
-		
+	SendSysMessage( who, "Who do you want to give a permanent color change?", 3, 2569 );
 	var targ := Target( who );
 	if( !targ )
-		SendSysMessage( who , "Canceled.", FONT_NORMAL, 2595 );
+		SendSysMessage( who, "Canceled.", 3, 2595 );
 		return;
 	endif
-	
-	color := Cint(color);
-	targ.truecolor := color;
-	targ.color := color;
-	SendSysMessage( who , "Done!.", FONT_NORMAL, 2601 );
-
+	if( targ.isa(POLCLASS_MOBILE) )
+		AP_DoSkinColour( who, targ, CInt(color) );
+		return;
+	endif
+	targ.color := CInt(color);
+	SendSysMessage( who, "Done!.", 3, 2601 );
 endprogram

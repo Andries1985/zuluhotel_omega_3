@@ -4,12 +4,13 @@ use uo;
 
 include ":staff:include/staff";
 include "include/attributes";
+include ":adminpanel:include/panelpick";
 
 program ft( who )
 	var totem;
 	var totemserial;
 	SendSysmessage( who , "Locate who's totem?" );
-	var player:= target(who);
+	var player:= AP_TargetOrPick(who); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 
 	LogCommand(who, GetProcess(GetPid()).name, player.name+"/"+player.serial);
 

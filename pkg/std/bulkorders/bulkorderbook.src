@@ -79,7 +79,8 @@ endfunction
 // mode "none" -- explicitly cleared, show everything. mode "book" -- the
 // persisted Book filter. mode "view" -- a one-off APPLY, not persisted.
 // Anything else (unset) -- unfiltered.
-function BOD_ActiveFilter(byref who, byref book)
+// 2026-12-10: dropped the unused 'who' param (both filter helpers read only the book)
+function BOD_ActiveFilter(byref book)
 	var mode := GetObjProperty(book, "BODFilterMode");
 	if( mode == "book" )
 		return GetObjProperty(book, "BODBookFilter");
@@ -89,7 +90,7 @@ function BOD_ActiveFilter(byref who, byref book)
 	return 0;
 endfunction
 
-function BOD_ActiveFilterLabel(byref who, byref book)
+function BOD_ActiveFilterLabel(byref book)
 	var mode := GetObjProperty(book, "BODFilterMode");
 	if( mode == "book" )
 		return "Using Book Filter";
@@ -171,7 +172,7 @@ endfunction
 
 function BOD_ShowBookGump(byref who, byref book, page)
 	var all_deeds := EnumerateItemsInContainer(book);
-	var filter := BOD_ActiveFilter(who, book);
+	var filter := BOD_ActiveFilter(book);
 	var deeds := BOD_FilteredDeeds(book, filter);
 	var total := deeds.Size();
 	var page_count := Cint(Ceil(CDbl(total) / BOD_BOOK_PAGE_SIZE));
@@ -193,7 +194,7 @@ function BOD_ShowBookGump(byref who, byref book, page)
 	GFAddButton(gump, 40, 45, 4011, 4013, GF_CLOSE_BTN, BOD_BOOK_BTN_FILTEROPTS);
 	GFTextLine(gump, 65, 47, 1153, "Filters/Options");
 	GFTextLine(gump, 220, 47, 1153, "Bulk Order Book (" + all_deeds.Size() + "/500)");
-	GFTextLine(gump, 500, 47, 88, BOD_ActiveFilterLabel(who, book));
+	GFTextLine(gump, 500, 47, 88, BOD_ActiveFilterLabel(book));
 
 	// Material names in this repo can run long (e.g. "Radiant Nimbus
 	// Diamond"), so col_amt needs real clearance past col_mat -- a narrow
@@ -367,7 +368,7 @@ function BOD_FamilyPageNum(byref families, cfgname)
 endfunction
 
 function BOD_ShowFilterGump(byref who, byref book)
-	var current := BOD_ActiveFilter(who, book);
+	var current := BOD_ActiveFilter(book);
 	if( !current )
 		current := BOD_BlankFilter();
 	endif

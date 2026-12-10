@@ -9,8 +9,9 @@ use os;
 
 include ":donationbox:include/donationbox";
 
-program onRemove( mobile, container, item, unused item_amount, unused movetype )
-	DonationDebug("onRemove mobile=0x" + Hex(mobile ? mobile.serial : 0) + " container=0x" + Hex(container ? container.serial : 0) + " item=0x" + Hex(item ? item.serial : 0));
+// 2026-12-10: mobile/container marked unused - their only reader was the DonationDebug call, now commented out
+program onRemove( unused mobile, unused container, item, unused item_amount, unused movetype )
+	//DonationDebug("onRemove mobile=0x" + Hex(mobile ? mobile.serial : 0) + " container=0x" + Hex(container ? container.serial : 0) + " item=0x" + Hex(item ? item.serial : 0));
 	if (item)
 		EraseObjProperty(item, DONATED_AT_PROP);
 		EraseObjProperty(item, DONATED_BY_PROP);

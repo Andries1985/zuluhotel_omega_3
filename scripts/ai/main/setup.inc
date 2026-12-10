@@ -29,7 +29,7 @@ num_casts  := speechelem.num_casts;	// 2026-12-05: casts allowed per fight (spel
 var equipname := speechelem.equip;
 saywords := speechelem.saywords;
 if (!cast_pct)
-        cast_pct := 69;	// 2026-12-05: % chance per 2 s check that a spell goes off (was an unused 10)
+        cast_pct := 50;	// 2026-12-06: % chance per 2 s check that a spell goes off; 50 = the old fixed rate (~15 casts a minute)
 endif
 flee_point := speechelem.flee_point;
 if (!flee_point)

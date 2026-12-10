@@ -8,12 +8,13 @@ include "include/client";
 include ":mdgumps:gumps";
 include ":mdgumps:gumps_ex";
 include ":staff:include/staff";
+include ":adminpanel:include/panelpick";
 const LOCKING_VALUE	:= 9999;
 
 program set_player_multiplierss( who )
 
 	SendSysMessage( who, "Select a player to set the multipliers on." );
-	var mobile := Target( who );
+	var mobile := AP_TargetOrPick( who ); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 	if( !mobile )
 		return;
 	endif

@@ -2,13 +2,14 @@
 // Command: .playermerchantstatus
 
 use uo;
+include ":adminpanel:include/panelpick";
 
 const TWO_MONTHS_SECONDS := 5184000;
 const DAY_SECONDS := 86400;
 
 program textcmd_playermerchantstatus(who)
 	SendSysMessage(who, "Target a player merchant.");
-	var vendor := Target(who, TGTOPT_NOCHECK_LOS);
+	var vendor := AP_TargetOrPick(who, TGTOPT_NOCHECK_LOS); // 2026-12-10: .npcpanel can start this with the NPC already chosen (panelpick.inc)
 	if(!vendor or !vendor.isa(POLCLASS_MOBILE))
 		SendSysMessage(who, "Invalid target.");
 		return;

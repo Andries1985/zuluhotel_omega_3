@@ -41,20 +41,21 @@ while (1)
 				if (ev.text["title"])
                     			titlegump(ev.source);
                     		elseif(ev.text["help"] or ev.text["hello"])
-        				tellinfo(ev.source);
+        				tellinfo();
 				elseif(ev.text["remove"])
 					setremovetitle(ev.source);
 				endif
 			SYSEVENT_ITEM_GIVEN:
 				ProcessItem(ev.source, ev.item);
 			SYSEVENT_ENTEREDAREA:
-				if (randomint(5)>3) tellinfo(ev.source); endif
+				if (randomint(5)>3) tellinfo(); endif
 		endcase
 	endif
 
 endwhile
 
-function tellinfo(who)
+// 2026-12-10: dropped the unused 'who' param (it only says to the room)
+function tellinfo()
 say("You can now get a new title.");
 //sleep(2);
 //say("Type title and select your new skill title.");
