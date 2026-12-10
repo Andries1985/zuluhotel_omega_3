@@ -5,12 +5,14 @@ use uo;
 use os;
 
 include "include/objtype";
+include ":adminpanel:include/panelpick";
+include ":adminpanel:include/adminactions";
 
 program givebulkorderbook(who)
 
 	var recipient := who;
 	SendSysMessage(who, "Target a player to give a bulk order book to, or press <ESC> for yourself.", color := 88);
-	var picked := Target(who);
+	var picked := AP_TargetOrPick(who); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 	if( picked )
 		recipient := picked;
 	endif
@@ -21,6 +23,7 @@ program givebulkorderbook(who)
 		return;
 	endif
 
+	AP_Record(who, recipient, "Given a bulk order book"); // 2026-12-10: was not logged
 	SendSysMessage(who, "Gave " + recipient.name + " a bulk order book.", color := 66);
 
 endprogram

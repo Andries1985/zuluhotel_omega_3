@@ -10,7 +10,7 @@ include "include/attributes";
 include "include/client";
 include ":mdgumps:gumps";
 include ":mdgumps:gumps_ex";
-include ":admin:include/adminpanel";
+include ":adminpanel:include/adminpanel";
 
 const TEXT_COLOR := 657;
 

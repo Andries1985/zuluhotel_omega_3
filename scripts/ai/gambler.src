@@ -410,7 +410,8 @@ else
 endif
 endfunction
 
-function cardValue(card,value)
+// 2026-12-10: dropped the unused 'value' param
+function cardValue(card)
 
 if(card==1)
   return 11;
@@ -615,7 +616,7 @@ while (card>13)
 card := card - 13;
 endwhile
 
-return cardValue(card,value);
+return cardValue(card);
 
 endfunction
 

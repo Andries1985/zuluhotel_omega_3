@@ -5,11 +5,14 @@
 
 use uo;
 include ":staff:include/staff";
+include ":adminpanel:include/panelpick";
 program textcmd_action( who, action )
+    action := AP_PanelText( who, action ); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
     SendSysMessage( who, "Whom do you want to perform the action?" );
 
-    var performer := Target( who, TGTOPT_NOCHECK_LOS );
+    var performer := AP_TargetOrPick( who, TGTOPT_NOCHECK_LOS );
     if (performer)
         PerformAction( performer, CInt(action));
+        LogCommand(who, GetProcess(GetPid()).name, performer.name + "/" + performer.serial, "Animation " + CInt(action)); // 2026-12-10: was not logged
     endif
 endprogram

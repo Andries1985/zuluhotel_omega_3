@@ -3,7 +3,7 @@ use uo;
 use polsys;
 include ":staff:include/staff";
 include "include/NameChecker";
-include ":admin:include/adminpanel";
+include ":adminpanel:include/adminpanel";
 
 program setobjectname(who, text)
 

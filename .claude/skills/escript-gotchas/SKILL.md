@@ -137,6 +137,15 @@ Why it matters: the usual "create it, `Sleep(n)`, destroy it" pattern has no cle
 - Truthiness: a mobile ref is true only while the character is logged in; an AccountRef, a datafile element and any array or dictionary (even an empty one) are always true; an empty string is false; `FindAccount` on a missing name is an error (false). `DFFindElement(..., DF_NO_CREATE)` on a missing element returns 0, not an error, so test `if( elem )` and not only `elem.errortext`.
 - `account.defaultcmdlevel` (a number) is the account's DefaultCmdLevel; `account.GetProp( "DefaultCmdLevel" )` looks for a custom property of that name and finds nothing.
 
+**29. "local variable 'X' was not used" on a parameter: `unused` keyword or delete it, and which.** Cleaned to 1 warning repo-wide on 2026-12-10, so keep new code at zero.
+- Syntax: `program p(who, unused item)`, `function f(byref unused x, unused y := 0)` (byref first). Bytecode is unchanged; if the parameter is used anyway, the compiler warns "declared as unused but used".
+- `unused` only, never delete: a middle-position `program` parameter (the engine passes arguments by position), any `exported function` (the engine pushes a fixed argument count), and same-name hooks defined in many AI includes (`prepare_for_fight`, `in_combat_event_loop`, `spellattack`, `CloseDistance`).
+- Deleting a trailing `program` parameter is legal, but undeclared arguments stay on the value stack, and a run-to-completion script's result is the top of that stack: a canInsert/canRemove that reaches `endprogram` without `return` then "returns" the leftover item (true). Only trim when every path returns explicitly.
+- Internal functions: delete freely; a missed call site is a compile error ("Too many arguments passed"). Watch knock-ons: if the caller received the value only to pass it on, its own parameter becomes unused next (cartography makemap, reags count_reags).
+- The compiler drops `if (CONST_0)` blocks BEFORE counting uses, so a parameter read only inside `if( DEBUG_MODE )` shows as unused (versefunctions ApplyBardicHeal). Use `unused`; deleting it breaks the compile when debug is switched on.
+- A `const` with the same name as a parameter wins inside the body, so that parameter really is unused (townsfolk.inc `RunFromOpponent(opponent, HALT_THRESHOLD)`, left as the one remaining warning).
+- Commenting out debug calls can orphan locals that existed only for the message (declaration-only = warning; any assignment or `+=` counts as a use), and can leave an empty `case` branch, which falls through to the next label.
+
 ## New craftable/deed item checklist (abbreviated — see memory for full detail)
 
 - Rotate-script items (`Script :itemutils:rotate/rotate`) never get a deed — craft them direct (`ApplyMaterialProperties` + `CreateItemInBackpack`), no `MakeDeed`.

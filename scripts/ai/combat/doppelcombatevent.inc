@@ -71,7 +71,7 @@ function post_combat()
 
 endfunction
 
-function prepare_for_fight(opponent)
+function prepare_for_fight(unused opponent)
 
 	if (GetObjProperty(me, "mr") != "1")
 		setobjproperty(me, "mr", "1");

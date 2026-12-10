@@ -6,12 +6,14 @@ include ":mdgumps:include/gumps";
 include ":roleplaying:rper";
 include "include/client";
 include "include/classes";
+include ":adminpanel:include/panelpick";
+include ":adminpanel:include/adminactions";
 
 program textcmd_fixstartgear(who)
 
     SendSysMessage(who, "Who do you want to give specific class starting gear to?", FONT_NORMAL, 2567 );
 
-	var targ := Target( who );
+	var targ := AP_TargetOrPick( who ); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
     var selectedclass := GetObjProperty(targ, "RPerStartClass");
     var IsRPer := GetObjProperty(targ, "IsRPer");
 
@@ -81,6 +83,7 @@ program textcmd_fixstartgear(who)
     endif
 
     if(selectedclass)
+        AP_Record(who, targ, selectedclass + " starter gear given"); // 2026-12-10: was not logged
         SendSysMessage(who, selectedclass+ " starter gear has been given.", FONT_NORMAL, 2567 );
     else
         SendSysMessage(who, "Something went wrong.", FONT_NORMAL, 2595 );

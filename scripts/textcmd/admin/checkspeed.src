@@ -4,6 +4,8 @@ use os;
 use math;
 include "include/client";
 include "include/time";
+include ":adminpanel:include/panelpick";
+include ":staff:include/staff";
 
 const DEFAULT_INSPECTION_TIME := 10;  //duration in seconds
 const SLEEP_TIME      	      := 2;   //delay of inspection
@@ -58,13 +60,18 @@ program textcmd_checkspeed (staff, text)
     //SendSysMessage (staff, "Select a character to check.", FONT_NORMAL, FONTCOLOR_GREEN);
     //who := Target (staff, TGTOPT_NOCHECK_LOS);
     
-    text := Upper (text);
-    who := MakeAndProcessGump(staff, text);
+    if( AP_FromPanel(staff) ) // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
+    	who := AP_TargetOrPick(staff);
+    else
+    	text := Upper (text);
+    	who := MakeAndProcessGump(staff, text);
+    endif
     if( !who )
     	return;
     endif
 
     
+    LogCommand(staff, GetProcess(GetPid()).name, who.name + "/" + who.serial, "Speed check"); // 2026-12-10: was not logged
     if (!who.IsA(POLCLASS_MOBILE))
     	SendSysMessage (staff, "You must select a character.", FONT_NORMAL, FONTCOLOR_GREEN);
     	return;

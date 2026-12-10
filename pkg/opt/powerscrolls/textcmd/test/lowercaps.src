@@ -5,10 +5,11 @@ include "include/attributes";
 include ":mdgumps:include/gumps";
 include "include/itemutil";
 include ":staff:include/staff";
+include ":adminpanel:include/panelpick";
 
 Program tss( who ) 
 
-	var mobile := target(who);
+	var mobile := AP_TargetOrPick(who); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 	if (!mobile)
 		SendSysMessage(who, "Canceled", FONT_NORMAL, 43);
 		return 0;

@@ -6,7 +6,7 @@ include "include/classes";
 
 const COMBATTEST_SAVED_CLASSES := "CombatTestSavedClasses";
 
-program combattest(who, text)
+program combattest(who, unused text)
 
 	var has_invul := 0;
 	foreach priv in (who.privileges().keys())

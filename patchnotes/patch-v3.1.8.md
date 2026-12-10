@@ -7,7 +7,7 @@
 
 ## What Changed
 
-**Patch 3.1.8 rebuilds two whole monster families, the Ratkin and the Elementals, from the ground up, and makes every NPC fight more fairly: casters cast at a steady pace, NPC bards sing, archers keep their distance, and the biggest bosses no longer swing three times a second. It also brings a new karma and fame curve and a picture of your item in every crafting menu.**
+**Patch 3.1.8 rebuilds two whole monster families, the Ratkin and the Elementals, from the ground up, and makes every NPC fight more fairly: casters cast at a steady pace, NPC bards sing, archers keep their distance, and the biggest bosses no longer swing three times a second. It also brings a new karma and fame curve, a picture of your item in every crafting menu, and a few small fixes.**
 
 ---
 
@@ -33,7 +33,7 @@ The elementals are rebuilt as five element families: **air, fire, water, earth a
 - Elementals sound like elementals: each family has its own cries and hit sounds.
 - Many elementals can now be snooped and stolen from, with packs that grow richer up the ladder.
 - **Carving:** earth elementals give ore, more and rarer the higher they stand (World-Pillar and the Bedrock can give Doom and Goddess ore). The bosses give their element's pagan reagents, and the super bosses can also give Dark Rubies, Ebon Sapphires, Radiant Diamonds and New Zulu ore.
-- **The Phoenix and the Ember Phoenix rise once** from their ashes. Only the reborn bird drops the loot, so finish the job.
+- **The Phoenix and the Ember Phoenix rise once** from their ashes. Only the reborn bird drops the loot and can be carved, so finish the job.
 - **Retired:** the Stomp, Stamp, Behemoth, Terramental, the Elder Guardians Hyperion and Buran, the Blood, Shadow, Acid and Agapite Elementals and the old "second" elementals. Their roles now belong to the new bosses: treasure-map guardians that used to be one of them are now the matching new boss.
 - **Golems are not elementals any more.** They count as Animated, so Animated slayers hurt them and Elemental slayers do not. The Dark Rider and the Vortex Sorcerer are now Human, the Baby Blue is a Giantkin, the Quagmires are Plants, and the Magusbane, Mage Hunter, Twisted Animation and Blade Spirit are Animated.
 - The wisps (Wisp, Mountain, Holy and Radiant Wisps, Pixie and Dryad on the good side; Golden, Infernal, Inferno and Black Wisps and the Umbral Flicker on the evil side) and the shadows each have their own spawns now.
@@ -46,10 +46,17 @@ The elementals are rebuilt as five element families: **air, fire, water, earth a
 - A **Tainted Shrine** can now only be finished by the element that opposes it: Water ends the Fire shrine, Fire the Water shrine, Earth the Air shrine, Air the Earth shrine, Holy the Shadow shrine, Fire or Holy the Poison shrine. Any other killing blow leaves it clinging on with 1 hit point, and it tells you what will end it.
 - Its loot now stays on its own corpse instead of vanishing with it when the Shrine Lord rises.
 - Two new Tainted Shrines: the **Tainted Stygian Shrine** (ended by necromancy) and the **Tainted Holy Shrine** (ended by necromancy).
+- **Shrine Lords have a new hand-in window.** Say **claim** to a Shrine Lord to see its pentagram: the pieces it holds in full colour, the pieces in your backpack in light grey, and the missing ones in dark grey. The Water Shrine Lord shows the Aquaria shells in a second row.
+- **Hand in** takes one of each piece the lord still needs straight from your backpack, bags inside it included. Pieces in the Omega Cache don't count, so take them out first. Spare copies stay in your pack.
+- **Claim prize** appears once all nine are in and opens the same prize choice as before. The prizes haven't changed, except that the Aquaria shell prizes are no longer dyed gold: they now look the same as the Water pentagram prizes.
+- Pieces are now kept for your **whole account**: every character on it fills the same pentagrams. Pieces handed in before this patch are not carried over.
+- Dropping a piece on a Shrine Lord no longer hands it in. The lord gives it back and asks you to say claim.
+- All eight Shrine Lords work this way, Holy and Stygian included.
 
 ### Player Impact
 
 - Bring the right element to a shrine fight, and the loot is yours to collect once it falls.
+- No more dragging nine pieces onto a Shrine Lord one at a time, and your characters can share the work on a pentagram.
 
 ---
 
@@ -136,15 +143,45 @@ The ratmen are rebuilt into a full ladder:
 
 ---
 
+## Donation Boxes
+
+- Donation boxes no longer clear out their items after two weeks while the beta is running.
+
+### Player Impact
+
+- Anything you put in a donation box stays there until the end of the beta. When the shard goes live the two-week clean-up comes back, and older donations will be cleared then.
+
+---
+
+## Small Fixes
+
+- Pressing the **Chat** button now opens your private message log, the same window as `.msg`.
+- Empty pitchers can now be filled at lakes, rivers and the sea, not only at troughs, water barrels and tubs.
+- If your jail time runs out while you are logged out, you are released when you log back in; otherwise you are told how much time is left.
+- Chat timeouts from staff now last the minutes they were given (they ran sixty times longer).
+- The Ancient Earth Lord and the World-Pillar now have their proper mana.
+- Staff have a new admin panel and NPC panel. No direct gameplay change expected.
+- Behind the scenes: a large script clean-up across many systems. No direct gameplay change expected.
+
+### Player Impact
+
+- Your messages are one click away.
+- You can fill a pitcher wherever you find water.
+- Jail and chat timeouts end when they should.
+
+---
+
 ## Summary
 
 - **Elementals:** five element families on a full ladder from rung 1 to super boss, with new creatures, new bosses, rolled resistances, their own loot, snoop packs and carving. Golems and several others moved to other monster types.
-- **Elemental Shrines:** a Tainted Shrine only falls to its opposing element, keeps its loot on its corpse, and there are two new ones.
+- **Elemental Shrines:** a Tainted Shrine only falls to its opposing element, keeps its loot on its corpse, and there are two new ones. Shrine Lords take pieces through a new claim window, and pieces are kept per account.
 - **Ratkin:** a full rat ladder with archers, mages, bards, elders, bosses and the Rat King.
 - **NPC combat:** steady casting, singing bards, kiting archers, real swing animations, a gentler hunger penalty, and elementals that hit in line with their rung.
 - **Karma and fame:** gains follow the monster's strength, with a slow climb from 8,000.
 - **Loot:** magic item chance rolled per kill; junk cleaned up.
 - **Omega Mounts:** the new name for donator mounts; they can't be stabled.
 - **Crafting:** every recipe page shows a picture of the item in your chosen material.
+- **Donation boxes:** donations stay put until the end of the beta.
+- **Small fixes:** the Chat button opens your message log, pitchers fill from natural water, jail and chat timeouts end on time, two earth bosses get their mana, new staff panels, and a script clean-up with no gameplay change.
 
 Thanks for playing Zuluhotel Omega 3.

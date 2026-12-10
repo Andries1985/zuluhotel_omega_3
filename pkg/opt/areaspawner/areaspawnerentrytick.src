@@ -24,20 +24,20 @@ program AreaSpawnerEntryTick( params )
 		Sleep(delay);
 	endif
 
-	AreaSpawnerDebug("entrytick woke up for '"+name+"' ("+realm+") entry #"+CStr(entry_id)+" ["+prefix+"]");
+	//AreaSpawnerDebug("entrytick woke up for '"+name+"' ("+realm+") entry #"+CStr(entry_id)+" ["+prefix+"]");
 
 	set_critical(1);
 
 	var record := LoadAreaSpawner(realm, name, prefix);
 	if( !record )
-		AreaSpawnerDebug("entrytick '"+name+"' ("+realm+") entry #"+CStr(entry_id)+" - ABORTED, spawner not found ["+prefix+"]");
+		//AreaSpawnerDebug("entrytick '"+name+"' ("+realm+") entry #"+CStr(entry_id)+" - ABORTED, spawner not found ["+prefix+"]");
 		set_critical(0);
 		return;
 	endif
 
 	var idx := FindAreaSpawnerEntryIndex(record, entry_id);
 	if( !idx )
-		AreaSpawnerDebug("entrytick '"+name+"' ("+realm+") entry #"+CStr(entry_id)+" - ABORTED, entry no longer exists");
+		//AreaSpawnerDebug("entrytick '"+name+"' ("+realm+") entry #"+CStr(entry_id)+" - ABORTED, entry no longer exists");
 		set_critical(0);
 		return;
 	endif
@@ -46,17 +46,17 @@ program AreaSpawnerEntryTick( params )
 	// clear refilling - otherwise a future death sees a stale "already
 	// running" flag and silently skips starting a fresh chain forever.
 	if( !record.enabled )
-		AreaSpawnerDebug("entrytick '"+name+"' ("+realm+") entry #"+CStr(entry_id)+" - ABORTED, spawner not Enabled");
+		//AreaSpawnerDebug("entrytick '"+name+"' ("+realm+") entry #"+CStr(entry_id)+" - ABORTED, spawner not Enabled");
 		record.entries[idx].refilling := 0;
 		SaveAreaSpawner(realm, name, record, 0, prefix);
 		set_critical(0);
 		return;
 	endif
 
-	var box := ResolveAreaSpawnerBox(realm, record);
+	var box := ResolveAreaSpawnerBox(record);
 	box := ClampBoxToRealm(realm, box);
 	if( box.minx > box.maxx || box.miny > box.maxy )
-		AreaSpawnerDebug("'"+name+"' ("+realm+") box is invalid after realm-bounds clamp - not kicking entry #"+CStr(entry_id));
+		//AreaSpawnerDebug("'"+name+"' ("+realm+") box is invalid after realm-bounds clamp - not kicking entry #"+CStr(entry_id));
 		record.entries[idx].refilling := 0;
 		SaveAreaSpawner(realm, name, record, 0, prefix);
 		set_critical(0);
@@ -73,7 +73,7 @@ program AreaSpawnerEntryTick( params )
 	// for the kinds that actually mean to roam a box.
 	var kind := AreaSpawnerKindFromPrefix(prefix);
 	if( AreaSpawnerKindUsesBox(kind) && box.minx == box.maxx && box.miny == box.maxy )
-		AreaSpawnerDebug("'"+name+"' ("+realm+") box is zero-sized - disabling spawner instead of retrying forever");
+		//AreaSpawnerDebug("'"+name+"' ("+realm+") box is zero-sized - disabling spawner instead of retrying forever");
 		record.entries[idx].refilling := 0;
 		record.enabled := 0;
 		record.disabled_reason := "zero-sized box - set a real min/max range or use Pick Area";
@@ -86,7 +86,7 @@ program AreaSpawnerEntryTick( params )
 	// default (a real spot at exactly x=0,y=0 is not a realistic placement),
 	// same signal the box kinds get from a zero-sized box.
 	if( !AreaSpawnerKindUsesBox(kind) && box.minx == 0 && box.miny == 0 )
-		AreaSpawnerDebug("'"+name+"' ("+realm+") location is unset (0,0) - disabling spawner instead of retrying forever");
+		//AreaSpawnerDebug("'"+name+"' ("+realm+") location is unset (0,0) - disabling spawner instead of retrying forever");
 		record.entries[idx].refilling := 0;
 		record.enabled := 0;
 		record.disabled_reason := "no location set - use Pick Location";
@@ -102,7 +102,7 @@ program AreaSpawnerEntryTick( params )
 	// the same way every single retry, so stop retrying and surface it
 	// instead of quietly re-kicking every frequency forever.
 	if( record.entries[idx].config_error )
-		AreaSpawnerDebug("'"+name+"' ("+realm+") entry #"+CStr(entry_id)+" - disabling spawner: "+record.entries[idx].config_error);
+		//AreaSpawnerDebug("'"+name+"' ("+realm+") entry #"+CStr(entry_id)+" - disabling spawner: "+record.entries[idx].config_error);
 		record.entries[idx].refilling := 0;
 		record.enabled := 0;
 		record.disabled_reason := record.entries[idx].config_error;
@@ -118,7 +118,7 @@ program AreaSpawnerEntryTick( params )
 	// (a death elsewhere, the safety-net sweep, editing this entry) clears
 	// refilling and gives it a fresh shot - see AREASPAWNER_ENTRY_FAIL_THRESHOLD.
 	if( record.entries[idx].paused_reason )
-		AreaSpawnerDebug("entrytick '"+name+"' ("+realm+") entry #"+CStr(entry_id)+" - pausing, not rescheduling: "+record.entries[idx].paused_reason);
+		//AreaSpawnerDebug("entrytick '"+name+"' ("+realm+") entry #"+CStr(entry_id)+" - pausing, not rescheduling: "+record.entries[idx].paused_reason);
 		record.entries[idx].refilling := 0;
 		SaveAreaSpawner(realm, name, record, 0, prefix);
 		set_critical(0);
@@ -138,8 +138,8 @@ program AreaSpawnerEntryTick( params )
 
 	if( stillshort )
 		AreaSpawnerKickEntry(realm, name, prefix, entry_id, nextdelay);
-	else
-		AreaSpawnerDebug("entrytick '"+name+"' ("+realm+") entry #"+CStr(entry_id)+" - at target, not rescheduling");
+	//else
+		//AreaSpawnerDebug("entrytick '"+name+"' ("+realm+") entry #"+CStr(entry_id)+" - at target, not rescheduling");
 	endif
 
 endprogram

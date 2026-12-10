@@ -1,25 +1,25 @@
 // Synopsis: Change the graphic (objtype) of a targeted object
+// 2026-12-10: the action itself is AP_DoBodyGraphic in :adminpanel:include/adminactions, shared with .adminpanel.
+// (for mobiles; items are changed as before)
 use uo;
 
-include "include/client";
-include "include/attributes";
+include ":adminpanel:include/adminactions";
 
-program changegraphic( who , obj )
-	if(!obj)
-		SendSysMessage( who , "Works like this .changegraphic xxx" );
+program changegraphic( who, obj )
+	if( !CInt(obj) )
+		SendSysMessage( who, "Works like this .changegraphic xxx" );
 		return;
 	endif
-	SendSysMessage( who , "Who do you want to give a graphic change?" );
-		
+	SendSysMessage( who, "Who do you want to give a graphic change?" );
 	var targ := Target( who );
 	if( !targ )
-		SendSysMessage( who , "Canceled." );
+		SendSysMessage( who, "Canceled." );
 		return;
 	endif
-	
-	obj := Cint(obj);
-	targ.trueobjtype := obj;
-	targ.graphic := obj;
-	SendSysMessage( who , "Done!." );
-
+	if( targ.isa(POLCLASS_MOBILE) )
+		AP_DoBodyGraphic( who, targ, CInt(obj) );
+		return;
+	endif
+	targ.graphic := CInt(obj);
+	SendSysMessage( who, "Done!." );
 endprogram

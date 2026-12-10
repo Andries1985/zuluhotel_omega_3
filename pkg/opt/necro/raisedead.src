@@ -7,7 +7,7 @@ include "include/classes";
 include "include/client";
 include "include/random";
 
-program cast_raise_dead( parms )
+program cast_raise_dead( unused parms )
 	/*
 	var circle := GetCircle( SPELLID_RAISE_DEAD );
 	var plane := NECRO;

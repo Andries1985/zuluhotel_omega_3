@@ -86,7 +86,7 @@ function RunAlchemyPlusGump( character, station, at_machine )
 			continue;
 		endif
 
-		APlus_Brew( character, station, at_machine, CInt(choice), element, detail, divider );
+		APlus_Brew( character, station, at_machine, element, detail, divider );
 		return 1;
 	endwhile
 
@@ -136,7 +136,8 @@ endfunction
 
 // The brewing loop. AutoLoop's count was already set by
 // CraftMenu_ShowDetailGump -- don't call AutoLoop_init here.
-function APlus_Brew( character, station, at_machine, key, element, detail, divider )
+// 2026-12-10: dropped the unused 'key' param (the recipe arrives in element/detail)
+function APlus_Brew( character, station, at_machine, element, detail, divider )
 
 	var data_cfg := ReadConfigFile( ":alchemyplus:alchemyplus" );
 	var data := data_cfg[CInt(element.Itemtype)];

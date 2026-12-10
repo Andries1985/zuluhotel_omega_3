@@ -4,13 +4,14 @@ include ":staff:include/staff";
 include ":mdgumps:include/gumps";
 include ":mdgumps:include/gumps_ex";
 include "include/client";
+include ":adminpanel:include/panelpick";
 
 
 program deathgate( who )
 
 SendSysMessage(who, "Select the NPC you want the gate to create from");
 
-var npc := Target(who);
+var npc := AP_TargetOrPick(who); // 2026-12-10: .npcpanel can start this with the NPC already chosen (panelpick.inc)
 
 if (!npc.isa(POLCLASS_NPC) && npc.objtype != 41728)
 	SendSysMessage(who, "You must target an NPC or a spawnpoint");

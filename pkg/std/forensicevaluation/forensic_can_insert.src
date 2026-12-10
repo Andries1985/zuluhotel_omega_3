@@ -12,7 +12,7 @@
 use uo;
 use os;
 
-program Forensic_CanInsertScript(who, container, movetype, inserttype, item, existing_stack, amount_to_add)
+program Forensic_CanInsertScript(unused who, container, movetype, unused inserttype, item, unused existing_stack, unused amount_to_add)
 
 //movetype 2 is core, not player moved
 

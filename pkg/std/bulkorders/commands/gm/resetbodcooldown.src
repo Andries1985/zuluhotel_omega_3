@@ -7,11 +7,14 @@ use os;
 
 include ":bulkorders:bulkorder";
 include ":bulkorders:bulkorder_matching";
+include ":adminpanel:include/panelpick";
+include ":adminpanel:include/adminactions";
 
 program resetbodcooldown(who, craftname)
+	craftname := AP_PanelText(who, craftname); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 
 	SendSysMessage(who, "Target the player to reset a bulk order cooldown for.", color := 88);
-	var recipient := Target(who);
+	var recipient := AP_TargetOrPick(who);
 	if( !recipient )
 		SendSysMessage(who, "Never mind.", color := 33);
 		return;
@@ -39,6 +42,7 @@ program resetbodcooldown(who, craftname)
 		EraseObjProperty(recipient, "bod_daily_" + BOD_CraftName(eachskill));
 	endforeach
 
+	AP_Record(who, recipient, "Bulk order cooldown reset"); // 2026-12-10: was not logged
 	SendSysMessage(who, "Reset " + recipient.name + "'s bulk order cooldown.", color := 66);
 
 endprogram

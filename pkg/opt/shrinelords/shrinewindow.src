@@ -1,0 +1,383 @@
+// shrinewindow.src - the shrine lord's hand-in window (2026-12-10).
+//
+// Started by :shrinelords:ai/shrinelord when a player says "claim", with
+// params { who, lord }. Draws each of the lord's sets (the pentagram from its
+// nine real tiles 0xFE6-0xFEE, laid out like the pentagram multi 0x1F52; the
+// Water lord's shells as their nine graphics) and loops until closed:
+//   Hand in  - one of each still-needed piece from the backpack (bags included)
+//   Claim    - at 9 of 9: the old prize window; the set is cleared before the
+//              prize is made.
+// Colours: held = the piece's own hue, in the backpack = SHRINE_HUE_INPACK,
+// missing = SHRINE_HUE_MISSING. One window per player (a new one closes the old).
+// Optional params[3] (array of set keys) and params[4] (heading) come from
+// the .shrinetest staff command, which passes the staff member as the lord.
+
+use uo;
+use os;
+use basic;
+use util;
+
+include ":mdgumps:include/gumps";
+include "include/client";
+include "include/random";
+include "include/starteqp";
+include ":shrinelords:include/shrinepieces";
+
+const SW_BTN_CLOSE  := 1;
+const SW_BTN_HANDIN := 100;	// + set index
+const SW_BTN_CLAIM  := 200;	// + set index
+const SW_WIDTH      := 480;
+const SW_PENT_ROW   := 145;
+const SW_SHELL_ROW  := 155;
+const SW_TEXT       := 1152;
+const SW_HEAD       := 53;
+
+program shrinewindow( params )
+	var who := params[1];
+	var lord := params[2];
+	if( !who || !lord )
+		return 0;
+	endif
+
+	// one window per player: close the old one (its gump id is its pid)
+	var oldpid := CInt( GetObjProperty( who, SHRINE_WINDOW_PIDPROP ) );
+	if( oldpid && oldpid != GetPid() )
+		if( GetProcess( oldpid ) )
+			CloseGump( who, oldpid );
+		endif
+	endif
+	SetObjProperty( who, SHRINE_WINDOW_PIDPROP, GetPid() );
+
+	// params[3] / params[4]: set keys and heading from .shrinetest (the "lord" is then the staff member)
+	var setkeys := params[3];
+	if( TypeOf( setkeys ) != "Array" )
+		setkeys := ShrineLordSets( lord.npctemplate );
+	endif
+	var heading := params[4];
+	if( !heading )
+		heading := CStr( lord.name );
+	endif
+
+	while( setkeys.size() )
+		// 2026-12-10 review: a newer window took over (it closed our gump, which a prize gump reads
+		// as a cancel): stop instead of sending the main window again
+		if( CInt( GetObjProperty( who, SHRINE_WINDOW_PIDPROP ) ) != GetPid() )
+			break;
+		endif
+		if( !SWInRange( who, lord ) )
+			break;
+		endif
+
+		var gump := SWBuildWindow( who, heading, setkeys );
+		var res := GFSendGump( who, gump );
+		var btn := CInt( res[0] );
+		if( btn < SW_BTN_HANDIN )
+			break;
+		endif
+		if( !SWInRange( who, lord ) )
+			SendSysMessage( who, "You are too far from the shrine lord." );
+			break;
+		endif
+
+		if( btn >= SW_BTN_CLAIM )
+			SWClaim( who, lord, setkeys[btn - SW_BTN_CLAIM] );
+		else
+			SWHandIn( who, lord, setkeys[btn - SW_BTN_HANDIN] );
+		endif
+	endwhile
+
+	if( CInt( GetObjProperty( who, SHRINE_WINDOW_PIDPROP ) ) == GetPid() )
+		EraseObjProperty( who, SHRINE_WINDOW_PIDPROP );
+	endif
+	return 1;
+endprogram
+
+function SWInRange( who, lord )
+	if( !who || !lord )
+		return 0;
+	endif
+	if( who.dead )
+		return 0;
+	endif
+	if( who.realm != lord.realm )
+		return 0;
+	endif
+	return ( Distance( who, lord ) <= SHRINE_RANGE );
+endfunction
+
+// The nine pentagram tiles in draw order (back to front). dx/dy are the
+// art's top-left inside the 132x107 pentagram box: x = (cx-cy)*22 + 44,
+// y = (cx+cy)*22 + 44 - art height + 19, cells from multi 0x1F52.
+function SWPentTiles()
+	return array{
+		struct{ n := 2, tile := 0xfe7, dx := 44, dy := 0 },
+		struct{ n := 1, tile := 0xfe6, dx := 22, dy := 3 },
+		struct{ n := 3, tile := 0xfe8, dx := 66, dy := 2 },
+		struct{ n := 4, tile := 0xfe9, dx := 0,  dy := 19 },
+		struct{ n := 5, tile := 0xfea, dx := 44, dy := 19 },
+		struct{ n := 6, tile := 0xfeb, dx := 88, dy := 19 },
+		struct{ n := 7, tile := 0xfec, dx := 22, dy := 41 },
+		struct{ n := 9, tile := 0xfee, dx := 66, dy := 41 },
+		struct{ n := 8, tile := 0xfed, dx := 44, dy := 63 } };
+endfunction
+
+function SWPieceHue( mask, counts, n, held_hue )
+	if( ShrineHasPiece( mask, n ) )
+		return held_hue;
+	elseif( counts[n] )
+		return SHRINE_HUE_INPACK;
+	endif
+	return SHRINE_HUE_MISSING;
+endfunction
+
+function SWBuildWindow( who, heading, setkeys )
+	var height := 45 + 55;
+	foreach setkey in setkeys
+		if( ShrineSetData( setkey ).shells )
+			height += SW_SHELL_ROW;
+		else
+			height += SW_PENT_ROW;
+		endif
+	endforeach
+
+	var gump := GFCreateGump( 60, 60, SW_WIDTH, height );
+	GFResizePic( gump, 0, 0, 3600, SW_WIDTH, height );
+	GFTextLine( gump, 25, 15, SW_HEAD, heading );
+
+	var y := 45;
+	foreach setkey in setkeys
+		var shrineset := ShrineSetData( setkey );
+		var mask := ShrineGetMask( who, setkey );
+		var found := ShrineFindPackPieces( who, shrineset );
+		var counts := found.counts;
+		var held := ShrineCountPieces( mask );
+		var newcount := 0;
+		var spare := 0;
+		var packlist := "";
+		var n;
+		for( n := 1; n <= 9; n += 1 )
+			if( counts[n] )
+				if( ShrineHasPiece( mask, n ) )
+					spare += counts[n];
+				else
+					newcount += 1;
+					spare += counts[n] - 1;
+					if( packlist )
+						packlist += ", ";
+					endif
+					packlist += CStr( n );
+				endif
+			endif
+		endfor
+
+		GFTextLine( gump, 25, y, SW_HEAD, shrineset.title );
+
+		var ix, iy;
+		if( shrineset.shells )
+			var graphics := shrineset.shellgraphics;
+			var hues := shrineset.shellhues;
+			var heights := shrineset.shellheights;
+			for( n := 1; n <= 9; n += 1 )
+				GFTilePic( gump, 25 + ( n - 1 ) * 46, y + 25 + ( 40 - heights[n] ), graphics[n], SWPieceHue( mask, counts, n, hues[n] ) );
+			endfor
+			ix := 25;
+			iy := y + 75;
+		else
+			var tiles := SWPentTiles();
+			foreach tile in tiles
+				GFTilePic( gump, 25 + tile.dx, y + 25 + tile.dy, tile.tile, SWPieceHue( mask, counts, tile.n, shrineset.hue ) );
+			endforeach
+			ix := 180;
+			iy := y + 30;
+		endif
+
+		var noun := shrineset.noun;
+		GFTextLine( gump, ix, iy, SW_TEXT, CStr( held ) + " of 9 " + noun + "s in the shrine" );
+		if( newcount )
+			GFTextLine( gump, ix, iy + 20, SW_TEXT, "In your pack: " + noun + " " + packlist );
+		elseif( held < 9 )
+			GFTextLine( gump, ix, iy + 20, SW_TEXT, "No missing " + noun + "s in your pack" );
+		endif
+		if( spare )
+			GFTextLine( gump, ix, iy + 40, SW_TEXT, CStr( spare ) + " spare (already in the shrine)" );
+		endif
+
+		if( newcount )
+			GFAddButton( gump, ix, iy + 64, 4005, 4007, GF_CLOSE_BTN, SW_BTN_HANDIN + _setkey_iter );
+			var label := "Hand in " + CStr( newcount ) + " " + noun;
+			if( newcount > 1 )
+				label += "s";
+			endif
+			GFTextLine( gump, ix + 35, iy + 66, SW_TEXT, label );
+		endif
+		if( held >= 9 )
+			GFAddButton( gump, ix + 150, iy + 64, 4005, 4007, GF_CLOSE_BTN, SW_BTN_CLAIM + _setkey_iter );
+			GFTextLine( gump, ix + 185, iy + 66, SW_HEAD, "Claim prize" );
+		endif
+
+		if( shrineset.shells )
+			y += SW_SHELL_ROW;
+		else
+			y += SW_PENT_ROW;
+		endif
+	endforeach
+
+	GFTextLine( gump, 25, height - 45, SW_TEXT, "Coloured: in the shrine. Light grey: in your pack." );
+	GFTextLine( gump, 25, height - 27, SW_TEXT, "Dark grey: still missing." );
+	GFAddButton( gump, SW_WIDTH - 90, height - 40, 243, 241, GF_CLOSE_BTN, SW_BTN_CLOSE );
+	return gump;
+endfunction
+
+function SWHandIn( who, lord, setkey )
+	var shrineset := ShrineSetData( setkey );
+	var taken := ShrineHandIn( who, setkey );
+	var noun := shrineset.noun;
+	if( !taken )
+		SendSysMessage( who, "You have no " + noun + "s I still need." );
+		return 0;
+	endif
+
+	var plural := "";
+	if( taken > 1 )
+		plural := "s";
+	endif
+	var held := ShrineCountPieces( ShrineGetMask( who, setkey ) );
+	PrintTextAbove( lord, "You hand me " + CStr( taken ) + " " + noun + plural + ". I hold " + CStr( held ) + " of 9." );
+	if( held >= 9 )
+		SendSysMessage( who, "The " + shrineset.title + " is complete. Claim your prize." );
+	endif
+	return taken;
+endfunction
+
+function SWClaim( who, lord, setkey )
+	var shrineset := ShrineSetData( setkey );
+	if( ShrineGetMask( who, setkey ) != SHRINE_FULL )
+		SendSysMessage( who, "The " + shrineset.title + " is not complete yet." );
+		return 0;
+	endif
+
+	PrintTextAbove( lord, "Congratulations, the " + shrineset.title + " is complete." );
+	var choice := SWPrizeChoice( who, shrineset );
+	if( !choice )
+		PrintTextAbove( lord, "Good luck Sire." );
+		return 0;
+	endif
+	if( !SWInRange( who, lord ) )
+		SendSysMessage( who, "You are too far from the shrine lord." );
+		return 0;
+	endif
+
+	// consume first: the set is cleared before the prize exists
+	if( !ShrineTakeFullSet( who, setkey ) )
+		SendSysMessage( who, "The " + shrineset.title + " is not complete any more." );
+		return 0;
+	endif
+	ShrineSetCompleted( who, setkey );
+	SWMakePrize( who, lord, shrineset, choice );
+	return 1;
+endfunction
+
+// The old prize window (same layout and text). Returns 2 weapon, 3 leather,
+// 4 plate, 0 cancelled.
+function SWPrizeChoice( who, shrineset )
+	var desc := shrineset.desc;
+	var gump := GFCreateGump( 0, 0, 640, 480 );
+	GFResizePic( gump, 0, 0, 3600, 640, 480 );
+	GFTextLine( gump, 80, 15, 550, shrineset.prizetitle );
+
+	GFTextLine( gump, 20, 70, 600, shrineset.weaponlabel );
+	GFAddButton( gump, 150, 70, 210, 211, GF_CLOSE_BTN, 2 );
+	GFTilePic( gump, 20, 100, shrineset.weapontile );
+	GFTextLine( gump, 170, 100, 600, desc[1] );
+	GFTextLine( gump, 170, 115, 600, desc[2] );
+
+	if( shrineset.leathertile )
+		GFTextLine( gump, 20, 190, 600, "Magic Leather" );
+		GFAddButton( gump, 150, 190, 210, 211, GF_CLOSE_BTN, 3 );
+		GFTilePic( gump, 20, 230, shrineset.leathertile );
+		GFTextLine( gump, 170, 215, 600, desc[3] );
+		GFTextLine( gump, 170, 230, 600, desc[4] );
+		GFTextLine( gump, 170, 245, 600, desc[5] );
+	endif
+	if( shrineset.platetile )
+		GFTextLine( gump, 20, 300, 600, "PlateMail" );
+		GFAddButton( gump, 150, 300, 210, 211, GF_CLOSE_BTN, 4 );
+		GFTilePic( gump, 20, 340, shrineset.platetile );
+		GFTextLine( gump, 170, 340, 600, desc[6] );
+		GFTextLine( gump, 170, 355, 600, desc[7] );
+		GFTextLine( gump, 170, 370, 600, desc[8] );
+	endif
+
+	var res := GFSendGump( who, gump );
+	var btn := CInt( res[0] );
+	if( btn < 2 || btn > 4 )
+		return 0;
+	endif
+	return btn;
+endfunction
+
+function SWMakePrize( who, lord, shrineset, choice )
+	PrintTextAbove( lord, "I will create your items." );
+	Sleep( 1 );
+	PerformAction( lord, ANIM_CAST_DIR );
+	PrintTextAbove( lord, shrineset.chant );
+	PlaySoundEffect( lord, 0x0012 );
+	PerformAction( lord, ANIM_CAST_DIR );
+	PlaySoundEffect( lord, 0x0014 );
+	SendSysMessage( who, "The Ground Begins to Rumble" );
+	PlaySoundEffect( lord, 0x0029 );
+
+	case( choice )
+		2:
+			if( shrineset.stygian )
+				SWStygianBag( who );
+			else
+				SWGivePrize( who, shrineset.weapon, shrineset.prizehue );
+			endif
+		3:
+			PerformAction( lord, ANIM_CAST_DIR );
+			SWGiveList( who, lord, shrineset.leather, shrineset.prizehue );
+		4:
+			PerformAction( lord, ANIM_CAST_DIR );
+			SWGiveList( who, lord, shrineset.plate, shrineset.prizehue );
+	endcase
+endfunction
+
+function SWGiveList( who, lord, objtypes, hue )
+	foreach ot in objtypes
+		if( _ot_iter > 1 )
+			PlaySoundEffect( lord, 0x0014 );
+			Sleep( 1 );
+		endif
+		SWGivePrize( who, ot, hue );
+	endforeach
+endfunction
+
+// Into the backpack, or at the player's feet when it is full.
+function SWGivePrize( who, objtype, hue )
+	var item := CreateItemInBackpack( who, objtype, 1 );
+	if( !item )
+		item := CreateItemAtLocation( who.x, who.y, who.z, objtype, 1, who.realm );
+		if( item )
+			SendSysMessage( who, "Your backpack is full. Your prize is at your feet." );
+		endif
+	endif
+	if( item && hue )
+		item.color := hue;
+	endif
+	return item;
+endfunction
+
+// Stygian prize (stygianshrine.src MakeWeapon, unchanged): a bag of three loot rolls.
+function SWStygianBag( who )
+	var bag := SWGivePrize( who, 0x0E76, 0 );
+	if( !bag )
+		return 0;
+	endif
+	bag.name := "a Stygian Shrine Reward Bag";
+	bag.color := Random( 3000 );
+	MakeLoot( bag, 200, RandomInt( 100 ), RandomInt( 10 ) );
+	MakeLoot( bag, 200, RandomInt( 100 ), RandomInt( 10 ) );
+	MakeLoot( bag, 200, RandomInt( 100 ), RandomInt( 10 ) );
+	return 1;
+endfunction

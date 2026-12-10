@@ -102,10 +102,10 @@ program go_go_gadget_map( who, blank )
 			sendDiff( who , difficulty );
 			if( CheckSkill( who, SKILLID_CARTOGRAPHY , difficulty , Cint(difficulty * POINTS_MULTIPLIER)) )
 				props := array( "var" , who.x - 265 , who.y - 260 , who.x + 265 , who.y + 260 , 200 , 200 );
-				makemap( who , props , blank );
+				makemap( who , props );
 			else
 				SendSysmessage( who , "You are not familiar enough with the area to draw the map" );
-				ConsumeMap(who, blank, 1);
+				ConsumeMap(who, 1);
 			endif
 			break;
 
@@ -116,10 +116,10 @@ program go_go_gadget_map( who, blank )
 			sendDiff( who , difficulty );
 			if( CheckSkill( who, SKILLID_CARTOGRAPHY , difficulty , Cint(difficulty * POINTS_MULTIPLIER) ))
 				props := array( "regional" , who.x - 850 , who.y - 800 , who.x + 850 , who.y + 800 , 400 , 400 );
-				makemap( who , props , blank );
+				makemap( who , props );
 			else
 				SendSysmessage( who , "You are not familiar enough with the area to draw the map" );
-				ConsumeMap(who, blank, 1);
+				ConsumeMap(who, 1);
 			endif
 			break;
 
@@ -130,10 +130,10 @@ program go_go_gadget_map( who, blank )
 			sendDiff( who , difficulty );
 			if( CheckSkill( who, SKILLID_CARTOGRAPHY , difficulty , Cint(difficulty * POINTS_MULTIPLIER) ))
 	   			props := array( "world" , 0 , 0 , 5119 , 4095 , 500 , 400 );
-				makemap( who , props , blank );
+				makemap( who , props );
 			else
 				SendSysmessage( who , "You are not familiar enough with the area to draw the map" );
-				ConsumeMap(who, blank, 1);
+				ConsumeMap(who, 1);
 			endif
 			break;
 
@@ -143,13 +143,13 @@ program go_go_gadget_map( who, blank )
 			endif
 			sendDiff( who , difficulty );
 			if( CheckSkill( who, SKILLID_CARTOGRAPHY , difficulty , Cint(difficulty * POINTS_MULTIPLIER) ))
-				makeNewmap( who , blank, 1 );
+				makeNewmap( who , 1 );
 			else
 				SendSysmessage( who , "You are not familiar enough with the area to draw the map" );
 				if(!GetGlobalProperty("PHC") && !GetObjProperty(who, "#PPHC"))
-					ConsumeMap(who, blank, 5);
+					ConsumeMap(who, 5);
 				else
-					ConsumeMap(who, blank, 2);
+					ConsumeMap(who, 2);
 				endif
 			endif
 			break;
@@ -160,13 +160,13 @@ program go_go_gadget_map( who, blank )
 			endif
 			sendDiff( who , difficulty );
 			if( CheckSkill( who, SKILLID_CARTOGRAPHY , difficulty , Cint(difficulty * POINTS_MULTIPLIER) ))
-				makeNewmap( who , blank, 2 );
+				makeNewmap( who , 2 );
 			else
 				SendSysmessage( who , "You are not familiar enough with the area to draw the map" );
 				if(!GetGlobalProperty("PHC") && !GetObjProperty(who, "#PPHC"))
-					ConsumeMap(who, blank, 5);
+					ConsumeMap(who, 5);
 				else
-					ConsumeMap(who, blank, 2);
+					ConsumeMap(who, 2);
 				endif
 			endif
 			break;
@@ -179,11 +179,12 @@ endprogram
 
 // Unified consumption function — always uses ResourceRequest (cache-aware)
 // Returns ConsumeResource's result (2026-09-21) so callers can honour it.
-function ConsumeMap(who, blank, amount)
+// 2026-12-10: dropped the unused 'blank' param here and in makemap/makeNewmap (consumption goes through mapRequest)
+function ConsumeMap(who, amount)
 	return ConsumeResource(who, mapRequest, amount);
 endfunction
 
-function makemap( who, mapdef , blank )
+function makemap( who, mapdef )
 
 	// Toadstool 19/04/2012
 	// Alteration to allow world maps to stack
@@ -192,7 +193,7 @@ function makemap( who, mapdef , blank )
 	// 2026-09-21: consume first and honour the result (consume-first pattern,
 	// see HasCraftingResources in resourcemanager.inc). Was charged last,
 	// result ignored.
-	if( !ConsumeMap(who, blank, 1) )
+	if( !ConsumeMap(who, 1) )
 		return;
 	endif
 
@@ -217,7 +218,7 @@ function makemap( who, mapdef , blank )
 	SendSysmessage( who , "You carefully scribe a detailed map and place it in your pack." );
 endfunction
 
-function makeNewmap( who, blank, choice )
+function makeNewmap( who, choice )
 	var material := GetNewMapMaterialCost(who);
 	if(GetAvailableResource(who, mapRequest).total < material)
 		sendsysmessage(who, "You don't have enough materials to do that.");

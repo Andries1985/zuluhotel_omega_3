@@ -17,6 +17,7 @@ Reference this file at the top of every subagent prompt so it doesn't have to re
 - cfgfile.em: `foreach elem in cfg` iterates a whole config file (named blocks only). Use `GetConfigIntArray` for numeric lists — it parses the `0x09d0` form; `GetConfigStringArray` does not. Check the file has `use cfgfile;` first.
 - No short-circuit evaluation: this repo compiles with `ShortCircuitEvaluation=0` (`scripts/ecompile.cfg`), so BOTH sides of `and`/`or`/`&&`/`||` always run. Never put a call with side effects (`ConsumeResource`, `CheckSkill`, `SubtractAmount`, anything that writes) in a compound condition, and don't rely on `if( x and x.member... )` to skip the right side — use nested `if`s.
 - `foreach x in someDictionary` hands back the VALUES (the key is in `_x_iter`). For the keys, take them first: `var ids := d.keys(); foreach id in ids`. A dictionary used as a set yields `1, 1, 1...` otherwise (2026-10-01: that refused every household account at login).
+- Unused parameters (2026-12-10, compile cleaned to 1 warning): mark them `unused` (`function f(byref unused x)`); never delete a middle-position `program` parameter, an `exported function` parameter or a shared AI-hook parameter. Deleting an internal function's parameter is fine (missed calls are compile errors), but check whether the caller's own parameter becomes unused next.
 - If you have the Skill tool available, invoke the `escript-gotchas` skill before editing .src/.inc files — it has the full list, this is just the high-frequency subset.
 
 ## Repo conventions

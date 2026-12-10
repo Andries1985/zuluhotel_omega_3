@@ -7,7 +7,7 @@ include "include/classes";
 include "include/dotempmods";
 include "include/areas";
 include "include/constants/locations";
-include ":admin:include/adminpanel";
+include ":adminpanel:include/adminpanel";
 
 
 ////////////////////////////////////////////////////////////////////////////////////

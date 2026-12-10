@@ -1,0 +1,79 @@
+// shrinelord.src - AI for all eight shrine lords (2026-12-10).
+//
+// Replaces scripts/ai/{water,earth,air,fire,shadow,poison,holyshrine,
+// stygianshrine}.src. The lord's sets come from its template name
+// (ShrineLordSets). Saying "claim" opens the hand-in window, run as its own
+// script so the lord keeps answering others; "hello"/"help" explains it.
+// Pieces dropped on the lord are handed back: hand-in is the window only.
+
+use uo;
+use os;
+use npc;
+use basic;
+
+include "ai/setup/modsetup";
+include "include/eventid";
+include ":shrinelords:include/shrinepieces";
+
+var me := Self();
+
+EnableEvents( SYSEVENT_ITEM_GIVEN );
+EnableEvents( SYSEVENT_SPEECH, 2 );
+EnableEvents( SYSEVENT_DAMAGED + SYSEVENT_ENGAGED );
+
+while( 1 )
+	var ev := wait_for_event( 30 );
+	if( ev )
+		case( ev.type )
+			SYSEVENT_SPEECH:
+				var spoken := Lower( CStr( ev.text ) );
+				if( spoken["claim"] )
+					TurnToward( ev.source );
+					OpenShrineWindow( ev.source );
+				elseif( spoken["hello"] || spoken["help"] )
+					TurnToward( ev.source );
+					ShrineHelp();
+				endif
+
+			SYSEVENT_ITEM_GIVEN:
+				ReturnGivenItem( ev.source, ev.item );
+
+			SYSEVENT_DAMAGED:
+
+			SYSEVENT_ENGAGED:
+				Say( "guards!!!" );
+		endcase
+	endif
+endwhile
+
+function OpenShrineWindow( who )
+	if( !who.acct )
+		return 0;
+	endif
+	var setkeys := ShrineLordSets( me.npctemplate );
+	if( !setkeys.size() )
+		Say( "I have nothing to give." );
+		return 0;
+	endif
+	return Start_Script( ":shrinelords:shrinewindow", array{ who, me } );
+endfunction
+
+function ShrineHelp()
+	var setkeys := ShrineLordSets( me.npctemplate );
+	foreach setkey in setkeys
+		var shrineset := ShrineSetData( setkey );
+		if( shrineset.shells )
+			Say( "Aquaria shells can be found while fishing." );
+		else
+			Say( "Bring me the nine pieces of the " + shrineset.title + ". Stronger monsters carry them." );
+		endif
+	endforeach
+	Say( "Say claim and I will show you what I hold. You may bring the pieces a few at a time." );
+endfunction
+
+function ReturnGivenItem( who, item )
+	Say( "Say claim and I will take your pieces." );
+	if( !who.backpack || !MoveItemToContainer( item, who.backpack ) )
+		MoveObjectToLocation( item, who.x, who.y, who.z, who.realm, MOVEOBJECT_FORCELOCATION );
+	endif
+endfunction

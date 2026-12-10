@@ -7,7 +7,7 @@ include "include/spelldata";
 include "include/client";
 
 
-program cast_release(caster)
+program cast_release(unused caster)
 	
 	/*
 	var casterSkill := GetSkill(caster, SKILLID_MAGERY);

@@ -9,7 +9,7 @@ use uo;
 use os;
 
 include ":staff:include/staff";
-include ":admin:include/adminpanel";
+include ":adminpanel:include/adminpanel";
 
 program SetProp(who, text)
 

@@ -1,9 +1,14 @@
-// Synopsis: Kill every NPC (normal, hidden or concealed) within a tile range; add "credit" to count champion minions as your kills
+// Synopsis: Kill every NPC within a tile range (.akill <range> [corpse] [owned] [credit]): no corpses unless "corpse"; player-owned NPCs are skipped unless "owned"
 //Edited August 25, 2024
 // 2026-09-26: NPC-only. One NPC_ONLY list pass instead of three, and anything that is not a killable NPC is skipped instead of aborting the whole command.
 // 2026-10-31: .akill <range> [credit]. Players and staff are never touched, player vendors are force-closed. With "credit"
 // every champion minion killed counts as the caller's kill on its altar's tally, for testing altars; death.inc accepts a
 // staff killer only when the corpse carries a matching StaffChampCredit (ZH2.5 1.1.5 port)
+// 2026-12-10: .akill <range> [corpse] [owned] [credit], words in any order.
+//   corpse  a real death for each NPC (corpse, loot); without it death.src destroys the corpse at once
+//   owned   also kill NPCs that belong to a player (pets, hirelings, summons, Omega Mounts) and close
+//           player vendors; without it they are skipped (a killed Omega Mount costs its owner a rebirth charge)
+//   credit  now works (death.src counts the kill before the no-corpse early return)
 
 use os;
 use uo;
@@ -12,6 +17,8 @@ use basic;
 include "include/attributes";
 include ":staff:include/staff";
 include "include/managers";
+include ":adminpanel:include/panelpick";
+include ":npcpanel:include/npcowner";
 
 function IsPlayerVendor(byref mob)
 	if(!mob or !mob.npctemplate)
@@ -41,18 +48,32 @@ endfunction
 
 program akill( who, text )
 
-	var args := SplitWords(text);
+	text := AP_PanelText( who, text ); // 2026-12-10: .npcpanel passes the words (panelpick.inc)
+	var args := SplitWords(Lower(CStr(text)));
 	var dist := CInt(args[1]);
-	var credit := (Lower(CStr(args[2])) == "credit");
-	if( credit )
-		SendSysMessage( who, "Killing all npcs in range of "+dist+" tiles. Champion minions count as your kills." );
-	else
-		SendSysMessage( who, "Killing all npcs in range of "+dist+" tiles." );
+	if( dist < 1 )
+		SendSysMessage( who, "Usage: .akill <range> [corpse] [owned] [credit]" );
+		return 0;
 	endif
+	var leave_corpse := ("corpse" in args);
+	var with_owned := ("owned" in args);
+	var credit := ("credit" in args);
+	var how := "Killing all npcs in range of "+dist+" tiles";
+	if( leave_corpse )
+		how := how + ", leaving corpses";
+	endif
+	if( with_owned )
+		how := how + ", player-owned ones included";
+	endif
+	if( credit )
+		how := how + ". Champion minions count as your kills";
+	endif
+	SendSysMessage( who, how + "." );
 
 	var credited := 0;
 	var killed := 0;
 	var closed := 0;
+	var skipped := 0;
 	var mobs := ListMobilesNearLocationEx( who.x, who.y, LIST_IGNORE_Z, dist, LISTEX_FLAG_NORMAL + LISTEX_FLAG_HIDDEN + LISTEX_FLAG_CONCEALED + LISTEX_FLAG_NPC_ONLY, who.realm );
 	foreach mob in mobs
 		// belt and braces: the NPC_ONLY flag should already exclude players and staff
@@ -60,8 +81,19 @@ program akill( who, text )
 			continue;
 		endif
 
+		if( NP_OwnerSerial(mob) )
+			if( !with_owned )
+				skipped := skipped + 1;
+				continue;
+			endif
+		endif
+
 		RevokePrivilege( mob, "invul" );
-		SetObjProperty( mob, "guardkill", 1);
+		if( leave_corpse )
+			EraseObjProperty( mob, "guardkill" );
+		else
+			SetObjProperty( mob, "guardkill", 1);
+		endif
 		if(TryForceClosePlayerVendor(who, mob))
 			closed := closed + 1;
 			continue;
@@ -78,10 +110,10 @@ program akill( who, text )
 		killed := killed + 1;
 	endforeach
 
-	SendSysMessage( who, "Killed "+killed+" NPC(s), closed "+closed+" player vendor(s)." );
+	SendSysMessage( who, "Killed "+killed+" NPC(s), closed "+closed+" player vendor(s), skipped "+skipped+" player-owned." );
 	if( credit )
 		SendSysMessage( who, credited+" champion minion(s) credited to you." );
 	endif
-	LogCommand(who, GetProcess(GetPid()).name, "Radius "+dist+": killed "+killed+", closed "+closed+" player vendor(s), credited "+credited+" champion minion(s)");
+	LogCommand(who, GetProcess(GetPid()).name, "Radius "+dist+" ["+text+"]: killed "+killed+", closed "+closed+" player vendor(s), skipped "+skipped+" player-owned, credited "+credited+" champion minion(s)");
 
 endprogram

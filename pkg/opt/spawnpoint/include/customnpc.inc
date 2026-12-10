@@ -63,7 +63,7 @@ return 0;
 
 endfunction
 
-function EraseCustomPropsandItems(who, point)
+function EraseCustomPropsandItems(unused who, point)
 
 	// Erase all props and items in npc spawn if custom spawn unselected
 	EraseObjProperty(point,	"NPCSkills");
@@ -220,7 +220,7 @@ function CustomLootField( txt )
 
 endfunction
 
-function CustomNPCGump(who, point, o, vits, cprops, npc, help := 0)
+function CustomNPCGump(who, point, o, unused vits, unused cprops, npc, help := 0)
 
 var mprop, mlevel, lootgroup;
 

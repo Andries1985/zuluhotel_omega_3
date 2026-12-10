@@ -1,12 +1,25 @@
-// Synopsis: Teleport to the nearest spawn point to your current location
+// Synopsis: Teleport to the nearest spawnpoint on this realm (.gotonearestspawnpoint [template] = the nearest one that spawns that NPC template)
+// 2026-12-10: optional template filter (spawnpoints of type NPC with that template, or of type Group whose
+// group in :spawnpoint:groups lists it); logged; .npcpanel can start it with the template given (panelpick.inc).
 use uo;
 use os;
 use math;
+use cfgfile;
+use basic;
 
 include "include/constants/propids";
 include "include/managers";
+include ":staff:include/staff";
+include ":adminpanel:include/panelpick";
 
-program goto_nearest_spawnpoint( who )
+program goto_nearest_spawnpoint( who, text )
+
+	text := AP_PanelText( who, text );
+	var words := SplitWords(CStr(text));
+	var wanted := "";
+	if( words.size() )
+		wanted := Lower(words[1]);
+	endif
 
 	var spawnpoints := SendSpawnPointEvent(EVID_SPAWNPOINT_REQUEST_POINTS);
 	if( !spawnpoints )
@@ -14,27 +27,33 @@ program goto_nearest_spawnpoint( who )
 		return 0;
 	endif
 
+	var groupscfg := ReadConfigFile( ":spawnpoint:groups" );
 	var nearest     := 0;
 	var nearestDist := -1;
 	var dist;
 	var dx;
 	var dy;
-
 	foreach point in spawnpoints
 		if( point && point.realm == who.realm )
-			dx   := point.x - who.x;
-			dy   := point.y - who.y;
-			dist := Sqrt( dx*dx + dy*dy );
-			if( nearestDist < 0 || dist < nearestDist )
-				nearestDist := dist;
-				nearest     := point;
+			if( !wanted || SpawnsTemplate( point, wanted, groupscfg ) )
+				dx   := point.x - who.x;
+				dy   := point.y - who.y;
+				dist := Sqrt( dx*dx + dy*dy );
+				if( nearestDist < 0 || dist < nearestDist )
+					nearestDist := dist;
+					nearest     := point;
+				endif
 			endif
 		endif
 		SleepMs(2);
 	endforeach
 
 	if( !nearest )
-		SendSysMessage( who, "No spawn point found on this realm." );
+		if( wanted )
+			SendSysMessage( who, "No spawn point on this realm spawns " + wanted + "." );
+		else
+			SendSysMessage( who, "No spawn point found on this realm." );
+		endif
 		return 0;
 	endif
 
@@ -43,5 +62,28 @@ program goto_nearest_spawnpoint( who )
 
 	MoveObjectToLocation( who, nearest.x, nearest.y, nearest.z, nearest.realm, MOVEOBJECT_FORCELOCATION );
 	SendSysMessage( who, "Moved to nearest spawn point [" + label + "] at (" + nearest.x + ", " + nearest.y + ", " + nearest.z + ") - dist: " + CInt(nearestDist) + " tiles." );
+	LogCommand( who, GetProcess(GetPid()).name, "spawnpoint " + nearest.serial + " [" + label + "]", "XYZ - " + nearest.x + "," + nearest.y + "," + nearest.z + "," + nearest.realm );
 
 endprogram
+
+// 1 if the spawnpoint spawns `wanted` (lower case): type NPC with that template, or type Group whose group lists it.
+function SpawnsTemplate( point, wanted, groupscfg )
+	var pt_data := GetObjProperty( point, PROPID_SPAWNPOINT_SETTING );
+	if( !pt_data )
+		return 0;
+	endif
+	if( pt_data[1] == "NPC" )
+		return ( Lower(CStr(pt_data[2])) == wanted );
+	elseif( pt_data[1] == "Group" )
+		var group := FindConfigElem( groupscfg, CInt(pt_data[2]) );
+		if( !group )
+			return 0;
+		endif
+		foreach spawned in ( GetConfigStringArray( group, "spawn" ) )
+			if( Lower(spawned) == wanted )
+				return 1;
+			endif
+		endforeach
+	endif
+	return 0;
+endfunction

@@ -1,5 +1,5 @@
 use uo;
 
-program unuseeeeeeeeed(who)
+program unuseeeeeeeeed(unused who)
 	return 0;
 endprogram

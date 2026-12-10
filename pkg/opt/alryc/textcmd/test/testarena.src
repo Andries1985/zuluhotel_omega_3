@@ -11,6 +11,7 @@ use os;
 use basic;
 
 include ":areaspawner:areaspawner";
+include ":adminpanel:include/panelpick";
 
 const TA_MIN_SIZE		:= 5;
 const TA_MAX_SIZE		:= 60;
@@ -21,6 +22,7 @@ const TA_PAD_OBJTYPE	:= 0x6200;	// systemteleporter, WalkOnScript dungtele (play
 
 program testarena(who, text)
 
+	text := AP_PanelText(who, text); // 2026-12-10: .npcpanel passes the words (panelpick.inc)
 	var words := SplitWords(Lower(text));
 	if( words.size() < 1 )
 		SendSysMessage(who, "Usage: .testarena <width> [height]   or   .testarena remove");

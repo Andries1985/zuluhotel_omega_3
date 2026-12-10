@@ -80,7 +80,7 @@ program Life_Balance(parms)
 			endforeach
 			i := 0;
 			
-			balanced := BalanceHealth(who,targets);
+			balanced := BalanceHealth(targets);
 			
 			// No-one was hit, use half stamina
 			if (!balanced)
@@ -102,7 +102,8 @@ program Life_Balance(parms)
 
 endprogram
 
-function BalanceHealth(who, targets)
+// 2026-12-10: dropped the unused 'who' param
+function BalanceHealth(targets)
 	// Less than 2 people, don't balance
 	if (targets.size() < 2)
 		return 0;

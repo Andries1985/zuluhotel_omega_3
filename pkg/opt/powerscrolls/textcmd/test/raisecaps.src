@@ -4,10 +4,12 @@ use uo;
 include "include/attributes";
 include ":mdgumps:include/gumps";
 include "include/itemutil";
+include ":adminpanel:include/panelpick";
+include ":adminpanel:include/adminactions";
 
 Program tss( who ) 
 
-	var mobile := target(who);
+	var mobile := AP_TargetOrPick(who); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 	if (!mobile)
 		SendSysMessage(who, "Canceled", FONT_NORMAL, 43);
 		return 0;
@@ -95,6 +97,7 @@ Program tss( who )
 				matrix[norm.slot] := 20;
 			endif
 			SetObjProperty(mobile, "pScrollMatrix", matrix);
+			AP_Record(who, mobile, skillName + " skill cap raised to " + (130 + matrix[norm.slot])); // 2026-12-10: was not logged
 			
 			PlayObjectCenteredEffectEx(mobile, 0x33EA, 0x1, 10);
 			PlayObjectCenteredEffectEx(mobile, 0x373A, 0x1, 10);

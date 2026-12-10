@@ -1,5 +1,5 @@
 use uo;
 
-program on_remove(who, backpack, item, movetype)
+program on_remove(unused who, unused backpack, item, unused movetype)
   EraseObjProperty(item, "#DestroyAt");
 endprogram

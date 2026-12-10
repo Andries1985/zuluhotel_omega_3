@@ -20,12 +20,13 @@ include "include/math";
 include ":staff:include/staff";
 include "include/constants/locations";
 include ":containers:storageAreas";
-include ":admin:include/adminpanel";
+include ":adminpanel:include/adminpanel";
 include "include/classes";              // 2026-09-26: class name/level on the Status page
 include "include/res";                  // 2026-09-26: ResurrectMobile()
 include ":attributes:include/regen";    // 2026-09-26: regen-mod dictionary on the Status page
 include ":attributes:npcvitals";        // 2026-09-30: template HITS/MANA/STAM + overrides on the Status page
 include "include/spellprots";           // 2026-10-25: active Dragon Skin / Sanctuary / Antidote levels on the Status page
+include ":adminpanel:include/panelpick";
 
 const TEXTSTARTLOCY :=  70;
 
@@ -561,7 +562,7 @@ program textcmd_info( character , whom )
 	endforeach
     else
     	SendSysmessage( character , "Select a MOBILE." );
-    	who :=  Target( character , TGTOPT_NOCHECK_LOS );
+    	who :=  AP_TargetOrPick( character , TGTOPT_NOCHECK_LOS ); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
     endif
 
 	if(character.cmdlevel < 2 && !who.isa(POLCLASS_NPC))

@@ -8,6 +8,7 @@ program combatBookHook()
 	return 1;
 endprogram
 
-exported function bookiPacket( character, byref packet )
+// 2026-12-10: deliberately swallows 0xD7/0x19 (combat-book special-move toggle) - the shard has no special moves
+exported function bookiPacket( unused character, byref unused packet )
 	return 1;
 endfunction

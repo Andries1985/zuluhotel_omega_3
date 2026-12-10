@@ -8,7 +8,7 @@ include ":mdgumps:include/gumps_ex";
 include "include/time";
 include ":msg:include/message";
 
-program msg(who, text)
+program msg(who, unused text)
 
 Set_Script_Option( SCRIPTOPT_NO_RUNAWAY, 1 );
 

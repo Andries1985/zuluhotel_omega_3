@@ -1,11 +1,19 @@
 // Synopsis: Mark a targeted NPC as untamable by players
 use uo;
+use os;
+include ":staff:include/staff";
+include ":adminpanel:include/panelpick";
 
 program untamable(who)
 
 	SendSysmessage(who, "What creature do you want to make untamable?");
-	var npc := Target(who, "");
+	var npc := AP_TargetOrPick(who); // 2026-12-10: .npcpanel can start this with the NPC already chosen (panelpick.inc)
+	if( !npc.isa(POLCLASS_NPC) ) // 2026-12-10: NPCs only
+		SendSysMessage(who, "That is not an NPC.");
+		return 0;
+	endif
 	SetObjProperty(npc, "untamable", 1);
 	EraseObjProperty(npc, "tamableAt");
+	LogCommand(who, GetProcess(GetPid()).name, npc.name+"/"+npc.serial, "Made untamable"); // 2026-12-10: was not logged
 
 endprogram

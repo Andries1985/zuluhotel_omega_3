@@ -1,36 +1,19 @@
 // Synopsis: Mute a targeted player's chat access for a specified number of minutes
+// 2026-12-10: the action itself is AP_DoChatMute in :adminpanel:include/adminactions, shared with .adminpanel.
+// Fixed then: it multiplied by 60 twice, so ".chattimeout 60" muted for 60 hours.
 use uo;
-use os;
-include ":staff:include/staff";
-include "include/client";
 
-program chattimeout( who , time )
+include ":adminpanel:include/adminactions";
 
-	if( !time )
-		SendSysMessage( who , "The command work in this way .chattimeout 60 , this will remove the chat function for that person in 60 minutes" );
-	endif
-
-	SendSysMessage( who , "Who do you wish to give a " +time+ " minutes timeout?" );
-	var object := Target( who );
-	if( !object )
+program chattimeout( who, minutes )
+	if( !CInt(minutes) )
+		SendSysMessage( who, "Usage: .chattimeout <minutes>. Mutes global chat for the target and everyone online on the same IP." );
 		return;
 	endif
-
-	LogCommand(who, GetProcess(GetPid()).name, object.name+"/"+time);
-time:=CInt(time*60);
-Sleep(1);
-        var ini_ip := object.ip;
-    	foreach player in EnumerateOnlineCharacters()
-                if( player.ip == ini_ip )
-			//if(GetObjProperty(player, "#nextchatmsg") > ReadGameClock() + 10 )
-				if( player.cmdlevel == 0 )
-					SetObjProperty(player, "#nextchatmsg", ReadGameClock() + (time*60));
-				endif
-			//endif
-                endif
-	endforeach
-
+	SendSysMessage( who, "Who do you wish to give a " + CInt(minutes) + " minute chat timeout?" );
+	var object := Target( who );
+	if( !object.isa(POLCLASS_MOBILE) )
+		return;
+	endif
+	AP_DoChatMute( who, object, CInt(minutes) );
 endprogram
-
-
-	

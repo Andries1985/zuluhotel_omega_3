@@ -67,7 +67,7 @@ endprogram
 //  This is a .EM-file candidate.
 //
 /////////////////////////////////////////////////////////////////////////////
-function CloseDistance( opponent )
+function CloseDistance( unused opponent )
 	var sleepdelay := GetNpcMoveDelay(me);	// 2026-09-30: MoveSpeed template field / instance override / Dex default (attributes.inc)
   
 Sleepms(sleepdelay);

@@ -365,7 +365,7 @@ function ShowSpawnerList(who, realm, prefix := "areaspawner", title := "Area Spa
 				toggled.enabled := newenabled;
 				toggled.disabled_reason := "";	// manual toggle overrides any auto-disable reason
 				SaveAreaSpawner(realm, rownames[s], toggled, who, prefix);
-				AreaSpawnerDebug("'"+rownames[s]+"' ("+realm+") enabled set to "+CStr(newenabled)+" via list toggle ["+prefix+"]");
+				//AreaSpawnerDebug("'"+rownames[s]+"' ("+realm+") enabled set to "+CStr(newenabled)+" via list toggle ["+prefix+"]");
 				// turning it on is exactly when an idle, event-driven spawner
 				// needs a kick - nothing else would start filling it otherwise.
 				// Also clear any stale cooldown left over from failed attempts

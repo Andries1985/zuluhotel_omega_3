@@ -339,7 +339,7 @@ function PlayThrowAnimation(attacker, defender, attackerweaponType)
 	PlayMovingEffectXYZEx( attacker.x, attacker.y, attacker.z+9, defender.x, defender.y, defender.z+5, defender.realm, animation, fxspeed, fxloop, fxhue, fxrender, 0, fxexplode, 0, 0, 0 );
 endfunction
 
-function CombatAdvancement( attacker, weapon, defender )
+function CombatAdvancement( attacker, weapon, unused defender )
 	
 	AwardSkillPoints( attacker, GetSkillIdByAttributeId( weapon.attribute ), 20 );
 

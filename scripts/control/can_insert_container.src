@@ -20,7 +20,7 @@ include ":loot:antiloot";
 //include ":housing:utility";
 include ":house:utility";
 
-program Container_CanInsertScript(who, container, movetype, inserttype, item, existing_stack, amount_to_add)
+program Container_CanInsertScript(who, container, unused movetype, unused inserttype, item, unused existing_stack, unused amount_to_add)
 
 // movetype player == 0;
 // movetype core   == 1;

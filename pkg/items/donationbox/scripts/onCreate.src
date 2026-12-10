@@ -13,6 +13,6 @@ program OnCreateDonationBox( item )
 		return 1;
 	endif
 	DonationBoxRegister(item.serial);
-	DonationDebug("onCreate registered box 0x" + Hex(item.serial) + " objtype=0x" + Hex(item.objtype));
+	//DonationDebug("onCreate registered box 0x" + Hex(item.serial) + " objtype=0x" + Hex(item.objtype));
 	return 1;
 endprogram

@@ -1,0 +1,2240 @@
+// Synopsis: Staff panel for NPCs: near me, templates, spawners, area tools and every NPC action (.npcpanel)
+//
+// 2026-12-10: the NPC twin of .adminpanel, built the same way (design picked on the "NPC panel:
+// plan" page).
+//   - opens on a menu: Near me (30 tiles), Pick an NPC, Templates, Find live NPCs, Spawners, Area
+//     tools, Server-wide, Test bench. Each entry and each button only shows to staff whose level
+//     runs the matching command; lists send 20 rows a page.
+//   - NPC screen: header (template, vitals, stats, melee line, owner, spawner) + tabs Control,
+//     Edit, Loot, Info, Spawner, Special.
+//   - template screen: the full card from npcdesc.cfg, where it spawns, how many are alive and how
+//     many players have killed, and the spawn buttons.
+//   - an NPC that belongs to a player (pet, hireling, summon, player vendor, Omega Mount): any
+//     change needs level 4, a Yes/No and a reason, and writes a note on the owner's account.
+//   - every action and every view writes the staff command log.
+// Existing commands are started with the NPC (or their words) already chosen (panelpick.inc);
+// shared gump helpers are in :adminpanel:include/panelgump, NPC facts in :npcpanel:include/npcinfo.
+// Started by .npcpanelas with { staff, level to preview } and by .adminpanel with
+// { staff, preview level, owner serial } to list a player's NPCs.
+use uo;
+use os;
+use basic;
+use cfgfile;
+use polsys;
+use datafile;
+use util;
+use math;
+
+include ":adminpanel:include/panelgump";
+include ":npcpanel:include/npcinfo";
+include ":attributes:npcvitals";
+include ":mdgumps:yesNo";
+include "include/client";
+include "include/objtype";
+
+const NP_NEAR_RANGE := 30;
+const NP_AREA_MAX_RANGE := 50;
+const NP_ROW_MAX := 20;        // most NPCs "Spawn N in a row" makes
+const NP_LINEUP_MAX := 150;    // most templates a slayer-type lineup spawns
+const NP_LINEUP_PER_ROW := 12;
+
+const NP_BTN_TAB_BASE := 8000; // + tab number
+const NP_BTN_ACT_BASE := 1000; // + action index
+const NP_BTN_OWNER := 9120;
+const NP_BTN_REFRESH := 9121;
+const NP_BTN_EXTRA_BASE := 9200; // + extra button index (list screens)
+
+const NP_TAB_COUNT := 6;
+
+program textcmd_npcpanel(params)
+	var who := params;
+	var owned_of := 0;
+	if(TypeOf(params) == "Array")
+		who := params[1];
+		if(CInt(who.cmdlevel) >= 5 && CInt(params[2]))
+			pnl_view_as := CInt(params[2]);
+			if(pnl_view_as < 1 || pnl_view_as > 5)
+				pnl_view_as := 1;
+			endif
+		endif
+		owned_of := CInt(params[3]);
+	endif
+	var acts := NpActions();
+	var nav := array{ PnlState("menu") };
+	if(owned_of)
+		nav.append(PnlState("owned", owned_of));
+	endif
+	while(1)
+		var cur := nav[nav.size()];
+		var res := NpShow(who, cur, acts);
+		nav[nav.size()] := cur; // structs are copied on assignment: keep the page/tab it changed
+		if(!res || res == "close")
+			return 1;
+		elseif(res == "back")
+			if(nav.size() > 1)
+				nav.erase(nav.size());
+			else
+				return 1;
+			endif
+		elseif(res == "stay")
+			// the screen changed its own page/tab; show it again
+		else
+			nav.append(res);
+		endif
+	endwhile
+endprogram
+
+function NpShow(who, byref cur, byref acts)
+	case(cur.screen)
+		"menu":        return NpMenuScreen(who);
+		"near":        return NpNearScreen(who, cur);
+		"found":       return NpFoundScreen(who, cur);
+		"owned":       return NpOwnedScreen(who, cur);
+		"npc":         return NpNpcScreen(who, cur, acts);
+		"types":       return NpTypesScreen(who, cur);
+		"templates":   return NpTemplatesScreen(who, cur);
+		"template":    return NpTemplateScreen(who, cur, acts);
+		"group":       return NpGroupScreen(who, cur, acts);
+		"spawnpoints": return NpSpawnpointsScreen(who, cur);
+		"killstats":   return NpKillStatsScreen(who, cur);
+		"lines":       return NpLinesScreen(who, cur);
+	endcase
+	return "close";
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// Shared bits
+///////////////////////////////////////////////////////////////////////////
+
+// One page of `rows` (each an array of column texts) under `heads`, at the x positions in `cols`.
+// `extras`: labels of extra buttons along the top. Returns "back", "stay" or "close" (a String), the
+// picked row's index (1 or more), or minus the index of the extra button pressed.
+function NpList(who, byref cur, title, width, cols, heads, rows, extras := 0, empty_text := "(nothing to list)")
+	var total := rows.size();
+	var pages := PnlTotalPages(total);
+	if(cur.page > pages)
+		cur.page := pages;
+	endif
+	var first := (cur.page - 1) * PNL_PER_PAGE + 1;
+	var last := first + PNL_PER_PAGE - 1;
+	if(last > total)
+		last := total;
+	endif
+	var height := 160 + PNL_PER_PAGE * 22;
+	var gump := PnlGump(width, height, title);
+	var i;
+	if(extras)
+		var x := 20;
+		for(i := 1; i <= extras.size(); i := i + 1)
+			GFAddButton(gump, x, 46, 4011, 4013, GF_CLOSE_BTN, NP_BTN_EXTRA_BASE + i);
+			GFTextLine(gump, x + 35, 46, PNL_HUE_HEAD, extras[i]);
+			x := x + 35 + GFTextWidth(extras[i]) + 25;
+		endfor
+	endif
+	for(i := 1; i <= heads.size(); i := i + 1)
+		GFTextLine(gump, cols[i], 74, PNL_HUE_DIM, heads[i]);
+	endfor
+	var y := 98;
+	var c;
+	for(i := first; i <= last; i := i + 1)
+		var row := rows[i];
+		GFAddButton(gump, 20, y + 2, 2117, 2118, GF_CLOSE_BTN, i - first + 1);
+		for(c := 1; c <= cols.size(); c := c + 1)
+			var col_width := width - 20 - cols[c];
+			if(c < cols.size())
+				col_width := cols[c + 1] - cols[c] - 6;
+			endif
+			GFTextCrop(gump, cols[c], y, col_width, 20, PNL_HUE_TEXT, CStr(row[c]));
+		endfor
+		y := y + 22;
+	endfor
+	if(!total)
+		GFTextLine(gump, 50, y, PNL_HUE_DIM, empty_text);
+	endif
+	PnlFooter(gump, height - 40, cur.page, pages);
+	var btn := PnlSend(who, gump);
+	var paged := PnlPaging(btn, cur, pages);
+	if(paged)
+		return paged;
+	endif
+	if(extras)
+		if(btn > NP_BTN_EXTRA_BASE && btn <= NP_BTN_EXTRA_BASE + extras.size())
+			return 0 - (btn - NP_BTN_EXTRA_BASE);
+		endif
+	endif
+	var index := first + btn - 1;
+	if(btn < 1 || btn > PNL_PER_PAGE || index > last)
+		return "stay";
+	endif
+	return index;
+endfunction
+
+// 1 (and a message) when the NPC with that serial no longer exists: after any prompt, before acting.
+function NpGone(who, serial)
+	if(NpFindNpc(serial))
+		return 0;
+	endif
+	SendSysMessage(who, "That NPC no longer exists.");
+	return 1;
+endfunction
+
+function NpFindNpc(serial)
+	if(!CInt(serial))
+		return 0;
+	endif
+	var npc := SystemFindObjectBySerial(CInt(serial));
+	if(!npc)
+		return 0;
+	endif
+	if(!npc.isa(POLCLASS_NPC))
+		return 0;
+	endif
+	return npc;
+endfunction
+
+// "" if `who` holds the .gcmds grant `prop` (".sayabove"), else why not. Staff at `free_level` or
+// higher run a version of the command that needs no grant.
+function NpGrantBlocked(who, prop, free_level)
+	if(PnlLevel(who) >= free_level)
+		return "";
+	endif
+	var grant := CInt(GetObjProperty(who, prop));
+	if(!grant)
+		return "needs a .gcmds grant";
+	elseif(ReadGameClock() > grant)
+		return "grant expired";
+	endif
+	return "";
+endfunction
+
+// Starts a command with the NPC already chosen and `text` in place of what would be typed.
+// `summary` is the line for the record. 2026-12-10 review: it says what was STARTED ("Started: kill,
+// no corpse"), never that it happened: the command can still refuse (.dress on a non-human body,
+// .kill on a player vendor), and it writes its own log line when it does act.
+// `view` 1: the command log only; else NP_Record (a note on the owner's account when it is owned).
+function NpLaunch(who, npc, summary, script_path, text := "", view := 0, reason := "")
+	// 2026-12-10 review: never start a command for an NPC that is gone (it would have no target)
+	if(NpGone(who, npc.serial))
+		return 0;
+	endif
+	var parts := SplitWords(script_path, "/");
+	AP_SetPanelPick(who, npc, parts[parts.size()], text, reason);
+	var started := Start_Script(script_path, who);
+	if(!started)
+		EraseObjProperty(who, AP_PICK_PROP);
+		SendSysMessage(who, "Could not start " + script_path + ": " + started.errortext);
+		return 0;
+	endif
+	var what := summary;
+	if(text)
+		what := what + " (" + text + ")";
+	endif
+	if(view)
+		NP_LogView(who, npc, what);
+	else
+		NP_Record(who, npc, what, reason);
+	endif
+	return 1;
+endfunction
+
+// Starts a command that takes no NPC, with `text` in place of what would be typed.
+function NpLaunchPlain(who, label, script_path, text := "", with_pick := 1)
+	var parts := SplitWords(script_path, "/");
+	if(with_pick)
+		AP_SetPanelPick(who, 0, parts[parts.size()], text);
+	endif
+	var started := Start_Script(script_path, who);
+	if(!started)
+		EraseObjProperty(who, AP_PICK_PROP);
+		SendSysMessage(who, "Could not start " + script_path + ": " + started.errortext);
+		return 0;
+	endif
+	var detail := "Opened";
+	if(text)
+		detail := "Opened (" + text + ")";
+	endif
+	LogCommand(who, AP_RunningScriptName(), label, detail);
+	return 1;
+endfunction
+
+// A whole number from a prompt, or 0 when cancelled or out of 1..`most`.
+function NpAskNumber(who, question, most, pre := "")
+	var answer := PnlAsk(who, question, pre);
+	if(!answer)
+		return 0;
+	endif
+	var number := CInt(answer);
+	if(number < 1 || number > most)
+		SendSysMessage(who, "Give a number from 1 to " + most + ".");
+		return 0;
+	endif
+	return number;
+endfunction
+
+function NpDistance(who, x, y)
+	var dx := Abs(CInt(who.x) - CInt(x));
+	var dy := Abs(CInt(who.y) - CInt(y));
+	if(dx > dy)
+		return dx;
+	endif
+	return dy;
+endfunction
+
+// "spawnpoint", "area spawner <name>", or "" for an NPC nothing spawned.
+function NpSpawnerText(npc)
+	var point := CInt(GetObjProperty(npc, PROPID_MOBILE_SPAWNPOINT_SERIAL));
+	if(point)
+		return "spawnpoint";
+	endif
+	var area := GetObjProperty(npc, PROPID_MOBILE_AREASPAWNER);
+	if(area)
+		return "area: " + CStr(area.name);
+	endif
+	return "";
+endfunction
+
+function NpSpawnpointOf(npc)
+	var serial := CInt(GetObjProperty(npc, PROPID_MOBILE_SPAWNPOINT_SERIAL));
+	if(!serial)
+		return 0;
+	endif
+	var point := SystemFindObjectBySerial(serial);
+	if(!point)
+		return 0;
+	endif
+	return point;
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// Main menu
+///////////////////////////////////////////////////////////////////////////
+
+function NpMenuEntries()
+	return array{
+		array{ "near",      1, "Near me (every NPC within " + NP_NEAR_RANGE + " tiles)" },
+		array{ "pick",      1, "Pick an NPC (target cursor)" },
+		array{ "templates", 1, "Templates (by slayer type, or search)" },
+		array{ "find",      4, "Find live NPCs anywhere" },
+		array{ "spawners",  4, "Spawners" },
+		array{ "area",      4, "Area tools (around me)" },
+		array{ "server",    4, "Server-wide" },
+		array{ "bench",     5, "Test bench" },
+		array{ "players",   1, "Player panel (.adminpanel)" }
+	};
+endfunction
+
+function NpMenuScreen(who)
+	var entries := array;
+	foreach entry in NpMenuEntries()
+		if(PnlLevel(who) >= entry[2])
+			entries.append(entry);
+		endif
+	endforeach
+	var height := 110 + entries.size() * 28;
+	var gump := PnlGump(420, height, "NPC Panel");
+	var y := 50;
+	var i;
+	for(i := 1; i <= entries.size(); i := i + 1)
+		GFAddButton(gump, 20, y + 2, 4005, 4006, GF_CLOSE_BTN, i);
+		GFTextLine(gump, 55, y, PNL_HUE_TEXT, entries[i][3]);
+		y := y + 28;
+	endfor
+	GFAddButton(gump, 300, height - 40, 4017, 4019, GF_CLOSE_BTN, PNL_BTN_CLOSE);
+	GFTextLine(gump, 335, height - 40, PNL_HUE_DIM, "Close");
+	var btn := PnlSend(who, gump);
+	if(!btn || btn == PNL_BTN_CLOSE)
+		return "close";
+	endif
+	if(btn < 1 || btn > entries.size())
+		return "stay";
+	endif
+	case(entries[btn][1])
+		"near":      return PnlState("near");
+		"pick":      return NpPick(who);
+		"templates": return PnlState("types");
+		"find":      return NpFind(who);
+		"spawners":  return PnlState("group", "spawners");
+		"area":      return PnlState("group", "area");
+		"server":    return PnlState("group", "server");
+		"bench":     return PnlState("group", "bench");
+		"players":
+			Start_Script(":adminpanel:textcmd/coun/adminpanel", array{ who, pnl_view_as, 0 });
+			return "close";
+	endcase
+	return "stay";
+endfunction
+
+function NpPick(who)
+	SendSysMessage(who, "Target an NPC.");
+	var targetted := Target(who, TGTOPT_NOCHECK_LOS);
+	if(!targetted)
+		return "stay";
+	endif
+	if(!targetted.isa(POLCLASS_NPC))
+		SendSysMessage(who, "That is not an NPC.");
+		return "stay";
+	endif
+	return PnlState("npc", targetted.serial);
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// Lists of live NPCs: near me, found, owned by a player
+///////////////////////////////////////////////////////////////////////////
+
+function NpNpcRow(who, npc)
+	var owner := NP_OwnerOf(npc);
+	var belongs := NpSpawnerText(npc);
+	if(owner)
+		belongs := "owner: " + owner.name;
+	endif
+	var where := npc.x + "," + npc.y + " " + npc.realm;
+	if(npc.realm == who.realm)
+		where := NpDistance(who, npc.x, npc.y) + " tiles";
+	endif
+	return array{ npc.name, NP_BareTemplate(npc.npctemplate), GetHP(npc) + "/" + GetMaxHP(npc), npc.script, belongs, where };
+endfunction
+
+// The live-NPC list every such screen shares. `serials` in display order.
+function NpNpcList(who, byref cur, title, serials, extras := 0)
+	var rows := array;
+	var live := array;
+	foreach serial in serials
+		var npc := NpFindNpc(serial);
+		if(npc)
+			rows.append(NpNpcRow(who, npc));
+			live.append(serial);
+		endif
+	endforeach
+	var res := NpList(who, cur, title + " (" + rows.size() + ")", 860, array{ 50, 250, 400, 480, 600, 760 },
+		array{ "Name", "Template", "HP", "AI script", "Spawner / owner", "Where" }, rows, extras, "(no NPCs)");
+	if(TypeOf(res) == "String")
+		return res;
+	endif
+	if(res < 0)
+		return res;
+	endif
+	return PnlState("npc", live[res]);
+endfunction
+
+function NpNearScreen(who, byref cur)
+	var keyed := array;
+	foreach npc in ListMobilesNearLocationEx(who.x, who.y, LIST_IGNORE_Z, NP_NEAR_RANGE, LISTEX_FLAG_NORMAL + LISTEX_FLAG_HIDDEN + LISTEX_FLAG_CONCEALED + LISTEX_FLAG_NPC_ONLY, who.realm)
+		if(npc.isa(POLCLASS_NPC))
+			keyed.append(CStr(1000 + NpDistance(who, npc.x, npc.y)) + "|" + npc.serial);
+		endif
+	endforeach
+	keyed.sort();
+	var serials := array;
+	foreach entry in keyed
+		serials.append(CInt(entry[6, Len(entry) - 5]));
+	endforeach
+	PnlLogView(who, cur, "NPCs near " + who.x + "," + who.y + " " + who.realm);
+	var res := NpNpcList(who, cur, "NPCs within " + NP_NEAR_RANGE + " tiles, nearest first", serials, array{ "Refresh" });
+	if(TypeOf(res) == "Integer")
+		return "stay"; // Refresh
+	endif
+	return res;
+endfunction
+
+// Level 4. A template name (exact) or part of an NPC's name, over every realm.
+function NpFind(who)
+	var query := PnlAsk(who, "Find live NPCs: an exact template name (e.g. orc1), or part of an NPC's name.");
+	if(!query)
+		return "stay";
+	endif
+	LogCommand(who, AP_RunningScriptName(), "search", "Find live NPCs: " + query);
+	SendSysMessage(who, "Searching every realm for \"" + query + "\"...");
+	var found;
+	if(NP_TemplateElem(query))
+		found := NP_FindLive(Lower(NP_BareTemplate(query)));
+	else
+		found := NP_FindLive("", Lower(query));
+	endif
+	if(!found.size())
+		SendSysMessage(who, "No live NPC matches \"" + query + "\".");
+		return "stay";
+	endif
+	var serials := array;
+	foreach npc in found
+		serials.append(npc.serial);
+	endforeach
+	var st := PnlState("found", query);
+	st.rows := serials;
+	return st;
+endfunction
+
+function NpFoundScreen(who, byref cur)
+	if(!PnlMaySee(who, 4))
+		return "back";
+	endif
+	var res := NpNpcList(who, cur, "Live NPCs matching \"" + cur.arg + "\"", cur.rows);
+	if(TypeOf(res) == "Integer")
+		return "stay";
+	endif
+	return res;
+endfunction
+
+// Every NPC that belongs to one player (from .adminpanel's character screen).
+function NpOwnedScreen(who, byref cur)
+	var owner := SystemFindObjectBySerial(CInt(cur.arg), SYSFIND_SEARCH_OFFLINE_MOBILES);
+	if(!owner)
+		SendSysMessage(who, "That character no longer exists.");
+		return "back";
+	endif
+	if(!cur.rows)
+		SendSysMessage(who, "Searching every realm for " + owner.name + "'s NPCs...");
+		var serials := array;
+		var realmtable := Realms();
+		var scanned := 0;
+		foreach realmname in (realmtable.keys())
+			var rinfo := realmtable[realmname];
+			foreach mobile in ListMobilesInBox(0, 0, -128, rinfo.width, rinfo.height, 127, realmname)
+				scanned := scanned + 1;
+				if(scanned % 200 == 0)
+					SleepMS(2);
+				endif
+				if(mobile.isa(POLCLASS_NPC))
+					if(NP_OwnerSerial(mobile) == owner.serial)
+						serials.append(mobile.serial);
+					endif
+				endif
+			endforeach
+		endforeach
+		cur.rows := serials;
+		LogCommand(who, AP_RunningScriptName(), owner.name + "/" + owner.serial, "Listed their NPCs (" + serials.size() + ")");
+	endif
+	var res := NpNpcList(who, cur, owner.name + "'s pets, vendors and hirelings", cur.rows);
+	if(TypeOf(res) == "Integer")
+		return "stay";
+	endif
+	return res;
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// The actions
+///////////////////////////////////////////////////////////////////////////
+
+// `tab`: 1-6 on the NPC screen, or the name of a button group ("template", "spawners", "area",
+// "server", "bench"). flags: "v" view only (command log, no note, allowed on owned NPCs below
+// level 4), "c" Yes/No first.
+function NpAct(id, label, tab, lvl, flags := "")
+	var act := struct;
+	act.+id := id;
+	act.+label := label;
+	act.+tab := tab;
+	act.+lvl := lvl;
+	act.+view := Find(flags, "v", 1);
+	act.+confirm := Find(flags, "c", 1);
+	return act;
+endfunction
+
+// Levels follow the matching command.
+function NpActions()
+	return array{
+		// 1 Control
+		NpAct("freeze", "Freeze", 1, 2),
+		NpAct("killcorpse", "Kill (leave a corpse and loot)", 1, 2, "c"),
+		NpAct("kill", "Kill (no corpse)", 1, 2, "c"),
+		NpAct("refresh", "Refresh HP, mana, stamina", 1, 2),
+		NpAct("goto", "Go to it", 1, 1, "v"),
+		NpAct("bring", "Bring it to me", 1, 2),
+		NpAct("hide", "Hide", 1, 4),
+		NpAct("conceal", "Conceal", 1, 4),
+		NpAct("anim", "Turn / Animation", 1, 2),
+		NpAct("say", "Make it say something", 1, 1),
+		NpAct("restart", "Restart AI", 1, 4),
+		NpAct("tame", "Force-tame to me", 1, 2),
+		NpAct("untamable", "Make untamable", 1, 2),
+		NpAct("shrink", "Shrink into a figurine", 1, 5),
+		// 2 Edit
+		NpAct("edit", "Edit everything (.npcedit)", 2, 4),
+		NpAct("rename", "Rename", 2, 4),
+		NpAct("colour", "Colour", 2, 4),
+		NpAct("body", "Body graphic", 2, 4),
+		NpAct("kf", "Karma and fame a kill gives", 2, 4),
+		NpAct("dress", "Dress / Force-equip", 2, 4),
+		NpAct("mount", "Mount: put it on one / clear a stuck one", 2, 4),
+		// 3 Loot
+		NpAct("pack", "Open its pack", 3, 1),
+		NpAct("loottable", "Show its loot group", 3, 2, "v"),
+		NpAct("lotto", "Loot lottery settings", 3, 3),
+		NpAct("eventbag", "Give it an event reward bag", 3, 2),
+		NpAct("deathgate", "Gate on death", 3, 4),
+		// 4 Info
+		NpAct("info", "Info", 4, 2, "v"),
+		NpAct("props", "All properties", 4, 3, "v"),
+		NpAct("regen", "Regen rates", 4, 5, "v"),
+		NpAct("release", "Where it was released or hatched", 4, 1, "v"),
+		NpAct("vstemplate", "Compare with its template", 4, 2, "v"),
+		NpAct("owner", "Its owner in the player panel", 4, 1, "v"),
+		// 5 Spawner
+		NpAct("spgoto", "Go to its spawnpoint", 5, 4, "v"),
+		NpAct("spopen", "Open its spawner", 5, 4),
+		NpAct("despawn", "Despawn its spawnpoint", 5, 4),
+		NpAct("forcespawn", "Force its spawnpoint to spawn", 5, 4),
+		NpAct("primespawn", "Prime its spawnpoint", 5, 4),
+		// 6 Special
+		NpAct("vendor", "Player vendor status", 6, 4, "v"),
+		NpAct("maxwfh", "Warrior for Hire: max it", 6, 5),
+		NpAct("wfhdamage", "Warrior for Hire damage multipliers (every hireling)", 6, 5),
+		// template screen
+		NpAct("spawnhere", "Spawn one here", "template", 1),
+		NpAct("spawnfrozen", "Spawn one frozen at a target", "template", 5),
+		NpAct("spawnrow", "Spawn several in a row", "template", 5),
+		NpAct("gonearest", "Go to the nearest live one", "template", 4),
+		NpAct("gospawn", "Go to the nearest spawnpoint that spawns it", "template", 4),
+		NpAct("listlive", "List every live one", "template", 4),
+		// Spawners
+		NpAct("spnear", "Spawnpoints near me", "spawners", 4),
+		NpAct("aslist", "Area spawners: census by realm", "spawners", 4),
+		NpAct("aserror", "Area spawners: every error", "spawners", 4),
+		NpAct("asopen", "Area spawner manager", "spawners", 4),
+		NpAct("spcreate", "Create a spawnpoint here", "spawners", 4),
+		// Area tools: all ask Yes/No
+		NpAct("akill", "Kill every NPC in range", "area", 4, "c"),
+		NpAct("ahide", "Hide / unhide, conceal / unconceal NPCs in range", "area", 4, "c"),
+		NpAct("afreeze", "Freeze / unfreeze NPCs in range", "area", 4, "c"),
+		NpAct("aforce", "Force-spawn spawnpoints in range", "area", 4, "c"),
+		NpAct("acorpses", "Clear NPC corpses in range", "area", 4, "c"),
+		// Server-wide
+		NpAct("restartall", "Restart every NPC AI", "server", 5, "c"),
+		NpAct("noloot", "Global no-loot", "server", 4, "c"),
+		NpAct("killstats", "Kill counts per template", "server", 4),
+		NpAct("champ", "Champion spawns", "server", 5),
+		// Test bench
+		NpAct("arena", "Build / remove a test arena", "bench", 5),
+		NpAct("combatlog", "Combat log on / off", "bench", 5),
+		NpAct("protroll", "Protection roll test", "bench", 5)
+	};
+endfunction
+
+function NpActIndex(byref acts, id)
+	var k;
+	for(k := 1; k <= acts.size(); k := k + 1)
+		if(acts[k].id == id)
+			return k;
+		endif
+	endfor
+	return 0;
+endfunction
+
+// Label that follows the NPC's state.
+function NpActLabel(act, npc)
+	case(act.id)
+		"freeze":  if(npc.frozen) return "Unfreeze"; endif
+		"hide":    if(npc.hidden) return "Unhide"; endif
+		"conceal": if(npc.concealed) return "Unconceal"; endif
+	endcase
+	return act.label;
+endfunction
+
+// Level the action needs right now (unfreezing is .thaw, level 1).
+function NpActLevel(act, npc)
+	if(act.id == "freeze" && npc.frozen)
+		return 1;
+	endif
+	return act.lvl;
+endfunction
+
+function NpIsVendor(npc)
+	var tpl := Lower(NP_BareTemplate(npc.npctemplate));
+	return (tpl == "playervendor" || tpl == "playervendorelf" || tpl == "playervendorgargoyle");
+endfunction
+
+// "" if `who` may use it on `npc` now, else the reason it is greyed out.
+function NpActBlocked(who, act, npc)
+	var lvl := NpActLevel(act, npc);
+	if(PnlLevel(who) < lvl)
+		return "level " + lvl;
+	endif
+	if(!act.view && PnlLevel(who) < 4)
+		if(NP_OwnerSerial(npc))
+			return "player-owned: level 4";
+		endif
+	endif
+	var grant := "";
+	case(act.id)
+		"say":       grant := NpGrantBlocked(who, ".sayabove", 2);
+		"pack":      grant := NpGrantBlocked(who, ".openpack", 3);
+		"owner":
+			if(!NP_OwnerSerial(npc))
+				return "no owner";
+			endif
+		"spgoto":
+			if(!NpSpawnpointOf(npc))
+				return "no spawnpoint";
+			endif
+		"despawn":
+			if(!NpSpawnpointOf(npc))
+				return "no spawnpoint";
+			endif
+		"forcespawn":
+			if(!NpSpawnpointOf(npc))
+				return "no spawnpoint";
+			endif
+		"primespawn":
+			if(!NpSpawnpointOf(npc))
+				return "no spawnpoint";
+			endif
+		"spopen":
+			if(!NpSpawnerText(npc))
+				return "nothing spawned it";
+			endif
+		"vendor":
+			if(!NpIsVendor(npc))
+				return "not a player vendor";
+			endif
+		"maxwfh":
+			if(!GetObjProperty(npc, "WarriorForHire"))
+				return "not a Warrior for Hire";
+			endif
+	endcase
+	return grant;
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// NPC screen
+///////////////////////////////////////////////////////////////////////////
+
+function NpTabName(tab)
+	case(tab)
+		1: return "Control";
+		2: return "Edit";
+		3: return "Loot";
+		4: return "Info";
+		5: return "Spawner";
+		6: return "Special";
+	endcase
+	return "";
+endfunction
+
+function NpStatusLine(npc)
+	var parts := array;
+	if(npc.frozen)
+		parts.append("frozen");
+	endif
+	if(npc.paralyzed)
+		parts.append("paralyzed");
+	endif
+	if(npc.hidden)
+		parts.append("hidden");
+	endif
+	if(npc.concealed)
+		parts.append("concealed");
+	endif
+	foreach flag in (array{ "LesserBoss", "Boss", "SuperBoss", "Champion", "untamable", "nocorpse", "noloot", "StatDamage", "WarriorForHire", "summoned", "iChampSpawn" })
+		if(GetObjProperty(npc, flag))
+			parts.append(flag);
+		endif
+	endforeach
+	if(!parts.size())
+		return "Flags: none";
+	endif
+	var line := "Flags: ";
+	var i;
+	for(i := 1; i <= parts.size(); i := i + 1)
+		if(i > 1)
+			line := line + ", ";
+		endif
+		line := line + parts[i];
+	endfor
+	return line;
+endfunction
+
+function NpMeleeLineOf(npc)
+	var weapon := NP_WeaponOf(npc);
+	if(!weapon)
+		return "Attack: no weapon found";
+	endif
+	var skill := 0;
+	if(weapon.attribute)
+		skill := CInt(GetAttribute(npc, NP_SkillName(weapon.attribute)));
+	endif
+	return "Attack: " + NP_MeleeLine(weapon, GetStrength(npc), GetDexterity(npc), skill, GetAttribute(npc, ATTRIBUTEID_TACTICS), GetObjProperty(npc, "StatDamage"));
+endfunction
+
+function NpNpcScreen(who, byref cur, byref acts)
+	var npc := NpFindNpc(cur.arg);
+	if(!npc)
+		SendSysMessage(who, "That NPC no longer exists.");
+		return "back";
+	endif
+	var elem := NP_TemplateElem(npc.npctemplate);
+	var owner := NP_OwnerOf(npc);
+	PnlLogView(who, cur, npc.name + "/" + npc.serial + "/" + NP_BareTemplate(npc.npctemplate));
+
+	// Tabs with a button you can use at your level; buttons above your level are not shown.
+	var tabs := array;
+	var t;
+	for(t := 1; t <= NP_TAB_COUNT; t := t + 1)
+		foreach act in acts
+			if(act.tab == t && NpActLevel(act, npc) <= PnlLevel(who))
+				tabs.append(t);
+				break;
+			endif
+		endforeach
+	endfor
+	if(!(cur.tab in tabs))
+		cur.tab := tabs[1];
+	endif
+	var tab_acts := array;
+	foreach act in acts
+		if(act.tab == cur.tab && NpActLevel(act, npc) <= PnlLevel(who))
+			tab_acts.append(act);
+		endif
+	endforeach
+
+	var height := 300 + CInt((tab_acts.size() + 1) / 2) * 26;
+	var gump := PnlGump(780, height, npc.name);
+	var slaytype := "";
+	if(elem)
+		slaytype := " (" + NP_SlayType(elem) + ")";
+	endif
+	GFTextCrop(gump, 330, 18, 430, 20, PNL_HUE_HEAD, "Template: " + NP_BareTemplate(npc.npctemplate) + slaytype);
+	GFTextCrop(gump, 20, 44, 740, 20, PNL_HUE_TEXT, "Where: " + npc.x + "," + npc.y + "," + npc.z + " " + npc.realm + "    AI script: " + npc.script + "    Serial: " + Hex(npc.serial));
+	GFTextCrop(gump, 20, 66, 740, 20, PNL_HUE_TEXT, "HP " + GetHP(npc) + "/" + GetMaxHP(npc) + "   Mana " + GetMana(npc) + "/" + GetMaxMana(npc) + "   Stamina " + GetStamina(npc) + "/" + GetMaxStamina(npc)
+		+ "      STR " + GetStrength(npc) + "   DEX " + GetDexterity(npc) + "   INT " + GetIntelligence(npc));
+	GFTextCrop(gump, 20, 88, 740, 20, PNL_HUE_TEXT, NpMeleeLineOf(npc));
+	if(owner)
+		GFAddButton(gump, 20, 112, 2117, 2118, GF_CLOSE_BTN, NP_BTN_OWNER);
+		GFTextCrop(gump, 45, 110, 320, 20, PNL_HUE_STAFF, "Owner: " + owner.name);
+	else
+		GFTextLine(gump, 45, 110, PNL_HUE_DIM, "Owner: none");
+	endif
+	var spawner := NpSpawnerText(npc);
+	if(!spawner)
+		spawner := "nothing (staff-made or summoned)";
+	endif
+	GFTextCrop(gump, 380, 110, 380, 20, PNL_HUE_TEXT, "Spawned by: " + spawner);
+	GFTextCrop(gump, 20, 132, 740, 20, PNL_HUE_BAD, NpStatusLine(npc));
+	GFAddButton(gump, 660, 18, 4029, 4031, GF_CLOSE_BTN, NP_BTN_REFRESH);
+	GFTextLine(gump, 695, 18, PNL_HUE_HEAD, "Refresh");
+
+	var x := 20;
+	foreach t in tabs
+		var hue := PNL_HUE_DIM;
+		if(t == cur.tab)
+			hue := PNL_HUE_TITLE;
+		endif
+		GFAddButton(gump, x, 166, 2103, 2104, GF_CLOSE_BTN, NP_BTN_TAB_BASE + t);
+		GFTextLine(gump, x + 14, 162, hue, NpTabName(t));
+		x := x + 14 + GFTextWidth(NpTabName(t)) + 16;
+	endforeach
+
+	var y := 196;
+	var i;
+	for(i := 1; i <= tab_acts.size(); i := i + 1)
+		var act := tab_acts[i];
+		var col_x := 20;
+		if(i % 2 == 0)
+			col_x := 400;
+		endif
+		var row_y := y + CInt((i - 1) / 2) * 26;
+		var blocked := NpActBlocked(who, act, npc);
+		var label := NpActLabel(act, npc);
+		if(blocked)
+			GFTextCrop(gump, col_x + 25, row_y, 350, 20, PNL_HUE_GREY, label + "  (" + blocked + ")");
+		else
+			GFAddButton(gump, col_x, row_y + 2, 2117, 2118, GF_CLOSE_BTN, NP_BTN_ACT_BASE + NpActIndex(acts, act.id));
+			GFTextCrop(gump, col_x + 25, row_y, 350, 20, PNL_HUE_TEXT, label);
+		endif
+	endfor
+	PnlFooter(gump, height - 40, 1, 1);
+
+	var btn := PnlSend(who, gump);
+	if(!btn)
+		return "close";
+	elseif(btn == PNL_BTN_BACK)
+		return "back";
+	elseif(btn == NP_BTN_REFRESH)
+		return "stay";
+	elseif(btn == NP_BTN_OWNER)
+		if(owner)
+			return NpOpenOwner(who, npc, owner);
+		endif
+	elseif(btn > NP_BTN_TAB_BASE && btn <= NP_BTN_TAB_BASE + NP_TAB_COUNT)
+		if((btn - NP_BTN_TAB_BASE) in tabs)
+			cur.tab := btn - NP_BTN_TAB_BASE;
+		endif
+	elseif(btn > NP_BTN_ACT_BASE && btn <= NP_BTN_ACT_BASE + acts.size())
+		var picked := acts[btn - NP_BTN_ACT_BASE];
+		if(TypeOf(picked.tab) != "Integer")
+			return "stay"; // not an NPC-screen action
+		endif
+		npc := NpFindNpc(cur.arg); // it may have died while the gump was open
+		if(!npc)
+			SendSysMessage(who, "That NPC no longer exists.");
+			return "back";
+		endif
+		var blocked_now := NpActBlocked(who, picked, npc);
+		if(blocked_now)
+			SendSysMessage(who, "Can't do that now (" + blocked_now + ").");
+		elseif(PnlPreviewStop(who, NpActLabel(picked, npc)))
+			return "stay";
+		else
+			var next := NpRunNpcAction(who, npc, picked);
+			if(next)
+				return next;
+			endif
+		endif
+	endif
+	return "stay";
+endfunction
+
+function NpOpenOwner(who, npc, owner)
+	NP_LogView(who, npc, "Opened its owner " + owner.name + " in the player panel");
+	Start_Script(":adminpanel:textcmd/coun/adminpanel", array{ who, pnl_view_as, owner.serial });
+	return "close";
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// Running an NPC action
+///////////////////////////////////////////////////////////////////////////
+
+// Returns 0 to stay on the NPC screen, or "back"/"close"/a new state.
+function NpRunNpcAction(who, npc, act)
+	var label := NpActLabel(act, npc);
+	var reason := "";
+	var serial := npc.serial;
+	var owner := NP_OwnerOf(npc);
+	if(owner && !act.view)
+		// a player's property: Yes/No and a reason, noted on the owner's account by NP_Record
+		if(!YesNo(who, npc.name + " belongs to " + owner.name + ". " + label + "?"))
+			SendSysMessage(who, "Cancelled.");
+			return 0;
+		endif
+		reason := PnlAsk(who, label + " on " + owner.name + "'s " + npc.name + ": reason?");
+		if(!reason)
+			SendSysMessage(who, "Cancelled: a reason is needed for a player's NPC.");
+			return 0;
+		endif
+	elseif(act.confirm)
+		if(!YesNo(who, label + ": " + npc.name + "?"))
+			SendSysMessage(who, "Cancelled.");
+			return 0;
+		endif
+	endif
+	// 2026-12-10 review: a prompt was open, so look again: it may have died, been stabled or changed owner
+	npc := NpFindNpc(serial);
+	if(!npc)
+		SendSysMessage(who, "That NPC no longer exists.");
+		return "back";
+	endif
+	var blocked_after := NpActBlocked(who, act, npc);
+	if(blocked_after)
+		SendSysMessage(who, "Can't do that now (" + blocked_after + ").");
+		return 0;
+	endif
+	if(!owner && !act.view)
+		if(NP_OwnerSerial(npc))
+			SendSysMessage(who, "It belongs to a player now. Pick the action again.");
+			return 0;
+		endif
+	endif
+	var answer;
+	var point := NpSpawnpointOf(npc);
+
+	case(act.id)
+		// ---- Control
+		"freeze":
+			if(npc.frozen)
+				npc.frozen := 0;
+				npc.paralyzed := 0;
+				EraseObjProperty(npc, "frozen"); // the AI scripts re-freeze on start while this cprop is set
+				NP_Record(who, npc, "Unfrozen", reason);
+			else
+				npc.frozen := 1;
+				SetObjProperty(npc, "frozen", 1);
+				NP_Record(who, npc, "Frozen", reason);
+			endif
+		"killcorpse": NpLaunch(who, npc, "Started: kill, corpse left", "::textcmd/seer/kill", "corpse", 0, reason);
+		"kill":       NpLaunch(who, npc, "Started: kill, no corpse", "::textcmd/seer/kill", "", 0, reason);
+		"refresh":
+			SetHP(npc, GetMaxHP(npc));
+			SetMana(npc, GetMaxMana(npc));
+			SetStamina(npc, GetMaxStamina(npc));
+			NP_Record(who, npc, "Refreshed (HP, mana, stamina)", reason);
+		"goto":
+			MoveObjectToLocation(who, npc.x, npc.y, npc.z, npc.realm, MOVEOBJECT_FORCELOCATION);
+			NP_LogView(who, npc, "Went to it at " + npc.x + "," + npc.y + "," + npc.z + " " + npc.realm);
+		"bring":
+			// as .teleto: below level 5, never out of or into a house
+			if(PnlLevel(who) < 5 && (npc.multi || who.multi))
+				SendSysMessage(who, "You can't move an NPC out of or into a house or boat.");
+			else
+				MoveObjectToLocation(npc, who.x, who.y, who.z, who.realm, MOVEOBJECT_FORCELOCATION);
+				NP_Record(who, npc, "Brought to " + who.x + "," + who.y + "," + who.z + " " + who.realm, reason);
+			endif
+		"hide":
+			if(npc.hidden)
+				npc.hidden := 0;
+				NP_Record(who, npc, "Unhidden", reason);
+			else
+				npc.hidden := 1;
+				NP_Record(who, npc, "Hidden", reason);
+			endif
+		"conceal":
+			if(npc.concealed)
+				npc.concealed := 0;
+				NP_Record(who, npc, "Unconcealed", reason);
+			else
+				npc.concealed := 1;
+				NP_Record(who, npc, "Concealed", reason);
+			endif
+		"anim":
+			case(PnlChoose(who, "Turn / Animation", array{ "Play an animation", "Turn it" }))
+				"Play an animation":
+					answer := PnlAsk(who, "Animation number:");
+					if(answer != "")
+						NpLaunch(who, npc, "Started: animation", "::textcmd/seer/action", answer, 0, reason);
+					endif
+				"Turn it":
+					answer := PnlAsk(who, "Facing 0 to 7 (0 north, 2 east, 4 south, 6 west):");
+					if(answer != "")
+						NpLaunch(who, npc, "Started: turn to facing", "::textcmd/seer/turn", answer, 0, reason);
+					endif
+			endcase
+		"say":
+			answer := PnlAsk(who, "Text to show above " + npc.name + ":");
+			if(answer)
+				// .sayabove is the granted counselor version at level 1, the plain one from level 2
+				if(CInt(who.cmdlevel) >= 2)
+					NpLaunch(who, npc, "Started: say above", "::textcmd/seer/sayabove", answer, 0, reason);
+				else
+					NpLaunch(who, npc, "Started: say above", "::textcmd/coun/sayabove", answer, 0, reason);
+				endif
+			endif
+		"restart":
+			answer := PnlAsk(who, "Restart " + npc.name + "'s AI. Another AI script name, or leave \"same\":", "same");
+			if(answer)
+				if(Lower(answer) == "same")
+					answer := "";
+				endif
+				NpLaunch(who, npc, "Started: AI restart", "::textcmd/admin/restart", answer, 0, reason);
+			endif
+		"tame":       NpLaunch(who, npc, "Started: force-tame", "::textcmd/seer/tame", "", 0, reason);
+		"untamable":  NpLaunch(who, npc, "Started: make untamable", "::textcmd/seer/untamable", "", 0, reason);
+		"shrink":     NpLaunch(who, npc, "Started: shrink a copy into a figurine", ":shrink:textcmd/test/shrink", "", 0, reason);
+		// ---- Edit
+		"edit":       NpLaunch(who, npc, "Opened the NPC editor", ":npceditor:textcmd/admin/npcedit", "", 0, reason);
+		"rename":
+			answer := PnlAsk(who, "New name for " + npc.name + ":", npc.name);
+			if(answer && !NpGone(who, serial))
+				if(answer != npc.name)
+					var oldname := npc.name;
+					SetName(npc, answer);
+					NP_Record(who, npc, "Renamed from " + oldname, reason);
+				endif
+			endif
+		"colour":
+			answer := PnlAsk(who, "Colour (hue number) for " + npc.name + ":", CStr(npc.color));
+			if(answer != "")
+				if(!NP_IsWholeNumber(answer))
+					SendSysMessage(who, "\"" + answer + "\" is not a whole number. Nothing changed.");
+				elseif(!NpGone(who, serial))
+					npc.color := CInt(answer);
+					npc.truecolor := CInt(answer);
+					NP_Record(who, npc, "Colour set to " + CInt(answer), reason);
+				endif
+			endif
+		"body":
+			answer := PnlAsk(who, "Body graphic for " + npc.name + ":", CStr(npc.graphic));
+			if(answer != "")
+				if(!NP_IsWholeNumber(answer) || CInt(answer) < 1)
+					SendSysMessage(who, "\"" + answer + "\" is not a body number. Nothing changed.");
+				elseif(!NpGone(who, serial))
+					npc.graphic := CInt(answer);
+					NP_Record(who, npc, "Body graphic set to " + Hex(CInt(answer)), reason);
+				endif
+			endif
+		"kf":         NpSetKarmaFame(who, npc, reason);
+		"dress":
+			case(PnlChoose(who, "Dress / Force-equip", array{ "Dress in a preset outfit", "Force-equip an item (you target the item)" }))
+				"Dress in a preset outfit":
+					answer := PnlAsk(who, "Outfit (poor, rich, warrior or mage; human bodies only):");
+					if(answer)
+						NpLaunch(who, npc, "Started: dress in outfit", "::textcmd/admin/dress", answer, 0, reason);
+					endif
+				"Force-equip an item (you target the item)":
+					SendSysMessage(who, "Target the item to put on " + npc.name + ".");
+					NpLaunch(who, npc, "Opened force-equip", "::textcmd/admin/equip", "", 0, reason);
+			endcase
+		"mount":
+			var mount_options := array{ "Put it on a mount (you target the mount creature)" };
+			if(PnlLevel(who) >= 5)
+				mount_options.append("Clear a stuck mount");
+			endif
+			case(PnlChoose(who, "Mount", mount_options))
+				"Put it on a mount (you target the mount creature)":
+					SendSysMessage(who, "Target the creature " + npc.name + " should ride.");
+					NpLaunch(who, npc, "Opened put-on-a-mount", "::textcmd/admin/equip", "", 0, reason);
+				"Clear a stuck mount":
+					NpLaunch(who, npc, "Started: clear a stuck mount", ":alryc:textcmd/test/clearmount", "", 0, reason);
+			endcase
+		// ---- Loot
+		"pack":
+			// .openpack is the granted counselor version below level 3, the plain one from level 3
+			if(CInt(who.cmdlevel) >= 3)
+				NpLaunch(who, npc, "Opened its pack", "::textcmd/gm/openpack", "", 0, reason);
+			else
+				NpLaunch(who, npc, "Opened its pack", "::textcmd/coun/openpack", "", 0, reason);
+			endif
+		"loottable":  return NpLootState(who, npc);
+		"lotto":      NpLaunch(who, npc, "Opened its loot lottery settings", ":lootlottery:commands/GM/cfglotto", "", 0, reason);
+		"eventbag":   NpLaunch(who, npc, "Opened give-an-event-bag", ":Events:textcmd/seer/createEventBag", "", 0, reason);
+		"deathgate":  NpLaunch(who, npc, "Opened its gate-on-death settings", "::textcmd/admin/deathgate", "", 0, reason);
+		// ---- Info
+		"info":       NpLaunch(who, npc, "Opened info", "::textcmd/seer/info", "", 1);
+		"props":      NpLaunch(who, npc, "Opened all properties", "::textcmd/gm/props", "", 1);
+		"regen":      NpLaunch(who, npc, "Opened regen rates", ":alryc:textcmd/test/regeninfo", "", 1);
+		"release":    NpLaunch(who, npc, "Opened release info", "::textcmd/coun/releaseinfo", "", 1);
+		"vstemplate": return NpCompareState(who, npc);
+		"owner":
+			if(owner)
+				return NpOpenOwner(who, npc, owner);
+			endif
+		// ---- Spawner
+		"spgoto":
+			MoveObjectToLocation(who, point.x, point.y, point.z, point.realm, MOVEOBJECT_FORCELOCATION);
+			NP_LogView(who, npc, "Went to its spawnpoint at " + point.x + "," + point.y + " " + point.realm);
+		"spopen":
+			if(point)
+				var used := UseItem(point, who); // the spawnpoint's own settings window
+				if(used)
+					NP_Record(who, npc, "Opened its spawnpoint " + Hex(point.serial), reason);
+				else
+					SendSysMessage(who, "Could not open the spawnpoint: " + used.errortext);
+				endif
+			else
+				var area := GetObjProperty(npc, PROPID_MOBILE_AREASPAWNER);
+				if(area)
+					Start_Script(":npcpanel:openareaspawner", array{ who, area.realm, area.name, area.prefix });
+					NP_Record(who, npc, "Opened its area spawner " + area.name + " (" + area.realm + ")", reason);
+				else
+					SendSysMessage(who, "Its spawnpoint no longer exists.");
+				endif
+			endif
+		"despawn":    NpLaunch(who, npc, "Started: despawn its spawnpoint", ":spawnpoint:textcmd/admin/despawn", CStr(point.serial), 0, reason);
+		"forcespawn": NpLaunch(who, npc, "Started: force its spawnpoint to spawn", ":spawnpoint:textcmd/admin/forcespawn", CStr(point.serial), 0, reason);
+		"primespawn": NpLaunch(who, npc, "Started: prime its spawnpoint", ":spawnpoint:textcmd/admin/primespawn", CStr(point.serial), 0, reason);
+		// ---- Special
+		"vendor":     NpLaunch(who, npc, "Opened player vendor status", ":playervendor:commands/admin/playermerchantstatus", "", 1);
+		"maxwfh":
+			answer := PnlAsk(who, "Max this Warrior for Hire's skills. Stats \"str int dex\" (10 to 300 each), or leave \"keep\" to keep its stats:", "keep");
+			if(answer)
+				if(Lower(answer) == "keep")
+					answer := "";
+				endif
+				NpLaunch(who, npc, "Started: max this Warrior for Hire", ":warriorforhire:textcmd/test/maxwfh", answer, 0, reason);
+			endif
+		"wfhdamage":  NpLaunchPlain(who, "Warrior for Hire damage multipliers", ":warriorforhire:textcmd/test/setwfhdamage", "", 0);
+	endcase
+	return 0;
+endfunction
+
+// Level 4. The karma and fame a kill of this one NPC gives (CProp KillKarmaFame, read by
+// karmafame.inc NpcKillKarmaFame); blank puts it back on its template.
+function NpSetKarmaFame(who, npc, reason)
+	var current := "";
+	var own := GetObjProperty(npc, "KillKarmaFame");
+	if(TypeOf(own) == "Array")
+		current := CInt(own[1]) + " " + CInt(own[2]);
+	endif
+	var tpl := NP_TemplateElem(npc.npctemplate);
+	var tpl_text := "";
+	if(tpl)
+		tpl_text := " Its template gives karma " + NP_FieldInt(tpl, "Karma") + ", fame " + NP_FieldInt(tpl, "Fame") + ".";
+	endif
+	var serial := npc.serial;
+	var answer := PnlAsk(who, "Karma and fame a kill of " + npc.name + " gives, separated by a space; \"template\" puts it back." + tpl_text, current);
+	if(!answer)
+		return 0;
+	endif
+	if(NpGone(who, serial))
+		return 0;
+	endif
+	if(Lower(answer) == "template")
+		NP_SetKillKarmaFame(npc, 0);
+		NP_Record(who, npc, "Kill karma and fame back on the template", reason);
+	else
+		var words := SplitWords(answer);
+		if(words.size() != 2)
+			SendSysMessage(who, "Give two numbers: karma and fame.");
+			return 0;
+		endif
+		if(!NP_IsWholeNumber(words[1]) || !NP_IsWholeNumber(words[2]))
+			SendSysMessage(who, "Karma and fame must be whole numbers, digits only. Nothing changed.");
+			return 0;
+		endif
+		NP_SetKillKarmaFame(npc, array{ CInt(words[1]), CInt(words[2]) });
+		NP_Record(who, npc, "Kill karma and fame set to " + Abs(CInt(words[1])) + " / " + Abs(CInt(words[2])), reason);
+	endif
+	return 1;
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// Text screens: loot group, compare with template
+///////////////////////////////////////////////////////////////////////////
+
+// A screen of plain lines: cur.arg is the title, cur.rows the lines.
+function NpLinesScreen(who, byref cur)
+	var lines := cur.rows;
+	var total := lines.size();
+	var pages := PnlTotalPages(total);
+	var first := (cur.page - 1) * PNL_PER_PAGE + 1;
+	var last := first + PNL_PER_PAGE - 1;
+	if(last > total)
+		last := total;
+	endif
+	var height := 130 + PNL_PER_PAGE * 22;
+	var gump := PnlGump(780, height, cur.arg);
+	var y := 55;
+	var i;
+	for(i := first; i <= last; i := i + 1)
+		GFTextCrop(gump, 20, y, 740, 20, PNL_HUE_TEXT, lines[i]);
+		y := y + 22;
+	endfor
+	PnlFooter(gump, height - 40, cur.page, pages);
+	var paged := PnlPaging(PnlSend(who, gump), cur, pages);
+	if(paged)
+		return paged;
+	endif
+	return "stay";
+endfunction
+
+function NpLinesState(title, lines)
+	var wrapped := array;
+	foreach line in lines
+		foreach part in (GFWordWrap(CStr(line), 730))
+			wrapped.append(part);
+		endforeach
+	endforeach
+	var st := PnlState("lines", title);
+	st.rows := wrapped;
+	return st;
+endfunction
+
+// The lines of one loot group of config/nlootgroup.cfg, as written.
+function NpLootGroupLines(group)
+	var lines := array;
+	var cfg := ReadConfigFile("::nlootgroup");
+	if(!cfg)
+		lines.append("Could not read nlootgroup.cfg.");
+		return lines;
+	endif
+	var elem := FindConfigElem(cfg, group);
+	if(!elem)
+		elem := FindConfigElem(cfg, CInt(group));
+	endif
+	if(!elem)
+		lines.append("Loot group " + group + " is not in nlootgroup.cfg.");
+		return lines;
+	endif
+	lines.append("Loot group " + group + ":");
+	foreach key in (array{ "Item", "Stack", "Random", "Unique", "Group" })
+		foreach entry in (GetConfigStringArray(elem, key))
+			lines.append("    " + key + "  " + StrReplace(CStr(entry), CChr(9), " "));
+		endforeach
+	endforeach
+	return lines;
+endfunction
+
+function NpLootState(who, npc)
+	var lines := array;
+	var elem := NP_TemplateElem(npc.npctemplate);
+	var custom := GetObjProperty(npc, "CustomLoot");
+	var groups := array;
+	if(TypeOf(custom) == "Array")
+		lines.append("This NPC has its own loot settings (set with the NPC editor): magic item chance " + CStr(custom[1]) + ", level " + CStr(custom[2]) + ".");
+		foreach group in (SplitWords(CStr(custom[3]), "/"))
+			groups.append(group);
+		endforeach
+	elseif(elem)
+		lines.append("From its template: magic item chance " + NP_Field(elem, "MagicItemChance", "0") + ", level " + NP_Field(elem, "MagicItemLevel", "0") + ".");
+		groups := GetConfigStringArray(elem, "lootgroup");
+	endif
+	if(GetObjProperty(npc, "noloot"))
+		lines.append("It carries the noloot flag: it drops nothing.");
+	endif
+	if(!groups.size())
+		lines.append("No loot group.");
+	endif
+	foreach group in groups
+		if(CStr(group) != "0")
+			foreach line in NpLootGroupLines(group)
+				lines.append(line);
+			endforeach
+		endif
+	endforeach
+	lines.append("Format: Item/Stack <amount> <item> [chance %], Random <amount> <pool> [chance %].");
+	NP_LogView(who, npc, "Viewed its loot group");
+	return NpLinesState("Loot: " + npc.name, lines);
+endfunction
+
+// "" if `value` fits the template field `raw` (a number or dice), else "template 101-121".
+function NpOutside(value, raw)
+	if(!raw)
+		return "";
+	endif
+	var parts := NP_DiceParts(raw);
+	var low := parts[3];
+	var high := parts[3];
+	if(parts[1])
+		low := parts[1] + parts[3];
+		high := parts[1] * parts[2] + parts[3];
+	endif
+	if(CInt(value) < low || CInt(value) > high)
+		return "template " + NP_DiceRange(raw);
+	endif
+	return "";
+endfunction
+
+function NpCompareState(who, npc)
+	var lines := array;
+	var elem := NP_TemplateElem(npc.npctemplate);
+	if(!elem)
+		lines.append("Its template " + npc.npctemplate + " is not in npcdesc.cfg.");
+		return NpLinesState("Compare: " + npc.name, lines);
+	endif
+	var off;
+	var tpl_name := NP_Field(elem, "Name");
+	if(tpl_name && !Find(tpl_name, "<", 1) && tpl_name != npc.name)
+		lines.append("Name: " + npc.name + "  (template " + tpl_name + ")");
+	endif
+	if(NP_FieldInt(elem, "ObjType") != npc.graphic)
+		lines.append("Body graphic: " + npc.graphic + "  (template " + NP_FieldInt(elem, "ObjType") + ")");
+	endif
+	if(Lower(CStr(NP_Field(elem, "Script"))) != Lower(CStr(npc.script)))
+		lines.append("AI script: " + npc.script + "  (template " + NP_Field(elem, "Script") + ")");
+	endif
+	off := NpOutside(GetStrength(npc) - GetStrengthMod(npc), NP_Field(elem, "STR"));
+	if(off)
+		lines.append("STR: " + (GetStrength(npc) - GetStrengthMod(npc)) + "  (" + off + ")");
+	endif
+	off := NpOutside(GetDexterity(npc) - GetDexterityMod(npc), NP_Field(elem, "DEX"));
+	if(off)
+		lines.append("DEX: " + (GetDexterity(npc) - GetDexterityMod(npc)) + "  (" + off + ")");
+	endif
+	off := NpOutside(GetIntelligence(npc) - GetIntelligenceMod(npc), NP_Field(elem, "INT"));
+	if(off)
+		lines.append("INT: " + (GetIntelligence(npc) - GetIntelligenceMod(npc)) + "  (" + off + ")");
+	endif
+	off := NpOutside(GetMaxHP(npc), NP_Field(elem, "HITS"));
+	if(off)
+		lines.append("Max HP: " + GetMaxHP(npc) + "  (" + off + ")");
+	endif
+	off := NpOutside(GetMaxMana(npc), NP_Field(elem, "MANA"));
+	if(off)
+		lines.append("Max mana: " + GetMaxMana(npc) + "  (" + off + ")");
+	endif
+	off := NpOutside(GetMaxStamina(npc), NP_Field(elem, "STAM"));
+	if(off)
+		lines.append("Max stamina: " + GetMaxStamina(npc) + "  (" + off + ")");
+	endif
+	var skillid;
+	for(skillid := 0; skillid <= 57; skillid := skillid + 1)
+		var attribute := GetAttributeIdBySkillId(skillid);
+		var raw := NP_Field(elem, attribute);
+		var have := GetBaseSkill(npc, skillid);
+		if(raw)
+			off := NpOutside(have, raw);
+			if(off)
+				lines.append(attribute + ": " + have + "  (" + off + ")");
+			endif
+		elseif(have)
+			lines.append(attribute + ": " + have + "  (not on the template)");
+		endif
+	endfor
+	var tpl_props := NP_TemplateCProps(elem);
+	foreach pname in (array{ "FireProtection", "WaterProtection", "AirProtection", "EarthProtection", "NecroProtection", "HolyProtection", "PhysicalProtection",
+			"PermPoisonImmunity", "PermMagicImmunity", "Permmr", "FreeAction", "HealingIncrease", "StatDamage", "SlainOnlyBy", "AttackTypeImmunities",
+			"nocorpse", "rise", "risedelay", "LootOnRisen", "FinalDeath", "LesserBoss", "Boss", "SuperBoss", "Champion", "untamable" })
+		var current := GetObjProperty(npc, pname);
+		var want := "";
+		var on_template := tpl_props.exists(pname);
+		if(on_template)
+			want := tpl_props[pname];
+		endif
+		if(current == error)
+			if(on_template)
+				lines.append(pname + ": not set  (template " + CStr(want) + ")");
+			endif
+		elseif(!on_template)
+			lines.append(pname + ": " + CStr(current) + "  (not on the template)");
+		elseif(TypeOf(want) == "String" && TypeOf(current) == "Integer")
+			// a dice-string template value: the NPC holds one roll of it
+			off := NpOutside(current, want);
+			if(off)
+				lines.append(pname + ": " + current + "  (" + off + ")");
+			endif
+		elseif(CStr(current) != CStr(want))
+			lines.append(pname + ": " + CStr(current) + "  (template " + CStr(want) + ")");
+		endif
+	endforeach
+	foreach pname in (array{ "CustomLoot", "CustomSpells", "MoveSpeed", "tamableAt", "KillKarmaFame", "EditedAR", "GateOnDeath", "LottoDrops" })
+		if(GetObjProperty(npc, pname) != error)
+			lines.append(pname + ": set on this NPC only");
+		endif
+	endforeach
+	if(!lines.size())
+		lines.append("Nothing differs: its name, body, AI script, stats, vitals, skills and flags all fit its template.");
+	else
+		lines.insert(1, "What differs from template " + NP_BareTemplate(npc.npctemplate) + " (rolled values inside the template's range are not listed):");
+	endif
+	NP_LogView(who, npc, "Compared with its template");
+	return NpLinesState("Compare: " + npc.name, lines);
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// Templates
+///////////////////////////////////////////////////////////////////////////
+
+// Slayer type -> template names in alphabetical order.
+function NpSlayGroups()
+	var sorted := dictionary;
+	foreach template in NP_TemplateNames()
+		var type_name := NP_SlayType(NP_TemplateElem(template));
+		if(!sorted.exists(type_name))
+			sorted[type_name] := dictionary;
+		endif
+		sorted[type_name][Lower(template)] := template;
+	endforeach
+	var groups := dictionary;
+	foreach type_name in (sorted.keys())
+		var templates := array;
+		var of_type := sorted[type_name];
+		foreach key in (of_type.keys())
+			templates.append(of_type[key]);
+		endforeach
+		groups[type_name] := templates;
+	endforeach
+	return groups;
+endfunction
+
+function NpTypesScreen(who, byref cur)
+	if(!cur.rows)
+		cur.rows := NpSlayGroups();
+		LogCommand(who, AP_RunningScriptName(), "templates", "Viewed the slayer types");
+	endif
+	var groups := cur.rows;
+	var type_names := array;
+	foreach type_name in (groups.keys())
+		if(type_name != NP_NO_TYPE)
+			type_names.append(type_name);
+		endif
+	endforeach
+	if(groups.exists(NP_NO_TYPE))
+		type_names.append(NP_NO_TYPE);
+	endif
+	var rows := array;
+	foreach type_name in type_names
+		rows.append(array{ type_name, groups[type_name].size() + " templates" });
+	endforeach
+	var res := NpList(who, cur, "Templates by slayer type", 520, array{ 50, 300 }, array{ "Slayer type", "" }, rows, array{ "Search by name" });
+	if(TypeOf(res) == "String")
+		return res;
+	endif
+	if(res < 0)
+		var query := PnlAsk(who, "Search templates: part of a template name.");
+		if(!query)
+			return "stay";
+		endif
+		var matches := array;
+		foreach template in NP_TemplateNames()
+			if(Find(Lower(template), Lower(query), 1))
+				matches.append(template);
+			endif
+		endforeach
+		if(!matches.size())
+			SendSysMessage(who, "No template name contains \"" + query + "\".");
+			return "stay";
+		endif
+		matches.sort();
+		if(matches.size() == 1)
+			return PnlState("template", matches[1]);
+		endif
+		var found_state := PnlState("templates", "Templates matching \"" + query + "\"");
+		found_state.rows := matches;
+		found_state.tab := 0; // no slayer type: no lineup button
+		return found_state;
+	endif
+	var st := PnlState("templates", type_names[res]);
+	st.rows := groups[type_names[res]];
+	return st;
+endfunction
+
+// cur.arg: the slayer type (cur.tab 1) or a search title (cur.tab 0); cur.rows: the template names.
+function NpTemplatesScreen(who, byref cur)
+	var templates := cur.rows;
+	var rows := array;
+	foreach template in templates
+		var elem := NP_TemplateElem(template);
+		rows.append(array{ template, NP_Field(elem, "Script"), NP_TemplateLootGroups(elem), CStr(NP_Field(elem, "HITS")), CStr(NP_Field(elem, "MagicItemLevel")) });
+	endforeach
+	var extras := 0;
+	if(cur.tab && PnlLevel(who) >= 5)
+		extras := array{ "Spawn one of each in rows (frozen)" };
+	endif
+	var res := NpList(who, cur, cur.arg + " (" + templates.size() + ")", 760, array{ 50, 260, 420, 520, 650 }, array{ "Template", "AI script", "Loot group", "HP", "Item level" }, rows, extras);
+	if(TypeOf(res) == "String")
+		return res;
+	endif
+	if(res < 0)
+		if(PnlLevel(who) >= 5)
+			NpSpawnLineup(who, cur.arg, templates);
+		endif
+		return "stay";
+	endif
+	return PnlState("template", templates[res]);
+endfunction
+
+// "Tactics 150, MaceFighting 140-160" from the template's skill lines.
+function NpTemplateSkills(elem)
+	var joined := "";
+	var skillid;
+	for(skillid := 0; skillid <= 57; skillid := skillid + 1)
+		var attribute := GetAttributeIdBySkillId(skillid);
+		var raw := NP_Field(elem, attribute);
+		if(raw)
+			if(joined)
+				joined := joined + ", ";
+			endif
+			joined := joined + attribute + " " + NP_DiceRange(raw);
+		endif
+	endfor
+	if(!joined)
+		return "none";
+	endif
+	return joined;
+endfunction
+
+// The average of a template skill line (0 when the template has none).
+function NpTemplateSkillAverage(elem, attribute)
+	if(!attribute)
+		return 0;
+	endif
+	var raw := NP_Field(elem, attribute);
+	if(!raw)
+		return 0;
+	endif
+	return NP_DiceAverage(raw);
+endfunction
+
+function NpTemplateCard(template, elem, alive)
+	var lines := array;
+	var props := NP_TemplateCProps(elem);
+	lines.append("Name: " + NP_Field(elem, "Name") + "    Slayer type: " + NP_SlayType(elem) + "    Alignment: " + NP_Field(elem, "alignment", "none"));
+	lines.append("Body " + CStr(NP_Field(elem, "ObjType")) + ", colour " + CStr(NP_Field(elem, "Color")) + "    AI script: " + CStr(NP_Field(elem, "Script"))
+		+ "    Run speed " + NP_Field(elem, "RunSpeed", "?") + " " + NP_Field(elem, "MoveSpeed"));
+	lines.append("HP " + NP_DiceRange(NP_Field(elem, "HITS")) + "    Mana " + NP_DiceRange(NP_Field(elem, "MANA")) + "    Stamina " + NP_DiceRange(NP_Field(elem, "STAM"))
+		+ "      STR " + NP_DiceRange(NP_Field(elem, "STR")) + "    DEX " + NP_DiceRange(NP_Field(elem, "DEX")) + "    INT " + NP_DiceRange(NP_Field(elem, "INT")));
+	var regen := "";
+	foreach field in (array{ "HITSREGEN", "MANAREGEN", "STAMREGEN" })
+		var raw := NP_Field(elem, field);
+		if(raw)
+			regen := regen + "  " + field + " " + raw;
+		endif
+	endforeach
+	if(regen)
+		lines.append("Regen a minute:" + regen + "  (anything not listed regenerates 12)");
+	endif
+	var weapon := NP_TemplateWeapon(elem);
+	if(weapon)
+		lines.append("Attack (average rolls): " + NP_MeleeLine(weapon, NP_DiceAverage(NP_Field(elem, "STR")), NP_DiceAverage(NP_Field(elem, "DEX")),
+			NpTemplateSkillAverage(elem, NP_SkillName(weapon.attribute)), NpTemplateSkillAverage(elem, ATTRIBUTEID_TACTICS), props.exists("StatDamage")));
+	else
+		lines.append("Attack: no weapon found (no AttackDamage and no Weapon in its equipment set " + NP_Field(elem, "Equip", "(none)") + ")");
+	endif
+	lines.append("Skills: " + NpTemplateSkills(elem));
+	var spells := "";
+	foreach spell in (GetConfigStringArray(elem, "spell"))
+		if(spells)
+			spells := spells + ", ";
+		endif
+		spells := spells + spell;
+	endforeach
+	if(spells)
+		lines.append("Spells: " + spells + "    cast chance " + NP_Field(elem, "cast_pct", "not set") + "%, casts a fight: " + NP_Field(elem, "num_casts", "no limit"));
+	endif
+	var flags := "";
+	foreach pname in (props.keys())
+		if(Lower(pname) != "type")
+			if(flags)
+				flags := flags + ", ";
+			endif
+			flags := flags + pname + " " + CStr(props[pname]);
+		endif
+	endforeach
+	if(flags)
+		lines.append("Protections and flags: " + flags);
+	endif
+	lines.append("Loot group " + NP_TemplateLootGroups(elem) + "    magic item chance " + NP_Field(elem, "MagicItemChance", "0") + ", level " + NP_Field(elem, "MagicItemLevel", "0")
+		+ "      Karma " + NP_Field(elem, "Karma", "0") + ", fame " + NP_Field(elem, "Fame", "0"));
+	var tame := NP_Field(elem, "tameskill");
+	if(tame)
+		lines.append("Tame skill " + tame + "    provoke " + NP_Field(elem, "provoke", "100 (default)") + ", peacemake " + NP_Field(elem, "peacemake", "100 (default)"));
+	endif
+	var point_groups := NP_SpawnGroupsWith(":spawnpoint:groups", template);
+	var area_groups := NP_SpawnGroupsWith(":areaspawner:areagroups", template);
+	if(!point_groups)
+		point_groups := "none";
+	endif
+	if(!area_groups)
+		area_groups := "none";
+	endif
+	lines.append("Where it spawns: spawnpoint groups " + point_groups + "; area groups " + area_groups + "  (spawners set to this one template are not listed)");
+	lines.append("Alive now: " + alive + "      Killed by players so far: " + NP_KillCount(template));
+	return lines;
+endfunction
+
+function NpTemplateScreen(who, byref cur, byref acts)
+	var template := cur.arg;
+	var elem := NP_TemplateElem(template);
+	if(!elem)
+		SendSysMessage(who, template + " is not in npcdesc.cfg.");
+		return "back";
+	endif
+	if(!cur.rows)
+		// counted once per visit: it reads every NPC in the world
+		var alive := NP_FindLive(Lower(NP_BareTemplate(template)), "", 100000).size();
+		var wrapped := array;
+		foreach line in NpTemplateCard(template, elem, alive)
+			foreach part in (GFWordWrap(CStr(line), 730))
+				wrapped.append(part);
+			endforeach
+		endforeach
+		cur.rows := wrapped;
+		LogCommand(who, AP_RunningScriptName(), "template " + template, "Viewed");
+	endif
+	var lines := cur.rows;
+	var buttons := array;
+	foreach act in acts
+		if(act.tab == "template" && act.lvl <= PnlLevel(who))
+			buttons.append(act);
+		endif
+	endforeach
+	var height := 120 + lines.size() * 20 + CInt((buttons.size() + 1) / 2) * 26;
+	var gump := PnlGump(780, height, "Template: " + template);
+	var y := 46;
+	foreach line in lines
+		GFTextLine(gump, 20, y, PNL_HUE_TEXT, line);
+		y := y + 20;
+	endforeach
+	y := y + 12;
+	var i;
+	for(i := 1; i <= buttons.size(); i := i + 1)
+		var act := buttons[i];
+		var col_x := 20;
+		if(i % 2 == 0)
+			col_x := 400;
+		endif
+		var row_y := y + CInt((i - 1) / 2) * 26;
+		var blocked := "";
+		if(act.id == "spawnhere")
+			blocked := NpGrantBlocked(who, ".createnpc", 2);
+		endif
+		if(blocked)
+			GFTextLine(gump, col_x + 25, row_y, PNL_HUE_GREY, act.label + "  (" + blocked + ")");
+		else
+			GFAddButton(gump, col_x, row_y + 2, 2117, 2118, GF_CLOSE_BTN, NP_BTN_ACT_BASE + NpActIndex(acts, act.id));
+			GFTextLine(gump, col_x + 25, row_y, PNL_HUE_TEXT, act.label);
+		endif
+	endfor
+	PnlFooter(gump, height - 40, 1, 1);
+	var btn := PnlSend(who, gump);
+	if(!btn)
+		return "close";
+	elseif(btn == PNL_BTN_BACK)
+		return "back";
+	elseif(btn > NP_BTN_ACT_BASE && btn <= NP_BTN_ACT_BASE + acts.size())
+		var picked := acts[btn - NP_BTN_ACT_BASE];
+		if(picked.tab != "template" || picked.lvl > PnlLevel(who))
+			return "stay";
+		endif
+		if(picked.id == "spawnhere" && NpGrantBlocked(who, ".createnpc", 2))
+			return "stay";
+		endif
+		if(PnlPreviewStop(who, picked.label))
+			return "stay";
+		endif
+		NpRunTemplateAction(who, template, picked);
+	endif
+	return "stay";
+endfunction
+
+function NpRunTemplateAction(who, template, act)
+	case(act.id)
+		"spawnhere":
+			// .createnpc is the granted counselor version at level 1, the plain one from level 2;
+			// the pick is yourself, so it spawns where you stand
+			var create_path := "::textcmd/coun/createnpc";
+			if(CInt(who.cmdlevel) >= 2)
+				create_path := "::textcmd/seer/createnpc";
+			endif
+			AP_SetPanelPick(who, who, "createnpc", template);
+			if(!Start_Script(create_path, who))
+				EraseObjProperty(who, AP_PICK_PROP);
+				SendSysMessage(who, "Could not start .createnpc.");
+			endif
+		"spawnfrozen":
+			SendSysMessage(who, "Target where the frozen " + template + " should stand.");
+			NpLaunchPlain(who, "Spawn frozen " + template, ":alryc:textcmd/test/createnpcf", template);
+		"spawnrow":   NpSpawnRow(who, template);
+		"gonearest":  NpGoNearest(who, template);
+		"gospawn":    NpLaunchPlain(who, "Nearest spawnpoint of " + template, ":spawnpoint:textcmd/admin/gotonearestspawnpoint", template);
+		"listlive":   NpLaunchPlain(who, "List live " + template, ":spawnpoint:textcmd/admin/gotomobtype", template + " all");
+	endcase
+endfunction
+
+function NpGoNearest(who, template)
+	var live := NP_FindLive(Lower(NP_BareTemplate(template)), "", 100000, who.realm);
+	var nearest := 0;
+	var nearest_dist := -1;
+	foreach npc in live
+		var dist := NpDistance(who, npc.x, npc.y);
+		if(nearest_dist < 0 || dist < nearest_dist)
+			nearest := npc;
+			nearest_dist := dist;
+		endif
+	endforeach
+	if(!nearest)
+		SendSysMessage(who, "No live " + template + " on this realm. Use \"List every live one\" for the other realms.");
+		return 0;
+	endif
+	MoveObjectToLocation(who, nearest.x, nearest.y, nearest.z, nearest.realm, MOVEOBJECT_FORCELOCATION);
+	SendSysMessage(who, "Moved to " + nearest.name + ", " + nearest_dist + " tiles away.");
+	LogCommand(who, AP_RunningScriptName(), nearest.name + "/" + nearest.serial + "/" + template, "Went to the nearest live one at " + nearest.x + "," + nearest.y + " " + nearest.realm);
+	return 1;
+endfunction
+
+// 1 if staff may not create the template (the same global list .createnpc checks).
+function NpForbidden(template)
+	var forbidden := GetGlobalProperty("ForbiddenTemplates");
+	if(TypeOf(forbidden) != "Array")
+		return 0;
+	endif
+	foreach name in forbidden
+		if(Lower(name) == Lower(template))
+			return 1;
+		endif
+	endforeach
+	return 0;
+endfunction
+
+// 1 for templates .createnpc gives extra setup (a merchant node) or that belong to the player vendor
+// system: the row and lineup tools, which only create the NPC, leave them out.
+function NpNeedsSetup(template)
+	var script := Lower(NP_Field(NP_TemplateElem(template), "Script"));
+	if(script == "merchant" || script == "vanityvendor" || script == "animaltrainer")
+		return 1;
+	endif
+	if(Find(Lower(template), "playervendor", 1))
+		return 1;
+	endif
+	return 0;
+endfunction
+
+// Creates one NPC on the ground at x,y. Returns it, or 0 after telling `who` why not.
+function NpCreateAt(who, template, x, y, z, realm, frozen)
+	var spawn_z := z;
+	var ground := GetStandingHeight(x, y, z, realm);
+	if(ground)
+		spawn_z := ground.z;
+	endif
+	var props := struct;
+	props.+facing := who.facing;
+	var made := CreateNpcFromTemplate(template, x, y, spawn_z, props, realm, 1);
+	if(!made)
+		SendSysMessage(who, template + " failed at " + x + "," + y + ": " + made.errortext);
+		return 0;
+	endif
+	SetObjProperty(made, "LFucker", who.serial + " - " + who.name); // the "made by staff" tag .createnpc sets
+	if(frozen)
+		made.frozen := 1;
+		SetObjProperty(made, "frozen", 1);
+	endif
+	return made;
+endfunction
+
+// "east" or "south" from a chooser, "" when cancelled.
+function NpAskDirection(who)
+	case(PnlChoose(who, "Which way does the row run?", array{ "East", "South" }))
+		"East":  return "east";
+		"South": return "south";
+	endcase
+	return "";
+endfunction
+
+// Level 5. N of one template in a row from a targeted spot.
+function NpSpawnRow(who, template)
+	if(NpForbidden(template))
+		SendSysMessage(who, "That template is on the forbidden list.");
+		return 0;
+	endif
+	if(NpNeedsSetup(template))
+		SendSysMessage(who, "Merchants, trainers and player vendors need their own setup: use \"Spawn one here\" for those.");
+		return 0;
+	endif
+	var amount := NpAskNumber(who, "How many " + template + " in the row? (1 to " + NP_ROW_MAX + ")", NP_ROW_MAX, "5");
+	if(!amount)
+		return 0;
+	endif
+	var dir := NpAskDirection(who);
+	if(!dir)
+		return 0;
+	endif
+	var spacing := NpAskNumber(who, "Tiles between them? (1 to 20)", 20, "2");
+	if(!spacing)
+		return 0;
+	endif
+	var frozen_pick := PnlChoose(who, "Spawn them frozen?", array{ "Frozen", "Not frozen" });
+	if(!frozen_pick)
+		return 0;
+	endif
+	var frozen := (frozen_pick == "Frozen");
+	SendSysMessage(who, "Target where the first one stands.");
+	var loc := TargetCoordinates(who);
+	if(!loc)
+		SendSysMessage(who, "Cancelled.");
+		return 0;
+	endif
+	var made := 0;
+	var n;
+	for(n := 0; n < amount; n := n + 1)
+		var spawn_x := loc.x;
+		var spawn_y := loc.y;
+		if(dir == "south")
+			spawn_y := spawn_y + n * spacing;
+		else
+			spawn_x := spawn_x + n * spacing;
+		endif
+		if(NpCreateAt(who, template, spawn_x, spawn_y, loc.z, loc.realm, frozen))
+			made := made + 1;
+		endif
+	endfor
+	SendSysMessage(who, "Spawned " + made + " of " + amount + " " + template + ".");
+	LogCommand(who, AP_RunningScriptName(), loc.x + "," + loc.y + "," + loc.z + "," + loc.realm, "Spawned " + made + " " + template + " in a row " + dir + ", spacing " + spacing + ", frozen " + frozen);
+	return made;
+endfunction
+
+// Level 5. One of every template of a slayer type, frozen, in rows from a targeted spot. Merchants
+// and player vendors are left out (they need their own setup), and so are forbidden templates.
+function NpSpawnLineup(who, type_name, templates)
+	if(PnlPreviewStop(who, "Spawn one of each"))
+		return 0;
+	endif
+	var wanted := array;
+	foreach template in templates
+		if(NpNeedsSetup(template))
+			continue;
+		endif
+		if(NpForbidden(template))
+			continue;
+		endif
+		wanted.append(template);
+		if(wanted.size() >= NP_LINEUP_MAX)
+			break;
+		endif
+	endforeach
+	if(!wanted.size())
+		SendSysMessage(who, "Nothing to spawn for " + type_name + ".");
+		return 0;
+	endif
+	var spacing := NpAskNumber(who, "Lineup of " + wanted.size() + " " + type_name + " templates, " + NP_LINEUP_PER_ROW + " a row, all frozen. Tiles between them? (1 to 10)", 10, "2");
+	if(!spacing)
+		return 0;
+	endif
+	if(!YesNo(who, "Spawn " + wanted.size() + " frozen NPCs here?"))
+		SendSysMessage(who, "Cancelled.");
+		return 0;
+	endif
+	SendSysMessage(who, "Target the north-west corner of the lineup. Rows run east, then step south.");
+	var loc := TargetCoordinates(who);
+	if(!loc)
+		SendSysMessage(who, "Cancelled.");
+		return 0;
+	endif
+	var made := 0;
+	foreach template in wanted
+		var col := (_template_iter - 1) % NP_LINEUP_PER_ROW;
+		var row := CInt((_template_iter - 1) / NP_LINEUP_PER_ROW);
+		if(NpCreateAt(who, template, loc.x + col * spacing, loc.y + row * spacing, loc.z, loc.realm, 1))
+			made := made + 1;
+		endif
+		if(_template_iter % 10 == 0)
+			SleepMS(5);
+		endif
+	endforeach
+	SendSysMessage(who, "Spawned " + made + " of " + wanted.size() + " " + type_name + " templates, frozen. Area tools can unfreeze or remove them.");
+	LogCommand(who, AP_RunningScriptName(), loc.x + "," + loc.y + "," + loc.z + "," + loc.realm, "Lineup of " + made + " " + type_name + " templates, spacing " + spacing);
+	return made;
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// Button groups: Spawners, Area tools, Server-wide, Test bench
+///////////////////////////////////////////////////////////////////////////
+
+function NpGroupTitle(group)
+	case(group)
+		"spawners": return "Spawners";
+		"area":     return "Area tools (around you)";
+		"server":   return "Server-wide";
+		"bench":    return "Test bench";
+	endcase
+	return "";
+endfunction
+
+function NpGroupScreen(who, byref cur, byref acts)
+	var buttons := array;
+	foreach act in acts
+		if(act.tab == cur.arg && act.lvl <= PnlLevel(who))
+			buttons.append(act);
+		endif
+	endforeach
+	if(!buttons.size())
+		return "back";
+	endif
+	var height := 110 + buttons.size() * 28;
+	var gump := PnlGump(480, height, NpGroupTitle(cur.arg));
+	var y := 50;
+	var i;
+	for(i := 1; i <= buttons.size(); i := i + 1)
+		GFAddButton(gump, 20, y + 2, 4005, 4006, GF_CLOSE_BTN, i);
+		var label := buttons[i].label;
+		if(buttons[i].id == "noloot" && GetGlobalProperty("GlobalNoLoot"))
+			label := "Global no-loot is ON: turn it off";
+		endif
+		GFTextLine(gump, 55, y, PNL_HUE_TEXT, label);
+		y := y + 28;
+	endfor
+	PnlFooter(gump, height - 40, 1, 1);
+	var btn := PnlSend(who, gump);
+	if(!btn)
+		return "close";
+	elseif(btn == PNL_BTN_BACK)
+		return "back";
+	elseif(btn < 1 || btn > buttons.size())
+		return "stay";
+	endif
+	var picked := buttons[btn];
+	if(picked.id == "spnear")
+		return PnlState("spawnpoints");
+	elseif(picked.id == "killstats")
+		return PnlState("killstats");
+	endif
+	if(PnlPreviewStop(who, picked.label))
+		return "stay";
+	endif
+	NpRunGroupAction(who, picked);
+	return "stay";
+endfunction
+
+// A range from a prompt (1 to NP_AREA_MAX_RANGE), or 0.
+function NpAskRange(who, what)
+	return NpAskNumber(who, what + ": how many tiles around you? (1 to " + NP_AREA_MAX_RANGE + ")", NP_AREA_MAX_RANGE, "10");
+endfunction
+
+function NpNpcsInRange(who, tiles)
+	return ListMobilesNearLocationEx(who.x, who.y, LIST_IGNORE_Z, tiles, LISTEX_FLAG_NORMAL + LISTEX_FLAG_HIDDEN + LISTEX_FLAG_CONCEALED + LISTEX_FLAG_NPC_ONLY, who.realm);
+endfunction
+
+function NpRunGroupAction(who, act)
+	var tiles;
+	var answer;
+	case(act.id)
+		// ---- Spawners
+		"aslist":   NpLaunchPlain(who, act.label, ":areaspawner:textcmd/admin/aslist", "", 0);
+		"aserror":  NpLaunchPlain(who, act.label, ":areaspawner:textcmd/admin/aserrorall", "", 0);
+		"asopen":   NpLaunchPlain(who, act.label, ":areaspawner:textcmd/admin/areaspawner", "", 0);
+		"spcreate":
+			if(YesNo(who, "Create a spawnpoint where you stand?"))
+				NpLaunchPlain(who, act.label, "::textcmd/admin/createspawnpoint", "", 0);
+			endif
+		// ---- Area tools
+		"akill":    NpAreaKill(who);
+		"ahide":    NpAreaFlag(who, array{ "Hide", "Unhide", "Conceal", "Unconceal" });
+		"afreeze":  NpAreaFlag(who, array{ "Freeze", "Unfreeze" });
+		"aforce":
+			tiles := NpAskNumber(who, "Force-spawn every spawnpoint within how many tiles? (1 to 200)", 200, "30");
+			if(tiles)
+				if(YesNo(who, "Force every spawnpoint within " + tiles + " tiles to spawn now?"))
+					NpLaunchPlain(who, act.label, ":spawnpoint:textcmd/admin/forcespawnarea", CStr(tiles));
+				endif
+			endif
+		"acorpses": NpAreaCorpses(who);
+		// ---- Server-wide
+		"restartall":
+			if(YesNo(who, "Restart the AI script of every NPC on the server?"))
+				NpLaunchPlain(who, act.label, "::textcmd/test/restartall", "", 0);
+			endif
+		"noloot":
+			if(GetGlobalProperty("GlobalNoLoot"))
+				if(YesNo(who, "Global no-loot is on. Turn it off now?"))
+					NpLaunchPlain(who, "Global no-loot off", "::textcmd/admin/globalnoloot", "");
+				endif
+			else
+				tiles := NpAskNumber(who, "No loot from any death, server-wide, for how many minutes? (1 to 600)", 600, "60");
+				if(tiles)
+					if(YesNo(who, "Turn on global no-loot for " + tiles + " minutes? Every player is told."))
+						NpLaunchPlain(who, "Global no-loot on", "::textcmd/admin/globalnoloot", CStr(tiles));
+					endif
+				endif
+			endif
+		"champ":    NpLaunchPlain(who, act.label, ":champspawns:textcmd/test/createchampionspawn", "", 0);
+		// ---- Test bench
+		"arena":
+			case(PnlChoose(who, "Test arena", array{ "Build an arena here", "Remove the arena" }))
+				"Build an arena here":
+					answer := PnlAsk(who, "Arena size: width, or \"width height\" (5 to 60 tiles):", "20");
+					if(answer)
+						NpLaunchPlain(who, "Test arena", ":alryc:textcmd/test/testarena", answer);
+					endif
+				"Remove the arena":
+					NpLaunchPlain(who, "Test arena", ":alryc:textcmd/test/testarena", "remove");
+			endcase
+		"combatlog":
+			case(PnlChoose(who, "Combat log", array{ "Turn it on", "Turn it off" }))
+				"Turn it on":  NpLaunchPlain(who, "Combat log", ":alryc:textcmd/test/combatlog", "on");
+				"Turn it off": NpLaunchPlain(who, "Combat log", ":alryc:textcmd/test/combatlog", "off");
+			endcase
+		"protroll":
+			case(PnlChoose(who, "Protection roll test", array{ "Quick test", "Keep the test NPCs (before a restart)", "Check the kept NPCs (after the restart)", "Clear the kept NPCs" }))
+				"Quick test":                              NpLaunchPlain(who, "Protection roll test", ":alryc:textcmd/test/testprotroll", "");
+				"Keep the test NPCs (before a restart)":   NpLaunchPlain(who, "Protection roll test", ":alryc:textcmd/test/testprotroll", "keep");
+				"Check the kept NPCs (after the restart)": NpLaunchPlain(who, "Protection roll test", ":alryc:textcmd/test/testprotroll", "check");
+				"Clear the kept NPCs":                     NpLaunchPlain(who, "Protection roll test", ":alryc:textcmd/test/testprotroll", "clear");
+			endcase
+	endcase
+endfunction
+
+// .akill with the words picked here.
+function NpAreaKill(who)
+	var tiles := NpAskRange(who, "Kill every NPC in range");
+	if(!tiles)
+		return 0;
+	endif
+	var words := CStr(tiles);
+	var summary := "Kill every NPC within " + tiles + " tiles";
+	var corpses := PnlChoose(who, "Corpses?", array{ "No corpses (they are just gone)", "Leave corpses and loot" });
+	if(!corpses)
+		return 0;
+	endif
+	if(corpses == "Leave corpses and loot")
+		words := words + " corpse";
+		summary := summary + ", leaving corpses and loot";
+	else
+		summary := summary + ", no corpses";
+	endif
+	var owned := PnlChoose(who, "NPCs that belong to players (pets, mounts, hirelings, vendors)?", array{ "Skip them", "Kill them too" });
+	if(!owned)
+		return 0;
+	endif
+	if(owned == "Kill them too")
+		words := words + " owned";
+		summary := summary + ", players' NPCs included";
+	else
+		summary := summary + ", players' NPCs skipped";
+	endif
+	if(PnlChoose(who, "Champion minions?", array{ "No credit", "Count them as my kills (altar testing)" }) == "Count them as my kills (altar testing)")
+		words := words + " credit";
+		summary := summary + ", champion minions credited to you";
+	endif
+	if(!YesNo(who, summary + "?"))
+		SendSysMessage(who, "Cancelled.");
+		return 0;
+	endif
+	return NpLaunchPlain(who, "Kill every NPC in range", "::textcmd/admin/akill", words);
+endfunction
+
+// Hide / unhide / conceal / unconceal / freeze / unfreeze every NPC in range. Players' NPCs are left alone.
+function NpAreaFlag(who, options)
+	var what := PnlChoose(who, "NPCs in range", options);
+	if(!what)
+		return 0;
+	endif
+	var tiles := NpAskRange(who, what + " every NPC in range");
+	if(!tiles)
+		return 0;
+	endif
+	if(!YesNo(who, what + " every NPC within " + tiles + " tiles (players' NPCs are skipped)?"))
+		SendSysMessage(who, "Cancelled.");
+		return 0;
+	endif
+	var changed := 0;
+	var skipped := 0;
+	foreach npc in NpNpcsInRange(who, tiles)
+		if(!npc.isa(POLCLASS_NPC))
+			continue;
+		endif
+		if(NP_OwnerSerial(npc))
+			skipped := skipped + 1;
+			continue;
+		endif
+		case(what)
+			"Hide":      npc.hidden := 1;
+			"Unhide":    npc.hidden := 0;
+			"Conceal":   npc.concealed := 1;
+			"Unconceal": npc.concealed := 0;
+			"Freeze":
+				npc.frozen := 1;
+				SetObjProperty(npc, "frozen", 1);
+			"Unfreeze":
+				npc.frozen := 0;
+				npc.paralyzed := 0;
+				EraseObjProperty(npc, "frozen");
+		endcase
+		changed := changed + 1;
+	endforeach
+	SendSysMessage(who, what + ": " + changed + " NPC(s), " + skipped + " player-owned skipped.");
+	LogCommand(who, AP_RunningScriptName(), "Radius " + tiles + " at " + who.x + "," + who.y + " " + who.realm, what + " " + changed + " NPC(s), skipped " + skipped + " player-owned");
+	return changed;
+endfunction
+
+// NPC corpses only: never a player's corpse, and never a pet's (it can hold its owner's things).
+function NpAreaCorpses(who)
+	var tiles := NpAskRange(who, "Clear NPC corpses");
+	if(!tiles)
+		return 0;
+	endif
+	if(!YesNo(who, "Destroy every NPC corpse within " + tiles + " tiles, with what is in it? Player and pet corpses are kept."))
+		SendSysMessage(who, "Cancelled.");
+		return 0;
+	endif
+	var destroyed := 0;
+	var kept := 0;
+	foreach corpse in ListItemsNearLocationOfType(who.x, who.y, LIST_IGNORE_Z, tiles, UOBJ_CORPSE, who.realm)
+		if(!corpse.isa(POLCLASS_CORPSE))
+			continue;
+		endif
+		if(!GetObjProperty(corpse, "npctemplate") || GetObjProperty(corpse, "master") || GetObjProperty(corpse, PROPID_CORPSE_CORPSE_OF))
+			kept := kept + 1;
+			continue;
+		endif
+		DestroyItem(corpse);
+		destroyed := destroyed + 1;
+	endforeach
+	SendSysMessage(who, "Destroyed " + destroyed + " NPC corpse(s); kept " + kept + " player or pet corpse(s).");
+	LogCommand(who, AP_RunningScriptName(), "Radius " + tiles + " at " + who.x + "," + who.y + " " + who.realm, "Destroyed " + destroyed + " NPC corpse(s), kept " + kept);
+	return destroyed;
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// Spawnpoints near me, kill counts
+///////////////////////////////////////////////////////////////////////////
+
+function NpSpawnpointsScreen(who, byref cur)
+	if(!PnlMaySee(who, 4))
+		return "back";
+	endif
+	var keyed := array;
+	foreach item in ListItemsNearLocationOfType(who.x, who.y, LIST_IGNORE_Z, NP_AREA_MAX_RANGE, UOBJ_SPAWNPOINT, who.realm)
+		keyed.append(CStr(1000 + NpDistance(who, item.x, item.y)) + "|" + item.serial);
+	endforeach
+	keyed.sort();
+	var points := array;
+	var rows := array;
+	foreach entry in keyed
+		var point := SystemFindObjectBySerial(CInt(entry[6, Len(entry) - 5]));
+		if(!point)
+			continue;
+		endif
+		var pt_data := GetObjProperty(point, PROPID_SPAWNPOINT_SETTING);
+		var kind := "not set up";
+		var spawns := "";
+		var most := "";
+		var state := "";
+		if(TypeOf(pt_data) == "Array")
+			kind := CStr(pt_data[1]);
+			spawns := CStr(pt_data[2]);
+			most := CStr(pt_data[3]);
+			if(pt_data[7])
+				state := "disabled";
+			else
+				state := "on";
+			endif
+		endif
+		var alive := 0;
+		var spawned := GetObjProperty(point, PROPID_SPAWNPOINT_SPAWNED_OBJECTS);
+		if(TypeOf(spawned) == "Array")
+			alive := spawned.size();
+		endif
+		points.append(point);
+		rows.append(array{ kind, spawns, alive + " of " + most, state, NpDistance(who, point.x, point.y) + " tiles", point.x + "," + point.y });
+	endforeach
+	PnlLogView(who, cur, "Spawnpoints near " + who.x + "," + who.y + " " + who.realm);
+	var res := NpList(who, cur, "Spawnpoints within " + NP_AREA_MAX_RANGE + " tiles, nearest first (" + rows.size() + ")", 760, array{ 50, 150, 380, 480, 570, 660 },
+		array{ "Type", "Spawns", "Alive", "State", "Distance", "At" }, rows, array{ "Refresh" }, "(no spawnpoints)");
+	if(TypeOf(res) == "String")
+		return res;
+	endif
+	if(res < 0)
+		return "stay";
+	endif
+	var picked := points[res];
+	var what := PnlChoose(who, "Spawnpoint at " + picked.x + "," + picked.y, array{ "Go to it", "Open its settings", "Force it to spawn now", "Despawn everything from it", "Prime it" });
+	if(!what)
+		return "stay";
+	endif
+	if(PnlPreviewStop(who, what))
+		return "stay";
+	endif
+	case(what)
+		"Go to it":
+			MoveObjectToLocation(who, picked.x, picked.y, picked.z, picked.realm, MOVEOBJECT_FORCELOCATION);
+			LogCommand(who, AP_RunningScriptName(), "spawnpoint " + picked.serial, "Went to it at " + picked.x + "," + picked.y + " " + picked.realm);
+		"Open its settings":
+			var opened := UseItem(picked, who);
+			if(opened)
+				LogCommand(who, AP_RunningScriptName(), "spawnpoint " + picked.serial, "Opened its settings");
+			else
+				SendSysMessage(who, "Could not open the spawnpoint: " + opened.errortext);
+			endif
+		"Force it to spawn now":       NpLaunchPlain(who, "Force spawnpoint", ":spawnpoint:textcmd/admin/forcespawn", CStr(picked.serial));
+		"Despawn everything from it":  NpLaunchPlain(who, "Despawn spawnpoint", ":spawnpoint:textcmd/admin/despawn", CStr(picked.serial));
+		"Prime it":                    NpLaunchPlain(who, "Prime spawnpoint", ":spawnpoint:textcmd/admin/primespawn", CStr(picked.serial));
+	endcase
+	return "stay";
+endfunction
+
+// cur.tab 1: most killed first; 0: least killed first. Only templates killed at least once are in the tally.
+function NpKillStatsScreen(who, byref cur)
+	if(!PnlMaySee(who, 4))
+		return "back";
+	endif
+	if(!cur.rows)
+		cur.rows := NP_KillCounts();
+		LogCommand(who, AP_RunningScriptName(), "kill counts", "Viewed");
+	endif
+	var counts := cur.rows;
+	var rows := array;
+	var order := array;
+	var i;
+	if(cur.tab)
+		for(i := 1; i <= counts.size(); i := i + 1)
+			order.append(counts[i]);
+		endfor
+	else
+		for(i := counts.size(); i >= 1; i := i - 1)
+			order.append(counts[i]);
+		endfor
+	endif
+	foreach entry in order
+		rows.append(array{ entry[1], entry[2] });
+	endforeach
+	var title := "Kills by players, most killed first";
+	var flip := "Least killed first";
+	if(!cur.tab)
+		title := "Kills by players, least killed first";
+		flip := "Most killed first";
+	endif
+	var res := NpList(who, cur, title + " (" + rows.size() + " templates killed at least once)", 560, array{ 50, 380 }, array{ "Template", "Kills" }, rows, array{ flip }, "(no kills recorded yet)");
+	if(TypeOf(res) == "String")
+		return res;
+	endif
+	if(res < 0)
+		cur.tab := !cur.tab;
+		cur.page := 1;
+		return "stay";
+	endif
+	return PnlState("template", order[res][1]);
+endfunction

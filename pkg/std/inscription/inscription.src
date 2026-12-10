@@ -1057,7 +1057,8 @@ function ConsumeBookCloth( character , amount )
 	return amount <= 0;
 endfunction
 
-function CreateBulkOrderBook( character , blankscroll )
+// 2026-12-10: dropped the unused 'blankscroll' param (cost comes from the cfg)
+function CreateBulkOrderBook( character )
 
 	var elem			:= FindConfigElem( config_file, UOBJ_BULKORDER_BOOK );
 	if( !elem )
@@ -1915,7 +1916,7 @@ function WantToCreateScroll( character , blankscroll )
 	// 2026-10-03: targeting the blank scrolls themselves makes a bulk order book (checked before
 	// ReserveItem, the program already reserved this stack).
 	if( book.serial == blankscroll.serial )
-		CreateBulkOrderBook( character , blankscroll );
+		CreateBulkOrderBook( character );
 		return;
 	endif
 

@@ -31,6 +31,12 @@ const DEFAULT_LOCATION_JAIL_X			:= 6346;
 const DEFAULT_LOCATION_JAIL_Y			:= 1571;
 const DEFAULT_LOCATION_JAIL_Z			:= 0;
 const DEFAULT_LOCATION_JAIL_R			:= "britannia_alt";
+// 2026-12-10: the jail area (regions.cfg Region Jail). The login check and staff release used the
+// old map's box (5270-5312, 1158-1192) and never matched the new jail.
+const DEFAULT_JAIL_AREA_X1			:= 6320;
+const DEFAULT_JAIL_AREA_Y1			:= 1560;
+const DEFAULT_JAIL_AREA_X2			:= 6367;
+const DEFAULT_JAIL_AREA_Y2			:= 1599;
 
 //Old Maps NPC Locations
 //const DEFAULT_LOCATION_NPC_RELOCATION_X		:= 5288;

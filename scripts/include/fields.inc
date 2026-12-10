@@ -1,7 +1,8 @@
 
 include "include/classes";
 
-function get_direction( character , x , y , z:= 0 )
+// 2026-12-10: dropped the unused 'z' param (only x/y decide the direction)
+function get_direction( character , x , y )
 
 	var ns_desc := "";
 	var ew_desc := "";

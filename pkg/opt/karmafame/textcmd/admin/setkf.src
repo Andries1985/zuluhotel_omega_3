@@ -3,12 +3,14 @@ use uo;
 
 include "../../karmafame";
 include ":staff:include/staff";
+include ":adminpanel:include/panelpick";
 program textcmd_setkf( who, parm )
+	parm := AP_PanelText( who, parm ); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 
-	var tgt := TargetCoordinates( who );
+	var tgt := AP_TargetCoordsOrPick( who );
 
 	if( tgt.mobile )
-	LogCommand(who, GetProcess(GetPid()).name, tgt.name+"/"+tgt.serial, parm);
+	LogCommand(who, GetProcess(GetPid()).name, tgt.mobile.name+"/"+tgt.mobile.serial, parm); // 2026-12-10 review: tgt is the coordinates struct; the mobile is tgt.mobile
 		var mob := tgt.mobile;
 		var p:=SplitWords(parm);
 

@@ -54,7 +54,7 @@ function in_combat_event_loop(opponent)
 
 endfunction       
 
-function prepare_for_fight(opponent)
+function prepare_for_fight(unused opponent)
 
 	if( !GetObjProperty( me , "mr" ) )
 		if( "reflect" in NpcSpellList( me ) )	// 2026-12-06: only casters that list it

@@ -26,7 +26,7 @@ program cleanbandages( who, item )
 	elseif( coordist( who.x, who.y, use_on.x, use_on.y ) > MAX_DISTANCE )
 		SendSysMessage( who, "That is too far away." );
 		return 0;
-	elseif( !check_for_water(who, use_on) )
+	elseif( !check_for_water(use_on) )
         	SendSysMessage( who, "You must clean the bandages in clean water." );
         	return 0;
 	endif
@@ -40,7 +40,8 @@ program cleanbandages( who, item )
 endprogram
 
 
-function check_for_water (character, theobj)
+// 2026-12-10: dropped the unused 'character' param
+function check_for_water (theobj)
 	//static water tiles
 	if( (theobj.objtype >=0x346E) and (theobj.objtype <= 0x3485) )
 		return 1;

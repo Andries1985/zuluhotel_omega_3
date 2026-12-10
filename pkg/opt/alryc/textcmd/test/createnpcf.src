@@ -5,9 +5,11 @@ use uo;
 
 include ":staff:include/staff";
 include "include/mrcspawn";
+include ":adminpanel:include/panelpick";
 
 program textcmd_createnpcf( who, template )
 
+	template := AP_PanelText( who, template ); // 2026-12-10: .npcpanel passes the template; "Spawn here" picks your own spot (panelpick.inc)
 	if( !template )
 		SendSysMessage( who, "Usage is .createnpcf <template>" );
 		return;
@@ -27,7 +29,7 @@ program textcmd_createnpcf( who, template )
 
 	var props := struct;
 	props.+facing := who.facing;
-	var loc := TargetCoordinates(who);
+	var loc := AP_TargetCoordsOrPick(who);
 
 	var result := CreateNpcFromTemplate( template, loc.x, loc.y, loc.z, props, loc.realm );
 	if (!result)

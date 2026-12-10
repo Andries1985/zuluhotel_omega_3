@@ -24,7 +24,7 @@ function in_combat_event_loop(opponent)
 
 endfunction
 
-function prepare_for_fight(opponent)
+function prepare_for_fight(unused opponent)
 
 	// 2026-12-06: a new fight starts with a fresh song count (post_combat is skipped when a fight ends in a flee)
 	EraseObjProperty(me, "#SongsThisFight");

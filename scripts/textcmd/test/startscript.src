@@ -1,6 +1,6 @@
 // Synopsis: Start a named script by its full path
 use os;
 
-program textcmd_start( who, scriptname )
+program textcmd_start( unused who, scriptname )
     start_script( scriptname );
 endprogram

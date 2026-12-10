@@ -1,0 +1,49 @@
+// Synopsis: Preview .npcpanel as another staff level sees it (.npcpanelas [1-5]); buttons and screens follow that level, nothing runs
+// 2026-12-10: for checking what each staff level gets. Starts the real NPC panel in preview mode:
+// menu entries, tabs and buttons are the ones staff level N sees, every action, spawn or teleport is
+// refused with a message, and the gumps say PREVIEW. Viewing is logged like a normal panel view.
+use uo;
+use os;
+use basic;
+
+include ":mdgumps:gumps";
+
+program textcmd_npcpanelas( who, text )
+	var lvl := CInt( text );
+	if( lvl < 1 || lvl > 5 )
+		lvl := ChooseLevel( who );
+		if( !lvl )
+			return 0;
+		endif
+	endif
+	var started := Start_Script( ":npcpanel:textcmd/coun/npcpanel", array{ who, lvl } );
+	if( !started )
+		SendSysMessage( who, "Could not start the panel: " + started.errortext );
+		return 0;
+	endif
+	return 1;
+endprogram
+
+function ChooseLevel( who )
+	var names := array{ "Counselor (1)", "Seer (2)", "Game Master (3)", "Admin (4)", "Test (5)" };
+	var gump := GFCreateGump( 40, 40, 320, 230 );
+	GFResizePic( gump, 0, 0, 350, 320, 230 );
+	GFResizePic( gump, 10, 10, 9350, 300, 210 );
+	GFTextLine( gump, 20, 18, 43, "Preview the NPC panel as:" );
+	var y := 50;
+	var i;
+	for( i := 1; i <= names.size(); i := i + 1 )
+		GFAddButton( gump, 20, y + 2, 2117, 2118, GF_CLOSE_BTN, i );
+		GFTextLine( gump, 45, y, 0, names[i] );
+		y := y + 30;
+	endfor
+	var input := GFSendGump( who, gump );
+	if( !input )
+		return 0;
+	endif
+	var choice := CInt( input[0] );
+	if( choice < 1 || choice > 5 )
+		return 0;
+	endif
+	return choice;
+endfunction

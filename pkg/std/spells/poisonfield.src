@@ -53,7 +53,7 @@ program firefield( parms, spell_id )
 	var y := thetarget.y;
 	var z := thetarget.z;
 
-	case (get_direction (caster, x, y, z))
+	case (get_direction (caster, x, y))
 		"north" : fields:= CreateNorthSouthField(caster, UOBJ_POISONFIELD_NS, x, y, z, 5);
 		"south" : fields:= CreateNorthSouthField(caster, UOBJ_POISONFIELD_NS, x, y, z, 5);
 		"east"  : fields:= CreateEastWestField(caster, UOBJ_POISONFIELD_EW, x, y, z, 5);

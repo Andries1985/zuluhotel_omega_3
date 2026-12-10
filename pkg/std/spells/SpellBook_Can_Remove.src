@@ -11,7 +11,7 @@ use os;
 
 
 
-program Spellbook_CanRemoveScript(who, container, item, movetype)
+program Spellbook_CanRemoveScript(unused who, unused container, unused item, unused movetype)
 
 return 0;
 

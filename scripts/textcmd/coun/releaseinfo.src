@@ -13,12 +13,13 @@ use os;
 include ":mdgumps:gumps";
 include ":mdgumps:gumps_ex";
 include ":staff:include/staff";
+include ":adminpanel:include/panelpick";
 
 program releaseinfo(who)
 
 SendSysMessage(who, "Target an NPC..");
 
-var targ := Target(who);
+var targ := AP_TargetOrPick(who); // 2026-12-10: .npcpanel can start this with the NPC already chosen (panelpick.inc)
 LogCommand(who, GetProcess(GetPid()).name, targ.name+"/"+targ.serial);
 
 if (!targ.isa(POLCLASS_NPC))

@@ -2,7 +2,7 @@
 use uo;
 use os;
 
-program textcmd_consreg( who, what )
+program textcmd_consreg( unused who, what )
 
 what := GetProcess(Cint(what));
 

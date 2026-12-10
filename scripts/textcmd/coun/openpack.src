@@ -3,7 +3,8 @@ use uo;
 use storage;
 include "../pkg/mobiles/npcs/include/NPCBackpacks";
 include ":staff:include/staff";
-program textcmd_pack( who, template )
+include ":adminpanel:include/panelpick";
+program textcmd_pack( who, unused template )
 
 	var gCmd := GetObjProperty(who, ".openpack");
 	if(!gCmd)
@@ -17,8 +18,17 @@ program textcmd_pack( who, template )
 		return;
 	endif
 
-	var me := Target( who,TGTOPT_NOCHECK_LOS );
+	var me := AP_TargetOrPick( who, TGTOPT_NOCHECK_LOS ); // 2026-12-10: .npcpanel can start this with the NPC already chosen (panelpick.inc)
 	if (!me)
+		return;
+	endif
+	// 2026-12-10: a player has no NPC storage pack; this used to create an empty one for them
+	// in the "Tamed Storage" area on first use. Now it just opens their backpack.
+	if (me.isa(POLCLASS_MOBILE) && !me.npctemplate)
+		if (me.backpack)
+			LogCommand(who, GetProcess(GetPid()).name, me.name+"/"+me.serial);
+			SendOpenSpecialContainer( who, me.backpack );
+		endif
 		return;
 	endif
 

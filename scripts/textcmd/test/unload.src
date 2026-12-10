@@ -2,7 +2,7 @@
 use uo;
 use os;
 
-program unload( who , text )
+program unload( unused who , text )
 
 	if( !text )
 		unload_scripts();

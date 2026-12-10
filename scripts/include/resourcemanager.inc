@@ -456,7 +456,7 @@ function SelectMaterialFromCache(who)
 
 	// If many items, show category selection first
 	if(valid_keys.size() > RM_CATEGORY_THRESHOLD)
-		var filtered_keys := SelectMaterialCategory(who, df, valid_keys);
+		var filtered_keys := SelectMaterialCategory(who, valid_keys);
 		if(!filtered_keys)
 			return 0;  // Cancelled
 		endif
@@ -468,7 +468,8 @@ function SelectMaterialFromCache(who)
 endfunction
 
 // Shows a category selection gump. Returns filtered keys for the selected category, or 0 on cancel.
-function SelectMaterialCategory(who, df, valid_keys)
+// 2026-12-10: dropped the unused 'df' param
+function SelectMaterialCategory(who, valid_keys)
 	var lookup := LoadCategoryLookup();
 	var objtype_to_cat := lookup.objtype_to_cat;
 	var cat_icons := lookup.cat_icons;

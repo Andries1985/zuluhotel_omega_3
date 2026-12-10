@@ -1,10 +1,13 @@
 // Synopsis: Place a new spawn point item at your current location
 use uo;
+use os;
 
 include "include/objtype";
+include ":staff:include/staff";
 
 program textcmd_createspawnpoint( who )
 
-	CreateItemAtLocation( who.x, who.y, who.z, UOBJ_SPAWNPOINT, 1, who.realm );
+	var newpoint := CreateItemAtLocation( who.x, who.y, who.z, UOBJ_SPAWNPOINT, 1, who.realm );
+	LogCommand(who, GetProcess(GetPid()).name, who.x+","+who.y+","+who.z+" "+who.realm, "Spawnpoint created "+newpoint.serial); // 2026-12-10: was not logged
 
 endprogram

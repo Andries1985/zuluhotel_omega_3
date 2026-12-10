@@ -469,18 +469,18 @@ function can_be_cooked(character, current_recipe)
 
 	//else if it requires a fire, search nearby for a fire
 	elseif (current_recipe.cooking_method == 1)
-		return near_a_fire(character, GetNearbyCookObjtypes(character));
+		return near_a_fire(GetNearbyCookObjtypes(character));
 
 	//else if it requires an oven, search for an oven
 	elseif (current_recipe.cooking_method == 2)
-		return near_an_oven(character, GetNearbyCookObjtypes(character));
+		return near_an_oven(GetNearbyCookObjtypes(character));
 
 	//else if it can be made in either a fire or an oven, check for both
 	elseif (current_recipe.cooking_method == 3)
 		// One shared scan instead of a separate one for near_a_fire and
 		// another for near_an_oven -- see GetNearbyCookObjtypes.
 		var nearby_objtypes := GetNearbyCookObjtypes(character);
-		return near_a_fire(character, nearby_objtypes) or near_an_oven(character, nearby_objtypes);
+		return near_a_fire(nearby_objtypes) or near_an_oven(nearby_objtypes);
 
 	//else if for some reason it's none of the above, return failure
 	else
@@ -523,7 +523,8 @@ endfunction
 //  spawned as a real item.
 ///////////////////
 
-function near_a_fire(character, nearby_objtypes)
+// 2026-12-10: dropped the unused 'character' param here and in near_an_oven
+function near_a_fire(nearby_objtypes)
 	if (objtype_in_range_list(nearby_objtypes, 0x045d, 0x0460)) return 1; endif
 	if (objtype_in_range_list(nearby_objtypes, 0x0475, 0x048e)) return 1; endif
 	if (objtype_in_range_list(nearby_objtypes, 0x0935, 0x096c)) return 1; endif
@@ -547,7 +548,7 @@ endfunction
 //  checked for separately from real items.
 ///////////////////
 
-function near_an_oven(character, nearby_objtypes)
+function near_an_oven(nearby_objtypes)
 	if (objtype_in_range_list(nearby_objtypes, 0x9d98, 0x9da2)) return 1; endif // Machine Cooking (crafting-station rollout, 2026-09-12)
 	if (objtype_in_range_list(nearby_objtypes, 0x0461, 0x046f)) return 1; endif
 	if (objtype_in_range_list(nearby_objtypes, 0x092b, 0x0934)) return 1; endif

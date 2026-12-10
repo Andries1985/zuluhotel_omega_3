@@ -17,7 +17,7 @@ include "include/camouflage";
 include "include/constants/propids";
 include "include/packets";
 include ":areas:include/areafunctions";
-include ":admin:include/adminpanel";
+include ":adminpanel:include/adminpanel";
 
 program chrdeath(corpse,ghost) 
 

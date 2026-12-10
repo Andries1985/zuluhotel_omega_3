@@ -87,8 +87,7 @@ program Warrior()
 	Drop_Anchor(me);
 
 	var ev;
-	var next_wander := ReadGameClock() + 10;
-	var wanders := 9;
+	// 2026-12-10: wander counters removed - they were reset in ProcessMasterEvents but never read
 
 	EnableAllEvents();
 	EnableEvents(SYSEVENT_SPEECH,12);
@@ -106,7 +105,7 @@ program Warrior()
 			ApplyHealing(master);
 		endif
 
-		ev := WarriorMovement(wanders, next_wander);
+		ev := WarriorMovement();
 		var monline := 0;
 		var mygod := GetObjProperty(me, "master");
 		foreach char in EnumerateOnlineCharacters()
@@ -118,7 +117,7 @@ program Warrior()
 		CheckOwnerModWipe(monline);
 
 		if (ev and monline)
-			ProcessMasterEvents(ev, wanders, next_wander);
+			ProcessMasterEvents(ev);
 		elseif(ev and !monline)
 			sleep(5);
 		endif
@@ -601,7 +600,8 @@ function EnableAllEvents()
 
 endfunction
 
-function ProcessMasterEvents(byref ev, byref wanders, byref next_wander)
+// 2026-12-10: dropped the dead wanders/next_wander byref params
+function ProcessMasterEvents(byref ev)
 
 	if ( (!master) and (ev.source.serial == masterserial) )
 		master := ev.source;
@@ -612,8 +612,6 @@ function ProcessMasterEvents(byref ev, byref wanders, byref next_wander)
 
 	case (ev.type)
 	SYSEVENT_SPEECH:
-		wanders := 0;
-		next_wander := readgameclock()+60;
 		var evtext := lower(ev.text);
 		if (ev.source.serial == masterserial)
 			if (!ObeyCommand(ev))
@@ -627,15 +625,11 @@ function ProcessMasterEvents(byref ev, byref wanders, byref next_wander)
 			endif
 		endif
 	SYSEVENT_ENGAGED:
-		wanders := 0;
-		next_wander := readgameclock()+60;
 		if ( (ev.source) and (!ev.source.dead) and (!guarding) )
 			Fight( ResolveAttacker(ev.source) );	// 2026-10-29: ZH2.5 1.1.5 port
 		endif
 	SYSEVENT_DAMAGED:
 		AddToHitList(ev);
-		wanders := 0;
-		next_wander := readgameclock()+60;
 		if ( (ev.source) and (!ev.source.dead) )
 			Fight( ResolveAttacker(ev.source) );	// 2026-10-29: ZH2.5 1.1.5 port
 		endif
@@ -645,8 +639,6 @@ function ProcessMasterEvents(byref ev, byref wanders, byref next_wander)
 		passive := 0;	// 2026-10-10
 		Fight(ev.target);
 	SYSEVENT_ITEM_GIVEN:
-		wanders := 0;
-		next_wander := readgameclock()+60;
 		if (ev.source.serial == masterserial)
 			say("Thanks, I'll put that in my backpack");
 			var it := ev.item;
@@ -667,7 +659,8 @@ function ProcessMasterEvents(byref ev, byref wanders, byref next_wander)
 
 endfunction
 
-function WarriorMovement(byref wanders, byref next_wander)
+// 2026-12-10: dropped the dead wanders/next_wander byref params
+function WarriorMovement()
 
 	if ( (following) and (master) )
 		SetAnchor( me.x, me.y, 20, 0 );

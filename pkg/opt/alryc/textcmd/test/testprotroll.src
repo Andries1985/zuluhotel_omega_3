@@ -11,12 +11,14 @@ use os;
 use cfgfile;
 
 include "include/npcrollprops";
+include ":adminpanel:include/panelpick";
 
 const PROTROLL_GPROP := "ProtRollTestNPCs";	// serials of the kept test NPCs
 const PROTROLL_CPROP := "ProtRollTest";		// on each kept NPC: dictionary CProp name -> rolled value
 
 program textcmd_testprotroll( who, text )
 
+	text := AP_PanelText( who, text ); // 2026-12-10: .npcpanel passes the mode (panelpick.inc)
 	var mode := Lower( text );
 	if( mode == "check" )
 		CheckKeptNpcs( who );

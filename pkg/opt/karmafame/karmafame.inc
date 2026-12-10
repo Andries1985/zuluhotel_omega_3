@@ -110,7 +110,7 @@ function AffectKarmaAndFameForKill( attacker, defender, factor := 1.0 )
 	endif
 	var kill_kf := 0;
 	if( kill_template )
-		kill_kf := NpcTemplateKarmaFame( kill_template );
+		kill_kf := NpcKillKarmaFame( defender, kill_template ); // 2026-12-10: template values, or the NPC's own (.npcedit)
 	endif
 
 	if( kill_kf )
@@ -248,7 +248,39 @@ function NpcTemplateKarmaFame( tmpl_name )
 	tmpl_result.+fame      := tmpl_fame;
 	tmpl_result.+karmaloss := CInt( tmpl_elem.KarmaLoss );
 	tmpl_result.+fameloss  := CInt( tmpl_elem.FameLoss );
+	tmpl_result.+alignment := tmpl_alignment;
 	return tmpl_result;
+
+endfunction
+
+// 2026-12-10 (.npcedit): one NPC can carry its own kill reward in CProp KillKarmaFame = { karma, fame }.
+// Both are magnitudes: the karma sign still follows the template's alignment (evil negative, good
+// positive, neutral 0). The corpse keeps the CProp, so `npc_or_corpse` can be either.
+function NpcKillKarmaFame( npc_or_corpse, tmpl_name )
+
+	var kkf := NpcTemplateKarmaFame( tmpl_name );
+	if( !kkf )
+		return 0;
+	endif
+
+	var kkf_own := GetObjProperty( npc_or_corpse, "KillKarmaFame" );
+	if( TypeOf( kkf_own ) != "Array" )
+		return kkf;
+	endif
+
+	var kkf_karma := Abs( CInt( kkf_own[1] ) );
+	if( kkf.alignment == "evil" )
+		kkf.karma := 0 - kkf_karma;
+	elseif( kkf.alignment == "good" )
+		kkf.karma := kkf_karma;
+	else
+		kkf.karma := 0;
+	endif
+	kkf.fame := CInt( kkf_own[2] );
+	if( kkf.fame < 0 )
+		kkf.fame := 0;
+	endif
+	return kkf;
 
 endfunction
 

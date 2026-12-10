@@ -37,16 +37,17 @@ while (1)
 					PrintTextAbove(me, "This is what we have for sale!");
 					start_script(":vanityshop:vanityshop", ev.source);
 				elseif(ev.text["help"] or ev.text["hello"])
-					tellinfo(ev.source);
+					tellinfo();
 				endif
 			SYSEVENT_ENTEREDAREA:
-				if (randomint(5)>1) tellinfo(ev.source); endif
+				if (randomint(5)>1) tellinfo(); endif
 		endcase
 	endif
 
 endwhile
 
-function tellinfo(who)
+// 2026-12-10: dropped the unused 'who' param (it only says to the room)
+function tellinfo()
 
 	var sales_pitch := {
 		" Your clothing looks a bit dull, have you seen the Omega Dye? ",

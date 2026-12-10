@@ -1,5 +1,7 @@
 // Synopsis: Hide all NPCs within a specified tile range
 use uo;
+use os;
+include ":staff:include/staff";
 
 Program hidemobs( who, range )
 
@@ -22,6 +24,7 @@ Program hidemobs( who, range )
 		endif
 	endforeach
 
+	LogCommand(who, GetProcess(GetPid()).name, "Radius "+range, "Hid "+count+" NPC(s)"); // 2026-12-10: was not logged
 	SendSysMessage(who, "You hided "+count+" mobs!");
 
 	return;

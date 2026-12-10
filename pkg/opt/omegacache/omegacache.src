@@ -10,7 +10,7 @@ use cfgfile;
 
 include ":omegacache:omegacache";
 
-program use_omegacache(who, item)
+program use_omegacache(who, unused item)
 
 	_debug_who := who;
 

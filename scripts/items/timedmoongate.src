@@ -75,7 +75,7 @@ var data := {
 	"Magincia",
 	""
 };
-program walk_on_moongate(mobile, moongate )
+program walk_on_moongate(mobile, unused moongate )
 
 
     var toX, toY, toZ, mobface;

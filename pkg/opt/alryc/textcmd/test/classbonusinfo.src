@@ -5,6 +5,8 @@ use os;
 include "include/classes";
 include "include/attributes";
 include "include/client";
+include ":adminpanel:include/panelpick";
+include ":staff:include/staff";
 
 // 2026-10-08: ported from ZH2.5 Patch 1.1.4, adapted to ZH3.0's rules (Powerplayer: no per-skill
 // bonus; since 2026-10-10 the x1.1-1.5 curve of PowerplayerGainMultiplier() on every skill). Read-only check of the class
@@ -12,12 +14,13 @@ include "include/client";
 program textcmd_classbonusinfo( who )
 
 	SendSysMessage( who, "Target a character.", FONT_NORMAL, 53 );
-	var targetted := Target( who );
+	var targetted := AP_TargetOrPick( who ); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 	if( !targetted or !targetted.isa( POLCLASS_MOBILE ) or targetted.isa( POLCLASS_NPC ) )
 		SendSysMessage( who, "Canceled.", FONT_NORMAL, 33 );
 		return 0;
 	endif
 
+	LogCommand(who, GetProcess(GetPid()).name, targetted.name + "/" + targetted.serial, "Viewed class bonuses"); // 2026-12-10: was not logged
 	var primary := GetPrimaryClasseId( targetted );
 	var held := "";
 	foreach id in GetClasseIds()

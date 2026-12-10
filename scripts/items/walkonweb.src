@@ -2,7 +2,7 @@ use uo;
 
 include "include/dotempmods";
 
-program walkon_spiderweb( character , web )
+program walkon_spiderweb( character , unused web )
 
 	if( character.concealed )
 		return;

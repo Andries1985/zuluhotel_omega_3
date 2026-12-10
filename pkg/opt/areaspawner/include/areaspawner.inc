@@ -41,19 +41,20 @@ const AREASPAWNER_ENTRY_FAIL_THRESHOLD		:= 10;
 const AREASPAWNER_HOME_X			:= 6338;
 const AREASPAWNER_HOME_Y			:= 1581;
 
-const AREASPAWNER_DEBUG			:= 0;	// 1 = print debug to console, 0 = silent
+//const AREASPAWNER_DEBUG			:= 0;	// 1 = print debug to console, 0 = silent
 
 // Coarse safety-net sweep interval (seconds) - not a poll loop, just a rare
 // catch-all in case a kick chain died or drifted, mirroring spawnpoint's
 // allspawner.src TimeBetweenAllSpawn (default there is 5 hours).
 const AREASPAWNER_SAFETYNET_INTERVAL		:= 4 * 3600;
 
-function AreaSpawnerDebug(msg)
-	if( AREASPAWNER_DEBUG )
-		Print("[areaspawner] " + msg);
-	endif
-	return 1;
-endfunction
+// 2026-12-10: debug helper commented out with all its calls (no longer needed); uncomment the const, this function and the calls to trace again.
+//function AreaSpawnerDebug(msg)
+	//if( AREASPAWNER_DEBUG )
+		//Print("[areaspawner] " + msg);
+	//endif
+	//return 1;
+//endfunction
 
 
 function AreaSpawnerRealms()
@@ -201,7 +202,7 @@ function CreateAreaSpawner(realm, name, who, prefix := "areaspawner")
 
 	elem.SetProp( "Data", NewAreaSpawnerRecord(who) );
 	UnloadDataFile( GetAreaSpawnerDatafileName(realm, prefix) );
-	AreaSpawnerDebug("created '"+name+"' ("+realm+") ["+prefix+"]"+(who ? " by "+who.name : ""));
+	//AreaSpawnerDebug("created '"+name+"' ("+realm+") ["+prefix+"]"+(who ? " by "+who.name : ""));
 	return 1;
 endfunction
 
@@ -413,7 +414,8 @@ endfunction
 // The record's minx/maxx/miny/maxy are always authoritative - whether they were
 // typed in directly or filled in once via LookupAreaCfgBox() below, there's no
 // ongoing "cfg vs coords" distinction to resolve at tick time.
-function ResolveAreaSpawnerBox(realm, record)
+// 2026-12-10: dropped the unused 'realm' param (ClampBoxToRealm does the realm work)
+function ResolveAreaSpawnerBox(record)
 	var box := struct;
 	box.+minx := CInt(record.minx);
 	box.+maxx := CInt(record.maxx);
@@ -653,7 +655,7 @@ endfunction
 function TryPlaceAreaSpawnerCritter(realm, box, template, allow_water := 0)
 	var critter := CreateNpcFromTemplate( template, AREASPAWNER_HOME_X, AREASPAWNER_HOME_Y, 0, 0, "britannia_alt" );
 	if( !critter )
-		AreaSpawnerDebug("CreateNpcFromTemplate FAILED for template '"+template+"' - bad/missing npc template?");
+		//AreaSpawnerDebug("CreateNpcFromTemplate FAILED for template '"+template+"' - bad/missing npc template?");
 		return struct{ critter := 0, config_error := "npc template '"+template+"' does not exist" };
 	endif
 	critter.hidden := 1;
@@ -723,12 +725,12 @@ function TryPlaceAreaSpawnerCritter(realm, box, template, allow_water := 0)
 	endwhile
 
 	if( !placed )
-		AreaSpawnerDebug("placement FAILED for template '"+template+"' after "+CStr(tries)+" tries, realm="+realm+" - MoveMode='"+CStr(critter.movemode)+"', allow_water="+CStr(allow_water)+", no_standing="+CStr(fail_no_standing)+" multi_blocked="+CStr(fail_multi)+" moveobject_rejected="+CStr(fail_moveobject));
+		//AreaSpawnerDebug("placement FAILED for template '"+template+"' after "+CStr(tries)+" tries, realm="+realm+" - MoveMode='"+CStr(critter.movemode)+"', allow_water="+CStr(allow_water)+", no_standing="+CStr(fail_no_standing)+" multi_blocked="+CStr(fail_multi)+" moveobject_rejected="+CStr(fail_moveobject));
 		KillMobile(critter, 1);
 		return struct{ critter := 0, config_error := "" };
 	endif
 
-	AreaSpawnerDebug("placed '"+template+"' at "+CStr(x)+","+CStr(y)+" ("+realm+") after "+CStr(tries)+" tries");
+	//AreaSpawnerDebug("placed '"+template+"' at "+CStr(x)+","+CStr(y)+" ("+realm+") after "+CStr(tries)+" tries");
 	RestartScript(critter);
 	critter.hidden := 0;
 	return struct{ critter := critter, config_error := "" };
@@ -743,7 +745,7 @@ endfunction
 function TryPlaceAreaSpawnerItem(realm, box, template)
 	var objtype := ResolveItemDescObjtype(template);
 	if( !objtype )
-		AreaSpawnerDebug("item template '"+template+"' does not resolve to a known itemdesc entry");
+		//AreaSpawnerDebug("item template '"+template+"' does not resolve to a known itemdesc entry");
 		return struct{ item := 0, config_error := "item template '"+template+"' does not exist" };
 	endif
 
@@ -774,11 +776,11 @@ function TryPlaceAreaSpawnerItem(realm, box, template)
 	endwhile
 
 	if( !placed )
-		AreaSpawnerDebug("item placement FAILED for template '"+template+"' after "+CStr(tries)+" tries, realm="+realm);
+		//AreaSpawnerDebug("item placement FAILED for template '"+template+"' after "+CStr(tries)+" tries, realm="+realm);
 		return struct{ item := 0, config_error := "" };
 	endif
 
-	AreaSpawnerDebug("placed item '"+template+"' at "+CStr(x)+","+CStr(y)+" ("+realm+") after "+CStr(tries)+" tries");
+	//AreaSpawnerDebug("placed item '"+template+"' at "+CStr(x)+","+CStr(y)+" ("+realm+") after "+CStr(tries)+" tries");
 	return struct{ item := item, config_error := "" };
 endfunction
 
@@ -800,19 +802,19 @@ endfunction
 function TryPlaceAreaSpawnerChest(realm, box, template)
 	var objtype := ResolveItemDescObjtype(template);
 	if( !objtype )
-		AreaSpawnerDebug("chest template '"+template+"' does not resolve to a known itemdesc entry");
+		//AreaSpawnerDebug("chest template '"+template+"' does not resolve to a known itemdesc entry");
 		return struct{ item := 0, config_error := "chest template '"+template+"' does not exist" };
 	endif
 
 	var chest := CreateItemAtLocation( DEFAULT_LOCATION_ITEM_CREATION_X, DEFAULT_LOCATION_ITEM_CREATION_Y, DEFAULT_LOCATION_ITEM_CREATION_Z, objtype, 1, DEFAULT_LOCATION_ITEM_CREATION_R );
 	if( !chest )
-		AreaSpawnerDebug("CreateItemAtLocation FAILED for chest template '"+template+"' - bad/missing item template?");
+		//AreaSpawnerDebug("CreateItemAtLocation FAILED for chest template '"+template+"' - bad/missing item template?");
 		return struct{ item := 0, config_error := "chest template '"+template+"' does not exist" };
 	endif
 	if( !chest.IsA(POLCLASS_CONTAINER) )
 		// a curated areachests.cfg entry should never hit this - guards
 		// against a bad hand-edit to that file
-		AreaSpawnerDebug("chest template '"+template+"' resolved to objtype "+CStr(objtype)+" but is not a container");
+		//AreaSpawnerDebug("chest template '"+template+"' resolved to objtype "+CStr(objtype)+" but is not a container");
 		DestroyItem(chest);
 		return struct{ item := 0, config_error := "chest template '"+template+"' is not a container" };
 	endif
@@ -907,7 +909,7 @@ function TryPlaceAreaSpawnerChest(realm, box, template)
 	endwhile
 
 	if( !placed )
-		AreaSpawnerDebug("chest placement FAILED for template '"+template+"' after "+CStr(tries)+" tries, realm="+realm);
+		//AreaSpawnerDebug("chest placement FAILED for template '"+template+"' after "+CStr(tries)+" tries, realm="+realm);
 		DestroyItem(chest);
 		return struct{ item := 0, config_error := "" };
 	endif
@@ -915,7 +917,7 @@ function TryPlaceAreaSpawnerChest(realm, box, template)
 	chest.movable := 0;
 	chest.hidden := 0;
 
-	AreaSpawnerDebug("placed chest '"+template+"' (lootgroup "+CStr(lootgroup)+", lock "+CStr(lock_difficulty)+") at "+CStr(x)+","+CStr(y)+" ("+realm+") after "+CStr(tries)+" tries");
+	//AreaSpawnerDebug("placed chest '"+template+"' (lootgroup "+CStr(lootgroup)+", lock "+CStr(lock_difficulty)+") at "+CStr(x)+","+CStr(y)+" ("+realm+") after "+CStr(tries)+" tries");
 	return struct{ item := chest, config_error := "" };
 endfunction
 
@@ -1095,7 +1097,7 @@ endfunction
 function TryPlaceAreaSpawnerCustomNpc(realm, box, template, overrides, allow_water := 0)
 	var critter := CreateNpcFromTemplate( template, AREASPAWNER_HOME_X, AREASPAWNER_HOME_Y, 0, 0, "britannia_alt" );
 	if( !critter )
-		AreaSpawnerDebug("CreateNpcFromTemplate FAILED for custom npc scaffold '"+template+"' - bad/missing npc template?");
+		//AreaSpawnerDebug("CreateNpcFromTemplate FAILED for custom npc scaffold '"+template+"' - bad/missing npc template?");
 		return struct{ critter := 0, config_error := "npc template '"+template+"' does not exist" };
 	endif
 	critter.hidden := 1;
@@ -1274,12 +1276,12 @@ function TryPlaceAreaSpawnerCustomNpc(realm, box, template, overrides, allow_wat
 	endwhile
 
 	if( !placed )
-		AreaSpawnerDebug("custom npc placement FAILED for template '"+template+"' after "+CStr(tries)+" tries, realm="+realm+" - allow_water="+CStr(allow_water)+", no_standing="+CStr(fail_no_standing)+" multi_blocked="+CStr(fail_multi)+" moveobject_rejected="+CStr(fail_moveobject));
+		//AreaSpawnerDebug("custom npc placement FAILED for template '"+template+"' after "+CStr(tries)+" tries, realm="+realm+" - allow_water="+CStr(allow_water)+", no_standing="+CStr(fail_no_standing)+" multi_blocked="+CStr(fail_multi)+" moveobject_rejected="+CStr(fail_moveobject));
 		KillMobile(critter, 1);
 		return struct{ critter := 0, config_error := "" };
 	endif
 
-	AreaSpawnerDebug("placed custom npc '"+template+"' at "+CStr(x)+","+CStr(y)+" ("+realm+") after "+CStr(tries)+" tries");
+	//AreaSpawnerDebug("placed custom npc '"+template+"' at "+CStr(x)+","+CStr(y)+" ("+realm+") after "+CStr(tries)+" tries");
 	RestartScript(critter);
 	critter.hidden := 0;
 	return struct{ critter := critter, config_error := "" };
@@ -1318,9 +1320,9 @@ function TickAreaSpawnerEntry(realm, name, entry, box, prefix := "areaspawner", 
 			alive.append(serial);
 		endif
 	endforeach
-	if( alive.size() != current_serials.size() )
-		AreaSpawnerDebug("'"+name+"' entry #"+CStr(entry.id)+" pruned "+CStr(current_serials.size()-alive.size())+" dead/gone serial(s), "+CStr(alive.size())+" remain");
-	endif
+	//if( alive.size() != current_serials.size() )
+		//AreaSpawnerDebug("'"+name+"' entry #"+CStr(entry.id)+" pruned "+CStr(current_serials.size()-alive.size())+" dead/gone serial(s), "+CStr(alive.size())+" remain");
+	//endif
 	entry.serials := alive;
 
 	if( entry.serials.size() >= entry.target )
@@ -1337,7 +1339,7 @@ function TickAreaSpawnerEntry(realm, name, entry, box, prefix := "areaspawner", 
 	// see IsAreaSpawnerTemplateForbidden's comment
 	var isnpcsource := (entry.source == "group" || entry.source == "npc" || entry.source == "customnpc");
 	if( !template || (isnpcsource && IsAreaSpawnerTemplateForbidden(template)) )
-		AreaSpawnerDebug("'"+name+"' entry #"+CStr(entry.id)+" ("+entry.source+":"+CStr(entry.ref)+") could not resolve a template - forbidden or missing group/npc");
+		//AreaSpawnerDebug("'"+name+"' entry #"+CStr(entry.id)+" ("+entry.source+":"+CStr(entry.ref)+") could not resolve a template - forbidden or missing group/npc");
 		entry.last_fail_time := clock;
 		entry.next_spawn_time := clock + entry.frequency;
 		// won't fix itself by retrying - the group/npc has to actually exist
@@ -1359,7 +1361,7 @@ function TickAreaSpawnerEntry(realm, name, entry, box, prefix := "areaspawner", 
 			entry.fail_cycles := entry.fail_cycles + 1;
 			if( entry.fail_cycles >= AREASPAWNER_ENTRY_FAIL_THRESHOLD )
 				entry.paused_reason := "couldn't place '"+template+"' after "+CStr(entry.fail_cycles)+" cycles in a row - box may not suit this template's MoveMode";
-				AreaSpawnerDebug("'"+name+"' entry #"+CStr(entry.id)+" pausing - "+entry.paused_reason);
+				//AreaSpawnerDebug("'"+name+"' entry #"+CStr(entry.id)+" pausing - "+entry.paused_reason);
 			endif
 		endif
 
@@ -1372,7 +1374,7 @@ function TickAreaSpawnerEntry(realm, name, entry, box, prefix := "areaspawner", 
 	TagAreaSpawnerObject(result.obj, realm, name, entry.id, prefix);
 	entry.serials.append(result.obj.serial);
 	entry.next_spawn_time := clock + entry.frequency;
-	AreaSpawnerDebug("'"+name+"' entry #"+CStr(entry.id)+" now "+CStr(entry.serials.size())+"/"+CStr(entry.target));
+	//AreaSpawnerDebug("'"+name+"' entry #"+CStr(entry.id)+" now "+CStr(entry.serials.size())+"/"+CStr(entry.target));
 
 	return entry;
 endfunction
@@ -1386,7 +1388,7 @@ endfunction
 // re-kicks itself (paced by the entry's own frequency) if still under target -
 // it stops rescheduling itself the moment nothing is left to do.
 function AreaSpawnerKickEntry(realm, name, prefix, entry_id, delay)
-	AreaSpawnerDebug("kicking '"+name+"' ("+realm+") entry #"+CStr(entry_id)+" - firing in "+CStr(delay)+"s ["+prefix+"]");
+	//AreaSpawnerDebug("kicking '"+name+"' ("+realm+") entry #"+CStr(entry_id)+" - firing in "+CStr(delay)+"s ["+prefix+"]");
 	return Start_Script( ":areaspawner:areaspawnerentrytick", array{realm,name,prefix,entry_id,delay} );
 endfunction
 
@@ -1574,21 +1576,21 @@ endfunction
 // action, not the passive automatic tick, so it shouldn't be silently gated by
 // the same toggle that governs whether the manager keeps this spawner topped up.
 function FullRespawnAreaSpawner(realm, name, prefix := "areaspawner")
-	AreaSpawnerDebug("full respawn starting for '"+name+"' ("+realm+") ["+prefix+"]");
+	//AreaSpawnerDebug("full respawn starting for '"+name+"' ("+realm+") ["+prefix+"]");
 	var record := LoadAreaSpawner(realm, name, prefix);
 	if( !record )
-		AreaSpawnerDebug("full respawn ABORTED - '"+name+"' ("+realm+") not found in datafile");
+		//AreaSpawnerDebug("full respawn ABORTED - '"+name+"' ("+realm+") not found in datafile");
 		return 0;
 	endif
 
 	if( !record.entries.size() )
-		AreaSpawnerDebug("full respawn ABORTED - '"+name+"' ("+realm+") has no entries configured");
+		//AreaSpawnerDebug("full respawn ABORTED - '"+name+"' ("+realm+") has no entries configured");
 		return 0;
 	endif
 
-	if( !record.enabled )
-		AreaSpawnerDebug("'"+name+"' ("+realm+") is not Enabled - full respawn will still place mobs, but the passive tick won't maintain them afterward");
-	endif
+	//if( !record.enabled )
+		//AreaSpawnerDebug("'"+name+"' ("+realm+") is not Enabled - full respawn will still place mobs, but the passive tick won't maintain them afterward");
+	//endif
 
 	record := DespawnAllAreaSpawner(record);
 
@@ -1600,26 +1602,26 @@ function FullRespawnAreaSpawner(realm, name, prefix := "areaspawner")
 
 	SaveAreaSpawner(realm, name, record, 0, prefix);
 
-	var box := ResolveAreaSpawnerBox(realm, record);
+	var box := ResolveAreaSpawnerBox(record);
 	box := ClampBoxToRealm(realm, box);
-	AreaSpawnerDebug("'"+name+"' ("+realm+") box after clamp: "+CStr(box.minx)+","+CStr(box.maxx)+","+CStr(box.miny)+","+CStr(box.maxy));
+	//AreaSpawnerDebug("'"+name+"' ("+realm+") box after clamp: "+CStr(box.minx)+","+CStr(box.maxx)+","+CStr(box.miny)+","+CStr(box.maxy));
 	if( box.minx > box.maxx || box.miny > box.maxy )
-		AreaSpawnerDebug("full respawn ABORTED - '"+name+"' ("+realm+") box is degenerate after realm-bounds clamp");
+		//AreaSpawnerDebug("full respawn ABORTED - '"+name+"' ("+realm+") box is degenerate after realm-bounds clamp");
 		return 0;
 	endif
-	if( box.minx == box.maxx && box.miny == box.maxy && box.minx == 0 && box.miny == 0 )
-		AreaSpawnerDebug("'"+name+"' ("+realm+") box looks unset (0,0,0,0) - did you Pick an area or enter coords?");
-	endif
+	//if( box.minx == box.maxx && box.miny == box.maxy && box.minx == 0 && box.miny == 0 )
+		//AreaSpawnerDebug("'"+name+"' ("+realm+") box looks unset (0,0,0,0) - did you Pick an area or enter coords?");
+	//endif
 
 	var config_error := "";
 	for( i := 1; i <= record.entries.size(); i := i + 1 )
 		var entry := record.entries[i];
-		AreaSpawnerDebug("'"+name+"' entry #"+CStr(entry.id)+" ("+entry.source+":"+CStr(entry.ref)+") filling toward target="+CStr(entry.target));
+		//AreaSpawnerDebug("'"+name+"' entry #"+CStr(entry.id)+" ("+entry.source+":"+CStr(entry.ref)+") filling toward target="+CStr(entry.target));
 		var isnpcsource := (entry.source == "group" || entry.source == "npc" || entry.source == "customnpc");
 		while( entry.serials.size() < entry.target )
 			var template := ResolveAreaSpawnerTemplate(entry, prefix);
 			if( !template || (isnpcsource && IsAreaSpawnerTemplateForbidden(template)) )
-				AreaSpawnerDebug("'"+name+"' entry #"+CStr(entry.id)+" giving up - could not resolve a template for source='"+entry.source+"' ref='"+CStr(entry.ref)+"' (missing group/npc in areagroups.cfg, or forbidden)");
+				//AreaSpawnerDebug("'"+name+"' entry #"+CStr(entry.id)+" giving up - could not resolve a template for source='"+entry.source+"' ref='"+CStr(entry.ref)+"' (missing group/npc in areagroups.cfg, or forbidden)");
 				entry.last_fail_time := ReadGameClock();
 				entry.config_error := "could not resolve a template for "+entry.source+":"+CStr(entry.ref)+" - missing/forbidden";
 				config_error := entry.config_error;
@@ -1628,7 +1630,7 @@ function FullRespawnAreaSpawner(realm, name, prefix := "areaspawner")
 
 			var result := TryPlaceAreaSpawnerEntity(realm, box, entry.source, template, record.allow_water, entry.overrides);
 			if( !result.obj )
-				AreaSpawnerDebug("'"+name+"' entry #"+CStr(entry.id)+" giving up - could not place '"+template+"' anywhere in the box");
+				//AreaSpawnerDebug("'"+name+"' entry #"+CStr(entry.id)+" giving up - could not place '"+template+"' anywhere in the box");
 				entry.last_fail_time := ReadGameClock();
 				entry.config_error := result.config_error;
 				if( result.config_error )
@@ -1654,24 +1656,24 @@ function FullRespawnAreaSpawner(realm, name, prefix := "areaspawner")
 	if( config_error )
 		record.enabled := 0;
 		record.disabled_reason := config_error;
-		AreaSpawnerDebug("'"+name+"' ("+realm+") disabling - "+config_error);
+		//AreaSpawnerDebug("'"+name+"' ("+realm+") disabling - "+config_error);
 	elseif( record.disabled_reason )
 		// a previous run auto-disabled this (bad template, etc.) and this
 		// run completed clean - whatever was broken got fixed, so clear the
 		// stale flag instead of leaving it stuck OFF with an outdated reason
-		AreaSpawnerDebug("'"+name+"' ("+realm+") re-enabling - full respawn succeeded, previous auto-disable reason no longer applies");
+		//AreaSpawnerDebug("'"+name+"' ("+realm+") re-enabling - full respawn succeeded, previous auto-disable reason no longer applies");
 		record.enabled := 1;
 		record.disabled_reason := "";
 	endif
 
 	SaveAreaSpawner(realm, name, record, 0, prefix);
-	AreaSpawnerDebug("full respawn complete for '"+name+"' ("+realm+"): "+AreaSpawnerPopulationSummary(record));
+	//AreaSpawnerDebug("full respawn complete for '"+name+"' ("+realm+"): "+AreaSpawnerPopulationSummary(record));
 	return 1;
 endfunction
 
 
 function DeleteAreaSpawner(realm, name, prefix := "areaspawner")
-	AreaSpawnerDebug("deleting '"+name+"' ("+realm+") ["+prefix+"]");
+	//AreaSpawnerDebug("deleting '"+name+"' ("+realm+") ["+prefix+"]");
 	var record := LoadAreaSpawner(realm, name, prefix);
 	if( record )
 		record := DespawnAllAreaSpawner(record);
@@ -1726,7 +1728,7 @@ function RemoveAreaSpawnerSerial(area_info, mobile_serial)
 
 	record.entries[idx].serials := kept;
 
-	AreaSpawnerDebug("death report: '"+CStr(area_info.name)+"' entry #"+CStr(area_info.entry_id)+" lost serial "+CStr(mobile_serial)+", "+CStr(kept.size())+" remain");
+	//AreaSpawnerDebug("death report: '"+CStr(area_info.name)+"' entry #"+CStr(area_info.entry_id)+" lost serial "+CStr(mobile_serial)+", "+CStr(kept.size())+" remain");
 
 	// This is the whole reason the passive side doesn't need to poll - a death
 	// is exactly when a slot opens up, so kick a refill for just this entry
@@ -1735,7 +1737,7 @@ function RemoveAreaSpawnerSerial(area_info, mobile_serial)
 	// a dozen of them), don't start another - the existing chain re-checks
 	// the real deficit every cycle regardless of how many died in the meantime.
 	if( !record.enabled )
-		AreaSpawnerDebug("death report: '"+CStr(area_info.name)+"' not Enabled - not kicking a refill");
+		//AreaSpawnerDebug("death report: '"+CStr(area_info.name)+"' not Enabled - not kicking a refill");
 		SaveAreaSpawner(area_info.realm, area_info.name, record, 0, prefix);
 	elseif( AreaSpawnerMarkAndKickEntry(area_info.realm, area_info.name, prefix, record, area_info.entry_id, record.entries[idx].frequency) )
 		// AreaSpawnerMarkAndKickEntry already saved record (with both the
@@ -1743,7 +1745,7 @@ function RemoveAreaSpawnerSerial(area_info, mobile_serial)
 		// kicking - saving again here would just be a redundant second
 		// datafile write for the exact same data, on every single death
 	else
-		AreaSpawnerDebug("death report: '"+CStr(area_info.name)+"' entry #"+CStr(area_info.entry_id)+" already has a refill chain running - letting it continue");
+		//AreaSpawnerDebug("death report: '"+CStr(area_info.name)+"' entry #"+CStr(area_info.entry_id)+" already has a refill chain running - letting it continue");
 		SaveAreaSpawner(area_info.realm, area_info.name, record, 0, prefix);
 	endif
 

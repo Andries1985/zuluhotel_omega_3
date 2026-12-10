@@ -128,7 +128,7 @@ function GetGuildHouseName(house)
 	return "";
 endfunction
 
-function ShowHouseSignGump(who, sign, owner_name, house_type, decay_display, lockdowns, secures, guild_house_name, declare_text, can_manage)
+function ShowHouseSignGump(who, sign, owner_name, house_type, decay_display, lockdowns, secures, guild_house_name, unused declare_text, can_manage)
 	var gump := GFCreateGump(0, 0, 412, 300);
 	GFDisposable(gump, 0);
 	// Plaque (gump art 1764, 205x49) sits above the panel and is centered on

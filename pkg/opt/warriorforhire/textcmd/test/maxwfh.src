@@ -8,6 +8,7 @@ include "include/attributes";
 include ":staff:include/staff";
 include ":warriorforhire:include/wfhcommon";
 include ":warriorforhire:include/wfhvitals";
+include ":adminpanel:include/panelpick";
 
 // 2026-10-10: ported from ZH2.5 Patch 1.1.4. Skills go to WFH_SKILL_CAP_TENTHS (wfhcommon.inc since
 // 2026-10-19, was a local 1300 copy), the ceiling a warrior's own skill growth stops at.
@@ -17,6 +18,7 @@ const MAXWFH_STAT_MAX := 300;
 program textcmd_maxwfh(who, text)
 
 	// Parse the optional stats before targeting so a typo doesn't waste a target cursor.
+	text := AP_PanelText(who, text); // 2026-12-10: .npcpanel can start this with the NPC already chosen (panelpick.inc)
 	var stats := 0;
 	var words := SplitWords(CStr(text));
 	if( words.size() )
@@ -34,7 +36,7 @@ program textcmd_maxwfh(who, text)
 	endif
 
 	SendSysMessage(who, "Target the Warrior for Hire to max.");
-	var targetted := Target(who, TGTOPT_NOCHECK_LOS);
+	var targetted := AP_TargetOrPick(who, TGTOPT_NOCHECK_LOS);
 	if( !targetted )
 		SendSysMessage(who, "Cancelled.");
 		return 0;

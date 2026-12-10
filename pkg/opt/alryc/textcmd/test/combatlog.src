@@ -8,18 +8,23 @@ use os;
 use basic;
 
 include "include/combatlog";
+include ":staff:include/staff";
+include ":adminpanel:include/panelpick";
 
 program textcmd_combatlog(who, text)
 
+	text := AP_PanelText(who, text); // 2026-12-10: .npcpanel passes on/off (panelpick.inc)
 	var word := Lower(text);
 	if( word == "on" )
 		SetGlobalProperty("#CombatLog", 1);
+		LogCommand(who, GetProcess(GetPid()).name, "combat log", "on"); // 2026-12-10: was not logged
 		EraseObjProperty(who, "#CLogSeen");
 		EraseObjProperty(who, "#CLogHp");	// REGEN starts counting from now
 		SendSysMessage(who, "Combat log ON: CLOG lines go to the console and log/pol.log.");
 		CLogSnapshot(who);
 	elseif( word == "off" )
 		EraseGlobalProperty("#CombatLog");
+		LogCommand(who, GetProcess(GetPid()).name, "combat log", "off");
 		SendSysMessage(who, "Combat log OFF.");
 	else
 		var state := "OFF";

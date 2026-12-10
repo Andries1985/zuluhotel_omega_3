@@ -1,6 +1,8 @@
 // Ported from the sibling POL2.5 repo, 2026-09-03 -- see [[project-naming-pol25-pol30]]
 // in memory for repo scope. Only depends on datafile/basic/include/time, all
 // already present here, so this is a near-verbatim port.
+// 2026-12-10: moved from pkg/opt/admin to pkg/systems/adminpanel (package "adminpanel");
+// the old ":admin:" records were dropped (beta), new ones go to data/ds/adminpanel/.
 
 use uo;
 use os;
@@ -9,7 +11,7 @@ use basic;
 
 include "include/time";
 
-const ADMINPANEL_PKG := "admin";
+const ADMINPANEL_PKG := "adminpanel";
 
 const ADMINPANEL_INITIATOR_STAFF  := "Staff";
 const ADMINPANEL_INITIATOR_PLAYER := "Player";
@@ -25,6 +27,8 @@ const ADMINPANEL_ACCOUNT_ELEMENT_KEY := "_account_";
 // frequently-renamed/killed/noted account or character can't grow any of
 // them without bound.
 const ADMINPANEL_MAX_HISTORY := 100;
+// 2026-12-10: account notes keep twice as many (they now also hold every panel action's automatic note).
+const ADMINPANEL_MAX_NOTES := 200;
 
 function AdminPanelFilespec(acctname)
 	return ":"+ADMINPANEL_PKG+":"+CStr(acctname);
@@ -587,7 +591,7 @@ function RecordAccountNote(account, note_text, initiator_type)
 	endif
 
 	history.append(MakeNoteHistoryEntry(note_text, initiator_type));
-	history := TrimHistoryToLimit(history, ADMINPANEL_MAX_HISTORY);
+	history := TrimHistoryToLimit(history, ADMINPANEL_MAX_NOTES);
 
 	elem.SetProp("notes_history", history);
 
@@ -707,21 +711,27 @@ function RecordAccountLoginIP(account, ip)
 		history := {};
 	endif
 
+	// 2026-12-10: a re-seen IP moves to the end, so the array runs least to most recently
+	// seen and the trim drops the IP unused longest (it used to drop the one first seen
+	// longest ago, even if it was still used every day).
 	var i;
-	var found := 0;
+	var seen := 0;
 	for(i := 1; i <= history.size(); i := i + 1)
 		if(history[i].ip == ip)
-			history[i].last_seen := NowString();
-			history[i].count := CInt(history[i].count) + 1;
-			found := 1;
+			seen := history[i];
+			history.erase(i);
 			break;
 		endif
 	endfor
 
-	if(!found)
+	if(seen)
+		seen.last_seen := NowString();
+		seen.count := CInt(seen.count) + 1;
+		history.append(seen);
+	else
 		history.append(MakeIPHistoryEntry(ip));
-		history := TrimHistoryToLimit(history, ADMINPANEL_MAX_HISTORY);
 	endif
+	history := TrimHistoryToLimit(history, ADMINPANEL_MAX_HISTORY);
 
 	elem.SetProp("ip_history", history);
 
@@ -729,7 +739,7 @@ function RecordAccountLoginIP(account, ip)
 endfunction
 
 // Stored IP-history array (one entry per unique IP, ordered by when it was
-// first seen; each entry a struct{"ip","first_seen","last_seen","count"})
+// last seen (2026-12-10; older records keep their first-seen order until re-seen); each entry a struct{"ip","first_seen","last_seen","count"})
 // for an account. {} if nothing has been recorded yet.
 function GetStoredIPHistory(acctname)
 	var df := OpenDataFile(AdminPanelFilespec(acctname));
@@ -767,7 +777,7 @@ function FormatIPHistoryLine(entry)
 endfunction
 
 // struct{"lines","total","remaining"} - one formatted line per unique IP
-// (most recently first-seen IP first), capped to the most recent `limit`
+// (most recently seen IP first), capped to the most recent `limit`
 // unique IPs.
 function BuildIPHistorySummary(acctname, limit := 10)
 	var lines := {};

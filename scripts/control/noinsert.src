@@ -1,7 +1,7 @@
 use uo; 
 
 
-program no_insert( who, container,movetype, insert_type, item ) 
+program no_insert( who, unused container,unused movetype, unused insert_type, unused item ) 
 
 	if( who.cmdlevel )
 		return 1;

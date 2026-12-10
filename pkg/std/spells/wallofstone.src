@@ -67,7 +67,7 @@ program stonewall( parms, spell_id )
 		endif
 	endforeach
 
-	case (get_direction (caster, x, y, z))
+	case (get_direction (caster, x, y))
 		"north" : fields:= CreateNorthSouthField(caster, UOBJ_STONEWALL_NS, x, y, z, 5);
 		"south" : fields:= CreateNorthSouthField(caster, UOBJ_STONEWALL_NS, x, y, z, 5);
 		"east"  : fields:= CreateEastWestField(caster, UOBJ_STONEWALL_EW, x, y, z, 5);

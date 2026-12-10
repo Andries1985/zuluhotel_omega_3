@@ -15,11 +15,16 @@ include ":staff:include/staff";
 include ":mdgumps:include/gumps";
 include ":mdgumps:include/gumps_ex";
 include "include/privs";
+include ":adminpanel:include/panelpick";
 
 var privlist := {};
 
 program privs(who)
 
+	if( AP_FromPanel(who) ) // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
+		AlterPrivs(who, AP_TargetOrPick(who));
+		return;
+	endif
 	PrivsGump(who);
 
 endprogram
@@ -120,6 +125,13 @@ endfunction
 
 
 function AlterPrivs(who, what := 0)
+
+	// 2026-12-10 review: the "Alter Character Privs" button is only drawn from level 4, but a forged
+	// gump reply (or .adminpanel) reached this at any level
+	if (who.cmdlevel < 4)
+		SendSysMessage(who, "Altering privileges needs staff level 4.");
+		return 0;
+	endif
 
 	if (!what)
 		what := Target(who);

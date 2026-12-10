@@ -135,7 +135,8 @@ function is_a_backpack (what)
 	endif
 endfunction
 //----------------------------------------------------------------------------
-function store_reags (who, reag)
+// 2026-12-10: dropped the unused 'who' param here and in count_reags
+function store_reags (reag)
 
 	case (reag.objtype)
 		REAG_BP: gid_reags[1] := gid_reags[1] + reag.amount; break;
@@ -150,11 +151,11 @@ function store_reags (who, reag)
 
 endfunction
 //----------------------------------------------------------------------------
-function count_reags (who, container, byref reags_counted)
+function count_reags (container, byref reags_counted)
 
 	foreach j in EnumerateItemsInContainer(container)
 		if (is_reag(j))
-			store_reags (who, j);
+			store_reags (j);
 			reags_counted := 1;	//Ok
 		endif
 	endforeach
@@ -162,14 +163,14 @@ function count_reags (who, container, byref reags_counted)
 endfunction
 //----------------------------------------------------------------------------
 //----------------------------------------------------------------------------
-program HowManyReags (who, text)
+program HowManyReags (who, unused text)
 
 	var item, reags_count;
 
 	reags_count := 0;
 	foreach item in ListEquippedItems (who)
 		if (is_a_backpack(item))
-			count_reags (who, item, reags_count);
+			count_reags (item, reags_count);
 		endif
 	endforeach
 

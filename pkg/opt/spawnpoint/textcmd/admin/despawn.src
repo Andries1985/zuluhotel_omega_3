@@ -4,8 +4,11 @@ use os;
 
 include "include/constants";
 include "include/client";
+include ":staff:include/staff";
+include ":adminpanel:include/panelpick";
 
 program forcespawn(who, input)
+    input := AP_PanelText( who, input ); // 2026-12-10: .npcpanel passes the spawnpoint serial (panelpick.inc)
     var spawnpoint;
     if(!input)
         SendSysMessage(who, "Select Spawnpoint");
@@ -24,5 +27,6 @@ program forcespawn(who, input)
 	    
     PrintTextAbovePrivate( spawnpoint, "*despawned*", who, FONT_NORMAL, 2595);
     SendSysMessage(who, "Despawned everything from spawnpoint");
+	LogCommand(who, GetProcess(GetPid()).name, "spawnpoint "+spawnpoint.serial+" at "+spawnpoint.x+","+spawnpoint.y+" "+spawnpoint.realm, "Despawned"); // 2026-12-10: was not logged
 	Start_Script( ":spawnpoint:despawner", spawnpoint );
 endprogram

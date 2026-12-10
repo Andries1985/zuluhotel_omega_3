@@ -4,7 +4,7 @@ use os;
 
 include ":mdgumps:gumps_ex";
 
-program textcmd_chantbookcalib( who, what )
+program textcmd_chantbookcalib( who, unused what )
 
 	var gump := GFCreateGump();
 	GFPage(gump, 0);

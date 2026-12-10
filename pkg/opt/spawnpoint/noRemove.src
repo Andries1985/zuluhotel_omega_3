@@ -1,7 +1,7 @@
 use uo;
 use os;
 
-program can_remove(who, backpack, item, movetype)
+program can_remove(unused who, unused backpack, unused item, movetype)
 if (movetype)
 	return 1;
 else

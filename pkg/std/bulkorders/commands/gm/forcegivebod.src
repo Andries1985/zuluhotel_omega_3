@@ -12,8 +12,11 @@ include ":bulkorders:bulkorder";
 include ":bulkorders:bulkorder_generation";
 include "include/objtype";
 include "include/client";
+include ":adminpanel:include/panelpick";
+include ":adminpanel:include/adminactions";
 
 program forcegivebod(who, craftname)
+	craftname := AP_PanelText(who, craftname); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 
 	if( !craftname or craftname == "" )
 		SendSysMessage(who, "Usage: .forcegivebod <craft>", color := 33);
@@ -34,7 +37,7 @@ program forcegivebod(who, craftname)
 	endif
 
 	SendSysMessage(who, "Target the player to give a " + BOD_CraftName(skillid) + " bulk order deed to.", color := 88);
-	var recipient := Target(who);
+	var recipient := AP_TargetOrPick(who);
 	if( !recipient )
 		SendSysMessage(who, "Never mind.", color := 33);
 		return;
@@ -61,6 +64,7 @@ program forcegivebod(who, craftname)
 	SetObjProperty(deed, "BODAmountFilled", 0);
 	deed.name := "a " + BOD_CraftName(skillid) + " bulk order deed";
 
+	AP_Record(who, recipient, "Given a " + BOD_CraftName(skillid) + " bulk order deed"); // 2026-12-10: was not logged
 	SendSysMessage(who, "Gave " + recipient.name + " a " + BOD_CraftName(skillid) + " bulk order deed.", color := 66);
 
 endprogram

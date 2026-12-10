@@ -3,10 +3,13 @@ use uo;
 
 include "include/client";
 include "include/attributes";
+include ":adminpanel:include/panelpick";
+include ":adminpanel:include/adminactions";
 
 program textcmd_setallskills( who , amount )
+	amount := AP_PanelText( who, amount ); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 
-	var targ := Target( who );
+	var targ := AP_TargetOrPick( who );
 	if( !targ )
 		return;
 	endif
@@ -19,6 +22,7 @@ program textcmd_setallskills( who , amount )
 		SetBaseSkill( targ , sas_id , amount);
 	endforeach
 	
+	AP_Record( who, targ, "All skills set to " + amount ); // 2026-12-10: was not logged
 	SendSysMessage( targ , "All your skills are now at " + amount + "." );
 
 endprogram

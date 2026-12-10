@@ -1,0 +1,26 @@
+// Opens one area spawner's own editor (the window .areaspawner reaches through its lists).
+// Started by .npcpanel with { staff, realm, spawner name, datafile prefix } from an NPC's
+// "Open its spawner" button (2026-12-10). Kept apart from the panel so it does not carry the
+// area spawner includes.
+use os;
+use uo;
+use cfgfile;
+use datafile;
+
+include ":areaspawner:areaspawner";
+include ":areaspawner:areaspawnergump";
+
+program openareaspawner(params)
+	var who := params[1];
+	var realm := CStr(params[2]);
+	var name := CStr(params[3]);
+	var prefix := CStr(params[4]);
+	if(!who || !realm || !name)
+		return 0;
+	endif
+	if(!prefix)
+		prefix := "areaspawner";
+	endif
+	ShowSpawnerEdit(who, realm, name, prefix, AreaSpawnerKindFromPrefix(prefix));
+	return 1;
+endprogram

@@ -44,7 +44,7 @@ use cfgfile;
 use polsys;
 use basic;
 
-include ":admin:include/adminpanel";
+include ":adminpanel:include/adminpanel";
 include ":accounts:accounts";
 include ":mdgumps:gumps";
 include ":mdgumps:gumps_ex";

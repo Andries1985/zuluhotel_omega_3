@@ -25,7 +25,7 @@ include "include/spelldata";
 include "include/npcspellnames";	// 2026-10-25: GetNpcSpellNames() for the Spells checkbox gump (ZH2.5 1.1.5 port)
 include "include/npcdifficulty";	// 2026-10-25: GetSnoopDifficulty/GetStealDifficulty/GetNpcDifficultyOverride (ZH2.5 1.1.5 port)
 include "include/math";
-include ":admin:include/adminpanel";
+include ":adminpanel:include/adminpanel";
 
 const TEXT_COLOR := 657;
 

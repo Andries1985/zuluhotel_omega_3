@@ -4,7 +4,7 @@ use os;
 
 include "../pkg/opt/rituals/include/chantbook";
 
-program textcmd_ritualbooks( who, what )
+program textcmd_ritualbooks( who, unused what )
 
 	var bag := CreateItemInContainer( who.backpack, 0x0E76 );
 	if( bag.errortext )

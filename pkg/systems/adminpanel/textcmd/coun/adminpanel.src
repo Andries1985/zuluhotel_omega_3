@@ -1,0 +1,2007 @@
+// Synopsis: Staff panel: online players, find any player or account, and every player action (.adminpanel)
+//
+// 2026-12-10: replaces .admin (Zulu's online-player menu) and .testadminpanel (the history
+// browser); both now sit disabled in pkg/systems/oldadminpanel. Design picked on the "Admin
+// panel: one command" plan page:
+//   - main screen = Online Players; Find searches every account and character, online or not, by
+//     character name, account name, Discord ID or IP; lists send 20 rows a page, one page at a time
+//   - character screen: status header + tabs (Moderation, Travel, Fix, Look, Account, Edit,
+//     Houses and history); each button shows only to staff whose level runs the matching command,
+//     greys out with the reason (offline, level N, staff) otherwise
+//   - Yes/No and reason prompts where picked; every action writes the command log, and every action
+//     that changes something writes an automatic account note (views write the log only). An action
+//     that opens another command's own window notes that the window was opened; that command logs
+//     what it then changes.
+//   - account notes page (200 kept, Add Note, Edit current note), full history pages, Staff Log (level 5)
+// The actions themselves are in :adminpanel:include/adminactions (shared with the dot-commands);
+// tools with their own window are started with the player already chosen (panelpick.inc).
+use uo;
+use os;
+use basic;
+use cfgfile;
+use polsys;
+use datafile;
+use util;
+
+include ":adminpanel:include/adminpanel";
+include ":adminpanel:include/adminactions";
+include ":adminpanel:include/panelpick";
+include ":adminpanel:include/panelgump"; // 2026-12-10: the gump helpers shared with .npcpanel
+include ":accounts:accounts";
+include ":mdgumps:gumps";
+include ":mdgumps:gumps_ex";
+include ":mdgumps:yesNo";
+include ":mdgumps:requestGump";
+include ":boat:include/boatHelpers";
+include ":containers:storageAreas";
+include "include/constants/propids";
+include "include/client";
+include "include/ipban";
+
+const PNL_MAX_RESULTS := 400;
+
+const PNL_BTN_FIND  := 9100;
+const PNL_BTN_STAFFLOG := 9101;
+const PNL_BTN_REFRESH  := 9102;
+const PNL_BTN_ACCOUNT  := 9103;
+const PNL_BTN_NOTES    := 9104;
+const PNL_BTN_HOUSEHOLD := 9105;
+const PNL_BTN_DISCORD  := 9106;
+const PNL_BTN_ADDNOTE  := 9107;
+const PNL_BTN_EDITNOTE := 9108;
+const PNL_BTN_UNBAN    := 9109;
+const PNL_BTN_TAB_BASE := 8000;   // + tab number
+const PNL_BTN_ACT_BASE := 1000;   // + action index
+const PNL_BTN_IP_BASE  := 5000;   // + ip index (account screen)
+const PNL_BTN_HOUSE_MULTIS := 9201;
+const PNL_BTN_STATIC_MULTIS := 9202;
+const PNL_BTN_CUSTOM_HOUSES := 9203;
+const PNL_BTN_BOATS := 9204;
+const PNL_BTN_CORPSES := 9205;
+const PNL_BTN_ALL_NAMES := 9206;
+const PNL_BTN_ALL_DEATHS := 9207;
+const PNL_BTN_ALL_POISONS := 9208;
+
+
+const PNL_TAB_COUNT := 7;
+
+// 2026-12-10 review: who sees account data. The old .admin (online list with accounts and IPs,
+// notes) was level 4 and .testadminpanel (history, households, Discord IDs) level 5.
+const PNL_LVL_ACCOUNT := 4;   // account names, IPs and Discord IDs, account/IP/Discord screens, Find by account/Discord/IP, Houses and history tab
+const PNL_LVL_HOUSEHOLD := 5; // household ids and the household screen, Staff Log
+
+const CUSTOM_SIGN_OBJTYPE := 0xFFF4;
+const PNL_BTN_CHARNOTES := 9110;
+const PNL_BTN_OWNEDNPCS := 9111; // character screen: their pets, vendors and hirelings in .npcpanel
+const PNL_BTN_NPCPANEL := 9112;  // main screen: .npcpanel
+
+// Preview (.adminpanelas, level 5): pnl_view_as and the shared gump helpers are in :adminpanel:include/panelgump.
+
+program textcmd_adminpanel(params)
+	var who := params;
+	var start_serial := 0;
+	// Started by .adminpanelas with { staff, level to preview }, or by .npcpanel with
+	// { staff, its preview level (0 = none), a character to open on (0 = the main screen) }.
+	if(TypeOf(params) == "Array")
+		who := params[1];
+		if(CInt(who.cmdlevel) >= 5 && CInt(params[2]))
+			pnl_view_as := CInt(params[2]);
+			if(pnl_view_as < 1 || pnl_view_as > 5)
+				pnl_view_as := 1;
+			endif
+		endif
+		start_serial := CInt(params[3]);
+	endif
+	var acts := PnlActions();
+	var nav := array{ PnlState("online") };
+	if(start_serial)
+		nav.append(PnlState("character", start_serial));
+	endif
+	while(1)
+		var cur := nav[nav.size()];
+		var res := PnlShow(who, cur, acts);
+		nav[nav.size()] := cur; // structs are copied on assignment: keep the page/tab it changed
+		if(!res || res == "close")
+			return 1;
+		elseif(res == "back")
+			if(nav.size() > 1)
+				nav.erase(nav.size());
+			else
+				return 1;
+			endif
+		elseif(res == "stay")
+			// the screen changed its own page/tab; show it again
+		else
+			nav.append(res);
+		endif
+	endwhile
+endprogram
+
+
+function PnlShow(who, byref cur, byref acts)
+	case(cur.screen)
+		"online":    return PnlOnlineScreen(who, cur);
+		"results":   return PnlResultsScreen(who, cur);
+		"account":   return PnlAccountScreen(who, cur);
+		"character": return PnlCharacterScreen(who, cur, acts);
+		"notes":     return PnlNotesScreen(who, cur);
+		"history":   return PnlHistoryScreen(who, cur);
+		"ip":        return PnlIPScreen(who, cur);
+		"household": return PnlHouseholdScreen(who, cur);
+		"discord":   return PnlDiscordScreen(who, cur);
+		"stafflog":  return PnlStaffLogScreen(who, cur);
+		"stafflogday": return PnlStaffLogDayScreen(who, cur);
+	endcase
+	return "close";
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// Shared gump bits
+///////////////////////////////////////////////////////////////////////////
+
+
+// The staff-rank rule at the panel's level.
+function PnlRankAllows(who, mob)
+	if(PnlLevel(who) >= 5)
+		return 1;
+	endif
+	if(CInt(mob.cmdlevel) >= PnlLevel(who))
+		return 0;
+	endif
+	return 1;
+endfunction
+
+
+// Staff concealed above your level stay hidden everywhere in the panel, as in .goto.
+function PnlCanSee(who, mob)
+	if(CInt(mob.concealed) > PnlLevel(who))
+		return 0;
+	endif
+	return 1;
+endfunction
+
+function PnlRegionOf(mob)
+	var region := GetRegionNameAtLocation(mob.x, mob.y, mob.realm);
+	if(!region || region == error)
+		return mob.realm;
+	endif
+	return region;
+endfunction
+
+function PnlAccountIP(account)
+	var raw := account.GetProp("IP");
+	if(raw == error || !raw)
+		return "";
+	endif
+	return CStr(raw);
+endfunction
+
+function PnlFindMobile(serial)
+	return SystemFindObjectBySerial(CInt(serial), SYSFIND_SEARCH_OFFLINE_MOBILES);
+endfunction
+
+
+///////////////////////////////////////////////////////////////////////////
+// Online players (main screen)
+///////////////////////////////////////////////////////////////////////////
+
+function PnlOnlineScreen(who, byref cur)
+	var keyed := dictionary;
+	foreach player in EnumerateOnlineCharacters()
+		if(PnlCanSee(who, player))
+			keyed[Lower(player.name) + "|" + player.serial] := player;
+		endif
+	endforeach
+	var players := array;
+	foreach key in (keyed.keys())
+		players.append(keyed[key]);
+	endforeach
+
+	var total := players.size();
+	var pages := PnlTotalPages(total);
+	if(cur.page > pages)
+		cur.page := pages;
+	endif
+	var first := (cur.page - 1) * PNL_PER_PAGE + 1;
+	var last := first + PNL_PER_PAGE - 1;
+	if(last > total)
+		last := total;
+	endif
+
+	var height := 150 + (PNL_PER_PAGE * 22);
+	var gump := PnlGump(760, height, "Admin Panel - " + total + " online");
+	GFAddButton(gump, 420, 18, 4011, 4013, GF_CLOSE_BTN, PNL_BTN_FIND);
+	GFTextLine(gump, 455, 18, PNL_HUE_HEAD, "Find any player");
+	GFAddButton(gump, 600, 18, 4029, 4031, GF_CLOSE_BTN, PNL_BTN_REFRESH);
+	GFTextLine(gump, 635, 18, PNL_HUE_HEAD, "Refresh");
+	if(PnlLevel(who) >= PNL_LVL_HOUSEHOLD)
+		GFAddButton(gump, 600, 44, 4011, 4013, GF_CLOSE_BTN, PNL_BTN_STAFFLOG);
+		GFTextLine(gump, 635, 44, PNL_HUE_HEAD, "Staff Log");
+	endif
+	GFAddButton(gump, 240, 18, 4011, 4013, GF_CLOSE_BTN, PNL_BTN_NPCPANEL);
+	GFTextLine(gump, 275, 18, PNL_HUE_HEAD, "NPC panel");
+	var show_account := (PnlLevel(who) >= PNL_LVL_ACCOUNT);
+	GFTextLine(gump, 50, 50, PNL_HUE_DIM, "Name");
+	if(show_account)
+		GFTextLine(gump, 240, 50, PNL_HUE_DIM, "Account");
+		GFTextLine(gump, 390, 50, PNL_HUE_DIM, "IP");
+	endif
+	GFTextLine(gump, 530, 50, PNL_HUE_DIM, "Where");
+
+	var y := 75;
+	var i;
+	for(i := first; i <= last; i := i + 1)
+		var player := players[i];
+		var hue := PNL_HUE_TEXT;
+		if(player.cmdlevel > 0)
+			hue := PNL_HUE_STAFF;
+		endif
+		GFAddButton(gump, 20, y + 2, 2117, 2118, GF_CLOSE_BTN, i - first + 1);
+		GFTextCrop(gump, 50, y, 185, 20, hue, player.name);
+		if(show_account)
+			GFTextCrop(gump, 240, y, 145, 20, PNL_HUE_TEXT, player.acctname);
+			GFTextCrop(gump, 390, y, 135, 20, PNL_HUE_TEXT, player.ip);
+		endif
+		GFTextCrop(gump, 530, y, 200, 20, PNL_HUE_TEXT, PnlRegionOf(player));
+		y := y + 22;
+	endfor
+	if(!total)
+		GFTextLine(gump, 50, y, PNL_HUE_DIM, "(nobody you can see is online)");
+	endif
+	PnlFooter(gump, height - 40, cur.page, pages, 0);
+	GFAddButton(gump, 640, height - 40, 4017, 4019, GF_CLOSE_BTN, PNL_BTN_CLOSE);
+	GFTextLine(gump, 675, height - 40, PNL_HUE_DIM, "Close");
+
+	var btn := PnlSend(who, gump);
+	var paged := PnlPaging(btn, cur, pages);
+	if(paged)
+		return paged;
+	elseif(btn == PNL_BTN_CLOSE)
+		return "close";
+	elseif(btn == PNL_BTN_NPCPANEL)
+		Start_Script(":npcpanel:textcmd/coun/npcpanel", array{ who, pnl_view_as, 0 });
+		return "close";
+	elseif(btn == PNL_BTN_REFRESH)
+		return "stay";
+	elseif(btn == PNL_BTN_FIND)
+		return PnlFind(who);
+	elseif(btn == PNL_BTN_STAFFLOG && PnlLevel(who) >= PNL_LVL_HOUSEHOLD)
+		return PnlState("stafflog");
+	endif
+	var index := first + btn - 1;
+	if(btn < 1 || index > last)
+		return "stay";
+	endif
+	return PnlState("character", players[index].serial);
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// Find (every account and character, online or offline)
+///////////////////////////////////////////////////////////////////////////
+
+function PnlLooksLikeIP(query)
+	var parts := SplitWords(query, ".");
+	if(parts.size() < 2)
+		return 0;
+	endif
+	foreach part in parts
+		if(part != "*" && CStr(CInt(part)) != part)
+			return 0;
+		endif
+	endforeach
+	return 1;
+endfunction
+
+// An account's characters, read straight from the account: no sleeps, for loops over every account.
+function PnlAccountCharacters(account)
+	var found := array;
+	var slot;
+	for(slot := 1; slot <= ACCT_MAX_CHARACTERS; slot := slot + 1)
+		var mob := account.GetCharacter(slot);
+		if(mob)
+			found.append(mob);
+		endif
+	endfor
+	return found;
+endfunction
+
+function PnlResultRow(kind, label, detail, account_name, serial := 0)
+	var row := struct;
+	row.+kind := kind;
+	row.+label := label;
+	row.+detail := detail;
+	row.+account := account_name;
+	row.+serial := serial;
+	return row;
+endfunction
+
+function PnlFind(who)
+	var full := (PnlLevel(who) >= PNL_LVL_ACCOUNT);
+	var question := "Find a player: part of a character name.";
+	if(full)
+		question := "Find a player: part of a character name or account name, a Discord ID, or an IP.";
+	endif
+	var query := PnlAsk(who, question);
+	if(!query)
+		return "stay";
+	endif
+	LogCommand(who, AP_RunningScriptName(), "search", "Find: " + query);
+	SendSysMessage(who, "Searching every account for \"" + query + "\"...");
+	var q := Lower(query);
+	var scanned := 0;
+	var rows := array;
+	var by_ip := array;
+	if(full && PnlLooksLikeIP(query))
+		by_ip := FindAccountsByIP(query);
+	endif
+
+	foreach acctname in (ListAccounts())
+		if(rows.size() >= PNL_MAX_RESULTS)
+			break;
+		endif
+		var name := CStr(acctname);
+		var account := FindAccount(name);
+		if(!name || !account || account.errortext)
+			continue;
+		endif
+		scanned := scanned + 1;
+		if(scanned % 25 == 0)
+			SleepMS(2); // 2026-12-10 review: one short sleep per 25 accounts (ACCT_GetCharacters slept 7 times per account)
+		endif
+		var why := "";
+		if(full) // level 1-3 search character names only
+			if(Find(Lower(name), q, 1))
+				why := "account name";
+			elseif(name in by_ip || PnlAccountIP(account) == query)
+				why := "IP " + query;
+			else
+				var info := ACCT_GetAccountDiscordInfo(account);
+				if(info && !info.errortext && info["DiscordIDNorm"] && Find(Lower(CStr(info["DiscordIDNorm"])), q, 1))
+					why := "Discord ID " + CStr(info["DiscordIDNorm"]);
+				endif
+			endif
+		endif
+		if(why)
+			rows.append(PnlResultRow("account", "Account " + name, why, name));
+		endif
+		foreach mob in (PnlAccountCharacters(account))
+			if(mob && Find(Lower(mob.name), q, 1) && PnlCanSee(who, mob))
+				var where := "offline";
+				if(mob.connected)
+					where := "online";
+				endif
+				var detail := where;
+				if(full)
+					detail := "account " + name + ", " + where;
+				endif
+				rows.append(PnlResultRow("character", mob.name, detail, name, mob.serial));
+			endif
+		endforeach
+	endforeach
+
+	if(!rows.size())
+		SendSysMessage(who, "Nothing matches \"" + query + "\".");
+		return "stay";
+	endif
+	if(rows.size() == 1)
+		if(rows[1].kind == "character")
+			return PnlState("character", rows[1].serial);
+		endif
+		return PnlState("account", rows[1].account);
+	endif
+	var st := PnlState("results", query);
+	st.rows := rows;
+	return st;
+endfunction
+
+function PnlResultsScreen(who, byref cur)
+	var rows := cur.rows;
+	var total := rows.size();
+	var pages := PnlTotalPages(total);
+	var first := (cur.page - 1) * PNL_PER_PAGE + 1;
+	var last := first + PNL_PER_PAGE - 1;
+	if(last > total)
+		last := total;
+	endif
+	var height := 130 + (PNL_PER_PAGE * 22);
+	var title := "Find \"" + cur.arg + "\": " + total + " match(es)";
+	if(total >= PNL_MAX_RESULTS)
+		title := title + " (first " + PNL_MAX_RESULTS + ")";
+	endif
+	var gump := PnlGump(640, height, title);
+	var y := 55;
+	var i;
+	for(i := first; i <= last; i := i + 1)
+		GFAddButton(gump, 20, y + 2, 2117, 2118, GF_CLOSE_BTN, i - first + 1);
+		GFTextCrop(gump, 50, y, 230, 20, PNL_HUE_TEXT, rows[i].label);
+		GFTextCrop(gump, 290, y, 320, 20, PNL_HUE_DIM, rows[i].detail);
+		y := y + 22;
+	endfor
+	PnlFooter(gump, height - 40, cur.page, pages);
+	var btn := PnlSend(who, gump);
+	var paged := PnlPaging(btn, cur, pages);
+	if(paged)
+		return paged;
+	endif
+	var index := first + btn - 1;
+	if(btn < 1 || index > last)
+		return "stay";
+	endif
+	if(rows[index].kind == "character")
+		return PnlState("character", rows[index].serial);
+	endif
+	return PnlState("account", rows[index].account);
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// Account screen
+///////////////////////////////////////////////////////////////////////////
+
+function PnlAccountScreen(who, byref cur)
+	if(!PnlMaySee(who, PNL_LVL_ACCOUNT))
+		return "back";
+	endif
+	var acctname := cur.arg;
+	var account := FindAccount(acctname);
+	if(!account || account.errortext)
+		SendSysMessage(who, "There is no account named " + acctname + ".");
+		return "back";
+	endif
+	PnlLogView(who, cur, "account " + acctname);
+	var characters := array;
+	foreach mob in (ACCT_GetCharacters(account))
+		if(mob && PnlCanSee(who, mob))
+			characters.append(mob);
+		endif
+	endforeach
+
+	var note_info := GetLatestNoteInfo(account);
+	var latest := note_info.note;
+	if(!latest)
+		latest := "(no current note)";
+	endif
+	var note_lines := GFWordWrap(latest, 560);
+	var notes_total := GetStoredNoteHistory(acctname).size();
+	var ip_entries := array;
+	var history := GetStoredIPHistory(acctname);
+	var h;
+	for(h := history.size(); h >= 1 && ip_entries.size() < 5; h := h - 1)
+		ip_entries.append(history[h]);
+	endfor
+
+	var info := ACCT_GetAccountDiscordInfo(account);
+	var discord := "";
+	var household := "";
+	if(info && !info.errortext)
+		discord := CStr(info["DiscordIDNorm"]);
+		household := ACCT_TrimDiscordID(info["HouseholdId"]);
+	endif
+
+	var height := 250 + note_lines.size() * 20 + ip_entries.size() * 22 + characters.size() * 24;
+	var gump := PnlGump(640, height, "Account: " + acctname);
+	var y := 44;
+	var status := "Last login: " + FormatEpochTimestamp(ACCT_GetLastLogin(account));
+	if(account.banned)
+		status := status + "   BANNED";
+	endif
+	var release := CInt(account.GetProp(PROPID_ACCOUNT_RELEASE_TIME));
+	if(release > ReadGameClock())
+		status := status + "   JAILED (" + CInt((release - ReadGameClock()) / 3600) + " h left)";
+	endif
+	GFTextLine(gump, 20, y, PNL_HUE_TEXT, status);
+	if(account.banned && PnlLevel(who) >= 5)
+		GFAddButton(gump, 520, y, 4011, 4013, GF_CLOSE_BTN, PNL_BTN_UNBAN);
+		GFTextLine(gump, 555, y, PNL_HUE_HEAD, "Unban");
+	endif
+	y := y + 24;
+	// 2026-12-10 review: this screen is level 4, so the Discord ID shows (Find and Change Discord ID
+	// already show it to level 4); the household needs level 5 and says "hidden" rather than "none".
+	var see_household := (PnlLevel(who) >= PNL_LVL_HOUSEHOLD);
+	if(discord)
+		GFAddButton(gump, 20, y, 2117, 2118, GF_CLOSE_BTN, PNL_BTN_DISCORD);
+		GFTextLine(gump, 45, y, PNL_HUE_TEXT, "Discord ID: " + discord);
+	else
+		GFTextLine(gump, 45, y, PNL_HUE_DIM, "Discord ID: (none)");
+	endif
+	if(household && see_household)
+		GFAddButton(gump, 330, y, 2117, 2118, GF_CLOSE_BTN, PNL_BTN_HOUSEHOLD);
+		GFTextLine(gump, 355, y, PNL_HUE_TEXT, "Household: " + household);
+	elseif(household)
+		GFTextLine(gump, 355, y, PNL_HUE_DIM, "Household: (hidden, level " + PNL_LVL_HOUSEHOLD + ")");
+	else
+		GFTextLine(gump, 355, y, PNL_HUE_DIM, "Household: (none)");
+	endif
+	y := y + 30;
+
+	GFTextLine(gump, 20, y, PNL_HUE_HEAD, "Current note");
+	GFAddButton(gump, 400, y, 4011, 4013, GF_CLOSE_BTN, PNL_BTN_NOTES);
+	GFTextLine(gump, 435, y, PNL_HUE_HEAD, "All notes (" + notes_total + ")");
+	y := y + 22;
+	foreach line in note_lines
+		GFTextLine(gump, 25, y, PNL_HUE_TEXT, line);
+		y := y + 20;
+	endforeach
+	y := y + 10;
+
+	GFTextLine(gump, 20, y, PNL_HUE_HEAD, "Login IPs (last 5 of " + history.size() + "; click one for every account that used it)");
+	y := y + 22;
+	var i;
+	for(i := 1; i <= ip_entries.size(); i := i + 1)
+		GFAddButton(gump, 20, y + 2, 2117, 2118, GF_CLOSE_BTN, PNL_BTN_IP_BASE + i);
+		GFTextCrop(gump, 45, y, 570, 20, PNL_HUE_TEXT, FormatIPHistoryLine(ip_entries[i]));
+		y := y + 22;
+	endfor
+	if(!ip_entries.size())
+		GFTextLine(gump, 45, y, PNL_HUE_DIM, "(no logins recorded)");
+		y := y + 22;
+	endif
+	y := y + 10;
+
+	GFTextLine(gump, 20, y, PNL_HUE_HEAD, "Characters");
+	y := y + 22;
+	for(i := 1; i <= characters.size(); i := i + 1)
+		var mob := characters[i];
+		var state := "offline";
+		if(mob.connected)
+			state := "online";
+		endif
+		GFAddButton(gump, 20, y + 2, 2117, 2118, GF_CLOSE_BTN, i);
+		GFTextLine(gump, 45, y, PNL_HUE_TEXT, mob.name);
+		GFTextLine(gump, 330, y, PNL_HUE_DIM, state);
+		y := y + 24;
+	endfor
+	PnlFooter(gump, height - 40, 1, 1);
+
+	var btn := PnlSend(who, gump);
+	if(!btn)
+		return "close";
+	elseif(btn == PNL_BTN_BACK)
+		return "back";
+	elseif(btn == PNL_BTN_NOTES)
+		return PnlState("notes", acctname);
+	elseif(btn == PNL_BTN_DISCORD && discord)
+		return PnlState("discord", discord);
+	elseif(btn == PNL_BTN_HOUSEHOLD && household && see_household)
+		return PnlState("household", household);
+	elseif(btn == PNL_BTN_UNBAN && PnlLevel(who) >= 5)
+		if(PnlPreviewStop(who, "Unban"))
+			return "stay";
+		endif
+		var why := PnlAsk(who, "Reason for lifting the ban on " + acctname + " (optional):");
+		AP_DoUnban(who, account, why);
+		return "stay";
+	elseif(btn > PNL_BTN_IP_BASE && btn <= PNL_BTN_IP_BASE + ip_entries.size())
+		return PnlState("ip", CStr(ip_entries[btn - PNL_BTN_IP_BASE].ip));
+	elseif(btn >= 1 && btn <= characters.size())
+		return PnlState("character", characters[btn].serial);
+	endif
+	return "stay";
+endfunction
+
+// Every account that ever logged in from the IP, clickable.
+function PnlIPScreen(who, byref cur)
+	if(!PnlMaySee(who, PNL_LVL_ACCOUNT))
+		return "back";
+	endif
+	PnlLogView(who, cur, "IP " + cur.arg);
+	var accounts := FindAccountsByIP(cur.arg);
+	var total := accounts.size();
+	var pages := PnlTotalPages(total);
+	var first := (cur.page - 1) * PNL_PER_PAGE + 1;
+	var last := first + PNL_PER_PAGE - 1;
+	if(last > total)
+		last := total;
+	endif
+	var height := 130 + (PNL_PER_PAGE * 22);
+	var gump := PnlGump(520, height, "Accounts that used IP " + cur.arg + " (" + total + ")");
+	var y := 55;
+	var i;
+	for(i := first; i <= last; i := i + 1)
+		GFAddButton(gump, 20, y + 2, 2117, 2118, GF_CLOSE_BTN, i - first + 1);
+		GFTextLine(gump, 50, y, PNL_HUE_TEXT, accounts[i]);
+		y := y + 22;
+	endfor
+	PnlFooter(gump, height - 40, cur.page, pages);
+	var btn := PnlSend(who, gump);
+	var paged := PnlPaging(btn, cur, pages);
+	if(paged)
+		return paged;
+	endif
+	var index := first + btn - 1;
+	if(btn < 1 || index > last)
+		return "stay";
+	endif
+	return PnlState("account", accounts[index]);
+endfunction
+
+function PnlAccountsWhere(prop_name, value)
+	var found := array;
+	foreach acctname in (ListAccounts())
+		var account := FindAccount(CStr(acctname));
+		if(!account || account.errortext)
+			continue;
+		endif
+		var info := ACCT_GetAccountDiscordInfo(account);
+		if(info && !info.errortext && ACCT_TrimDiscordID(info[prop_name]) == value)
+			found.append(CStr(acctname));
+		endif
+	endforeach
+	found.sort();
+	return found;
+endfunction
+
+function PnlAccountListScreen(who, title, accounts, top_line)
+	var height := 150 + accounts.size() * 24;
+	var gump := PnlGump(520, height, title);
+	GFTextLine(gump, 20, 44, PNL_HUE_DIM, top_line);
+	var y := 70;
+	var i;
+	for(i := 1; i <= accounts.size(); i := i + 1)
+		GFAddButton(gump, 20, y + 2, 2117, 2118, GF_CLOSE_BTN, i);
+		GFTextLine(gump, 50, y, PNL_HUE_TEXT, accounts[i]);
+		y := y + 24;
+	endfor
+	PnlFooter(gump, height - 40, 1, 1);
+	var btn := PnlSend(who, gump);
+	if(!btn)
+		return "close";
+	elseif(btn == PNL_BTN_BACK)
+		return "back";
+	elseif(btn >= 1 && btn <= accounts.size())
+		return PnlState("account", accounts[btn]);
+	endif
+	return "stay";
+endfunction
+
+function PnlHouseholdScreen(who, byref cur)
+	if(!PnlMaySee(who, PNL_LVL_HOUSEHOLD))
+		return "back";
+	endif
+	PnlLogView(who, cur, "household " + cur.arg);
+	var household := ACCT_GetHouseholdById(cur.arg, 0);
+	var cap := 0;
+	var ips := "";
+	if(household && !household.errortext)
+		cap := CInt(household.GetProp("HouseholdCap"));
+		var known := household.GetProp("KnownIPs");
+		if(TypeOf(known) == "Array")
+			foreach ip in known
+				if(ips)
+					ips := ips + ", ";
+				endif
+				ips := ips + CStr(ip);
+			endforeach
+		endif
+	endif
+	var accounts := PnlAccountsWhere("HouseholdId", cur.arg);
+	return PnlAccountListScreen(who, "Household " + cur.arg, accounts, "Cap " + cap + ", " + accounts.size() + " account(s). Known IPs: " + ips);
+endfunction
+
+function PnlDiscordScreen(who, byref cur)
+	if(!PnlMaySee(who, PNL_LVL_ACCOUNT))
+		return "back";
+	endif
+	PnlLogView(who, cur, "Discord ID " + cur.arg);
+	var accounts := PnlAccountsWhere("DiscordIDNorm", cur.arg);
+	return PnlAccountListScreen(who, "Discord ID " + cur.arg, accounts, accounts.size() + " account(s) linked to this Discord ID");
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// Notes page: every recorded note, newest first; Add Note; Edit current note
+///////////////////////////////////////////////////////////////////////////
+
+// Level 1+ (from the character screen's Notes button; counselors already read and edit the current
+// note with .notes). Below level 4 the title does not name the account.
+function PnlNotesScreen(who, byref cur)
+	var acctname := cur.arg;
+	var account := FindAccount(acctname);
+	if(!account || account.errortext)
+		return "back";
+	endif
+	PnlLogView(who, cur, "notes of account " + acctname);
+	var history := GetStoredNoteHistory(acctname);
+	var newest := array;
+	var i;
+	for(i := history.size(); i >= 1; i := i - 1)
+		newest.append(history[i]);
+	endfor
+	var per := 8;
+	var total := newest.size();
+	var pages := 1;
+	if(total)
+		pages := CInt((total - 1) / per) + 1;
+	endif
+	if(cur.page > pages)
+		cur.page := pages;
+	endif
+	var first := (cur.page - 1) * per + 1;
+	var last := first + per - 1;
+	if(last > total)
+		last := total;
+	endif
+	var lines := array;
+	for(i := first; i <= last; i := i + 1)
+		var entry := newest[i];
+		var head := "";
+		if(entry.timestamp)
+			head := entry.timestamp;
+		endif
+		if(entry.initiator)
+			head := head + "  " + entry.initiator;
+		endif
+		if(entry.script)
+			head := head + " (" + entry.script + ")";
+		endif
+		lines.append(array{ PNL_HUE_DIM, head });
+		foreach part in (GFWordWrap(CStr(entry.note), 680))
+			lines.append(array{ PNL_HUE_TEXT, part });
+		endforeach
+	endfor
+	var height := 150 + lines.size() * 20;
+	var notes_title := "Notes: " + acctname;
+	if(PnlLevel(who) < PNL_LVL_ACCOUNT)
+		notes_title := "Account notes";
+	endif
+	var gump := PnlGump(740, height, notes_title + " (" + total + ", newest first)");
+	GFAddButton(gump, 400, 18, 4011, 4013, GF_CLOSE_BTN, PNL_BTN_ADDNOTE);
+	GFTextLine(gump, 435, 18, PNL_HUE_HEAD, "Add note");
+	GFAddButton(gump, 540, 18, 4011, 4013, GF_CLOSE_BTN, PNL_BTN_EDITNOTE);
+	GFTextLine(gump, 575, 18, PNL_HUE_HEAD, "Edit current note");
+	var y := 50;
+	foreach line in lines
+		GFTextLine(gump, 20, y, line[1], line[2]);
+		y := y + 20;
+	endforeach
+	if(!total)
+		GFTextLine(gump, 20, y, PNL_HUE_DIM, "(no notes recorded)");
+	endif
+	PnlFooter(gump, height - 40, cur.page, pages);
+	var btn := PnlSend(who, gump);
+	var paged := PnlPaging(btn, cur, pages);
+	if(paged)
+		return paged;
+	elseif(btn == PNL_BTN_ADDNOTE)
+		if(PnlPreviewStop(who, "Add note"))
+			return "stay";
+		endif
+		var added := PnlAsk(who, "Add a note to " + acctname + " (the older notes are kept):");
+		if(added)
+			RecordAccountNote(account, added + " (" + who.name + ")", ADMINPANEL_INITIATOR_STAFF);
+			LogCommand(who, AP_RunningScriptName(), "account " + acctname, "Added note: " + added);
+		endif
+	elseif(btn == PNL_BTN_EDITNOTE)
+		if(PnlPreviewStop(who, "Edit current note"))
+			return "stay";
+		endif
+		var current := account.GetProp("Notes");
+		if(current == error)
+			current := "";
+		endif
+		var edited := PnlAsk(who, "The current note for " + acctname + " (shown on the account screen):", CStr(current));
+		if(edited)
+			account.SetProp("Notes", edited);
+			RecordAccountNote(account, edited, ADMINPANEL_INITIATOR_STAFF);
+			LogCommand(who, AP_RunningScriptName(), "account " + acctname, "Current note: " + edited);
+		endif
+	endif
+	return "stay";
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// Full history pages (names, deaths, poisonings)
+///////////////////////////////////////////////////////////////////////////
+
+function PnlHistoryScreen(who, byref cur)
+	if(!PnlMaySee(who, PNL_LVL_ACCOUNT))
+		return "back";
+	endif
+	var parts := cur.arg; // {kind, serial}
+	var mob := PnlFindMobile(parts[2]);
+	if(!mob)
+		return "back";
+	endif
+	PnlLogView(who, cur, mob.name + "/" + mob.serial + " " + parts[1] + " history");
+	var summary;
+	var title;
+	case(parts[1])
+		"names":   summary := BuildNameHistorySummary(mob, ADMINPANEL_MAX_HISTORY + 1); title := "Names";
+		"deaths":  summary := BuildDeathHistorySummary(mob, ADMINPANEL_MAX_HISTORY); title := "Deaths";
+		default:   summary := BuildPoisonHistorySummary(mob, ADMINPANEL_MAX_HISTORY); title := "Poisonings";
+	endcase
+	var lines := summary.lines;
+	var total := lines.size();
+	var pages := PnlTotalPages(total);
+	var first := (cur.page - 1) * PNL_PER_PAGE + 1;
+	var last := first + PNL_PER_PAGE - 1;
+	if(last > total)
+		last := total;
+	endif
+	var height := 130 + PNL_PER_PAGE * 22;
+	var gump := PnlGump(760, height, title + ": " + mob.name + " (" + total + ", newest first)");
+	var y := 55;
+	var i;
+	for(i := first; i <= last; i := i + 1)
+		GFTextCrop(gump, 20, y, 720, 20, PNL_HUE_TEXT, lines[i]);
+		y := y + 22;
+	endfor
+	if(!total)
+		GFTextLine(gump, 20, y, PNL_HUE_DIM, "(nothing recorded)");
+	endif
+	PnlFooter(gump, height - 40, cur.page, pages);
+	var btn := PnlSend(who, gump);
+	var paged := PnlPaging(btn, cur, pages);
+	if(paged)
+		return paged;
+	endif
+	return "stay";
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// Staff Log (level 5): the command log every staff command writes (:staff:<account>)
+///////////////////////////////////////////////////////////////////////////
+
+function PnlStaffAccounts()
+	var staff := array;
+	var scanned := 0;
+	foreach acctname in (ListAccounts())
+		var account := FindAccount(CStr(acctname));
+		if(!account || account.errortext)
+			continue;
+		endif
+		scanned := scanned + 1;
+		if(scanned % 25 == 0)
+			SleepMS(2);
+		endif
+		var is_staff := 0;
+		if(CInt(account.defaultcmdlevel) > 0)
+			is_staff := 1;
+		else
+			foreach mob in (PnlAccountCharacters(account))
+				if(mob && mob.cmdlevel > 0)
+					is_staff := 1;
+					break;
+				endif
+			endforeach
+		endif
+		if(is_staff)
+			staff.append(CStr(acctname));
+		endif
+	endforeach
+	staff.sort();
+	return staff;
+endfunction
+
+function PnlStaffLogScreen(who, byref cur)
+	if(PnlLevel(who) < 5)
+		return "back";
+	endif
+	if(!cur.rows)
+		cur.rows := PnlStaffAccounts();
+	endif
+	PnlLogView(who, cur, "Staff Log");
+	var accounts := cur.rows;
+	var height := 150 + accounts.size() * 24;
+	var gump := PnlGump(480, height, "Staff Log: pick a staff account");
+	GFTextLine(gump, 20, 44, PNL_HUE_DIM, "Every command a staff member ran, by day (last 30 days).");
+	var y := 70;
+	var i;
+	for(i := 1; i <= accounts.size(); i := i + 1)
+		GFAddButton(gump, 20, y + 2, 2117, 2118, GF_CLOSE_BTN, i);
+		GFTextLine(gump, 50, y, PNL_HUE_TEXT, accounts[i]);
+		y := y + 24;
+	endfor
+	PnlFooter(gump, height - 40, 1, 1);
+	var btn := PnlSend(who, gump);
+	if(!btn)
+		return "close";
+	elseif(btn == PNL_BTN_BACK)
+		return "back";
+	elseif(btn >= 1 && btn <= accounts.size())
+		var st := PnlState("stafflogday", accounts[btn]);
+		st.tab := 0; // days back from today
+		return st;
+	endif
+	return "stay";
+endfunction
+
+// "[9:15:02 - x,y,z]" -> "133302|[9:15:02 - x,y,z]": six digits of seconds-into-the-day, then the key.
+function PnlLogTimeKey(pname)
+	var text := CStr(pname);
+	var secs := 0;
+	var stop := Find(text, " ", 1);
+	if(text[1] == "[" && stop > 2)
+		var parts := SplitWords(text[2, stop - 2], ":");
+		secs := CInt(parts[1]) * 3600 + CInt(parts[2]) * 60 + CInt(parts[3]);
+	endif
+	return CStr(100000 + secs) + "|" + text;
+endfunction
+
+// One day of one staff account's log; Prev/Next walk back and forward through the last 30 days.
+function PnlStaffLogDayScreen(who, byref cur)
+	if(PnlLevel(who) < 5)
+		return "back";
+	endif
+	var day := GetDateString(polcore().systime - CInt(cur.tab) * 86400);
+	if(cur.logged != day)
+		cur.logged := day;
+		LogCommand(who, AP_RunningScriptName(), "Staff Log " + cur.arg, "Viewed " + day);
+	endif
+	var lines := array;
+	var df := OpenDataFile(":staff:" + cur.arg);
+	if(df)
+		var elem := df.FindElement(day);
+		if(elem)
+			// 2026-12-10 review: the keys are "[H:MM:SS - x,y,z]" with an unpadded hour, so sort on the time
+			var keyed := array;
+			foreach pname in (elem.PropNames())
+				keyed.append(PnlLogTimeKey(pname));
+			endforeach
+			keyed.sort();
+			foreach sortkey in keyed
+				var pname := sortkey[8, Len(sortkey) - 7];
+				lines.append(pname + " " + CStr(elem.GetProp(pname)));
+			endforeach
+		endif
+		UnloadDataFile(":staff:" + cur.arg);
+	endif
+	var total := lines.size();
+	var pages := PnlTotalPages(total);
+	if(cur.page > pages)
+		cur.page := pages;
+	endif
+	var first := (cur.page - 1) * PNL_PER_PAGE + 1;
+	var last := first + PNL_PER_PAGE - 1;
+	if(last > total)
+		last := total;
+	endif
+	var height := 160 + PNL_PER_PAGE * 22;
+	var gump := PnlGump(800, height, "Staff Log: " + cur.arg + ", " + day + " (" + total + ")");
+	if(CInt(cur.tab) < 30)
+		GFAddButton(gump, 520, 18, 4014, 4015, GF_CLOSE_BTN, PNL_BTN_TAB_BASE + 1);
+		GFTextLine(gump, 555, 18, PNL_HUE_HEAD, "Day before");
+	endif
+	if(CInt(cur.tab) > 0)
+		GFAddButton(gump, 660, 18, 4005, 4006, GF_CLOSE_BTN, PNL_BTN_TAB_BASE + 2);
+		GFTextLine(gump, 695, 18, PNL_HUE_HEAD, "Day after");
+	endif
+	var y := 55;
+	var i;
+	for(i := first; i <= last; i := i + 1)
+		GFTextCrop(gump, 20, y, 760, 20, PNL_HUE_TEXT, lines[i]);
+		y := y + 22;
+	endfor
+	if(!total)
+		GFTextLine(gump, 20, y, PNL_HUE_DIM, "(nothing logged that day)");
+	endif
+	PnlFooter(gump, height - 40, cur.page, pages);
+	var btn := PnlSend(who, gump);
+	var paged := PnlPaging(btn, cur, pages);
+	if(paged)
+		return paged;
+	elseif(btn == PNL_BTN_TAB_BASE + 1 && CInt(cur.tab) < 30)
+		cur.tab := CInt(cur.tab) + 1;
+		cur.page := 1;
+	elseif(btn == PNL_BTN_TAB_BASE + 2 && CInt(cur.tab) > 0)
+		cur.tab := CInt(cur.tab) - 1;
+		cur.page := 1;
+	endif
+	return "stay";
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// The actions
+///////////////////////////////////////////////////////////////////////////
+
+// flags: "c" Yes/No first, "r" ask a reason, "v" view only (command log, no account note)
+function PnlAct(id, label, tab, lvl, online, protect, flags := "")
+	var act := struct;
+	act.+id := id;
+	act.+label := label;
+	act.+tab := tab;
+	act.+lvl := lvl;
+	act.+online := online;
+	act.+protect := protect;
+	act.+confirm := Find(flags, "c", 1);
+	act.+reason := Find(flags, "r", 1);
+	act.+view := Find(flags, "v", 1);
+	return act;
+endfunction
+
+// Levels follow the matching command (and its real rule: .freeze, .kill and .teleto only work on
+// players from level 4). Protect = the staff-rank rule picked per action.
+function PnlActions()
+	return array{
+		// 1 Moderation
+		PnlAct("warn", "Warn", 1, 1, 1, 0, "r"),
+		PnlAct("message", "Message", 1, 1, 1, 0),
+		PnlAct("jail", "Jail", 1, 1, 0, 1, "cr"),
+		PnlAct("release", "Release from jail", 1, 1, 0, 0),
+		PnlAct("freeze", "Freeze", 1, 4, 0, 1),
+		PnlAct("unparalyze", "Unparalyze", 1, 1, 1, 0),
+		PnlAct("cage", "Summon in a cage", 1, 4, 1, 1),
+		PnlAct("silence", "Silence", 1, 3, 0, 1, "r"),
+		PnlAct("chatmute", "Chat mute", 1, 1, 0, 1),
+		PnlAct("chatban", "Chat ban", 1, 2, 0, 1, "r"),
+		PnlAct("macrotest", "Macro test", 1, 1, 1, 1),
+		PnlAct("kick", "Kick", 1, 3, 1, 1, "cr"),
+		PnlAct("kill", "Kill", 1, 4, 1, 1, "c"),
+		PnlAct("ban", "Ban account", 1, 4, 0, 1, "cr"),
+		PnlAct("ipban", "Ban their IP", 1, 4, 0, 1, "cr"),
+		PnlAct("sayabove", "Text above their head", 1, 1, 1, 1),
+		// 2 Travel
+		PnlAct("goto", "Go to", 2, 1, 0, 0, "v"),
+		PnlAct("summon", "Summon to me", 2, 4, 0, 1),
+		PnlAct("totem", "Find totem", 2, 1, 0, 0, "v"),
+		// 3 Fix
+		PnlAct("res", "Resurrect", 3, 1, 0, 0),
+		PnlAct("refresh", "Refresh (HP, mana, stamina, hunger)", 3, 2, 1, 0),
+		PnlAct("clearmount", "Clear a stuck mount", 3, 5, 0, 0),
+		PnlAct("clearmods", "Clear bugged stat mods", 3, 4, 0, 0),
+		PnlAct("startgear", "Give class starting gear again", 3, 4, 1, 0),
+		PnlAct("mounts", "Omega Mounts admin", 3, 4, 0, 1),
+		PnlAct("removerace", "Remove race", 3, 4, 0, 1, "c"),
+		PnlAct("removeguild", "Remove from guild", 3, 4, 0, 1, "c"),
+		PnlAct("removetown", "Remove from town", 3, 4, 0, 1),
+		PnlAct("resetph", "Reset Power Hour use", 3, 5, 0, 0),
+		PnlAct("resetbod", "Reset bulk order cooldown", 3, 3, 0, 0),
+		PnlAct("resetgift", "Reset Christmas gift cooldown", 3, 5, 0, 0),
+		PnlAct("eventbag", "Give an event reward bag", 3, 2, 0, 0),
+		PnlAct("bodpoints", "Add bulk order reward points", 3, 5, 0, 0),
+		PnlAct("forcebod", "Force-give a bulk order deed", 3, 3, 1, 0),
+		PnlAct("bodbook", "Give a bulk order book", 3, 3, 0, 0),
+		// 4 Look
+		PnlAct("info", "Info (stats, skills, properties)", 4, 2, 0, 0, "v"),
+		PnlAct("props", "All properties", 4, 3, 0, 0, "v"),
+		PnlAct("sameip", "Others online from the same IP", 4, 4, 1, 0, "v"),
+		PnlAct("bank", "Open bank", 4, 3, 0, 1, "v"),
+		PnlAct("vault", "Open account vault", 4, 3, 0, 1, "v"),
+		PnlAct("pack", "Open backpack", 4, 5, 0, 1, "v"),
+		PnlAct("speed", "Check movement speed", 4, 4, 1, 0, "v"),
+		PnlAct("classinfo", "Class bonuses", 4, 5, 0, 0, "v"),
+		PnlAct("quests", "Quest state", 4, 5, 0, 0, "v"),
+		PnlAct("regen", "Regen rates", 4, 5, 1, 0, "v"),
+		// 5 Account
+		PnlAct("resetpw", "Reset password", 5, 4, 0, 1, "c"),
+		PnlAct("discord", "Change Discord ID", 5, 4, 0, 1),
+		PnlAct("policy", "Login policy info", 5, 5, 0, 0, "v"),
+		PnlAct("household", "Household manager", 5, 5, 0, 1),
+		PnlAct("rper", "RPer on / off", 5, 2, 0, 1),
+		PnlAct("privs", "Privileges", 5, 4, 0, 1), // 2026-12-10 review: granting privileges is level 4 in .privs
+		PnlAct("makestaff", "Make staff", 5, 5, 0, 1, "c"),
+		PnlAct("multipliers", "Economy multipliers", 5, 4, 0, 1),
+		// 6 Edit
+		PnlAct("rename", "Rename", 6, 3, 0, 1),
+		PnlAct("editchar", "Edit character", 6, 5, 0, 1),
+		PnlAct("sex", "Change sex", 6, 3, 0, 1),
+		PnlAct("hair", "Hair and beard", 6, 3, 0, 1),
+		PnlAct("setclass", "Set class", 6, 4, 0, 1),
+		PnlAct("skills", "Set all skills", 6, 4, 0, 1),
+		PnlAct("caps", "Skill caps", 6, 4, 0, 1),
+		PnlAct("kf", "Karma and fame", 6, 4, 0, 1),
+		PnlAct("skin", "Skin colour", 6, 4, 0, 1),
+		PnlAct("body", "Body graphic", 6, 4, 0, 1),
+		PnlAct("dress", "Dress in a preset outfit", 6, 4, 1, 1),
+		PnlAct("equip", "Force-equip an item on them", 6, 4, 1, 1),
+		PnlAct("anim", "Animation / turn", 6, 2, 1, 1)
+	};
+endfunction
+
+// Label that follows the character's state (Freeze/Unfreeze and so on).
+function PnlActLabel(act, mob)
+	var account := AP_AccountOf(mob);
+	case(act.id)
+		"freeze":  if(mob.frozen) return "Unfreeze"; endif
+		"chatban": if(GetObjProperty(mob, "chatbanned")) return "Lift chat ban"; endif
+		"ban":     if(account && account.banned) return "Unban account"; endif
+		"cage":    if(AP_IsCaged(mob)) return "Remove cage"; endif
+		"rper":    if(GetObjProperty(mob, "IsRPer")) return "RPer off"; else return "RPer on"; endif
+	endcase
+	return act.label;
+endfunction
+
+// Level the action needs right now (lifting a ban is .unbanacc, level 5; unfreezing is .thaw, level 1).
+function PnlActLevel(act, mob)
+	var account := AP_AccountOf(mob);
+	if(act.id == "ban" && account && account.banned)
+		return 5;
+	elseif(act.id == "freeze" && mob.frozen)
+		return 1;
+	endif
+	return act.lvl;
+endfunction
+
+// "" if `who` may use it on `mob` now, else the reason it is greyed out.
+function PnlActBlocked(who, act, mob)
+	var lvl := PnlActLevel(act, mob);
+	if(PnlLevel(who) < lvl)
+		return "level " + lvl;
+	endif
+	if(act.online && !mob.connected && !(act.id == "cage" && AP_IsCaged(mob)))
+		return "offline"; // a cage can be removed while they are logged out
+	endif
+	if(act.protect && !PnlRankAllows(who, mob))
+		return "staff";
+	endif
+	if(act.id == "sayabove" && PnlLevel(who) < 2)
+		// 2026-12-10: two .sayabove exist. Level 1 gets coun/sayabove, which needs a .gcmds grant;
+		// from level 2 the engine picks seer/sayabove, which needs none.
+		var grant := CInt(GetObjProperty(who, ".sayabove"));
+		if(!grant)
+			return "needs a .gcmds grant";
+		elseif(ReadGameClock() > grant)
+			return "grant expired";
+		endif
+	endif
+	return "";
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// Character screen
+///////////////////////////////////////////////////////////////////////////
+
+function PnlTabName(tab)
+	case(tab)
+		1: return "Moderation";
+		2: return "Travel";
+		3: return "Fix";
+		4: return "Look";
+		5: return "Account";
+		6: return "Edit";
+		7: return "Houses and history";
+	endcase
+	return "";
+endfunction
+
+function PnlClassLine(mob)
+	var line := "";
+	var classes := array{ "IsBard", "IsBladesinger", "IsCrafter", "IsMage", "IsMysticArcher", "IsPaladin", "IsRanger", "IsThief", "IsWarrior", "IsPowerplayer" };
+	foreach classe in classes
+		var level := CInt(GetObjProperty(mob, classe));
+		if(level)
+			if(line)
+				line := line + ", ";
+			endif
+			line := line + classe[3, Len(classe) - 2] + " " + level;
+		endif
+	endforeach
+	if(!line)
+		line := "no class";
+	endif
+	return line;
+endfunction
+
+function PnlStatusLine(mob, account)
+	var parts := array;
+	if(mob.dead)
+		parts.append("dead");
+	endif
+	if(account)
+		if(account.banned)
+			parts.append("BANNED");
+		endif
+		var release := CInt(account.GetProp(PROPID_ACCOUNT_RELEASE_TIME));
+		if(release > ReadGameClock())
+			parts.append("jailed until " + FormatEpochTimestamp(polcore().systime + (release - ReadGameClock())));
+		endif
+	endif
+	if(mob.frozen)
+		parts.append("frozen");
+	endif
+	if(mob.paralyzed)
+		parts.append("paralyzed");
+	endif
+	var silence := GetObjProperty(mob, "SilenceOpts");
+	if(mob.squelched || (TypeOf(silence) == "Array" && (1 in silence)))
+		parts.append("silenced");
+	endif
+	if(GetObjProperty(mob, "chatbanned"))
+		parts.append("chat-banned");
+	endif
+	var mute := CInt(GetObjProperty(mob, "#nextchatmsg"));
+	if(mute > ReadGameClock() + 60)
+		parts.append("chat muted " + CInt((mute - ReadGameClock()) / 60) + " min");
+	endif
+	if(mob.cmdlevel > 0)
+		parts.append("staff level " + mob.cmdlevel);
+	endif
+	if(!parts.size())
+		return "Status: nothing on record";
+	endif
+	var line := "Status: ";
+	var i;
+	for(i := 1; i <= parts.size(); i := i + 1)
+		if(i > 1)
+			line := line + ", ";
+		endif
+		line := line + parts[i];
+	endfor
+	return line;
+endfunction
+
+function PnlCharacterScreen(who, byref cur, byref acts)
+	var mob := PnlFindMobile(cur.arg);
+	if(!mob || mob.npctemplate)
+		SendSysMessage(who, "That character no longer exists.");
+		return "back";
+	endif
+	if(!PnlCanSee(who, mob))
+		return "back";
+	endif
+	var account := AP_AccountOf(mob);
+	var acctname := "";
+	if(account)
+		acctname := account.name;
+	endif
+	var online := mob.connected;
+
+	// Tabs with something you can use at your level (Houses and history needs level 4); buttons
+	// above your level are not shown, only the case-by-case greys (offline, staff, grant) remain.
+	var tabs := array;
+	var t;
+	for(t := 1; t <= PNL_TAB_COUNT; t := t + 1)
+		var usable := 0;
+		if(t == 7)
+			usable := (PnlLevel(who) >= PNL_LVL_ACCOUNT);
+		else
+			foreach act in acts
+				if(act.tab == t && PnlActLevel(act, mob) <= PnlLevel(who))
+					usable := 1;
+					break;
+				endif
+			endforeach
+		endif
+		if(usable)
+			tabs.append(t);
+		endif
+	endfor
+	if(!(cur.tab in tabs))
+		cur.tab := tabs[1];
+	endif
+	var tab_acts := array;
+	foreach act in acts
+		if(act.tab == cur.tab && PnlActLevel(act, mob) <= PnlLevel(who))
+			tab_acts.append(act);
+		endif
+	endforeach
+	var rows := CInt((tab_acts.size() + 1) / 2);
+	var body_h := rows * 26;
+	var names;
+	var deaths;
+	var poisons;
+	if(cur.tab == 7)
+		names := BuildNameHistorySummary(mob, 6);
+		deaths := BuildDeathHistorySummary(mob, 4);
+		poisons := BuildPoisonHistorySummary(mob, 4);
+		body_h := 90 + (names.lines.size() + deaths.lines.size() + poisons.lines.size()) * 20 + 3 * 50;
+	endif
+	var height := 250 + body_h;
+	var gump := PnlGump(760, height, mob.name);
+
+	var where := mob.x + "," + mob.y + "," + mob.z + " " + mob.realm + " (" + PnlRegionOf(mob) + ")";
+	var ip := "";
+	if(online)
+		GFTextLine(gump, 330, 18, PNL_HUE_GOOD, "ONLINE");
+		ip := mob.ip;
+	else
+		GFTextLine(gump, 330, 18, PNL_HUE_DIM, "offline");
+		where := "logged out at " + where;
+		if(account)
+			ip := PnlAccountIP(account) + " (last login)";
+		endif
+	endif
+	if(PnlLevel(who) >= PNL_LVL_ACCOUNT)
+		GFAddButton(gump, 20, 46, 2117, 2118, GF_CLOSE_BTN, PNL_BTN_ACCOUNT);
+		GFTextLine(gump, 45, 44, PNL_HUE_TEXT, "Account: " + acctname);
+		GFTextLine(gump, 330, 44, PNL_HUE_TEXT, "IP: " + ip);
+	endif
+	GFTextCrop(gump, 20, 66, 720, 20, PNL_HUE_TEXT, "Where: " + where);
+	GFTextCrop(gump, 20, 88, 560, 20, PNL_HUE_TEXT, "Class: " + PnlClassLine(mob));
+	GFAddButton(gump, 600, 90, 2117, 2118, GF_CLOSE_BTN, PNL_BTN_OWNEDNPCS);
+	GFTextLine(gump, 625, 88, PNL_HUE_HEAD, "Their NPCs");
+	GFTextCrop(gump, 20, 110, 720, 20, PNL_HUE_BAD, PnlStatusLine(mob, account));
+
+	// tabs
+	if(acctname)
+		GFAddButton(gump, 600, 46, 2117, 2118, GF_CLOSE_BTN, PNL_BTN_CHARNOTES);
+		GFTextLine(gump, 625, 44, PNL_HUE_HEAD, "Notes (" + GetStoredNoteHistory(acctname).size() + ")");
+	endif
+	var x := 20;
+	foreach t in tabs
+		var hue := PNL_HUE_DIM;
+		if(t == cur.tab)
+			hue := PNL_HUE_TITLE;
+		endif
+		GFAddButton(gump, x, 142, 2103, 2104, GF_CLOSE_BTN, PNL_BTN_TAB_BASE + t);
+		GFTextLine(gump, x + 14, 138, hue, PnlTabName(t));
+		x := x + 14 + GFTextWidth(PnlTabName(t)) + 16;
+	endforeach
+
+	var y := 172;
+	if(cur.tab == 7)
+		GFAddButton(gump, 20, y, 2117, 2118, GF_CLOSE_BTN, PNL_BTN_HOUSE_MULTIS);
+		GFTextLine(gump, 45, y, PNL_HUE_HEAD, "Houses");
+		GFAddButton(gump, 150, y, 2117, 2118, GF_CLOSE_BTN, PNL_BTN_STATIC_MULTIS);
+		GFTextLine(gump, 175, y, PNL_HUE_HEAD, "Static houses");
+		GFAddButton(gump, 310, y, 2117, 2118, GF_CLOSE_BTN, PNL_BTN_CUSTOM_HOUSES);
+		GFTextLine(gump, 335, y, PNL_HUE_HEAD, "Custom houses");
+		GFAddButton(gump, 470, y, 2117, 2118, GF_CLOSE_BTN, PNL_BTN_BOATS);
+		GFTextLine(gump, 495, y, PNL_HUE_HEAD, "Boats");
+		GFAddButton(gump, 580, y, 2117, 2118, GF_CLOSE_BTN, PNL_BTN_CORPSES);
+		GFTextLine(gump, 605, y, PNL_HUE_HEAD, "Corpses");
+		y := y + 36;
+		PnlHistoryBlock(gump, y, "Names", names, PNL_BTN_ALL_NAMES);
+		PnlHistoryBlock(gump, y, "Killed by", deaths, PNL_BTN_ALL_DEATHS);
+		PnlHistoryBlock(gump, y, "Poisoned by", poisons, PNL_BTN_ALL_POISONS);
+	else
+		var i;
+		for(i := 1; i <= tab_acts.size(); i := i + 1)
+			var act := tab_acts[i];
+			var col_x := 20;
+			if(i % 2 == 0)
+				col_x := 390;
+			endif
+			var row_y := y + CInt((i - 1) / 2) * 26;
+			var blocked := PnlActBlocked(who, act, mob);
+			var label := PnlActLabel(act, mob);
+			if(blocked)
+				GFTextLine(gump, col_x + 25, row_y, PNL_HUE_GREY, label + "  (" + blocked + ")");
+			else
+				var index := 0;
+				var k;
+				for(k := 1; k <= acts.size(); k := k + 1)
+					if(acts[k].id == act.id)
+						index := k;
+						break;
+					endif
+				endfor
+				GFAddButton(gump, col_x, row_y + 2, 2117, 2118, GF_CLOSE_BTN, PNL_BTN_ACT_BASE + index);
+				GFTextLine(gump, col_x + 25, row_y, PNL_HUE_TEXT, label);
+			endif
+		endfor
+	endif
+	PnlFooter(gump, height - 40, 1, 1);
+
+	var btn := PnlSend(who, gump);
+	if(!btn)
+		return "close";
+	elseif(btn == PNL_BTN_BACK)
+		return "back";
+	elseif(btn == PNL_BTN_ACCOUNT && acctname && PnlLevel(who) >= PNL_LVL_ACCOUNT)
+		return PnlState("account", acctname);
+	elseif(btn == PNL_BTN_CHARNOTES && acctname)
+		return PnlState("notes", acctname);
+	elseif(btn == PNL_BTN_OWNEDNPCS)
+		// 2026-12-10: their pets, vendors, hirelings and mounts, listed in the NPC panel
+		LogCommand(who, AP_RunningScriptName(), mob.name + "/" + mob.serial, "Opened their NPCs in the NPC panel");
+		Start_Script(":npcpanel:textcmd/coun/npcpanel", array{ who, pnl_view_as, mob.serial });
+		return "close";
+	elseif(btn > PNL_BTN_TAB_BASE && btn <= PNL_BTN_TAB_BASE + PNL_TAB_COUNT)
+		if((btn - PNL_BTN_TAB_BASE) in tabs)
+			cur.tab := btn - PNL_BTN_TAB_BASE;
+		endif
+		return "stay";
+	elseif(btn >= PNL_BTN_HOUSE_MULTIS && btn <= PNL_BTN_ALL_POISONS && (PnlLevel(who) < PNL_LVL_ACCOUNT || cur.tab != 7))
+		return "stay"; // 2026-12-10 review: these buttons are only drawn on tab 7, from level 4; a forged reply gets nothing
+	elseif(btn == PNL_BTN_HOUSE_MULTIS)
+		PnlShowHouses(who, mob, FindNativeHouseMultisForCharacter(mob, array{ 0xBCF, 0xBD0, 0xBD1, 0xBD2 }), "Houses");
+	elseif(btn == PNL_BTN_STATIC_MULTIS)
+		PnlShowHouses(who, mob, FindNativeHouseMultisForCharacter(mob, array{ 0x20BCF, 0x20BD0, 0x20BD1, 0x20BD2, 0x260FA }), "Static houses");
+	elseif(btn == PNL_BTN_CUSTOM_HOUSES)
+		PnlShowHouses(who, mob, FindCustomHousesForCharacter(mob), "Custom houses");
+	elseif(btn == PNL_BTN_BOATS)
+		PnlShowHouses(who, mob, FindBoatsForCharacter(mob), "Boats");
+	elseif(btn == PNL_BTN_CORPSES)
+		PnlShowHouses(who, mob, FindCorpsesForCharacter(mob), "Corpses");
+	elseif(btn == PNL_BTN_ALL_NAMES)
+		return PnlState("history", array{ "names", mob.serial });
+	elseif(btn == PNL_BTN_ALL_DEATHS)
+		return PnlState("history", array{ "deaths", mob.serial });
+	elseif(btn == PNL_BTN_ALL_POISONS)
+		return PnlState("history", array{ "poisons", mob.serial });
+	elseif(btn > PNL_BTN_ACT_BASE && btn <= PNL_BTN_ACT_BASE + acts.size())
+		var picked := acts[btn - PNL_BTN_ACT_BASE];
+		// re-check: the state may have changed while the gump was open
+		var blocked_now := PnlActBlocked(who, picked, mob);
+		if(blocked_now)
+			SendSysMessage(who, "Can't do that now (" + blocked_now + ").");
+		elseif(PnlPreviewStop(who, PnlActLabel(picked, mob)))
+			return "stay";
+		else
+			var next := PnlRunAction(who, mob, picked);
+			if(next)
+				return next;
+			endif
+		endif
+	endif
+	return "stay";
+endfunction
+
+function PnlHistoryBlock(byref gump, byref y, title, summary, button)
+	var count := summary.lines.size() + summary.remaining;
+	GFTextLine(gump, 20, y, PNL_HUE_HEAD, title);
+	GFAddButton(gump, 200, y + 2, 2117, 2118, GF_CLOSE_BTN, button);
+	GFTextLine(gump, 225, y, PNL_HUE_DIM, "All (" + count + ")");
+	y := y + 22;
+	foreach line in (summary.lines)
+		GFTextCrop(gump, 25, y, 710, 20, PNL_HUE_TEXT, line);
+		y := y + 20;
+	endforeach
+	if(!summary.lines.size())
+		GFTextLine(gump, 25, y, PNL_HUE_DIM, "(nothing recorded)");
+		y := y + 20;
+	endif
+	y := y + 8;
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// Running an action
+///////////////////////////////////////////////////////////////////////////
+
+// `script_path`: "::textcmd/..." for scripts/textcmd, ":pkg:..." for a package's (a bare path would
+// be looked up inside this package).
+// Starts another command with the player already chosen (and, for commands that take an argument,
+// `text` in place of what would be typed). Notes on the account that the tool was opened, unless
+// it is a view.
+// `own_note` 1: the started command writes its own account note (.silence, with the reason).
+function PnlLaunch(who, mob, act, script_path, text := "", reason := "", own_note := 0)
+	var parts := SplitWords(script_path, "/");
+	AP_SetPanelPick(who, mob, parts[parts.size()], text, reason);
+	var started := Start_Script(script_path, who);
+	if(!started)
+		EraseObjProperty(who, AP_PICK_PROP);
+		SendSysMessage(who, "Could not start " + script_path + ": " + started.errortext);
+		return 0;
+	endif
+	if(act.view || own_note)
+		LogCommand(who, AP_RunningScriptName(), mob.name + "/" + mob.serial, "Opened " + act.label);
+	else
+		AP_Record(who, mob, "Opened " + act.label, reason);
+	endif
+	return 1;
+endfunction
+
+
+// Returns 0 to stay on the character screen, or a new state.
+function PnlRunAction(who, mob, act)
+	var label := PnlActLabel(act, mob);
+	if(act.confirm)
+		if(!YesNo(who, label + ": " + mob.name + "?"))
+			SendSysMessage(who, "Cancelled.");
+			return 0;
+		endif
+	endif
+	var reason := "";
+	if(act.reason && label != "Unban account" && label != "Lift chat ban")
+		reason := PnlAsk(who, label + " " + mob.name + ": reason?");
+		if(!reason)
+			SendSysMessage(who, "Cancelled: a reason is needed.");
+			return 0;
+		endif
+	endif
+	var account := AP_AccountOf(mob);
+	var answer;
+
+	case(act.id)
+		// ---- Moderation
+		"warn":       AP_DoWarn(who, mob, reason);
+		"message":
+			answer := PnlAsk(who, "Message to " + mob.name + ":");
+			if(answer)
+				AP_DoMessage(who, mob, answer);
+			endif
+		"jail":
+			answer := CInt(PnlAsk(who, "Jail " + mob.name + " for how many days? (1 to 14)"));
+			if(answer)
+				AP_DoJail(who, mob, answer, reason);
+			endif
+		"release":    AP_DoRelease(who, mob);
+		"freeze":
+			if(mob.frozen)
+				AP_DoUnfreeze(who, mob);
+			else
+				AP_DoFreeze(who, mob);
+			endif
+		"unparalyze": AP_DoUnparalyze(who, mob);
+		"cage":
+			if(AP_IsCaged(mob))
+				AP_DoUncage(who, mob);
+			else
+				AP_DoCage(who, mob);
+			endif
+		"silence":    PnlLaunch(who, mob, act, "::textcmd/gm/silence", "", reason, 1);
+		"chatmute":
+			answer := CInt(PnlAsk(who, "Mute " + mob.name + "'s chat for how many minutes?"));
+			if(answer)
+				AP_DoChatMute(who, mob, answer);
+			endif
+		"chatban":
+			if(GetObjProperty(mob, "chatbanned"))
+				AP_DoChatUnban(who, mob);
+			else
+				AP_DoChatBan(who, mob, reason);
+			endif
+		"macrotest":  PnlLaunch(who, mob, act, ":roleplaying:textcmd/coun/macrotest");
+		"kick":       AP_DoKick(who, mob, reason);
+		"kill":       AP_DoKill(who, mob);
+		"ban":
+			if(account && account.banned)
+				AP_DoUnban(who, account, PnlAsk(who, "Reason for lifting the ban (optional):"));
+			else
+				AP_DoBan(who, mob, reason);
+			endif
+		"ipban":      PnlBanIP(who, mob, account, reason);
+		"sayabove":
+			answer := PnlAsk(who, "Text to show above " + mob.name + ":");
+			if(answer)
+				if(CInt(who.cmdlevel) >= 2)
+					PnlLaunch(who, mob, act, "::textcmd/seer/sayabove", answer);
+				else
+					PnlLaunch(who, mob, act, "::textcmd/coun/sayabove", answer);
+				endif
+			endif
+		// ---- Travel
+		"goto":       AP_DoGoto(who, mob);
+		"summon":     AP_DoSummon(who, mob);
+		"totem":      PnlLaunch(who, mob, act, "::textcmd/coun/findtotem");
+		// ---- Fix
+		"res":        AP_DoResurrect(who, mob);
+		"refresh":    AP_DoRefresh(who, mob);
+		"clearmount": PnlLaunch(who, mob, act, ":alryc:textcmd/test/clearmount");
+		"clearmods":  AP_DoClearMods(who, mob);
+		"startgear":  PnlLaunch(who, mob, act, ":roleplaying:textcmd/admin/fixstartgear");
+		"mounts":     PnlLaunch(who, mob, act, ":omegamounts:textcmd/admin/omegamountadmin");
+		"removerace": AP_DoRemoveRace(who, mob);
+		"removeguild":
+			if(!mob.guild)
+				SendSysMessage(who, mob.name + " is not in a guild.");
+			else
+				Start_Script(":adminpanel:removefromguild", array{ who, mob });
+			endif
+		"removetown": PnlLaunch(who, mob, act, ":townstone:textcmd/admin/removetownmember");
+		"resetph":    PnlLaunch(who, mob, act, ":powerhour:textcmd/test/resetph");
+		"resetbod":   PnlLaunch(who, mob, act, ":bulkorders:commands/gm/resetbodcooldown");
+		"resetgift":  PnlLaunch(who, mob, act, "::textcmd/test/resetgiftcooldown");
+		"eventbag":   PnlLaunch(who, mob, act, ":Events:textcmd/seer/createEventBag");
+		"bodpoints":
+			answer := PnlAsk(who, "How many bulk order reward points to add?");
+			if(answer)
+				PnlLaunch(who, mob, act, "::textcmd/test/bodpoints", answer);
+			endif
+		"forcebod":
+			answer := PnlAsk(who, "Which craft? (the craft name .forcegivebod takes, e.g. Blacksmithy, Tailoring)");
+			if(answer)
+				PnlLaunch(who, mob, act, ":bulkorders:commands/gm/forcegivebod", answer);
+			endif
+		"bodbook":    PnlLaunch(who, mob, act, ":bulkorders:commands/gm/givebulkorderbook");
+		// ---- Look
+		"info":       PnlLaunch(who, mob, act, "::textcmd/seer/info");
+		"props":      PnlLaunch(who, mob, act, "::textcmd/gm/props");
+		"sameip":     return PnlSameIP(who, mob);
+		"bank":       PnlOpenBank(who, mob);
+		"vault":      PnlOpenVault(who, mob);
+		"pack":
+			if(mob.backpack)
+				SendOpenSpecialContainer(who, mob.backpack);
+				LogCommand(who, AP_RunningScriptName(), mob.name + "/" + mob.serial, "Opened backpack");
+			else
+				SendSysMessage(who, mob.name + " has no backpack.");
+			endif
+		"speed":      PnlLaunch(who, mob, act, "::textcmd/admin/checkspeed");
+		"classinfo":  PnlLaunch(who, mob, act, ":alryc:textcmd/test/classbonusinfo");
+		"quests":     PnlLaunch(who, mob, act, ":quests:textcmd/test/queststate");
+		"regen":      PnlLaunch(who, mob, act, ":alryc:textcmd/test/regeninfo");
+		// ---- Account
+		"resetpw":
+			if(account)
+				AP_DoResetPassword(who, account);
+			endif
+		"discord":    PnlSetDiscord(who, mob, account);
+		"policy":     PnlLaunch(who, mob, act, "::textcmd/test/accountpolicyinfo", mob.acctname);
+		"household":  PnlLaunch(who, mob, act, "::textcmd/test/householdmanager", mob.acctname);
+		"rper":       AP_DoRPer(who, mob, !GetObjProperty(mob, "IsRPer"));
+		"privs":      PnlLaunch(who, mob, act, "::textcmd/coun/privs");
+		"makestaff":  PnlLaunch(who, mob, act, "::textcmd/test/makestaff");
+		"multipliers": PnlLaunch(who, mob, act, ":attributes:textcmd/admin/setplayermultipliers");
+		// ---- Edit
+		"rename":
+			answer := PnlAsk(who, "New name for " + mob.name + ":");
+			if(answer)
+				AP_DoRename(who, mob, answer);
+			endif
+		"editchar":   PnlLaunch(who, mob, act, ":alryc:textcmd/test/editcharacter");
+		"sex":        AP_DoChangeSex(who, mob);
+		"hair":       PnlHair(who, mob, act);
+		"setclass":
+			answer := PnlAsk(who, "Class level (spec) for " + mob.name + "? The class itself is picked next.", "1");
+			if(answer)
+				PnlLaunch(who, mob, act, "::textcmd/admin/setclass", answer);
+			endif
+		"skills":
+			answer := PnlAsk(who, "Set every skill of " + mob.name + " to (0 to 150):");
+			if(answer != "")
+				PnlLaunch(who, mob, act, "::textcmd/admin/setallskills", answer);
+			endif
+		"caps":       PnlCaps(who, mob, act);
+		"kf":         PnlKarmaFame(who, mob, act);
+		"skin":
+			answer := PnlAsk(who, "Skin colour (hue number) for " + mob.name + ":", CStr(mob.truecolor));
+			if(answer != "")
+				AP_DoSkinColour(who, mob, CInt(answer));
+			endif
+		"body":
+			answer := PnlAsk(who, "Body graphic for " + mob.name + " (400 man, 401 woman):", CStr(mob.trueobjtype));
+			if(CInt(answer))
+				AP_DoBodyGraphic(who, mob, CInt(answer));
+			endif
+		"dress":
+			answer := PnlAsk(who, "Outfit for " + mob.name + " (a class name the .dress command knows, e.g. poor, rich):");
+			if(answer)
+				PnlLaunch(who, mob, act, "::textcmd/admin/dress", answer);
+			endif
+		"equip":
+			SendSysMessage(who, "Target the item to put on " + mob.name + ".");
+			PnlLaunch(who, mob, act, "::textcmd/admin/equip");
+		"anim":
+			case(PnlChoose(who, "Animation / turn", array{ "Play an animation", "Turn them" }))
+				"Play an animation":
+					answer := PnlAsk(who, "Animation number:");
+					if(answer != "")
+						PnlLaunch(who, mob, act, "::textcmd/seer/action", answer);
+					endif
+				"Turn them":
+					answer := PnlAsk(who, "Facing 0 to 7 (0 north, 2 east, 4 south, 6 west):");
+					if(answer != "")
+						PnlLaunch(who, mob, act, "::textcmd/seer/turn", answer);
+					endif
+			endcase
+	endcase
+	return 0;
+endfunction
+
+function PnlHair(who, mob, act)
+	var options := array;
+	if(PnlLevel(who) >= 4)
+		options := array{ "Dye hair", "Dye beard", "Buzz cut", "Shave beard" };
+	else
+		options := array{ "Shave beard" };
+	endif
+	var colour;
+	case(PnlChoose(who, "Hair and beard", options))
+		"Dye hair":
+			colour := PnlAsk(who, "Hair colour (hue number):");
+			if(colour)
+				PnlLaunch(who, mob, act, "::textcmd/admin/dyehair", colour);
+			endif
+		"Dye beard":
+			colour := PnlAsk(who, "Beard colour (hue number):");
+			if(colour)
+				PnlLaunch(who, mob, act, "::textcmd/admin/dyebeard", colour);
+			endif
+		"Buzz cut":    PnlLaunch(who, mob, act, "::textcmd/admin/buzz");
+		"Shave beard": PnlLaunch(who, mob, act, "::textcmd/gm/shave");
+	endcase
+endfunction
+
+function PnlCaps(who, mob, act)
+	var options := array{ "Max every cap (150)" };
+	if(PnlLevel(who) >= 5)
+		options := array{ "Max every cap (150)", "Raise caps", "Lower caps" };
+	endif
+	case(PnlChoose(who, "Skill caps", options))
+		"Max every cap (150)": PnlLaunch(who, mob, act, "::textcmd/admin/maxcaps");
+		"Raise caps":          PnlLaunch(who, mob, act, ":powerscrolls:textcmd/test/raisecaps");
+		"Lower caps":          PnlLaunch(who, mob, act, ":powerscrolls:textcmd/test/lowercaps");
+	endcase
+endfunction
+
+function PnlKarmaFame(who, mob, act)
+	var options := array{ "Set karma and fame" };
+	if(PnlLevel(who) >= 5)
+		options := array{ "Set karma and fame", "Reset both to 0" };
+	endif
+	case(PnlChoose(who, "Karma and fame", options))
+		"Set karma and fame":
+			var values := PnlAsk(who, "Karma and fame, separated by a space (e.g. 5000 3000):");
+			if(values)
+				PnlLaunch(who, mob, act, ":karmafame:textcmd/admin/setkf", values);
+			endif
+		"Reset both to 0":
+			PnlLaunch(who, mob, act, ":karmafame:textcmd/test/resetkf");
+	endcase
+endfunction
+
+// Others online from the same IP, as character buttons. Returns the picked character's screen, or 0.
+function PnlSameIP(who, mob)
+	var same := array;
+	foreach player in EnumerateOnlineCharacters()
+		if(player.ip == mob.ip && player.serial != mob.serial && PnlCanSee(who, player))
+			same.append(player);
+		endif
+	endforeach
+	LogCommand(who, AP_RunningScriptName(), mob.name + "/" + mob.serial, "Same IP check (" + same.size() + " others)");
+	if(!same.size())
+		SendSysMessage(who, "Nobody else is online from " + mob.ip + ".");
+		return 0;
+	endif
+	var names := array;
+	foreach player in same
+		names.append(player.name + "  (" + player.acctname + ")");
+	endforeach
+	var picked := PnlChoose(who, "Online from " + mob.ip, names);
+	var n;
+	for(n := 1; n <= names.size(); n := n + 1)
+		if(picked && names[n] == picked)
+			return PnlState("character", same[n].serial); // 2026-12-10 review: the rows are buttons, so open the one picked
+		endif
+	endfor
+	return 0;
+endfunction
+
+function PnlOpenBank(who, mob)
+	var bankbox := CP_GetStorageContainerForMobile(mob, CP_DEFAULT_AREA, CP_CREATE);
+	if(!bankbox)
+		SendSysMessage(who, "No bank box found for " + mob.name + ".");
+		return 0;
+	endif
+	SendOpenSpecialContainer(who, bankbox);
+	LogCommand(who, AP_RunningScriptName(), mob.name + "/" + mob.serial, "Opened bank");
+	return 1;
+endfunction
+
+function PnlOpenVault(who, mob)
+	if(!mob.acctname)
+		return 0;
+	endif
+	var vault := CP_GetPlayerVaultContainerForMobile(mob, CP_CREATE);
+	if(!vault)
+		SendSysMessage(who, "No vault found for " + mob.acctname + ".");
+		return 0;
+	endif
+	SendOpenSpecialContainer(who, vault);
+	LogCommand(who, AP_RunningScriptName(), mob.name + "/" + mob.serial + "/" + mob.acctname, "Opened account vault");
+	return 1;
+endfunction
+
+function PnlSetDiscord(who, mob, account)
+	if(!account)
+		return 0;
+	endif
+	var info := ACCT_GetAccountDiscordInfo(account);
+	var old := "";
+	if(info && !info.errortext)
+		old := CStr(info["DiscordIDNorm"]);
+	endif
+	var newid := PnlAsk(who, "New Discord ID for account " + account.name + ":", old);
+	if(!newid || newid == old)
+		return 0;
+	endif
+	var result := ACCT_SetAccountDiscordID(account, newid);
+	if(result.errortext)
+		SendSysMessage(who, result.errortext);
+		return 0;
+	endif
+	SendSysMessage(who, "Account " + account.name + ": Discord ID " + old + " -> " + result["DiscordIDNorm"] + ".", 3, 53);
+	AP_Record(who, mob, "Discord ID changed", "", "from " + old + " to " + result["DiscordIDNorm"]);
+	return 1;
+endfunction
+
+// The same banned-IP datafile .ipban uses (include/ipban.inc reads it at login). Offline: the
+// account's last login IP.
+function PnlBanIP(who, mob, account, reason)
+	var ip := "";
+	if(mob.connected)
+		ip := mob.ip;
+	elseif(account)
+		ip := PnlAccountIP(account);
+	endif
+	if(!ip)
+		SendSysMessage(who, "No IP known for " + mob.name + ".");
+		return 0;
+	endif
+	if(IPBan_Matches(ip, who.ip))
+		SendSysMessage(who, "That is your own IP.");
+		return 0;
+	endif
+	var df := OpenDataFile(IPBAN_DATAFILE);
+	if(!df)
+		CreateDataFile(IPBAN_DATAFILE);
+		df := OpenDataFile(IPBAN_DATAFILE);
+	endif
+	if(!df)
+		SendSysMessage(who, "Could not open the banned IP list.");
+		return 0;
+	endif
+	var elem := df.FindElement("BannedIPS");
+	if(!elem)
+		elem := df.CreateElement("BannedIPS");
+	endif
+	elem.SetProp(ip, mob.name + " (" + mob.acctname + "): " + reason + " - " + who.name + ", " + NowString());
+	UnloadDataFile(IPBAN_DATAFILE);
+	foreach person in EnumerateOnlineCharacters()
+		if(IPBan_Matches(ip, person.ip) && !person.cmdlevel)
+			SendSysMessage(person, "You have been banned from the server.", 3, 59);
+			DisconnectClient(person);
+		endif
+	endforeach
+	SendSysMessage(who, ip + " is banned.", 3, 57);
+	AP_Record(who, mob, "IP banned", reason, "IP " + ip);
+	return 1;
+endfunction
+
+///////////////////////////////////////////////////////////////////////////
+// Houses, boats and corpses (from .testadminpanel, 2026-09-03)
+///////////////////////////////////////////////////////////////////////////
+
+function ResolveStandableZ(x, y, z, realm)
+	var stand := GetStandingHeight(CInt(x), CInt(y), CInt(z), CStr(realm));
+	if(stand && !stand.errortext)
+		return CInt(stand.z);
+	endif
+	stand := GetStandingHeight(CInt(x), CInt(y), CInt(z + 20), CStr(realm));
+	if(stand && !stand.errortext)
+		return CInt(stand.z);
+	endif
+	stand := GetStandingHeight(CInt(x), CInt(y), CInt(z - 20), CStr(realm));
+	if(stand && !stand.errortext)
+		return CInt(stand.z);
+	endif
+	return CInt(z);
+endfunction
+
+function ResolveSignAccessLevel(sign, mobile)
+	if(sign.IsOwner(mobile))
+		return "Owner";
+	endif
+	if(sign.IsACoOwner(mobile))
+		return "Co-Owner";
+	endif
+	if(sign.IsAFriend(mobile))
+		return "Friend";
+	endif
+	return "";
+endfunction
+
+function PnlLocatorRow(desc, detail, obj, realm_name)
+	var region := GetRegionNameAtLocation(obj.x, obj.y, realm_name);
+	if(!region || region == error)
+		region := "";
+	endif
+	var row := struct;
+	row.+desc := desc;
+	row.+detail := detail;
+	row.+region := region;
+	row.+realm := realm_name;
+	row.+x := obj.x;
+	row.+y := obj.y;
+	row.+z := obj.z;
+	return row;
+endfunction
+
+function FindNativeHouseMultisForCharacter(mobile, sign_objtypes)
+	var results := array;
+	var realmslist := Realms();
+	foreach realm_name in (realmslist.keys())
+		var realm := realmslist[realm_name];
+		var found := ListMultisInBox(0, 0, -128, CInt(realm.width) - 1, CInt(realm.height) - 1, 127, realm_name);
+		foreach multi in found
+			if(!multi || !multi.isa(POLCLASS_HOUSE))
+				continue;
+			endif
+			var sign := SystemFindObjectBySerial(CInt(GetObjProperty(multi, "signserial")));
+			if(!sign || !(sign.objtype in sign_objtypes))
+				continue;
+			endif
+			var level := ResolveSignAccessLevel(sign, mobile);
+			if(level)
+				results.append(PnlLocatorRow(level, Hex(multi.objtype), sign, realm_name));
+			endif
+			SleepMS(1);
+		endforeach
+	endforeach
+	return results;
+endfunction
+
+function FindCustomHousesForCharacter(mobile)
+	var results := array;
+	var realmslist := Realms();
+	foreach realm_name in (realmslist.keys())
+		var realm := realmslist[realm_name];
+		var found := ListItemsInBoxOfObjType(CUSTOM_SIGN_OBJTYPE, 0, 0, -128, CInt(realm.width) - 1, CInt(realm.height) - 1, 127, realm_name);
+		foreach sign in found
+			var level := ResolveSignAccessLevel(sign, mobile);
+			if(level)
+				results.append(PnlLocatorRow(level, "Custom house", sign, realm_name));
+			endif
+			SleepMS(1);
+		endforeach
+	endforeach
+	return results;
+endfunction
+
+function FindBoatsForCharacter(mobile)
+	var results := array;
+	var realmslist := Realms();
+	foreach realm_name in (realmslist.keys())
+		var realm := realmslist[realm_name];
+		var found := ListMultisInBox(0, 0, -128, CInt(realm.width) - 1, CInt(realm.height) - 1, 127, realm_name);
+		foreach multi in found
+			if(!multi || !multi.isa(POLCLASS_BOAT))
+				continue;
+			endif
+			var controller := GetBoatController(multi);
+			if(controller && controller.IsOwner(mobile))
+				results.append(PnlLocatorRow("Owner", Hex(multi.objtype), controller, realm_name));
+			endif
+			SleepMS(1);
+		endforeach
+	endforeach
+	return results;
+endfunction
+
+function FindCorpsesForCharacter(mobile)
+	var serial := CInt(mobile.serial);
+	var results := array;
+	var realmslist := Realms();
+	foreach realm_name in (realmslist.keys())
+		var realm := realmslist[realm_name];
+		var found := ListItemsInBoxOfObjType(CORPSE_OBJTYPE, 0, 0, -128, CInt(realm.width) - 1, CInt(realm.height) - 1, 127, realm_name);
+		foreach corpse in found
+			if(corpse.isa(POLCLASS_CORPSE) && CInt(GetObjProperty(corpse, PROPID_CORPSE_CORPSE_OF)) == serial)
+				var killer := GetObjProperty(corpse, "Killer");
+				if(killer == error || !killer)
+					killer := "unknown";
+				endif
+				results.append(PnlLocatorRow(corpse.name, "killed by " + CStr(killer), corpse, realm_name));
+			endif
+			SleepMS(1);
+		endforeach
+	endforeach
+	return results;
+endfunction
+
+// List with a Go button per row; going there teleports you.
+function PnlShowHouses(who, mob, rows, title)
+	if(!rows.size())
+		SendSysMessage(who, mob.name + ": no " + Lower(title) + " found.");
+		return 0;
+	endif
+	var page := 1;
+	var pages := PnlTotalPages(rows.size());
+	while(1)
+		var first := (page - 1) * PNL_PER_PAGE + 1;
+		var last := first + PNL_PER_PAGE - 1;
+		if(last > rows.size())
+			last := rows.size();
+		endif
+		var height := 130 + PNL_PER_PAGE * 22;
+		var gump := PnlGump(760, height, mob.name + ": " + title + " (" + rows.size() + ")");
+		var y := 55;
+		var i;
+		for(i := first; i <= last; i := i + 1)
+			var row := rows[i];
+			GFAddButton(gump, 20, y + 2, 2117, 2118, GF_CLOSE_BTN, i - first + 1);
+			GFTextCrop(gump, 45, y, 160, 20, PNL_HUE_TEXT, row.desc);
+			GFTextCrop(gump, 210, y, 170, 20, PNL_HUE_TEXT, row.detail);
+			GFTextCrop(gump, 385, y, 150, 20, PNL_HUE_TEXT, row.region);
+			GFTextCrop(gump, 540, y, 200, 20, PNL_HUE_DIM, row.x + "," + row.y + "," + row.z + " " + row.realm);
+			y := y + 22;
+		endfor
+		PnlFooter(gump, height - 40, page, pages);
+		var btn := PnlSend(who, gump);
+		if(!btn || btn == PNL_BTN_BACK)
+			return 0;
+		elseif(btn == PNL_BTN_NEXT && page < pages)
+			page := page + 1;
+		elseif(btn == PNL_BTN_PREV && page > 1)
+			page := page - 1;
+		elseif(btn >= 1 && first + btn - 1 <= last)
+			if(PnlPreviewStop(who, "Go there"))
+				return 0;
+			endif
+			var dest := rows[first + btn - 1];
+			MoveObjectToLocation(who, dest.x, dest.y, ResolveStandableZ(dest.x, dest.y, dest.z, dest.realm), dest.realm, MOVEOBJECT_FORCELOCATION);
+			LogCommand(who, AP_RunningScriptName(), mob.name + "/" + mob.serial, "Went to their " + title + " at " + dest.x + "," + dest.y + " " + dest.realm);
+			return 1;
+		endif
+	endwhile
+endfunction
