@@ -1,0 +1,98 @@
+# Patch Notes - v3.1.9
+**Zuluhotel Omega 3 | Beta Shard**
+
+**Date: TBD**
+
+---
+
+## What Changed
+
+**Patch 3.1.9 lets you move and turn the house decorations you craft, turns five large Tinkering pieces into placement deeds, makes Carpentry furniture take the colour of the wood it's named after, and puts the origami kit back on proper paper. Bulk orders also accept more deeded items.**
+
+---
+
+## Crafted Decorations Can Be Moved Again
+
+Many crafted decorations came out of crafting stuck in place: you couldn't pick them up, and the ones that turn couldn't be turned. This affected sword displays, futons, the lacquered screen, the Ter-Mur floor mirror, music stands, decorative armor, bonsai trees, Tokuno urns and the tower lantern.
+
+### Player Impact
+
+- Everything you craft from now on can be picked up and placed like any other decoration.
+- Sword displays, futons, the lacquered screen, the floor mirror, music stands and decorative armor can be turned again by double-clicking them.
+- The Ter-Mur floor mirror now weighs 20 stones instead of being too heavy to carry.
+- Pieces crafted before this patch stay where they are. Ask a staff member if one of yours is stuck.
+
+---
+
+## New Tinkering Deeds
+
+The **small gravestone**, **large gravestone**, **ornate brazier**, **orrery** and **telescope** are now crafted as deeds that you place in your house.
+
+### Player Impact
+
+- Use the deed inside a house you own or co-own to place the piece. It is locked down where you put it, and you can turn it back into a deed later.
+- The telescope deed lets you choose a south or east facing. Before, only the south one could be made.
+- The orrery still turns on and off, and the telescope still shows its view when used.
+- The ornate brazier is still a fire you can cook at.
+- The brazier recipe is now called **Ornate Brazier** in the Tinkering menu.
+
+---
+
+## Carpentry Colours
+
+Furniture made from logs and ingots was named after the wood but coloured after the ingot, so a Jade log and Icerock ingot oven came out as a "Jade Oven" in icerock blue.
+
+### Player Impact
+
+- The wood now gives both the name and the colour: Jade logs make a jade-coloured Jade Oven.
+- With plain logs and special ingots, the ingot names and colours it: plain logs and Icerock ingots make an Icerock Oven in icerock.
+- Furniture made with cloth now takes the colour of the wood, not the cloth.
+- The picture in the crafting menu shows the colour you will actually get.
+- Deeds crafted before this patch keep their old colour.
+
+---
+
+## Origami Paper
+
+Folding an origami kit could hand you odd pieces of wall or ankh instead of a paper shape.
+
+### Player Impact
+
+- Double-click the kit and it folds into a random shape: a butterfly, swan, frog, geometric shape, songbird or fish.
+- Fold one while you are tipsy or worse and you might get the rarer dragon or bunny.
+- There is no shape menu any more.
+
+---
+
+## Bulk Orders
+
+- Tinkering and Tailoring bulk orders now accept items that are crafted as deeds (the new gravestone deeds, for example), the same way Carpentry orders already did.
+- Staff have new tools for handing out bulk order deeds. No direct gameplay change expected.
+
+### Player Impact
+
+- An order for a gravestone or another deeded item can be filled with the deed you craft.
+
+---
+
+## Small Fixes
+
+- The Tainted Shrines have a new colour.
+- Zento is now called **Zento City** when you enter or leave it.
+
+### Player Impact
+
+- Tainted Shrines look different, and the town of Zento shows its new name.
+
+---
+
+## Summary
+
+- **Crafted decorations:** new pieces can be picked up, and the ones that turn can be turned again; the Ter-Mur floor mirror can be carried.
+- **Tinkering deeds:** gravestones, ornate brazier, orrery and telescope (with a facing choice) are placed from deeds.
+- **Carpentry colours:** the wood gives the name and colour; ingots only take over with plain logs.
+- **Origami paper:** folds into a random shape, with the dragon and bunny for tipsy folders.
+- **Bulk orders:** Tinkering and Tailoring orders accept deeded items.
+- **Small fixes:** new Tainted Shrine colour; Zento is now Zento City.
+
+Thanks for playing Zuluhotel Omega 3.
