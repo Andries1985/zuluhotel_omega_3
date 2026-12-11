@@ -516,16 +516,16 @@ endfunction
 // recipe's own objtype. A BOD requesting such a recipe must therefore match
 // against the deed's real objtype, not the recipe key -- every other craft
 // returns the requested item unchanged.
+// 2026-12-10: any craft, not just Carpentry -- Tinkering and Tailoring have
+// MakeDeed recipes too (e.g. the gravestones in Tinkering_DisplaySet).
 function BOD_ExpectedFillObjtype(skillid, requested_item)
-	if( skillid == SKILLID_CARPENTRY )
-		var cfg := BOD_RecipeCfg(skillid);
-		if( cfg )
-			var elem := cfg[requested_item];
-			if( elem )
-				var deedtype := CInt(GetConfigInt(elem, "MakeDeed"));
-				if( deedtype )
-					return deedtype;
-				endif
+	var cfg := BOD_RecipeCfg(skillid);
+	if( cfg )
+		var elem := cfg[requested_item];
+		if( elem )
+			var deedtype := CInt(GetConfigInt(elem, "MakeDeed"));
+			if( deedtype )
+				return deedtype;
 			endif
 		endif
 	endif

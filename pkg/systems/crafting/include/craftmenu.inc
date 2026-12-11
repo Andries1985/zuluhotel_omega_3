@@ -1684,7 +1684,7 @@ endfunction
 // craft's own make code paints the item, so the picture matches the result.
 // Returns 0 when the material doesn't tint the item (the caller then keeps
 // the itemdesc/recipe hue). Keep in step with:
-//   carpentry.src (result_color), ApplyMaterialProperties in
+//   carpentry.src (name_res), ApplyMaterialProperties in
 //   craftingfunctions.inc (blacksmithy/tailoring/tinkering), bowcraft.src
 //   CraftLogRecipe (logs_color + reagent fallback), refinement_gump.src.
 function CraftMenu_PreviewMaterialHue( skill_id, element, made, slot1Request, slot2Request )
@@ -1693,12 +1693,18 @@ function CraftMenu_PreviewMaterialHue( skill_id, element, made, slot1Request, sl
 
 	case( skill_id )
 		SKILLID_CARPENTRY:
-			// Second material wins when coloured (gold ingot = gold hue).
+			// 2026-12-10: the log colours the item; a non-iron ingot takes over
+			// only when the log is the plain one (carpentry.src name_res).
 			if( slot2Request )
-				if( CInt(slot2Request.objtype) == UOBJ_GOLD_INGOT )
-					return CRAFTMENU_GOLD_HUE;
-				elseif( CInt(slot2Request.color) )
-					return CInt(slot2Request.color);
+				if( IsIngot( slot2Request ) && CInt(slot2Request.objtype) != UOBJ_IRON_INGOT )
+					var carp_cfg := ReadConfigFile( ":carpentry:carpentry" );
+					var log_elem := carp_cfg[CInt(slot1Request.objtype)];
+					if( log_elem && !log_elem.Name )
+						if( CInt(slot2Request.objtype) == UOBJ_GOLD_INGOT )
+							return CRAFTMENU_GOLD_HUE;
+						endif
+						return CInt(slot2Request.color);
+					endif
 				endif
 			endif
 			return CInt(slot1Request.color);

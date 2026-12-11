@@ -278,6 +278,21 @@ function TryToCreateItem( character , primaryRequest , secondaryRequest , item )
 		return;
 	endif
 
+	// 2026-12-10: name and colour come from the log, unless the log is the
+	// plain one and the second material is a non-iron ingot (plain log +
+	// Icerock = "Icerock Oven"). Cloth/bone second materials never name or
+	// colour the item. Replaces the old after-create recolour from the
+	// second material, which gave a "Jade Oven" in icerock blue.
+	var name_res := 0;
+	if( secondaryRequest )
+		if( IsIngot( secondaryRequest ) && CInt( secondaryRequest.objtype ) != UOBJ_IRON_INGOT )
+			var log_elem := carpenter_cfg[CInt( primaryRequest.objtype )];
+			if( log_elem && !log_elem.Name )
+				name_res := secondaryRequest;
+			endif
+		endif
+	endif
+
 	// Crystal Items (Log or Ingot tier) need an Elven Anvil/Forge nearby;
 	// Soulforge Crafting (Ingot tier) needs a Soulforge -- these used to gate
 	// the OLD submenu itself before any individual recipe was even shown;
@@ -532,7 +547,7 @@ function TryToCreateItem( character , primaryRequest , secondaryRequest , item )
 			//Made something Exceptional
 			if( give_deed )
 				var product_desc := GetItemDescriptor(CInt(give_deed));
-				ApplyMaterialPropertiesDeed(product_desc, primaryRequest, 1, character, SKILLID_CARPENTRY, deedname);
+				ApplyMaterialPropertiesDeed(product_desc, primaryRequest, 1, character, SKILLID_CARPENTRY, deedname, name_res);
 				theitem := CreateItemInBackpack( character , product_desc );
 				itemname := GetObjProperty( theitem , "DeedName" );
 				SetName( theitem , itemname );
@@ -540,7 +555,7 @@ function TryToCreateItem( character , primaryRequest , secondaryRequest , item )
 			else
 				//Non Deed Item
 				var product_desc := GetItemDescriptor(CInt(item));
-				ApplyMaterialProperties(product_desc, primaryRequest, 1, character, SKILLID_CARPENTRY);
+				ApplyMaterialProperties(product_desc, primaryRequest, 1, character, SKILLID_CARPENTRY, name_res);
 				theitem := CreateItemInBackpack( character , product_desc );
 				IncRevision(theitem);
 			endif
@@ -555,7 +570,7 @@ function TryToCreateItem( character , primaryRequest , secondaryRequest , item )
 			//Failed to make Exceptional, make normal item
 			if( give_deed )
 				var product_desc := GetItemDescriptor(CInt(give_deed));
-				ApplyMaterialPropertiesDeed(product_desc, primaryRequest, 0, character, SKILLID_CARPENTRY, deedname);
+				ApplyMaterialPropertiesDeed(product_desc, primaryRequest, 0, character, SKILLID_CARPENTRY, deedname, name_res);
 				theitem := CreateItemInBackpack( character , product_desc );
 				itemname := GetObjProperty( theitem , "DeedName" );
 				SetName( theitem , itemname );
@@ -563,7 +578,7 @@ function TryToCreateItem( character , primaryRequest , secondaryRequest , item )
 			else
 				//Non Deed Item
 				var product_desc := GetItemDescriptor(CInt(item));
-				ApplyMaterialProperties(product_desc, primaryRequest, 0, character, SKILLID_CARPENTRY);
+				ApplyMaterialProperties(product_desc, primaryRequest, 0, character, SKILLID_CARPENTRY, name_res);
 				theitem := CreateItemInBackpack( character , product_desc );
 				IncRevision(theitem);
 			endif
@@ -576,19 +591,9 @@ function TryToCreateItem( character , primaryRequest , secondaryRequest , item )
 		endif
 
 		theitem.hp := theitem.maxhp;
-
-		var result_color;
-		if( secondaryRequest and (secondaryRequest.color != 0) and (secondaryRequest.objtype != UOBJ_GOLD_INGOT) )
-			result_color := secondaryRequest.color;
-		elseif( secondaryRequest and secondaryRequest.objtype == UOBJ_GOLD_INGOT )
-			result_color := GOLD_COLOR;
-		elseif( primaryRequest.color != 0 )
-			result_color := primaryRequest.color;
-		endif
-
-		if( result_color )
-			theitem.color := result_color;
-		endif
+		// 2026-12-10: colour is set by ApplyMaterialProperties(Deed) from the
+		// same resource that names the item (see name_res above); the old
+		// recolour from the second material here is gone.
 
 
 	// endif for first check else

@@ -1,0 +1,173 @@
+// Synopsis: GM command -- fills a targeted container (bag, bulk order book, or a player for their backpack) with a batch of bulk order deeds.
+// Usage: .bodbatch <craft|all> <count> [small|large|mix]
+//   <craft>  a BOD_CraftName (Blacksmithy, Bowcraft, Carpentry, Tailoring,
+//            Tinkering, Inscription, Cooking, Alchemy), or "all" to pick a
+//            random craft for every deed.
+//   <count>  1-500.
+//   mode     mix (default): each deed has the NPC odds of being Large
+//            (BOD_LARGE_SHARE_PCT), falling back to Small if no Large
+//            template exists; small / large: that size only.
+// Deeds are built exactly like NPC-issued ones (BOD_CreateDeedFromOrder).
+// No skill check, no daily cap. A bulk order book still enforces its own
+// 500-deed limit (its canInsert runs for script-created items too), so the
+// batch stops early when the book fills up.
+// 2026-12-10: new.
+
+use uo;
+use os;
+use util;
+
+include ":bulkorders:bulkorder";
+include ":bulkorders:bulkorder_generation";
+include "include/objtype";
+include ":adminpanel:include/adminactions";
+
+const BODBATCH_MAX := 500;
+
+program bodbatch(who, text)
+
+	var words := SplitWords(text);
+	if( Len(words) < 2 )
+		BodBatchUsage(who);
+		return;
+	endif
+
+	// ---- craft ----
+	var crafts := {};
+	if( Lower(words[1]) == "all" )
+		crafts := BOD_AllCraftSkillIds();
+	else
+		foreach candidate in (BOD_AllCraftSkillIds())
+			if( Lower(BOD_CraftName(candidate)) == Lower(words[1]) )
+				crafts.Append(candidate);
+				break;
+			endif
+		endforeach
+		if( !Len(crafts) )
+			SendSysMessage(who, "Unknown craft: " + words[1], color := 33);
+			BodBatchUsage(who);
+			return;
+		endif
+	endif
+
+	// ---- count ----
+	var wanted := CInt(words[2]);
+	if( wanted < 1 or wanted > BODBATCH_MAX )
+		SendSysMessage(who, "Count must be 1-" + BODBATCH_MAX + ".", color := 33);
+		return;
+	endif
+
+	// ---- mode ----
+	var mode := "mix";
+	if( Len(words) >= 3 )
+		mode := Lower(words[3]);
+		if( mode != "mix" and mode != "small" and mode != "large" )
+			BodBatchUsage(who);
+			return;
+		endif
+	endif
+
+	// ---- destination ----
+	SendSysMessage(who, "Target a bag or bulk order book to fill, or a player to fill their backpack.", color := 88);
+	var targetted := Target(who, TGTOPT_NOCHECK_LOS);
+	if( !targetted )
+		SendSysMessage(who, "Never mind.", color := 33);
+		return;
+	endif
+
+	var dest := 0;
+	if( targetted.isa(POLCLASS_MOBILE) )
+		dest := targetted.backpack;
+	elseif( targetted.isa(POLCLASS_CONTAINER) )
+		dest := targetted;
+	endif
+	if( !dest )
+		SendSysMessage(who, "That isn't a container or a player with a backpack.", color := 33);
+		return;
+	endif
+
+	// ---- build ----
+	var pools := dictionary;      // skillid -> Small item pool, built once per craft
+	var made := 0;
+	var made_large := 0;
+	var gen_failed := 0;
+	var stopped := 0;
+	var i;
+	for( i := 1; i <= wanted; i := i + 1 )
+		var skillid := crafts[RandomInt(Len(crafts)) + 1];
+
+		var order := 0;
+		if( mode == "large" or (mode == "mix" and RandomInt(100) < BOD_LARGE_SHARE_PCT) )
+			order := BOD_GenerateLarge(skillid);
+		endif
+		if( !order and mode != "large" )
+			if( !pools.Exists(skillid) )
+				pools[skillid] := BOD_ItemPool(skillid);
+			endif
+			order := BOD_GenerateSmall(skillid, pools[skillid]);
+		endif
+		if( !order )
+			gen_failed := gen_failed + 1;
+			continue;
+		endif
+
+		var deed := BOD_CreateDeedFromOrder(dest, order);
+		if( !deed )
+			stopped := 1;
+			break;
+		endif
+
+		made := made + 1;
+		if( order.size )
+			made_large := made_large + 1;
+		endif
+	endfor
+
+	// ---- report ----
+	var summary := "Created " + made + " bulk order deeds (" + made_large + " Large) for " + words[1] + " into " + BodBatchDescribe(dest);
+	if( made )
+		SendSysMessage(who, summary + ".", color := 66);
+	endif
+	if( gen_failed )
+		SendSysMessage(who, gen_failed + " couldn't be generated (no item pool / Large templates for that craft).", color := 33);
+	endif
+	if( stopped )
+		SendSysMessage(who, "Stopped after " + made + ": the container refused more (full, or a book at its 500 limit).", color := 33);
+	endif
+	if( !made )
+		return;
+	endif
+
+	// Log against the player who ends up holding the deeds, or against the GM if the container is not on anyone.
+	var holder := BodBatchHolder(dest);
+	if( !holder )
+		holder := who;
+	endif
+	AP_Record(who, holder, summary);
+
+endprogram
+
+function BodBatchUsage(who)
+	SendSysMessage(who, "Usage: .bodbatch <craft|all> <count 1-" + BODBATCH_MAX + "> [small|large|mix]", color := 33);
+endfunction
+
+// The mobile whose backpack/equipment ultimately holds cont, or 0. A worn item's .container is its wearer.
+function BodBatchHolder(cont)
+	var top := cont;
+	while( top.container )
+		top := top.container;
+		if( top.isa(POLCLASS_MOBILE) )
+			return top;
+		endif
+	endwhile
+	return 0;
+endfunction
+
+function BodBatchDescribe(cont)
+	var holder := BodBatchHolder(cont);
+	var what := cont.desc;
+	if( holder )
+		return what + " of " + holder.name;
+	endif
+	return what;
+endfunction

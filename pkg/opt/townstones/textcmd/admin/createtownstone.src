@@ -20,7 +20,7 @@ const REGIONS_PER_PAGE := 10;
 program textcmd_createtownstone(who)
 	var options := GetAvailableCityRegions();
 	if(!options or !options.size())
-		SendSysMessage(who, "No City=1 regions are available for townstone creation.");
+		SendSysMessage(who, "No Type City regions are available for townstone creation."); // 2026-12-10: message still named the old City=1 field
 		return;
 	endif
 

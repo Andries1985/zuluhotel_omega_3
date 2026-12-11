@@ -150,8 +150,11 @@ function BOD_ItemPool(skillid)
 endfunction
 
 // Returns 0 on failure, or a struct: {craft, size, item, amount, exceptional}
-function BOD_GenerateSmall(skillid)
-	var pool := BOD_ItemPool(skillid);
+// 2026-12-10: optional pool so a batch (.bodbatch) builds the item pool once per craft, not per deed
+function BOD_GenerateSmall(skillid, pool := 0)
+	if( !pool )
+		pool := BOD_ItemPool(skillid);
+	endif
 	if( !pool or !Len(pool) )
 		BOD_Debug("BOD_GenerateSmall(" + BOD_CraftName(skillid) + "): empty item pool, cannot generate an order");
 		return 0;
@@ -280,6 +283,46 @@ function BOD_RecordIssuance(byref who, skillid)
 	BOD_Debug("BOD_RecordIssuance(" + BOD_CraftName(skillid) + "): " + who.name + " now at " + Len(issued) + " issuances today");
 endfunction
 
+// 2026-12-10: deed creation split out of BOD_IssueDeed so NPC issuing, .forcegivebod and .bodbatch
+// all build deeds the same way. Creates the deed in container from a BOD_GenerateSmall/Large order;
+// returns the deed, or the CreateItemInContainer error (container full, book canInsert refused).
+function BOD_CreateDeedFromOrder(container, order)
+	var deed := CreateItemInContainer( container, UOBJ_BULKORDER_DEED, 1 );
+	if( !deed )
+		return deed;
+	endif
+
+	var skillid := order.craft;
+	deed.color := BOD_DeedColor(skillid, order.size);
+	SetObjProperty(deed, "BODCraft", skillid);
+	SetObjProperty(deed, "BODSize", order.size);
+	SetObjProperty(deed, "BODExceptional", order.exceptional);
+
+	if( order.size )
+		SetObjProperty(deed, "BODTemplateKey", order.templatekey);
+		SetObjProperty(deed, "BODMaterial", order.material);
+		SetObjProperty(deed, "BODEffectiveDifficulty", order.difficulty);
+		SetObjProperty(deed, "BODAccruedGold", 0);
+		SetObjProperty(deed, "BODAccruedPoints", 0);
+
+		var items := BOD_TemplateItems(order.templatekey);
+		var slots := {};
+		foreach unused_item in items
+			slots.Append(0);
+		endforeach
+		SetObjProperty(deed, "BODSlotsFilled", slots);
+
+		deed.name := "a " + BOD_CraftName(skillid) + " Large bulk order deed (" + BOD_TemplateName(order.templatekey) + ")";
+	else
+		SetObjProperty(deed, "BODItemObjtype", order.item);
+		SetObjProperty(deed, "BODAmount", order.amount);
+		SetObjProperty(deed, "BODAmountFilled", 0);
+		deed.name := "a " + BOD_CraftName(skillid) + " bulk order deed";
+	endif
+
+	return deed;
+endfunction
+
 // Issues a fresh BOD deed into who's backpack -- Small below 100 skill,
 // otherwise a flat 30% chance of Large (falling back to Small the rest of
 // the time, both flat gates with no skill scaling above the tier
@@ -322,37 +365,10 @@ function BOD_IssueDeed(byref who, skillid)
 		return result;
 	endif
 
-	var deed := CreateItemInContainer( who.backpack, UOBJ_BULKORDER_DEED, 1 );
+	var deed := BOD_CreateDeedFromOrder(who.backpack, order);
 	if( !deed )
 		result.reason := "Your backpack is full.";
 		return result;
-	endif
-
-	deed.color := BOD_DeedColor(skillid, order.size);
-	SetObjProperty(deed, "BODCraft", skillid);
-	SetObjProperty(deed, "BODSize", order.size);
-	SetObjProperty(deed, "BODExceptional", order.exceptional);
-
-	if( order.size )
-		SetObjProperty(deed, "BODTemplateKey", order.templatekey);
-		SetObjProperty(deed, "BODMaterial", order.material);
-		SetObjProperty(deed, "BODEffectiveDifficulty", order.difficulty);
-		SetObjProperty(deed, "BODAccruedGold", 0);
-		SetObjProperty(deed, "BODAccruedPoints", 0);
-
-		var items := BOD_TemplateItems(order.templatekey);
-		var slots := {};
-		foreach unused_item in items
-			slots.Append(0);
-		endforeach
-		SetObjProperty(deed, "BODSlotsFilled", slots);
-
-		deed.name := "a " + BOD_CraftName(skillid) + " Large bulk order deed (" + BOD_TemplateName(order.templatekey) + ")";
-	else
-		SetObjProperty(deed, "BODItemObjtype", order.item);
-		SetObjProperty(deed, "BODAmount", order.amount);
-		SetObjProperty(deed, "BODAmountFilled", 0);
-		deed.name := "a " + BOD_CraftName(skillid) + " bulk order deed";
 	endif
 
 	BOD_RecordIssuance(who, skillid);
