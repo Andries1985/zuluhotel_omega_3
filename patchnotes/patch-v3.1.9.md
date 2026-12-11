@@ -1,7 +1,7 @@
 # Patch Notes - v3.1.9
 **Zuluhotel Omega 3 | Beta Shard**
 
-**Date: TBD**
+**Date: December 11, 2026**
 
 ---
 
