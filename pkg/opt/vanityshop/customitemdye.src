@@ -5,9 +5,20 @@
 use os;
 use uo;
 use polsys;
+use cfgfile;
 
 include "include/client";
-include ":mdgumps:yesNo";
+include ":mdgumps:gumps_ex";
+
+// 2026-12-11: confirm gump with a before/after preview of the item
+// (replaces the plain :mdgumps:yesNo prompt).
+const DYE_BTN_YES   := 0xA1;
+const DYE_BTN_NO    := 0xA2;
+const DYE_BOX_W     := 130;
+const DYE_BOX_H     := 130;
+const DYE_BOX_Y     := 75;
+const DYE_BOX_NOW_X := 40;
+const DYE_BOX_NEW_X := 230;
 
 program CustomItemDye (who, omegadye)
 
@@ -70,22 +81,37 @@ program CustomItemDye (who, omegadye)
 		return;
 	endif
 
+	// 2026-12-11: reserve the target too, so it can't be moved while the
+	// confirm gump is open (the Releaseitem(item) calls had no matching reserve).
+	ReserveItem(item);
+
 	var old_color := item.color;
 	//item.color := new_color;
 	//charges -= 1;
 	//SetObjProperty(omegadye, "charges", charges);
 
-	if (YesNo(who, "Are you sure about the color change?"))
-		if (charges)
-			SendSysMessage(who, "You use some of the Omega Dye's power, there's still "+charges+" charges left.", color:= 814);
-			item.color := new_color;
-			charges -= 1;
+	if (DyeConfirmGump(who, item, old_color, new_color))
+		// 2026-12-11: re-check after the gump - the item may have gone or moved meanwhile.
+		if (!item || item.container != who.backpack)
+			SendSysmessage( who, "The item is no longer in your backpack." );
+			Releaseitem(omegadye);
+			Releaseitem(item);
+			return;
+		endif
+		// 2026-12-11: count down first. The message used to quote the charges
+		// before the use ("still 1 charges left" on the last one), and the
+		// emptied dye only vanished on the next double-click.
+		var dye_hue := omegadye.color;	// read before a DestroyItem below
+		item.color := new_color;
+		charges -= 1;
+		if (charges > 0)
 			SetObjProperty(omegadye, "charges", charges);
+			SendSysMessage(who, "You use some of the Omega Dye's power, there's still "+charges+" charges left.", color:= 814);
 		else
 			SendSysMessage(who, "You use the last of the Omega Dye's power and it disintegrates in your hands!", color:= 814);
 			DestroyItem(omegadye);
 		endif
-		PlayObjectCenteredEffectEX( who, 0x377A, 1, 15, omegadye.color, 3);
+		PlayObjectCenteredEffectEX( who, 0x377A, 1, 15, dye_hue, 3);
 	else
 		//charges += 1;
 		//SetObjProperty(omegadye, "charges", charges);
@@ -97,3 +123,60 @@ program CustomItemDye (who, omegadye)
 	Releaseitem(item);
 
 endprogram
+
+
+// 2026-12-11: Yes/No confirm showing the item now (left) and after the dye
+// (right). Item art is a TilePic, which takes item hues as-is (no gump-hue
+// off-by-one). Returns 1 for Yes.
+function DyeConfirmGump(who, item, old_color, new_color)
+
+	var gump := GFCreateGump( 140, 100 );
+
+	GFResizePic( gump, 0, 0, GFGetCfgConst( "Defaults", "BackGround" ), 400, 300 );
+	GFResizePic( gump, 15, 15, GFGetCfgConst( "Defaults", "ForeGround" ), 370, 270 );
+
+	GFTextLine( gump, 30, 25, 1153, "Are you sure about the color change?" );
+	GFTextLine( gump, 30, 45, 1153, item.desc );
+
+	// Light grey boxes so both dark and pale dyes stand out.
+	GFResizePic( gump, DYE_BOX_NOW_X, DYE_BOX_Y, 9350, DYE_BOX_W, DYE_BOX_H );
+	GFResizePic( gump, DYE_BOX_NEW_X, DYE_BOX_Y, 9350, DYE_BOX_W, DYE_BOX_H );
+	GFGumpPic( gump, 192, DYE_BOX_Y + CInt(DYE_BOX_H / 2) - 10, 5601 );	// arrow
+
+	DyeDrawPreview( gump, item.graphic, old_color, DYE_BOX_NOW_X );
+	DyeDrawPreview( gump, item.graphic, new_color, DYE_BOX_NEW_X );
+
+	GFTextLine( gump, DYE_BOX_NOW_X, DYE_BOX_Y + DYE_BOX_H + 8, 1153, "Now: hue " + old_color );
+	GFTextLine( gump, DYE_BOX_NEW_X, DYE_BOX_Y + DYE_BOX_H + 8, 1153, "After: hue " + new_color );
+
+	GFAddButton( gump, 33, 255, 4005, 4007, GF_CLOSE_BTN, DYE_BTN_YES );
+	GFTextLine( gump, 70, 257, 1153, "Yes" );
+	GFAddButton( gump, 143, 255, 4005, 4007, GF_CLOSE_BTN, DYE_BTN_NO );
+	GFTextLine( gump, 180, 257, 1153, "No" );
+
+	var input := GFSendGump( who, gump );
+	if( input[0] == DYE_BTN_YES )
+		return 1;
+	endif
+	return 0;
+
+endfunction
+
+
+// Draws the item art centred in its preview box. A TilePic draws the whole
+// bitmap from its top-left, so the visible pixels are centred with the
+// :crafting:previewart bounds (every item graphic, generated from the client
+// art); a graphic missing there sits at a fixed spot near the box's top-left.
+function DyeDrawPreview(byref gump, graphic, hue, box_x)
+
+	var px := box_x + 15;
+	var py := DYE_BOX_Y + 10;
+	var bounds := FindConfigElem( ReadConfigFile( ":crafting:previewart" ), graphic );
+	if( bounds )
+		px := box_x + CInt(DYE_BOX_W / 2) - CInt(bounds.X) - CInt( CInt(bounds.W) / 2 );
+		py := DYE_BOX_Y + CInt(DYE_BOX_H / 2) - CInt(bounds.Y) - CInt( CInt(bounds.H) / 2 );
+	endif
+
+	GFTilePic( gump, px, py, graphic, hue );
+
+endfunction

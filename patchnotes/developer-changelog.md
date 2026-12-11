@@ -1,6 +1,6 @@
 # Developer Changelog - v3.1.9
 
-Range: `4fa48c5`..the final 3.1.9 commit on Patch-3.1.9 (`4fa48c5` = the v3.1.8 merge). Covers `b64f189` and `14e15c2` (code), `ab2e020` and the second patch-notes commit (these four documents). `b64f189`/`ab2e020` were merged into develop as PR #127; `14e15c2` and the notes update go in a second PR.
+Range: `4fa48c5`..the final 3.1.9 commit on Patch-3.1.9 (`4fa48c5` = the v3.1.8 merge). Covers `b64f189`, `14e15c2`, `a386d97` and `0e6c926` (code), `ab2e020` and the later patch-notes commits (these four documents, plus the patch-date commit `d11c1f6`). `b64f189`/`ab2e020` were merged into develop as PR #127, `14e15c2` and the first notes update as PR #128; `a386d97`, `0e6c926` and their notes go in PR #129.
 Branch: Patch-3.1.9
 Date: 2026-12-11
 
@@ -8,9 +8,13 @@ Date: 2026-12-11
 
 ## Scope Summary
 
-- Total files changed: 27 (8 added, 19 modified, 0 deleted, 0 renamed), the four patch-note documents included. Code commits: `b64f189` 21 files (6 added, 15 modified); `14e15c2` 5 files (all modified, 2 of them new to the range: `bulkorderbook.src`, `bulkorders.cfg`).
-- Net textual delta of the code commits: `b64f189` +536 / -208, `14e15c2` +50 / -5 (`git diff --shortstat`). No binaries changed.
+- Total files changed: 36 (8 added, 28 modified, 0 deleted, 0 renamed), the four patch-note documents included; `d11c1f6` also fills the dates of `patch-v3.1.6.md`-`patch-v3.1.8.md` (outside the 3.1.9 inventory). Code commits: `b64f189` 21 files (6 added, 15 modified); `14e15c2` 5 files (all modified, 2 of them new to the range: `bulkorderbook.src`, `bulkorders.cfg`); `a386d97` 6 files (all modified, 5 new to the range; `craftmenu.inc` is a comment only); `0e6c926` 6 files (all modified, 4 new to the range).
+- Net textual delta of the code commits: `b64f189` +536 / -208, `14e15c2` +50 / -5, `a386d97` +366,945 / -4,603, nearly all of it the regenerated `previewart.cfg`; `0e6c926` +511 / -72 (`git diff --shortstat`). No binaries changed.
 - Largest shifts:
+  - `pkg/systems/crafting/previewart.cfg` (+366,826 / -4,489) - regenerated for every item graphic (1,015 -> 46,307 entries)
+  - `pkg/opt/vanityshop/customitemdye.src` (+91 / -8) - Omega Dye before/after confirm gump
+  - `config/npcdesc.cfg` (+259) - seven Omega Mount templates
+  - `pkg/opt/omegamounts/itemdesc.cfg` (+106) - seven mount certificates
   - `pkg/std/bulkorders/commands/gm/bodbatch.src` (+173, new) - `.bodbatch` GM command
   - `pkg/items/deed/config/itemdesc.cfg` (+78 / -1) - five Tinkering deeds 0xDEED1E4-0xDEED1E8
   - `pkg/systems/crafting/include/craftingfunctions.inc` (+60 / -27) - Movable 1, naming-material parameter, debug prints off
@@ -22,7 +26,12 @@ Date: 2026-12-11
   - `ab2e020` Patch 3.1.9: patch notes, launcher notes and developer changelog
   - `14e15c2` Patch 3.1.9: BOD recipe/material split on Category, Spyglass recipe name
   - the second patch-notes commit: these four documents
-- Merge commits: `bfac0a6` (PR #127 into develop), no unique changes.
+  - `a386d97` Patch 3.1.9: Omega Dye before/after preview, preview art for every item graphic
+  - the third patch-notes commit: these four documents
+  - `d11c1f6` Patch notes: date 3.1.6-3.1.9 by the day each patch was PR'd into develop
+  - `0e6c926` Patch 3.1.9: seven new Omega Mount kinds, deed Desc cleanup, BOD book MaxItems
+  - the fourth patch-notes commit: these four documents
+- Merge commits: `bfac0a6` (PR #127 into develop) and the PR #128 merge, no unique changes.
 
 ---
 
@@ -32,6 +41,8 @@ Legend: `A` added, `M` modified, `D` deleted, `R` renamed (old -> new).
 
 | Status | File |
 |---|---|
+| M | `.claude/skills/escript-gotchas/SKILL.md` |
+| M | `.claude/subagent-briefing.md` |
 | M | `config/command_synopses.cfg` |
 | M | `config/npcdesc.cfg` |
 | A | `patchnotes/developer-changelog-v3.1.9.md` |
@@ -46,19 +57,26 @@ Legend: `A` added, `M` modified, `D` deleted, `R` renamed (old -> new).
 | M | `pkg/items/deed/config/itemdesc.cfg` |
 | M | `pkg/items/gargishFurniture/config/itemdesc.cfg` |
 | M | `pkg/items/origami/kit/use.src` |
+| M | `pkg/opt/omegamounts/itemdesc.cfg` |
+| M | `pkg/opt/omegamounts/mounttypes.cfg` |
 | M | `pkg/opt/townstones/playertowns.cfg` |
 | M | `pkg/opt/townstones/textcmd/admin/createtownstone.src` |
+| M | `pkg/opt/vanityshop/customitemdye.src` |
 | M | `pkg/std/bulkorders/bulkorder.inc` |
 | M | `pkg/std/bulkorders/bulkorder_generation.inc` |
 | M | `pkg/std/bulkorders/bulkorderbook.src` |
 | M | `pkg/std/bulkorders/bulkorders.cfg` |
 | A | `pkg/std/bulkorders/commands/gm/bodbatch.src` |
 | M | `pkg/std/bulkorders/commands/gm/forcegivebod.src` |
+| M | `pkg/std/bulkorders/itemdesc.cfg` |
 | M | `pkg/std/carpentry/carpentry.src` |
 | M | `pkg/std/tinkering/tinker.cfg` |
 | M | `pkg/systems/crafting/include/craftingfunctions.inc` |
 | M | `pkg/systems/crafting/include/craftmenu.inc` |
+| M | `pkg/systems/crafting/previewart.cfg` |
+| M | `pythonscripts/_gen_craft_preview_art_cfg.py` |
 | M | `regions/regions.cfg` |
+| M | `scripts/ai/tamed.src` |
 
 ---
 
@@ -183,6 +201,65 @@ Notable functional changes:
 Expected impact:
 - The Tinkering menu shows one Telescope (the deed) and one Spyglass.
 
+### 9. Omega Dye: before/after preview, charge count; preview art for every item graphic
+
+Files involved:
+- `pkg/opt/vanityshop/customitemdye.src`
+- `pythonscripts/_gen_craft_preview_art_cfg.py`
+- `pkg/systems/crafting/previewart.cfg` (regenerated)
+- `pkg/systems/crafting/include/craftmenu.inc` (comment only)
+- `.claude/skills/escript-gotchas/SKILL.md`, `.claude/subagent-briefing.md` (regen rule)
+
+Notable functional changes:
+- `customitemdye.src` no longer calls the shared `:mdgumps:yesNo` (about 247 users, untouched). New `DyeConfirmGump(who, item, old_color, new_color)` keeps the old look (mdgumps `Defaults` BackGround/ForeGround, 4005/4007 buttons, return values 0xA1/0xA2) at 400x300: prompt, `item.desc`, two 130x130 boxes (resize gump 9350) with arrow 5601 between, "Now: hue N" / "After: hue N" labels. Right-click close counts as No.
+- `DyeDrawPreview` draws `item.graphic` with `GFTilePic` at each hue. Tile pictures take item hues as-is, so no gump-hue off-by-one shift. The art is centred on its visible pixels with `:crafting:previewart` bounds, the same maths as `CraftMenu_GetPreviewArt`; a graphic with no entry sits at box +15/+10. Art larger than the box is not clipped.
+- The target item is now `ReserveItem`'d before the gump (the script already called `Releaseitem(item)` on every path but never reserved it), and on Yes it re-checks `item` and `item.container == who.backpack`; failing that it refuses without dyeing or charging.
+- Charge handling: the old Yes branch quoted `charges` before decrementing ("still 1 charges left" on the last one) and left the dye at 0, so the next double-click destroyed it through the `charges < 1` guard. Its `else` (last charge) branch was unreachable. Now it decrements first, saves and reports the remaining count when > 0, and otherwise says "the last of the Omega Dye's power" and destroys it at once. Dyes per Omega Dye are unchanged (default `cprop charges i3` = 3). The effect hue is read into `dye_hue` before a possible `DestroyItem`; it used to read `omegadye.color` off the destroyed item.
+- `_gen_craft_preview_art_cfg.py` drops the recipe scan (`RECIPE_CFGS`, `read_cfg_blocks`, `itemdesc_graphics`, `recipe_graphics`) and measures every item graphic 0x0000-0xFFFF present in the client's `artLegacyMUL.uop` (art currently ends at 0xD263). 46,307 entries written, 230 blank/unreadable art entries skipped. The cfg format is unchanged, so `CraftMenu_GetPreviewArt` needs no change. The old 1,015 entries are all present with identical bounds. A regen is now needed only when the client art changes, not per recipe; the skill and briefing docs say so.
+
+Expected impact:
+- Omega Dye users see the item in its current and new colour before confirming, the charge messages are right, and an item moved out of the backpack mid-confirm is not dyed. Every item, not only crafted ones, is centred in its preview box.
+- `previewart.cfg` is now ~2.4 MB / 46k elements. The engine loads it once on the first `ReadConfigFile` (first crafting detail gump or Omega Dye use after boot) and caches it, so expect a one-off load there.
+
+### 10. Omega Mounts: seven new kinds
+
+Files involved:
+- `pkg/opt/omegamounts/itemdesc.cfg`, `pkg/opt/omegamounts/mounttypes.cfg`
+- `config/npcdesc.cfg`
+- `scripts/ai/tamed.src` (comments only)
+
+Notable functional changes:
+- Certificates `0x4000C7`-`0x4000CD` (tiger, tarantula, windrunner, frostmite, serpentinedragon, saintbernard, clydesdale): `:omegamounts:certificate` / `certcreate`, `CProp MountKind`, `VanityCost 35`, `VanityCategory Mounts`.
+- `MountType` entries (MountTile / Icon): tiger 0x3EC7 / 0x9844 (Tiger Statue), tarantula 0x3ECA / 0x25C6 (Giant Spider figure), windrunner 0x3ECC / 0x25D1 (Gray Wolf figure, stand-in), frostmite 0x3EDA / 0x276F (Rune Beetle, stand-in), serpentinedragon 0x3ECE / 0x2634 (Dragon), saintbernard 0x3ED7 / 0x2588 (Dog Hound), clydesdale 0x3EDE / 0x259A (dark brown horse).
+- `NpcTemplate omegamount<kind>` on bodies 0x4E6, 0x579, 0x582, 0x590, 0x59A, 0x60D, 0x673, with the shared Omega Mount stat block (STR/HITS 910, INT/MANA 35, DEX/STAM 90, Karma/Fame 4250, `barker`, `CProp OmegaMount i1`); the fighting skill matches each body's natural weapon.
+- `tamed.src`: the 0x0590 (Frost Mite) and 0x059A (Serpentine Dragon) rideable-mapping comments no longer say there is no npcdesc template; mappings unchanged.
+
+Expected impact:
+- Seven new vanity mounts at 35 Omega Tokens each, used through the Omega Mount Whistle.
+
+### 11. Deed Desc values no longer contain "deed"
+
+Files involved:
+- `pkg/items/deed/config/itemdesc.cfg`
+
+Notable functional changes:
+- For a crafted deed (recipe `MakeDeed`) the itemdesc `Desc` is the placed piece's name: `ApplyMaterialPropertiesDeed` saves it as the `BaseName` CProp and `deed/use.src` names the placed parts from it. 70 entries (display cases, fireplaces, fountains, beds, tables, clocks, benches, thrones, shadow/obsidian decor, statues, bronze figures, training dummy and others) had "deed" in `Desc` ("fountain deed", "deed to a replica of Lord British's throne"); it is removed. The deed itself is named from the recipe `Name`.
+- Header comment documents the rule.
+
+Expected impact:
+- Pieces placed from deeds crafted after the patch are named without "deed". Older deeds carry the old `BaseName` and still place a piece named "... deed".
+
+### 12. Bulk order book holds 500 deeds
+
+Files involved:
+- `pkg/std/bulkorders/itemdesc.cfg`
+
+Notable functional changes:
+- `Container 0x2259` (bulk order book) had no `MaxItems`, so the engine applied `servspecopt.cfg` `DefaultContainerMaxItems=255`, below the book's own 500-deed limit. `MaxItems 500` added.
+
+Expected impact:
+- A bulk order book accepts deeds up to 500 instead of refusing at 255.
+
 ---
 
 ## Validation Notes
@@ -192,5 +269,9 @@ Expected impact:
 - Full forced compile before the code commit (2026-12-11, `scripts\ecompile.exe -A -f -b`, 1,412 scripts): 0 errors, 4 warnings, all `townsfolk.inc:65` `HALT_THRESHOLD` (one per includer, left by choice in 3.1.8). Nothing to fix.
 - Sections 5 and 6 come from parallel sessions (Bulk order book setup, NPC/slaytype work) and were committed together at the user's request.
 - Line endings: every touched CRLF file stayed CRLF; `config/npcdesc.cfg` and `config/command_synopses.cfg` are LF in HEAD as well.
+- `a386d97` compile (2026-12-11, `scripts\ecompile.exe -b -f -r pkg\opt\vanityshop` and `pkg\systems\crafting`): 0 errors, 0 warnings. Generator run once: 46,307 entries; a Python comparison against the HEAD cfg found all 1,015 old entries present and unchanged. `a386d97` was committed alone; unrelated working-tree edits (npcdesc, omegamounts, tamed.src, deed and bulkorders itemdesc) were left out.
+- `0e6c926` is cfg data plus two comment lines in `tamed.src`; it was written in parallel sessions and committed together at the user's request. No compile needed for the cfgs.
+- Not tested in game. Checks owed (`0e6c926`): buy and add each of the seven mounts to a whistle and ride it (icon, mount tile, colour change); craft and place a fountain or display case deed (placed name has no "deed"); put more than 255 deeds into a bulk order book.
+- Not tested in game. Checks owed (`a386d97`): Omega Dye on clothing, a weapon and a large piece of furniture (preview centred, both hues right, hue numbers shown); a dark and a pale dye; No and right-click close spend nothing; Yes after moving the item out of the backpack (refused, no charge); the last charge message destroys the dye at once.
 - Not tested in game. Checks owed: craft and move/rotate a sword display, futon and bonsai; craft and place all five deeds (telescope facing, orrery toggle, redeed); oven with Jade log + Icerock, plain log + Icerock, plain log + iron; futon with plain log + dyed cloth; fill a Display Set BOD with a gravestone deed; fold origami sober and tipsy; `.bodbatch` into a book; `.bodbatch Blacksmithy 100 small` and an NPC Small request at 50+ skill; a Large Blacksmithy deed names an ore; Tinkering menu shows Spyglass under Glass.
 - Open, not in this patch: containers open silently in TazUO with "Use large container gumps" on (client `containers.txt` gives the large gumps sound 0); kept as a reminder.
