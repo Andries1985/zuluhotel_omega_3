@@ -5,7 +5,7 @@ Always check Discord announcements for all the patch notes.
 
 ## What Changed
 
-**Patch 3.1.9 lets you move and turn the house decorations you craft, turns five large Tinkering pieces into placement deeds, makes Carpentry furniture take the colour of the wood it's named after, and puts the origami kit back on proper paper. Blacksmiths, tailors, carpenters and tinkers hand out small bulk orders again, bulk orders accept more deeded items, and the Omega Dye shows you the colour before you commit.**
+**Patch 3.1.9 lets you move and turn the house decorations you craft, turns five large Tinkering pieces into placement deeds, makes Carpentry furniture take the colour of the wood it's named after, and puts the origami kit back on proper paper. Blacksmiths, tailors, carpenters and tinkers hand out small bulk orders again, bulk orders accept more deeded items, seven new Omega Mounts arrive in the vanity shop, and the Omega Dye shows you the colour before you commit.**
 
 ---
 
@@ -68,6 +68,7 @@ Folding an origami kit could hand you odd pieces of wall or ankh instead of a pa
 - Large Blacksmithy, Tailoring, Carpentry and Tinkering orders could ask for a "material" that was really an item, such as an axe, so they could never be filled. New large orders always ask for a real ore, wood or leather.
 - Tinkering and Tailoring bulk orders now accept items that are crafted as deeds (the new gravestone deeds, for example), the same way Carpentry orders already did.
 - Staff have new tools for handing out bulk order deeds. No direct gameplay change expected.
+- A bulk order book now really holds 500 deeds. Before, it was full at 255.
 
 ### Player Impact
 
@@ -76,6 +77,17 @@ Folding an origami kit could hand you odd pieces of wall or ankh instead of a pa
 - The material choices in the bulk order book's filter, and on small orders, list only real materials.
 - Carpentry orders never ask for crafting stations or workbenches.
 - An order for a gravestone or another deeded item can be filled with the deed you craft.
+- You can keep up to 500 deeds in one bulk order book.
+
+---
+
+## New Omega Mounts
+
+Seven new mounts are in the vanity shop's Mounts category: **Tiger**, **Tarantula**, **Windrunner**, **Frost Mite**, **Serpentine Dragon**, **Saint Bernard** and **Clydesdale**.
+
+### Player Impact
+
+- Each costs 35 Omega Tokens and comes as a mount certificate, like the other Omega Mounts. Double-click it and target your Omega Mount Whistle to add the mount.
 
 ---
 
@@ -95,11 +107,13 @@ The Omega Dye's "Are you sure about the color change?" window now shows you the 
 
 - The Tainted Shrines have a new colour.
 - Zento is now called **Zento City** when you enter or leave it.
+- Furniture and decorations placed from a crafted deed (display cases, fireplaces, fountains, beds, tables, clocks, benches, statues and more) no longer have "deed" in their name. Deeds crafted before this patch still name the piece the old way.
 - Tinkering had two recipes called "Telescope". The one under Glass makes the hand-held spyglass and is now called **Spyglass**.
 
 ### Player Impact
 
 - Tainted Shrines look different, and the town of Zento shows its new name.
+- A placed display case is now called "display case", not "display case deed".
 - To make the placeable telescope, choose **Telescope** under Metal in the Tinkering menu (70 skill, 25 ingots). It gives you the telescope deed.
 
 ---
@@ -110,8 +124,9 @@ The Omega Dye's "Are you sure about the color change?" window now shows you the 
 - **Tinkering deeds:** gravestones, ornate brazier, orrery and telescope (with a facing choice) are placed from deeds.
 - **Carpentry colours:** the wood gives the name and colour; ingots only take over with plain logs.
 - **Origami paper:** folds into a random shape, with the dragon and bunny for tipsy folders.
-- **Bulk orders:** small orders are back for Blacksmithy, Tailoring, Carpentry and Tinkering; large orders ask for real materials; Tinkering and Tailoring orders accept deeded items.
+- **Bulk orders:** small orders are back for Blacksmithy, Tailoring, Carpentry and Tinkering; large orders ask for real materials; Tinkering and Tailoring orders accept deeded items; a bulk order book holds 500 deeds.
+- **Omega Mounts:** Tiger, Tarantula, Windrunner, Frost Mite, Serpentine Dragon, Saint Bernard and Clydesdale, 35 Omega Tokens each.
 - **Omega Dye:** the confirm window previews the item in its current and new colour; the charge count is shown correctly.
-- **Small fixes:** new Tainted Shrine colour; Zento is now Zento City; the Glass "Telescope" recipe is now Spyglass.
+- **Small fixes:** new Tainted Shrine colour; Zento is now Zento City; pieces placed from crafted deeds lose the "deed" in their name; the Glass "Telescope" recipe is now Spyglass.
 
 Thanks for playing Zuluhotel Omega 3.
