@@ -1,6 +1,6 @@
 # Developer Changelog - v3.1.9
 
-Range: `4fa48c5`..the final 3.1.9 commit on Patch-3.1.9 (`4fa48c5` = the v3.1.8 merge). Covers `b64f189` (code) and the patch-notes commit (these four documents).
+Range: `4fa48c5`..the final 3.1.9 commit on Patch-3.1.9 (`4fa48c5` = the v3.1.8 merge). Covers `b64f189` and `14e15c2` (code), `ab2e020` and the second patch-notes commit (these four documents). `b64f189`/`ab2e020` were merged into develop as PR #127; `14e15c2` and the notes update go in a second PR.
 Branch: Patch-3.1.9
 Date: 2026-12-11
 
@@ -8,17 +8,21 @@ Date: 2026-12-11
 
 ## Scope Summary
 
-- Total files changed: 25 (8 added, 17 modified, 0 deleted, 0 renamed), the four patch-note documents included. Code commit alone: 21 files (6 added, 15 modified).
-- Net textual delta of the code commit: +536 / -208 (`git diff --shortstat 4fa48c5 b64f189`). No binaries changed.
+- Total files changed: 27 (8 added, 19 modified, 0 deleted, 0 renamed), the four patch-note documents included. Code commits: `b64f189` 21 files (6 added, 15 modified); `14e15c2` 5 files (all modified, 2 of them new to the range: `bulkorderbook.src`, `bulkorders.cfg`).
+- Net textual delta of the code commits: `b64f189` +536 / -208, `14e15c2` +50 / -5 (`git diff --shortstat`). No binaries changed.
 - Largest shifts:
   - `pkg/std/bulkorders/commands/gm/bodbatch.src` (+173, new) - `.bodbatch` GM command
   - `pkg/items/deed/config/itemdesc.cfg` (+78 / -1) - five Tinkering deeds 0xDEED1E4-0xDEED1E8
   - `pkg/systems/crafting/include/craftingfunctions.inc` (+60 / -27) - Movable 1, naming-material parameter, debug prints off
   - `pkg/std/bulkorders/bulkorder_generation.inc` (+46 / -30) - `BOD_CreateDeedFromOrder` split out
   - `pkg/items/origami/kit/use.src` (+24 / -75) - OSI random fold replaces the broken shape gump
+  - `pkg/std/bulkorders/bulkorders.cfg` (+37) - Carpentry excludes 34 crafting stations/workbenches
 - Non-merge commits in range:
   - `b64f189` Patch 3.1.9: movable crafted decor, Tinkering deeds, Carpentry colour rule, origami kit, BOD batch tools
-  - the patch-notes commit: these four documents
+  - `ab2e020` Patch 3.1.9: patch notes, launcher notes and developer changelog
+  - `14e15c2` Patch 3.1.9: BOD recipe/material split on Category, Spyglass recipe name
+  - the second patch-notes commit: these four documents
+- Merge commits: `bfac0a6` (PR #127 into develop), no unique changes.
 
 ---
 
@@ -46,6 +50,8 @@ Legend: `A` added, `M` modified, `D` deleted, `R` renamed (old -> new).
 | M | `pkg/opt/townstones/textcmd/admin/createtownstone.src` |
 | M | `pkg/std/bulkorders/bulkorder.inc` |
 | M | `pkg/std/bulkorders/bulkorder_generation.inc` |
+| M | `pkg/std/bulkorders/bulkorderbook.src` |
+| M | `pkg/std/bulkorders/bulkorders.cfg` |
 | A | `pkg/std/bulkorders/commands/gm/bodbatch.src` |
 | M | `pkg/std/bulkorders/commands/gm/forcegivebod.src` |
 | M | `pkg/std/carpentry/carpentry.src` |
@@ -149,13 +155,42 @@ Notable functional changes:
 Expected impact:
 - New Tainted Shrine colour; the town shows as Zento City.
 
+### 7. Bulk orders: recipe/material split on Category (Small pools were empty)
+
+Files involved:
+- `pkg/std/bulkorders/bulkorder_generation.inc`, `bulkorder.inc`, `bulkorderbook.src`, `bulkorders.cfg`
+
+Notable functional changes:
+- Root cause: the crafting-menu update `c3026a7` (2026-08-30) removed every `Type` field from `blacksmithy.cfg` (98), `tailoring.cfg` (234), `carpentry.cfg` (368) and `tinker.cfg` (251) and grouped recipes by `Category` instead. The BOD code still used `Type` to tell recipes from materials in 4 places, so:
+  - `BOD_ItemPool` (Blacksmithy/Carpentry/Tailoring/Tinkering branch) returned an empty pool: `BOD_GenerateSmall` always failed, NPCs answered "I don't have any work for you right now" below 100 skill and only Large orders (the 30% `BOD_LARGE_SHARE_PCT` roll) came out at 100+. Found through `.bodbatch Blacksmithy 100 small` creating nothing.
+  - `BOD_PickMaterial` (Large material roll), `BOD_MaterialChoices` (Small material picker) and the book's filter material list (`bulkorderbook.src`) counted every recipe as a material. With weight `BOD_MaterialWeight(0)` (the top weight), most Large Blacksmithy deeds rolled a recipe objtype as their material and cannot be filled.
+- `BOD_ItemPool`: recipe = `GetConfigString(elem, "Category")` set and not `"Smelting"` (blacksmithy.cfg's 34 smelt entries are keyed by ore objtype).
+- The three material lists: `!Category` and `Difficulty` set. In all four cfgs every recipe block has `Category` and every material block has `Difficulty`, with no overlap; requiring `Difficulty` also drops `carpentry.cfg` `0x0E77` (Barrel, recipe fields commented out), which the old `!Type` test counted as a material.
+- Pool check against the last `Type` revision (`c3026a7^`): Tailoring and Tinkering identical; Blacksmithy +34 (the Smelting entries, filtered); Carpentry +34 crafting stations/workbenches from the 2026-09-12 rollout, -2 recipes since removed (0x0FAE, 0x154D). The 34 stations get `ExcludeItem` lines in the Carpentry block (none is in `bulkorder_templates.cfg`), matching the Forge Complex exclusion.
+- Resulting pools: Blacksmithy 77 items / 34 materials, Carpentry 251, Tailoring 75, Tinkering 131.
+
+Expected impact:
+- Craft NPCs issue Small orders again for these four crafts; Large orders roll real materials. Large deeds issued before the fix may name a recipe as material and should be discarded (the 82 test deeds from `.bodbatch` included).
+
+### 8. Tinkering: Glass "Telescope" recipe renamed Spyglass
+
+Files involved:
+- `pkg/std/tinkering/tinker.cfg`
+
+Notable functional changes:
+- `Tinkeritem 0x14F5` (Glass: Miscellaneous) makes the `pkg/opt/moons` Spyglass (`Item 0x14f5`, Script `spyglass`) but was named "Telescope", next to the real telescope recipe `0xA12C` (Metal: Miscellaneous, `MakeDeed 0xDEED1E8`). Its `Name` is now `Spyglass`. Both stay in the Tinkering `ExcludeItem` list.
+
+Expected impact:
+- The Tinkering menu shows one Telescope (the deed) and one Spyglass.
+
 ---
 
 ## Validation Notes
 
-- Range: `git diff --name-status -M 4fa48c5 b64f189`, `--shortstat` and `--numstat` on 2026-12-11; the four patch-note documents are added in the patch-notes commit.
+- Range: `git diff --name-status -M 4fa48c5 b64f189`, `--shortstat` and `--numstat` on 2026-12-11; `git show --shortstat 14e15c2`; the four patch-note documents are added/updated in the two patch-notes commits.
+- `14e15c2` compile (2026-12-11, `scripts\ecompile.exe -b -f -r pkg\std\bulkorders` plus `scripts\ai\merchant.src`, `pkg\packethooks\megacliloc\itemdata.src`, `createtownstone.src`): 12 scripts, 0 errors, 0 warnings. Pool sizes in section 7 come from a Python replay of the cfg filters, not from the server.
 - Full forced compile before the code commit (2026-12-11, `scripts\ecompile.exe -A -f -b`, 1,412 scripts): 0 errors, 4 warnings, all `townsfolk.inc:65` `HALT_THRESHOLD` (one per includer, left by choice in 3.1.8). Nothing to fix.
 - Sections 5 and 6 come from parallel sessions (Bulk order book setup, NPC/slaytype work) and were committed together at the user's request.
 - Line endings: every touched CRLF file stayed CRLF; `config/npcdesc.cfg` and `config/command_synopses.cfg` are LF in HEAD as well.
-- Not tested in game. Checks owed: craft and move/rotate a sword display, futon and bonsai; craft and place all five deeds (telescope facing, orrery toggle, redeed); oven with Jade log + Icerock, plain log + Icerock, plain log + iron; futon with plain log + dyed cloth; fill a Display Set BOD with a gravestone deed; fold origami sober and tipsy; `.bodbatch` into a book.
+- Not tested in game. Checks owed: craft and move/rotate a sword display, futon and bonsai; craft and place all five deeds (telescope facing, orrery toggle, redeed); oven with Jade log + Icerock, plain log + Icerock, plain log + iron; futon with plain log + dyed cloth; fill a Display Set BOD with a gravestone deed; fold origami sober and tipsy; `.bodbatch` into a book; `.bodbatch Blacksmithy 100 small` and an NPC Small request at 50+ skill; a Large Blacksmithy deed names an ore; Tinkering menu shows Spyglass under Glass.
 - Open, not in this patch: containers open silently in TazUO with "Use large container gumps" on (client `containers.txt` gives the large gumps sound 0); kept as a reminder.
