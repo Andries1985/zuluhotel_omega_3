@@ -58,9 +58,13 @@ function BOD_ItemPool(skillid)
 		SKILLID_CARPENTRY:
 		SKILLID_TAILORING:
 		SKILLID_TINKERING:
+			// 2026-12-11: recipes are told apart by Category now -- the crafting-menu update (c3026a7,
+			// 2026-08-30) removed every Type field, which left this pool empty for all four crafts.
+			// "Smelting" entries in blacksmithy.cfg are smelt actions keyed by ore, not craftable items.
 			foreach key in (GetConfigIntKeys(recipe_cfg))
 				var elem := recipe_cfg[key];
-				if( GetConfigInt(elem, "Type") and !excluded[key] )
+				var recipe_cat := GetConfigString(elem, "Category");
+				if( recipe_cat and recipe_cat != "Smelting" and !excluded[key] )
 					pool.Append(key);
 				endif
 				SleepMS(1);

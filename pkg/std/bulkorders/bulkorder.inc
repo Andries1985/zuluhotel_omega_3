@@ -296,7 +296,8 @@ function BOD_MaterialChoices(skillid)
 		if( cfg )
 			foreach key in (GetConfigIntKeys(cfg))
 				var elem := cfg[key];
-				if( !GetConfigInt(elem, "Type") and !seen[key] and !excluded[key] )
+				// 2026-12-11: was !Type (removed from the recipe cfgs 2026-08-30); materials carry Difficulty, recipes Category
+				if( !GetConfigString(elem, "Category") and GetConfigString(elem, "Difficulty") and !seen[key] and !excluded[key] )
 					seen[key] := 1;
 					var choice := struct;
 					choice.objtype := key;
@@ -381,7 +382,8 @@ function BOD_PickMaterial(skillid)
 		if( cfg )
 			foreach key in (GetConfigIntKeys(cfg))
 				var elem := cfg[key];
-				if( !GetConfigInt(elem, "Type") and !excluded[key] )   // material entry, not a recipe
+				// material entry, not a recipe -- 2026-12-11: was !Type (removed from the recipe cfgs 2026-08-30); materials carry Difficulty, recipes Category
+				if( !GetConfigString(elem, "Category") and GetConfigString(elem, "Difficulty") and !excluded[key] )
 					var w := BOD_MaterialWeight( CInt(GetConfigInt(elem, "Difficulty")) );
 					keys.Append(key);
 					weights.Append(w);
