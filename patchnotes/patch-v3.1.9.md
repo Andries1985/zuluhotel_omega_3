@@ -7,7 +7,7 @@
 
 ## What Changed
 
-**Patch 3.1.9 lets you move and turn the house decorations you craft, turns five large Tinkering pieces into placement deeds, makes Carpentry furniture take the colour of the wood it's named after, and puts the origami kit back on proper paper. Blacksmiths, tailors, carpenters and tinkers hand out small bulk orders again, and bulk orders accept more deeded items.**
+**Patch 3.1.9 lets you move and turn the house decorations you craft, turns five large Tinkering pieces into placement deeds, makes Carpentry furniture take the colour of the wood it's named after, and puts the origami kit back on proper paper. Blacksmiths, tailors, carpenters and tinkers hand out small bulk orders again, bulk orders accept more deeded items, and the Omega Dye shows you the colour before you commit.**
 
 ---
 
@@ -81,6 +81,18 @@ Folding an origami kit could hand you odd pieces of wall or ankh instead of a pa
 
 ---
 
+## Omega Dye Preview
+
+The Omega Dye's "Are you sure about the color change?" window now shows you the result before you answer.
+
+### Player Impact
+
+- The window shows the item you picked twice: on the left as it looks now, on the right in the new colour, with the hue numbers underneath.
+- If the item is no longer in your backpack when you click Yes, nothing is dyed and no charge is used.
+- The charge message now counts the charge you just used. Using the last charge says so, and the dye disintegrates right away. Before, it said a charge was left and then crumbled on your next double-click without dyeing anything. You still get the same number of dyes from each Omega Dye.
+
+---
+
 ## Small Fixes
 
 - The Tainted Shrines have a new colour.
@@ -101,6 +113,7 @@ Folding an origami kit could hand you odd pieces of wall or ankh instead of a pa
 - **Carpentry colours:** the wood gives the name and colour; ingots only take over with plain logs.
 - **Origami paper:** folds into a random shape, with the dragon and bunny for tipsy folders.
 - **Bulk orders:** small orders are back for Blacksmithy, Tailoring, Carpentry and Tinkering; large orders ask for real materials; Tinkering and Tailoring orders accept deeded items.
+- **Omega Dye:** the confirm window previews the item in its current and new colour; the charge count is shown correctly.
 - **Small fixes:** new Tainted Shrine colour; Zento is now Zento City; the Glass "Telescope" recipe is now Spyglass.
 
 Thanks for playing Zuluhotel Omega 3.
