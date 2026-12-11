@@ -1,8 +1,9 @@
 // Synopsis: GM command -- force-issues a bulk order deed to the targeted
 // player for the given craft, bypassing the skill check and daily cap.
-// Usage: .forcegivebod <craft>
+// Usage: .forcegivebod <craft> [large]
 // <craft> matches BOD_CraftName (e.g. Blacksmithy, Bowcraft, Carpentry,
 // Tailoring, Tinkering, Inscription, Cooking, Alchemy).
+// 2026-12-10: optional "large" word; deed is built by BOD_CreateDeedFromOrder (shared with NPC issuing).
 
 use uo;
 use os;
@@ -15,12 +16,24 @@ include "include/client";
 include ":adminpanel:include/panelpick";
 include ":adminpanel:include/adminactions";
 
-program forcegivebod(who, craftname)
-	craftname := AP_PanelText(who, craftname); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
+program forcegivebod(who, text)
+	text := AP_PanelText(who, text); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 
-	if( !craftname or craftname == "" )
-		SendSysMessage(who, "Usage: .forcegivebod <craft>", color := 33);
+	var words := SplitWords(text);
+	if( !Len(words) )
+		SendSysMessage(who, "Usage: .forcegivebod <craft> [large]", color := 33);
 		return;
+	endif
+
+	var craftname := words[1];
+	var want_large := 0;
+	if( Len(words) >= 2 )
+		if( Lower(words[2]) == "large" )
+			want_large := 1;
+		elseif( Lower(words[2]) != "small" )
+			SendSysMessage(who, "Usage: .forcegivebod <craft> [large]", color := 33);
+			return;
+		endif
 	endif
 
 	var skillid := 0;
@@ -36,35 +49,36 @@ program forcegivebod(who, craftname)
 		return;
 	endif
 
-	SendSysMessage(who, "Target the player to give a " + BOD_CraftName(skillid) + " bulk order deed to.", color := 88);
+	var sizename := "";
+	if( want_large )
+		sizename := "Large ";
+	endif
+
+	SendSysMessage(who, "Target the player to give a " + BOD_CraftName(skillid) + " " + sizename + "bulk order deed to.", color := 88);
 	var recipient := AP_TargetOrPick(who);
 	if( !recipient )
 		SendSysMessage(who, "Never mind.", color := 33);
 		return;
 	endif
 
-	var order := BOD_GenerateSmall(skillid);
+	var order := 0;
+	if( want_large )
+		order := BOD_GenerateLarge(skillid);
+	else
+		order := BOD_GenerateSmall(skillid);
+	endif
 	if( !order )
-		SendSysMessage(who, "Couldn't generate an order for that craft -- check its item pool.", color := 33);
+		SendSysMessage(who, "Couldn't generate an order for that craft -- check its item pool / Large templates.", color := 33);
 		return;
 	endif
 
-	var deed := CreateItemInContainer( recipient.backpack, UOBJ_BULKORDER_DEED, 1 );
+	var deed := BOD_CreateDeedFromOrder(recipient.backpack, order);
 	if( !deed )
 		SendSysMessage(who, "Couldn't create the deed -- backpack full?", color := 33);
 		return;
 	endif
 
-	deed.color := BOD_DeedColor(skillid, order.size);
-	SetObjProperty(deed, "BODCraft", skillid);
-	SetObjProperty(deed, "BODSize", order.size);
-	SetObjProperty(deed, "BODExceptional", order.exceptional);
-	SetObjProperty(deed, "BODItemObjtype", order.item);
-	SetObjProperty(deed, "BODAmount", order.amount);
-	SetObjProperty(deed, "BODAmountFilled", 0);
-	deed.name := "a " + BOD_CraftName(skillid) + " bulk order deed";
-
-	AP_Record(who, recipient, "Given a " + BOD_CraftName(skillid) + " bulk order deed"); // 2026-12-10: was not logged
-	SendSysMessage(who, "Gave " + recipient.name + " a " + BOD_CraftName(skillid) + " bulk order deed.", color := 66);
+	AP_Record(who, recipient, "Given a " + BOD_CraftName(skillid) + " " + sizename + "bulk order deed"); // 2026-12-10: was not logged
+	SendSysMessage(who, "Gave " + recipient.name + " a " + BOD_CraftName(skillid) + " " + sizename + "bulk order deed.", color := 66);
 
 endprogram

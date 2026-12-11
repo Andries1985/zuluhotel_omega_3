@@ -26,13 +26,16 @@ function CalcExceptionalQualityMultiplier(character, crafter)
 	return 100 + multiplier;
 endfunction
 
-function ApplyMaterialProperties(byref product_desc, material, is_exceptional, character, skill_id)
+// name_material (2026-12-10): optional second resource that supplies the
+// material name and colour instead of `material` (Carpentry log + special
+// ingot, see carpentry.src). Quality always comes from `material`.
+function ApplyMaterialProperties(byref product_desc, material, is_exceptional, character, skill_id, name_material := 0)
 
 	var material_cfg;
 	//Print("Material Objtype: " + material.objtype + "And name: " + material.Name);
 
 	case(skill_id)
-		SKILLID_BLACKSMITHY: 
+		SKILLID_BLACKSMITHY:
 			material_cfg := ReadConfigFile( ":blacksmithy:blacksmithy" );
 		SKILLID_TAILORING:
 			material_cfg := ReadConfigFile( ":tailoring:tailoring" );
@@ -43,51 +46,62 @@ function ApplyMaterialProperties(byref product_desc, material, is_exceptional, c
 		SKILLID_TINKERING:
 			if( IsIngot( material ) );
 				material_cfg := ReadConfigFile( ":blacksmithy:blacksmithy" );
-				Print("Ingot Material detected for Tinkering.");
+				//Print("Ingot Material detected for Tinkering.");
 			elseif( IsLog( material ) );
 				material_cfg := ReadConfigFile( ":carpentry:carpentry" );
-				Print("Log Material detected for Tinkering.");
+				//Print("Log Material detected for Tinkering.");
 			endif
 		default:
 			return 0;
 	endcase
-		
+
 	var material_desc := material_cfg[material.objtype];
-	Print(material_desc.Name);
-	Print(product_desc.Name);
-	Print(product_desc.desc);
+	var naming_desc := GetNamingMaterialDesc( material_desc, name_material );
+	var colour_source := material;
+	if( name_material )
+		colour_source := name_material;
+	endif
+	// 2026-12-10: debug Print()s below commented out (console spam on every craft).
+	//Print(material_desc.Name);
+	//Print(product_desc.Name);
+	//Print(product_desc.desc);
 
 	// if (skill_id == SKILLID_CARPENTRY)
 	// 	product_desc.Desc := product_desc.Desc;
 	// 	Print("Carpentry detected, not adding material name to desc.");
 	// else
-		if( !material_desc.Name || material_desc.Name == "" )
+		if( !naming_desc.Name || naming_desc.Name == "" )
 			product_desc.Desc := product_desc.Desc;
-			Print("No material name found, leaving desc as is.");
+			//Print("No material name found, leaving desc as is.");
 		else
-			product_desc.Material := material_desc.Name;
-			product_desc.Desc := material_desc.Name +" "+product_desc.Desc;
-			Print("Material Name: " + material_desc.Name);
-			Print("Product Desc Material: " + product_desc.Material);
+			product_desc.Material := naming_desc.Name;
+			product_desc.Desc := naming_desc.Name +" "+product_desc.Desc;
+			//Print("Material Name: " + naming_desc.Name);
+			//Print("Product Desc Material: " + product_desc.Material);
 		endif
 		//product_desc.Desc := material_desc.Name +" "+product_desc.Desc;
 	//endif
 
-	Print(product_desc.desc);
+	//Print(product_desc.desc);
 	product_desc.quality := material_desc.Quality;
 
-	if( material.objtype == UOBJ_GOLD_INGOT )
+	if( colour_source.objtype == UOBJ_GOLD_INGOT )
 		product_desc.Color := GOLD_COLOR;
 	else
-		product_desc.Color := material.Color;
+		product_desc.Color := colour_source.Color;
 	endif
+
+	// 2026-12-10: crafted items are always movable. Furniture whose art is
+	// impassable (sword displays, bonsai, futons...) otherwise took tiledata's
+	// unmovable default and could neither be picked up nor rotated.
+	product_desc.Movable := 1;
 
 	//Specific Exceptional properties
 	if(is_exceptional)
 
 		product_desc.CProps.insert( "IsExceptional", 1 );
 		product_desc.Desc := "Exceptional " + product_desc.Desc;
-		Print(product_desc.desc);
+		//Print(product_desc.desc);
 
 		if(GetObjProperty(character, "ToggleBuildMark"))
 			if( YesNo( character , "Add Builder Mark?" ))
@@ -204,7 +218,21 @@ function NearForgeAndAnvil(me)
 
 endfunction
 
-function ApplyMaterialPropertiesDeed(byref product_desc, material, is_exceptional, character, skill_id, deedname)
+// 2026-12-10: the material cfg entry that names the product. name_material is
+// an ingot (blacksmithy.cfg) or a log (carpentry.cfg); 0 keeps material_desc.
+function GetNamingMaterialDesc( material_desc, name_material )
+	if( !name_material )
+		return material_desc;
+	endif
+	var naming_cfg := ReadConfigFile( ":carpentry:carpentry" );
+	if( IsIngot( name_material ) )
+		naming_cfg := ReadConfigFile( ":blacksmithy:blacksmithy" );
+	endif
+	return naming_cfg[name_material.objtype];
+endfunction
+
+// name_material (2026-12-10): see ApplyMaterialProperties.
+function ApplyMaterialPropertiesDeed(byref product_desc, material, is_exceptional, character, skill_id, deedname, name_material := 0)
 
 	var material_cfg;
 	//Print("Material Objtype: " + material.objtype + "And name: " + material.Name);
@@ -230,6 +258,11 @@ function ApplyMaterialPropertiesDeed(byref product_desc, material, is_exceptiona
 	endcase
 		
 	var material_desc := material_cfg[material.objtype];
+	var naming_desc := GetNamingMaterialDesc( material_desc, name_material );
+	var colour_source := material;
+	if( name_material )
+		colour_source := name_material;
+	endif
 	//Print(material_desc.Name);
 	//Print(product_desc.Name);
 	//Print(product_desc.deedname);
@@ -237,24 +270,24 @@ function ApplyMaterialPropertiesDeed(byref product_desc, material, is_exceptiona
 	// if (skill_id == SKILLID_CARPENTRY)
 	// 	product_desc.Desc := product_desc.Desc;
 	// else
-		if( !material_desc.Name || material_desc.Name == "" )
+		if( !naming_desc.Name || naming_desc.Name == "" )
 			product_desc.Desc := product_desc.Desc;
 		else
-			product_desc.Desc := material_desc.Name +" "+product_desc.Desc;
-			product_desc.Material := material_desc.Name;
-			// Print("Material Name: " + material_desc.Name);
+			product_desc.Desc := naming_desc.Name +" "+product_desc.Desc;
+			product_desc.Material := naming_desc.Name;
+			// Print("Material Name: " + naming_desc.Name);
 			// Print("Product Desc Material: " + product_desc.Material);
-			product_desc.deedname := material_desc.Name + " " + product_desc.deedname;
+			product_desc.deedname := naming_desc.Name + " " + product_desc.deedname;
 		endif
 		//product_desc.Desc := material_desc.Name +" "+product_desc.Desc;
 	// endif
 
 	product_desc.quality := material_desc.Quality;
 
-	if( material.objtype == UOBJ_GOLD_INGOT )
+	if( colour_source.objtype == UOBJ_GOLD_INGOT )
 		product_desc.Color := GOLD_COLOR;
 	else
-		product_desc.Color := material.Color;
+		product_desc.Color := colour_source.Color;
 	endif
 
 	//Specific Exceptional properties
@@ -263,7 +296,7 @@ function ApplyMaterialPropertiesDeed(byref product_desc, material, is_exceptiona
 		product_desc.CProps.insert( "IsExceptional", 1 );
 		product_desc.Desc := "Exceptional " + product_desc.Desc;
 		product_desc.deedname := "Exceptional " + product_desc.deedname;
-		Print("Deed Name after exceptional: " + product_desc.deedname);
+		//Print("Deed Name after exceptional: " + product_desc.deedname);
 
 		if(GetObjProperty(character, "ToggleBuildMark"))
 			if( YesNo( character , "Add Builder Mark?" ))
