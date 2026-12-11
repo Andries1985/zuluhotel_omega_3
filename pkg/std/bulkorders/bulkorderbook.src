@@ -322,7 +322,8 @@ function BOD_MaterialChoicesForCfg(cfgname)
 	if( cfg )
 		foreach key in (GetConfigIntKeys(cfg))
 			var elem := cfg[key];
-			if( !GetConfigInt(elem, "Type") and !excluded[key] )
+			// 2026-12-11: was !Type (removed from the recipe cfgs 2026-08-30); materials carry Difficulty, recipes Category
+			if( !GetConfigString(elem, "Category") and GetConfigString(elem, "Difficulty") and !excluded[key] )
 				var choice := struct;
 				choice.objtype := key;
 				choice.name := GetConfigString(elem, "Name");

@@ -7,7 +7,7 @@
 
 ## What Changed
 
-**Patch 3.1.9 lets you move and turn the house decorations you craft, turns five large Tinkering pieces into placement deeds, makes Carpentry furniture take the colour of the wood it's named after, and puts the origami kit back on proper paper. Bulk orders also accept more deeded items.**
+**Patch 3.1.9 lets you move and turn the house decorations you craft, turns five large Tinkering pieces into placement deeds, makes Carpentry furniture take the colour of the wood it's named after, and puts the origami kit back on proper paper. Blacksmiths, tailors, carpenters and tinkers hand out small bulk orders again, and bulk orders accept more deeded items.**
 
 ---
 
@@ -66,11 +66,17 @@ Folding an origami kit could hand you odd pieces of wall or ankh instead of a pa
 
 ## Bulk Orders
 
+- Blacksmiths, tailors, carpenters and tinkers hand out small bulk orders again. Since the crafting menu update they had none to give, so below 100 skill you were always turned away and above it you only ever got large orders.
+- Large Blacksmithy, Tailoring, Carpentry and Tinkering orders could ask for a "material" that was really an item, such as an axe, so they could never be filled. New large orders always ask for a real ore, wood or leather.
 - Tinkering and Tailoring bulk orders now accept items that are crafted as deeds (the new gravestone deeds, for example), the same way Carpentry orders already did.
 - Staff have new tools for handing out bulk order deeds. No direct gameplay change expected.
 
 ### Player Impact
 
+- Say "bulk order" to a blacksmith, tailor, carpenter or tinker with 50+ skill and you can get a small order again.
+- If you hold a large order that asks for an odd material, such as an axe or a smelting recipe, it cannot be filled. Throw it away and ask for a new one.
+- The material choices in the bulk order book's filter, and on small orders, list only real materials.
+- Carpentry orders never ask for crafting stations or workbenches.
 - An order for a gravestone or another deeded item can be filled with the deed you craft.
 
 ---
@@ -79,10 +85,12 @@ Folding an origami kit could hand you odd pieces of wall or ankh instead of a pa
 
 - The Tainted Shrines have a new colour.
 - Zento is now called **Zento City** when you enter or leave it.
+- Tinkering had two recipes called "Telescope". The one under Glass makes the hand-held spyglass and is now called **Spyglass**.
 
 ### Player Impact
 
 - Tainted Shrines look different, and the town of Zento shows its new name.
+- To make the placeable telescope, choose **Telescope** under Metal in the Tinkering menu (70 skill, 25 ingots). It gives you the telescope deed.
 
 ---
 
@@ -92,7 +100,7 @@ Folding an origami kit could hand you odd pieces of wall or ankh instead of a pa
 - **Tinkering deeds:** gravestones, ornate brazier, orrery and telescope (with a facing choice) are placed from deeds.
 - **Carpentry colours:** the wood gives the name and colour; ingots only take over with plain logs.
 - **Origami paper:** folds into a random shape, with the dragon and bunny for tipsy folders.
-- **Bulk orders:** Tinkering and Tailoring orders accept deeded items.
-- **Small fixes:** new Tainted Shrine colour; Zento is now Zento City.
+- **Bulk orders:** small orders are back for Blacksmithy, Tailoring, Carpentry and Tinkering; large orders ask for real materials; Tinkering and Tailoring orders accept deeded items.
+- **Small fixes:** new Tainted Shrine colour; Zento is now Zento City; the Glass "Telescope" recipe is now Spyglass.
 
 Thanks for playing Zuluhotel Omega 3.
