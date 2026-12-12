@@ -17,7 +17,7 @@ program guardhitscript(attacker, defender, weapon, armor, basedamage, rawdamage)
 			attacker 	:= attacker[1];
 		endif
 		
-	ApplyRawDamage( defender , Cint(GetHP(defender) + 3) );
+	defender.kill(); // 2026-12-12: was ApplyRawDamage(hp+n), a no-op above 65535 hp
 	SetObjProperty( defender , "guardkill" , 1 );
 
 endprogram

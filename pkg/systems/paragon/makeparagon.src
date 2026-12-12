@@ -1,0 +1,100 @@
+// makeparagon.src -- applies a paragon layer to a freshly created NPC (2026-12-11).
+//
+// Started with { npc, layer, source } by the spawn roll (include/paragonspawn.inc, source "spawn"),
+// by misc/rise.src when a paragon's corpse rises again ("rise") and by .createnpc ("create").
+//
+// A new NPC's AI gives it a backpack, its random name, its spawn colour and its weapon during the first
+// setup, a moment after it is created. This script waits for that, so the layer's hue and name tag are
+// not overwritten and the damage numbers are worked out with the weapon it really holds. It then
+// restarts the AI, which reads the flee point, cast cap, notice range and regeneration at start.
+
+use uo;
+use os;
+use cfgfile;
+
+include ":paragon:include/paragon";
+
+program makeparagon( params )
+
+	var npc := params[1];
+	var layer := CInt( params[2] );
+	var source := CStr( params[3] );
+	if( !npc )
+		return 0;
+	endif
+	var npc_serial := npc.serial;
+
+	var settings := ParagonSettings();
+	var wait_ms := 1500;
+	if( settings )
+		wait_ms := CInt( GetConfigInt( settings, "LookDelayMs" ) );
+	endif
+	if( wait_ms < 500 )
+		wait_ms := 500;
+	endif
+	SleepMs( wait_ms );
+
+	// up to 10 more seconds for a slow first setup (no backpack yet, or the name not picked)
+	var tries := 0;
+	while( tries < 20 )
+		if( !SystemFindObjectBySerial( npc_serial ) )
+			return 0;	// despawned or killed before it was ready
+		endif
+		if( npc.backpack )
+			if( !Find( CStr( npc.name ), "<random>", 1 ) )
+				break;
+			endif
+		endif
+		SleepMs( 500 );
+		tries := tries + 1;
+	endwhile
+	if( !SystemFindObjectBySerial( npc_serial ) )
+		return 0;
+	endif
+	if( npc.dead )
+		return 0;
+	endif
+	// 2026-12-11 (review): a tamer or Spell Bind can take the mob during the wait above; an owned mob never
+	// gets a layer (it would have been a paragon pet)
+	if( npc.script == "tamed" or npc.master or GetObjProperty( npc, "master" ) )
+		return 0;
+	endif
+
+	var info := MakeParagon( npc, layer );
+	if( !info )
+		SysLog( "makeparagon: " + npc.npctemplate + " (" + Hex( npc_serial ) + ") layer " + layer + ": " + info.errortext );
+		return 0;
+	endif
+	RestartScript( npc );
+
+	if( info.announce )
+		if( source == "spawn" )
+			ParagonSpawnHint( npc, info, settings );
+		endif
+	endif
+	return 1;
+
+endprogram
+
+// A Gold paragon just appeared: players close by get a hint (no location, no name).
+function ParagonSpawnHint( npc, info, settings )
+
+	var hint_range := 24;
+	if( settings )
+		hint_range := CInt( GetConfigInt( settings, "HintRange" ) );
+	endif
+	if( hint_range < 1 )
+		return 0;
+	endif
+
+	var told := 0;
+	var nearby := ListMobilesNearLocationEx( npc.x, npc.y, LIST_IGNORE_Z, hint_range, LISTEX_FLAG_NORMAL + LISTEX_FLAG_HIDDEN, npc.realm );
+	foreach mobile in nearby
+		if( !mobile.npctemplate )
+			SendSysMessage( mobile, "You sense a " + info.tag + " Paragon somewhere close by.", 3, info.hue );
+			told := told + 1;
+		endif
+	endforeach
+	return told;
+
+endfunction

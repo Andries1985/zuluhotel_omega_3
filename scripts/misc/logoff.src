@@ -6,7 +6,9 @@ include "include/camouflage";
 include "include/dotempmods";
 include ":versebook:include/beastalbond";	// 2026-10-25: EndBeastalBond (ZH2.5 1.1.5 port)
 include "include/attributes";
-include "include/possess";
+// 2026-12-12: include/possess removed (dead: no .possess command exists); these two are what it brought in
+include "include/myutil";
+include "include/constants/locations";
 include ":areas:include/areafunctions";
 include ":accounts:accounts";
 
@@ -23,11 +25,13 @@ program logoff(who)
 
 	DisplayLogoff( who );
 
-	var temp := GetObjProperty(who,"realname");
-	if (temp)
-		SetName (who,temp);
-		EraseObjProperty(who,"realname");
-	endif
+	// 2026-12-12: Incognito's name and any form (Polymorph, Shapeshift, Liche, Wraithform) end here, with their
+	// stats. The old Liche cleanup near the end read three properties nothing ever set and left the form's
+	// stat entry behind.
+	Incognito_Restore( who );
+	EndForm( who );
+
+	var temp;
 	
 	temp := GetObjProperty(who, "tn");
 	if (temp)
@@ -103,15 +107,6 @@ program logoff(who)
 	EraseObjProperty(who, "#PoisonPIDs");
 	EraseObjProperty(who, "#PoisonAmt");
 
-	// Possession cleanup (#30-34): if staff logs off while possessing an
-	// NPC, fully unpossess so the staff body is restored to its real
-	// name/prefix/suffix/graphic/skills/stats and the puppet NPC has its
-	// hidden/frozen flags cleared. Without this the staff char stays
-	// stuck with the npc's appearance & the puppet remains hidden/frozen.
-	if (GetObjProperty(who, "possess"))
-		unpossess(who);
-	endif
-
 	var scripts := GetObjProperty( who, "#RunningScripts" );
 	if( scripts )
 		var process;
@@ -163,21 +158,7 @@ program logoff(who)
 	endif*/
 	// end online time counter
 	
-	// liche Fix
-	temp := getobjproperty(who, "IsLiche");
-	if (temp)
-			var str_modulation := GetObjProperty( who , "lstrmod" );
-			var dex_modulation := GetObjProperty( who , "ldexmod" );
-			var int_modulation := GetObjProperty( who , "lintmod" );
-			EraseObjProperty(who, "IsLiche");
-			EraseObjProperty(who, "Type");
-			EraseObjProperty( who , "lstrmod");
-			EraseObjProperty( who , "ldexmod");
-			EraseObjProperty( who , "lintmod");	
-			SetStrengthMod(who, GetStrengthmod(who)-str_modulation);
-			SetDexterityMod(who, GetDexteritymod(who)-dex_modulation);
-			SetIntelligenceMod(who, GetIntelligencemod(who)-int_modulation);
-	endif
+	// 2026-12-12: the "liche Fix" that stood here is replaced by EndForm at the top of this script
 
 	// #9 / #10 PvP arena (pvp.src / pvp2vs2.src) backs up the player's
 	// real Karma/Fame in "lkarma"/"lfame" on entry and restores them on

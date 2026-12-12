@@ -68,7 +68,7 @@ var tinker_cfg	:= ReadConfigFile( ":tinkering:tinker" );
 // and Blacksmithy's own resource tables, the same ones Bowcraft/Blacksmithy
 // already reuse for their own material selection (CraftMenu_GetFamily-
 // QualityDifficulty reads them directly, but TryToMakeItem below still needs
-// carpentry_cfg/blacksmithy_cfg for the CoMaterial statues' second material).
+// carpentry_cfg/blacksmithy_cfg for the statues' wood-or-ore second material).
 var carpentry_cfg   := ReadConfigFile( ":carpentry:carpentry" );
 var blacksmithy_cfg := ReadConfigFile( ":blacksmithy:blacksmithy" );
 
@@ -125,7 +125,7 @@ exported function RunTinkeringGump( character )
 			continue;
 		endif
 
-		TryToMakeItem( character, detail.slot1, choice );
+		TryToMakeItem( character, detail.slot1, choice, detail.slot2 );
 		return;
 	endwhile
 
@@ -273,7 +273,7 @@ endfunction
 // CraftMenu_ShowCategoryGump/ShowDetailGump) -- category browsing, recipe
 // visibility, and material defaulting/picking are all handled by the shared
 // craftmenu.inc now; this only does the tinkering-specific craft attempt.
-function TryToMakeItem( character , resourceRequest , item )
+function TryToMakeItem( character , resourceRequest , item , slot2Request := 0 )
 
 	var material;
 	var itemname;
@@ -292,7 +292,7 @@ function TryToMakeItem( character , resourceRequest , item )
 	// this used to gate the OLD submenu itself (choice==29) before any
 	// individual recipe was even shown; now it's a craft-time gate instead,
 	// same idea as Carpentry's NearASoulforge check.
-	if( element.Category == "Metal: Crystal Items" )
+	if( element.Category == "Ingot: Crystal Items" ) // 2026-12-11: Metal:/Wood: categories renamed Ingot:/Log: to match Carpentry
 		if( !NearAnElvenAnvilOrForge(character) )
 			SendSysMessage(character,"You must be closer to an Elven Anvil or Forge!");
 			return;
@@ -317,71 +317,64 @@ function TryToMakeItem( character , resourceRequest , item )
 		return;
 	endif
 
-	// Statues (and any future combo recipe) require a second, player-chosen
-	// material -- either wood or ore -- gated by that material's own craft
-	// skill (Carpentry for logs, Blacksmithy for ingots), on top of the base
-	// Tinkering requirement above. The chosen material's name/hue is what
-	// ends up on the finished item, not the clay.
-	var material2 := element.CoMaterial;
-	var secondaryRequest;
-	var skillid2;
+	// Second material, from the crafting window's slot 2 (Material2/
+	// Material2Type in tinker.cfg). 2026-12-11: both used to be Target()
+	// prompts, the gem one on every craft of a Make Max run.
+	//   "Log or Ingot" (statues): wood or ore, gated by that material's own
+	//     craft skill (Carpentry for logs, Blacksmithy for ingots) on top of
+	//     Tinkering; its name/hue is what ends up on the item, not the clay.
+	//   "Gem" (jewelry): one gem of any kind, a plain ingredient.
+	var material2 := CInt( element.Material2 );
+	var secondaryRequest := 0;
+	var names_from_slot2 := 0;
+	var skillid2 := 0;
 	var skill2;
 	var points2;
 
 	if( material2 )
-		SendSysmessage( character , "Select the second material (wood or ore) for this item." );
-		var use_with := Target( character , TGTOPT_CHECK_LOS );
-		if( !use_with )
+		secondaryRequest := slot2Request;
+		if( !secondaryRequest )
+			SendSysmessage( character , "You don't have the " + Lower( element.Material2Type ) + " for this item." );
 			return;
 		endif
-
-		if( !Accessible( character , use_with ) or !use_with.movable )
-			SendSysmessage( character , "You can't reach that!" );
-			return;
-		endif
-
-		if( !IsInContainer( character.backpack , use_with ) )
-			SendSysmessage( character , "That item has to be in your backpack." );
-			return;
-		endif
-
-		var use_with_diff;
-
-		if( IsLog( use_with ) )
-			skillid2 := SKILLID_CARPENTRY;
-			use_with_diff := carpentry_cfg[use_with.objtype].Difficulty;
-		elseif( IsIngot( use_with ) )
-			skillid2 := SKILLID_BLACKSMITHY;
-			use_with_diff := blacksmithy_cfg[use_with.objtype].Difficulty;
-		else
-			SendSysmessage( character , "That must be wood or metal ore." );
-			return;
-		endif
-
-		secondaryRequest := MakeBackpackRequest( character, use_with );
 
 		if(GetGlobalProperty("PHC") || GetObjProperty(character, "#PPHC"))
 			material2 := CInt(Ceil(material2/2.0)); // 2026-09-21: /2.0, see the note below
 		endif
 
-		skill2 := element.CoSkill + CInt( use_with_diff / DIVIDER );
-		if( skill2 < 1 )
-			skill2 := 1;
-		elseif( skill2 > 150 )
-			skill2 := 150;
-		endif
+		if( element.Material2Type == CRAFTMENU_FAMILY_LOG_OR_INGOT )
+			names_from_slot2 := 1;
+			var use_with_diff;
+			if( IsLog( secondaryRequest ) )
+				skillid2 := SKILLID_CARPENTRY;
+				use_with_diff := carpentry_cfg[secondaryRequest.objtype].Difficulty;
+			elseif( IsIngot( secondaryRequest ) )
+				skillid2 := SKILLID_BLACKSMITHY;
+				use_with_diff := blacksmithy_cfg[secondaryRequest.objtype].Difficulty;
+			else
+				SendSysmessage( character , "That must be wood or metal ore." );
+				return;
+			endif
 
-		if( GetEffectiveSkill( character , skillid2 ) < skill2 )
-			SendSysmessage( character , "You aren't skilled enough with that material to use it here." );
-			return;
+			skill2 := element.CoSkill + CInt( use_with_diff / DIVIDER );
+			if( skill2 < 1 )
+				skill2 := 1;
+			elseif( skill2 > 150 )
+				skill2 := 150;
+			endif
+
+			if( GetEffectiveSkill( character , skillid2 ) < skill2 )
+				SendSysmessage( character , "You aren't skilled enough with that material to use it here." );
+				return;
+			endif
+
+			points2 := CInt( (skill2 + CInt(material2 / 3)) * POINTS_MULTIPLIER / 3 );
 		endif
 
 		if( GetAvailableResource(character, secondaryRequest).total < material2 )
 			SendSysmessage( character , "You don't have enough of that material." );
 			return;
 		endif
-
-		points2 := CInt( (skill2 + CInt(material2 / 3)) * POINTS_MULTIPLIER / 3 );
 	endif
 
 	var skill := element.Skill + CInt( resource_diff / DIVIDER );
@@ -429,7 +422,7 @@ function TryToMakeItem( character , resourceRequest , item )
 	while( AutoLoop_more() && GetAvailableResource(character, resourceRequest).total >= material && (!material2 || GetAvailableResource(character, secondaryRequest).total >= material2) && NOT character.dead)
 
 		sendDiff( character , skill );
-		if( material2 )
+		if( skillid2 )
 			sendSecDiff( character , skill2 );
 			CheckSkill( character , skillid2 , skill2 , points2 );
 		endif
@@ -438,32 +431,10 @@ function TryToMakeItem( character , resourceRequest , item )
 		deedname := element.Name;
 		give_deed := element.MakeDeed;
 
-		if( item in { 0x1085 , 0x1086 , 0x1087 , 0x1088 , 0x1089 , 0x108a , 0x1535 } )
-			SendSysmessage( character , "Select a gem for this item." );
-			var thegem := Target( character , TGTOPT_CHECK_LOS );
-			if( !thegem )
-				break;
-			endif
-
-			if( (thegem.objtype > 0xf30) or (thegem.objtype < 0xf0f) )
-				SendSysmessage( character , "That is not a gem!" );
-				break;
-			endif
-
-			if( !Accessible( character , thegem ) )
-				SendSysmessage( character , "You can't reach that!" );
-				break;
-			endif
-
-			var item_cfg := ReadConfigFile( ":*:itemdesc" );
-			itemname := item_cfg[thegem.objtype].Name + " " + itemname;
-			SubtractAmount( thegem , 1 );
-		endif
-
 		_Play_Sound( character , sfx );
 
 		var namingResource := resourceRequest;
-		if( material2 )
+		if( names_from_slot2 )
 			namingResource := secondaryRequest;
 		endif
 
@@ -495,7 +466,10 @@ function TryToMakeItem( character , resourceRequest , item )
 			endif
 			var randomchance := Random(150);
 
-			if( GetObjProperty(character, "ForceExceptional") or (( randomchance < excep_ch ) && CheckSkill( character, SKILLID_TINKERING, excep_diff, 0 )) )
+			// 2026-12-12: honour the recipe's Exceptional flag (line 200 always did).
+			// Exceptional 0 items (bottles, gears, scrolls...) were rolling it, and the
+			// IsExceptional/CraftedBy CProps kept them from stacking with plain ones.
+			if( element.Exceptional and (GetObjProperty(character, "ForceExceptional") or (( randomchance < excep_ch ) && CheckSkill( character, SKILLID_TINKERING, excep_diff, 0 ))) )
 
 				//Made something Exceptional
 				if( give_deed )

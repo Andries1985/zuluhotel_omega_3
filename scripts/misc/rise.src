@@ -20,6 +20,15 @@ program rise(corpse)
 
 		var the_critter := CreateNpcFromTemplate( template , x , y , z, 0, realm );
 		if( the_critter )
+			// 2026-12-11 (paragons): a paragon that rises again stays the same layer; its chest, kill count and
+			// announcement come with the last death (paragondeath.inc skips a corpse that rises). A RiseLeavesLoot
+			// corpse (the Tainted shrines) already paid, and what rises from it is not a paragon.
+			var rise_paragon := GetObjProperty( corpse , "Paragon" );
+			if( TypeOf( rise_paragon ) == "Struct" )
+				if( !GetObjProperty( corpse , "RiseLeavesLoot" ) )
+					Start_Script( ":paragon:makeparagon" , array{ the_critter , CInt( rise_paragon.layer ) , "rise" } );
+				endif
+			endif
 			// 2026-12-06: with CProp LootOnRisen the risen body rolls its own loot group when it dies (death.src gave
 			// the first corpse none); without it, the old carry-over: the first corpse's loot moves into this pack
 			if( !GetObjProperty( corpse , "LootOnRisen" ) )

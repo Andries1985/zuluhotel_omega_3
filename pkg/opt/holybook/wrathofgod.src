@@ -20,6 +20,9 @@ program cast_shifting_earth( parms )
 
 	if (parms[1] == "#MOB")
 		caster := parms[2];
+		if( IsInSafeArea( caster ) )	// 2026-12-12: refused in safe areas, like the earth and necro attack spells
+			return;
+		endif
 		cast_on := parms[3];
 		if (parms[4])
 			circle := parms[4];
@@ -31,6 +34,11 @@ program cast_shifting_earth( parms )
 		Send_Attack( cast_on , caster , SPELLID_KARMA_BLAST );
 	else
 		caster := parms;
+		if( IsInSafeArea( caster ) )
+			SendSysMessage( caster , "This spell can not be cast here." );
+			EraseObjProperty( caster , "#Casting" );
+			return;
+		endif
 		if( TryToCast( caster, SPELLID_KARMA_BLAST ) != SUCCESS )
 			EraseObjProperty( caster , "#Casting" );
 			return;
@@ -58,11 +66,12 @@ program cast_shifting_earth( parms )
 		return;
 	endif
 
-	var magery := GetAttribute(caster, ATTRIBUTEID_MAGERY);
+	// 2026-12-12: the cursed-item doubling is applied to the karma circle below. It used to double the
+	// spell's own circle, which the karma circle then overwrote, so it did nothing.
+	var wrath_cursed := 0;
 	if( immunity == CURSED )
 		SendSysmessage( cast_on , "One of your equipped items increases the effect of the spell!" );
-		magery := magery * 2;
-		circle := circle * 2;
+		wrath_cursed := 1;
 	endif
 	var casterkarma := GetObjProperty(caster, "Karma");
 	if (!casterkarma)
@@ -72,22 +81,31 @@ program cast_shifting_earth( parms )
 	if (!castonkarma)
 		castonkarma := 0;
 	endif
-	var dif;
+	// 2026-12-12: an NPC caster always strikes its target, scaled by the size of the karma gap. The
+	// reflect rule is for players only: most NPC casters are evil (-11000), below nearly every player,
+	// so their own Wrath of God always came back on them.
+	var npc_caster := caster.isa(POLCLASS_NPC);
+	var dif := 0;
 	if (casterkarma > castonkarma)
 		dif := casterkarma - castonkarma;
 	elseif (castonkarma > casterkarma)
 		dif := castonkarma - casterkarma;
-	elseif (castonkarma == casterkarma)
+	elseif (!npc_caster)
 		SendSysmessage( caster , "You are of equal Karma!" );
 		ApplyPlanarDamage( caster , cast_on , circle , 0 , plane );
 		return;
 	endif
 	circle := dif / 1000;
+	if( wrath_cursed )
+		circle := circle * 2;
+	endif
 	var dmg := CalcSpellDamage( caster , cast_on , circle );
 	if (dmg > 175)
 		dmg := 175;
 	endif
-	if (casterkarma > castonkarma)
+	if (npc_caster)
+		ApplyPlanarDamage( caster , cast_on , circle , dmg , plane );
+	elseif (casterkarma > castonkarma)
 		ApplyPlanarDamage( caster , cast_on , circle , dmg , plane );
 	else
 		// 2026-09-22: was ApplyPlanarDamage( cast_on , caster , ... ), which put the

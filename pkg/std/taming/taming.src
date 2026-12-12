@@ -176,6 +176,13 @@ program tame( character )
 		return;
 	endif
 
+	// 2026-12-11: a paragon gets its layer, and with it the untamable flag, a moment after it spawns; that can
+	// be while the tamer is still talking to it, so the check at the top is repeated here
+	if( GetObjProperty( the_creature , "untamable" ) )
+		SendSysmessage( character , "You can't tame that!" );
+		return;
+	endif
+
 	if( !tame_timer or tame_timer < ReadGameClock() )
 
 		EraseObjProperty( the_creature , "tametimer" );

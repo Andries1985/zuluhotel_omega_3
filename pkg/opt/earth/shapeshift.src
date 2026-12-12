@@ -24,6 +24,13 @@ program shapeshift( caster )
 		return;
 	endif
 
+	// 2026-12-12: no form while riding; refused before any mana is spent
+	if( Form_BlockedByMount( caster ) )
+		SendSysMessage( caster , "You cannot change your form while riding." );
+		EraseObjProperty( caster , "#Casting" );
+		return;
+	endif
+
 	if( TryToCast( caster, SPELLID_SHAPESHIFT ) != SUCCESS )
 		EraseObjProperty( caster , "#Casting" );
 		return;
@@ -101,7 +108,7 @@ program shapeshift( caster )
 
 	SetObjProperty(caster, "old_colah", caster.color);
 
-	PolymorphMobile( caster , elem.graphic , 0 , duration , mod_amount );
+	PolymorphMobile( caster , elem.graphic , 0 , duration , mod_amount , 0 , "shapeshift" );
 	SendBoostMessage( caster, caster, "shapeshift", mod_amount, duration, 0 );
 
 endprogram

@@ -1,6 +1,7 @@
 // include "include/starteqp";
 include ":spawnpoint:customnpc";
 include "include/npcspawncolor";	// 2026-12-09: colorlist / colorrange spawn hue (ApplySpawnHue)
+include "include/paragonread";	// 2026-12-11: ParagonFleePoint / ParagonCasts
 
 set_critical(0);
 var ammotype;
@@ -18,6 +19,7 @@ var flee_point := speechelem.flee_point;
 if (!flee_point)
         flee_point := 10;
 endif
+flee_point := ParagonFleePoint( me, flee_point );	// 2026-12-11: a paragon never flees (include/paragonread)
 
 var mybow := npccfg[me.npctemplate].missileweapon;
 

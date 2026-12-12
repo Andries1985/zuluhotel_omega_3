@@ -5,6 +5,7 @@ use cfgfile;
 include "include/random";
 include "include/randname";
 include "include/anchors";
+include "include/paragonread";	// 2026-12-11: ParagonFleePoint / ParagonCasts
 
 var me := self();
 
@@ -18,6 +19,7 @@ flee_point := speechelem.flee_point;
 if (!flee_point)
         flee_point := 10;
 endif
+flee_point := ParagonFleePoint( me, flee_point );	// 2026-12-11: a paragon never flees (include/paragonread)
 
 if (!me.backpack)
 	var newbackpack := CreateItemAtLocation(me.x, me.y, me.z, 0xe75, 1, me.realm);

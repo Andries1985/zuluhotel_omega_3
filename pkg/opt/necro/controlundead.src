@@ -7,6 +7,7 @@ include "include/classes";
 include "include/client";
 include "include/attributes";
 include "include/managers";
+include "include/magicbind";
 
 const SPELL_EFFECT_TYPE_MOVING 	:= MOVING_SPELL_CONTROL_UNDEAD;
 const SPELL_EFFECT_ID		:= FX_SPELL_CONTROL_UNDEAD;
@@ -67,6 +68,14 @@ program cast_controlundead( parms )
 		return;
 	endif
 
+	// 2026-12-12: not another player's pet, summon or bound creature. It used to take any of them with no
+	// contest, and at the end left the pet with no master (lost to its owner).
+	if( cast_on.script == "tamed" || GetObjProperty( cast_on , "master" ) || GetObjProperty( cast_on , "summoned" ) || GetObjProperty( cast_on , "charmed" ) || GetObjProperty( cast_on , "animated" ) )
+		SendSysmessage( caster , "That creature already has a master." );
+		EraseObjProperty( caster , "#Casting" );
+		return;
+	endif
+
 	var conf	:= ReadConfigFile ("::npcdesc");
 	var elem	:= FindConfigElem(conf, cast_on.npctemplate);
 	if (!elem)
@@ -91,8 +100,10 @@ program cast_controlundead( parms )
 
 	var duration := ModifyWithMagicEfficiency( caster , GetEffectiveSkill( caster , SKILLID_MAGERY ) * 3 );
 	var protect := GetResultingPlaneProtection( cast_on , plane );
+	// 2026-12-12: necro protection is a percent (40 keeps 60% of the duration, 100 or more makes it immune); it
+	// was read as a level from 1 to 5 (4% made it immune)
 	if( protect )
-		duration := duration - ( duration * protect * 0.25 );
+		duration := Cint( duration * ( 100 - protect ) / 100 );
 		if( duration < 1 )
 			SendSysmessage( caster , "This undead is immuned to your spell!" );
 			EraseObjProperty( caster , "#Casting" );
@@ -100,22 +111,24 @@ program cast_controlundead( parms )
 		endif
 	endif
 	
-	var oldscript := cast_on.script;
 	SendSysmessage( caster , "Control Undead is successful!" );
-	WarnManagerOfNpcDeath(cast_on);
+	// 2026-12-12: both spawners are told (the area spawner kept counting it), the original script is kept in
+	// "charmed" and the end time on the creature, so a restart can't leave it a permanent pet (include/magicbind.inc)
+	LeaveSpawnersForGood( cast_on );
 	SetObjProperty( cast_on , "master" , caster.serial );
-	EraseObjProperty( cast_on, "SpawnPoint" );
-	EraseObjProperty( cast_on, "Anchor" );
-	SetObjProperty( cast_on, "charmed", 1 );
+	SetObjProperty( cast_on, "charmed", cast_on.script );
+	var bind_until := MagicBind_Start( cast_on , duration );
 	PrintTextAbove( cast_on, "You take control of " + cast_on.name );
+	cast_on.setmaster( caster );
 	cast_on.script := "tamed";
 	RestartScript( cast_on );
 	
 	EraseObjProperty( caster , "#Casting" );
 	Sleep( duration );
-	
-	cast_on.script := oldscript;
-	RestartScript( cast_on );
-	EraseObjProperty( cast_on , "master" );	
+
+	// still this binding (not released, dead or ended by its AI)
+	if( MagicBind_Until( cast_on ) == bind_until )
+		MagicBind_End( cast_on );
+	endif
 
 endprogram

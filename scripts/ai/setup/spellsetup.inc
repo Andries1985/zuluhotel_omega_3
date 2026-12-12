@@ -2,6 +2,7 @@ use npc;
 
 include "include/starteqp";
 include "include/npcspawncolor";	// 2026-12-09: colorlist / colorrange spawn hue (ApplySpawnHue)
+include "include/paragonread";	// 2026-12-11: ParagonFleePoint / ParagonCasts
 include ":spawnpoint:customnpc";
 include "include/random";
 include "include/randname";
@@ -26,6 +27,7 @@ speech := getconfigstring(speechelem, "speech") ;
 spells := GetConfigStringArray( speechelem, "spell" );
 cast_pct := speechelem.cast_pct;
 num_casts  := speechelem.num_casts;	// 2026-12-05: casts allowed per fight (spellcombatevent.inc); unset = unlimited. count_casts removed.
+num_casts  := ParagonCasts( me, num_casts );	// 2026-12-11: a paragon gets more casts where the template caps them
 saywords := speechelem.saywords;
 if (!cast_pct)
         cast_pct := 50;	// 2026-12-06: % chance per 2 s check that a spell goes off; 50 = the old fixed rate (~15 casts a minute)
@@ -34,6 +36,7 @@ flee_point := speechelem.flee_point;
 if (!flee_point)
         flee_point := 10;
 endif
+flee_point := ParagonFleePoint( me, flee_point );	// 2026-12-11: a paragon never flees (include/paragonread)
 
 if(GetObjProperty(me, "Champion"))
 	me.title_guild := "Champion";

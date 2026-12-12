@@ -107,6 +107,11 @@ Exported Function CheckDrop6017(char, ByRef packet)
   var inhand := char.getgottenitem();
   If (serial and inhand and inhand.serial == serial)
     var target_serial := packet.GetInt32(11);
+    // 2026-12-12: the core refuses a drop onto a wall tile with its generic
+    // "too far away" reply; say how wall decorations are really hung.
+    if( target_serial == -1 )
+      DropHint_WallDrop( char, packet );
+    endif
     if(TryPartialStack(char, inhand, target_serial))
         return CORE_IGNORE;
     endif
@@ -136,9 +141,33 @@ Exported Function CheckDrop6017(char, ByRef packet)
 		return CORE_OK;
 	endif
  // IncrementScriptErrorCounter(char);
- 
+
   return CORE_IGNORE;
 EndFunction
+
+// A ground drop whose x,y holds a wall (map static, multi or static-house item)
+// within reach: the core will refuse it as "too far away", so explain the
+// Interior Decorator route. Only a hint, the drop itself is left to the core.
+function DropHint_WallDrop( char, byref packet )
+	var drop_x := packet.GetInt16(5);
+	var drop_y := packet.GetInt16(7);
+	var drop_z := packet.GetInt8(9);
+	if( drop_z > 127 )
+		drop_z := drop_z - 256;
+	endif
+	if( CoordinateDistance( char.x, char.y, drop_x, drop_y ) > 2 )
+		return 0;
+	endif
+	var walls := ListStaticsNearLocationWithFlag( drop_x, drop_y, drop_z, 0, TILEDATA_FLAG_WALL, char.realm );
+	if( !walls.size() )
+		walls := ListItemsNearLocationWithFlag( drop_x, drop_y, drop_z, 0, TILEDATA_FLAG_WALL, char.realm );
+	endif
+	if( walls.size() )
+		SendSysMessage( char, "Items can't be dropped onto a wall. Set it down beside the wall, lock it down, then use an interior decorator to move it onto the wall.", FONT_NORMAL, 2595 );
+		return 1;
+	endif
+	return 0;
+endfunction
 
 //This is so you can't target players in no-pk zones (lazy way to remove all ways to kill ppl).
 exported Function OnTarget( who, byref Packet )

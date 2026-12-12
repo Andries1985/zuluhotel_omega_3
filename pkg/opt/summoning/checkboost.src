@@ -11,6 +11,10 @@ program checkboost()
 
 	while(1)
 		foreach player in EnumerateOnlineCharacters()
+			// 2026-12-12: a form with no stat entry behind it, or long past its time, ends here (staff too),
+			// and so does an Incognito past its time
+			Form_WatchdogCheck( player );
+			Incognito_WatchdogCheck( player );
 			var allmods := GetObjProperty( player , "#mods" );
 			if(allmods)
 				var newmods := {};
@@ -83,13 +87,14 @@ function DoubleCheckMod(who)
 		who.ar_mod := who.ar_mod - arAmt;
 	endif
 	if(!who.dead)
-		if(GetObjProperty( who, "IsLiche" ))						
+		if(GetObjProperty( who, "IsLiche" ) && !GetObjProperty( who, "ActiveForm" ))	// 2026-12-12: not a Liche just cast
 			EraseObjProperty( who, "IsLiche" );
 			if(GetObjProperty( who, "Type" ) == "Undead")
 				EraseObjProperty( who, "Type" );
 			endif
 		endif
-		if(who.cmdlevel < 1)
+		// 2026-12-12: a form that has just started is the form check's business (its stat entry is still on its way)
+		if(who.cmdlevel < 1 && !GetObjProperty( who, "ActiveForm" ))
 			if(who.graphic != who.trueobjtype)
 				who.graphic := who.trueobjtype;
 			endif

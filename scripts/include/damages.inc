@@ -25,6 +25,7 @@ const DMGID_NO_RESIST	:= 0x0800;
 
 include "include/attributes";
 include "include/combatlog";	// 2026-12-06: CLogDamage (.combatlog)
+include "include/paragonread";	// 2026-12-11: ParagonDamageMultiplier (a paragon's own damage multiplier)
 //include "include/constants";
 include ":karmafame:karmafame";
 //include "include/mobileutil";
@@ -96,6 +97,21 @@ endfunction
 
 // 2026-10-29: pvp_cut 0 skips the global PvP slowdown below; used by poison ticks (processpoisonmod's
 // PoisonTick(), which pre-applies its own PvP factor) (ZH2.5 1.1.5 port)
+// 2026-12-12: the engine ignores any single ApplyRawDamage above 65535
+// (vitalmod.cpp, USHRT_MAX), so a lethal GetHP+3 blow on an NPC past that
+// (paragons reach 100,000 HP) did nothing at all. Deal it in 65535 pieces.
+function Damages_RawDamageChunked( who, dmg )
+	var result := 0;
+	while( dmg > 65535 )
+		result := ApplyRawDamage( who, 65535 );
+		dmg := dmg - 65535;
+		if( !result or who.dead )
+			return result;
+		endif
+	endwhile
+	return ApplyRawDamage( who, dmg );
+endfunction
+
 function ApplyTheDamage( who, by_who, dmg, attack_type := DMGID_PHYSICAL, pvp_cut := 1 )
 
 	//Print("In ApplyTheDamage with damage: " + dmg);
@@ -111,6 +127,14 @@ function ApplyTheDamage( who, by_who, dmg, attack_type := DMGID_PHYSICAL, pvp_cu
 		return 0;
 	elseif( IsImmunedFromThisDamageType( who, dmg, attack_type ) )
 		return 0;
+	endif
+
+	// 2026-12-11 (Slimes): an NPC remembers when fire last reached it ("#": not saved). A slime does not split
+	// within 10 seconds of it, and a FleesFire creature runs (ai/combat/slimecombatevent.inc, npcabilities.inc).
+	if( attack_type & DMGID_FIRE )
+		if( who.isA(POLCLASS_NPC) )
+			SetObjProperty( who, "#FireHit", ReadGameClock() );
+		endif
 	endif
 
 	if (Getobjproperty(who, "LottoDrops"))
@@ -193,19 +217,19 @@ function ApplyTheDamage( who, by_who, dmg, attack_type := DMGID_PHYSICAL, pvp_cu
 			PrintTextAbovePrivate( by_who , "I've dealt this much damage: " +dmg, by_who );
 			PrintTextAbovePrivate( who , "I received this much damage: " +dmg, who );
 		endif
-		return ApplyRawDamage( who, dmg );
+		return Damages_RawDamageChunked( who, dmg );
 	elseif( !by_who.IsA(POLCLASS_MOBILE) )
 		if(DEBUG_MODE)
 			PrintTextAbovePrivate( by_who , "I've dealt this much damage: " +dmg, by_who );
 			PrintTextAbovePrivate( who , "I received this much damage: " +dmg, who );
 		endif
-		return ApplyRawDamage( who, dmg );
+		return Damages_RawDamageChunked( who, dmg );
 		if(DEBUG_MODE)
 			PrintTextAbovePrivate( by_who , "I've dealt this much damage: " +dmg, by_who );
 			PrintTextAbovePrivate( who , "I received this much damage: " +dmg, who );
 		endif
 	elseif( by_who == who )
-		return ApplyRawDamage( who, dmg );
+		return Damages_RawDamageChunked( who, dmg );
 	endif
 	
 	SetScriptController(by_who);
@@ -225,7 +249,7 @@ function ApplyTheDamage( who, by_who, dmg, attack_type := DMGID_PHYSICAL, pvp_cu
 								PrintTextAbovePrivate( by_who , "I've dealt this much damage: " +dmg, by_who );
 								PrintTextAbovePrivate( who , "I received this much damage: " +dmg, who );
 							endif
-							return ApplyRawDamage( who, dmg );
+							return Damages_RawDamageChunked( who, dmg );
 						else
 							guild1 := FindGuild( guild1 );
 							guild2 := FindGuild( guild2 );
@@ -234,13 +258,13 @@ function ApplyTheDamage( who, by_who, dmg, attack_type := DMGID_PHYSICAL, pvp_cu
 									PrintTextAbovePrivate( by_who , "I've dealt this much damage: " +dmg, by_who );
 									PrintTextAbovePrivate( who , "I received this much damage: " +dmg, who );
 								endif
-								return ApplyRawDamage( who, dmg );
+								return Damages_RawDamageChunked( who, dmg );
 							elseif( guild1.IsAllyGuild(guild2) )
 								if(DEBUG_MODE)
 									PrintTextAbovePrivate( by_who , "I've dealt this much damage: " +dmg, by_who );
 									PrintTextAbovePrivate( who , "I received this much damage: " +dmg, who );
 								endif
-								return ApplyRawDamage( who, dmg );
+								return Damages_RawDamageChunked( who, dmg );
 							endif
 						endif
 					endif
@@ -273,7 +297,7 @@ function ApplyTheDamage( who, by_who, dmg, attack_type := DMGID_PHYSICAL, pvp_cu
 	endif
 	//Print("In applythedamage: Old damage was : " + olddmg + " New damage is: " + newdmg + " damage is being applied to " + who.name + " by " + by_who.name + " with attack type " + Hex(attack_type));
 
-	return ApplyRawDamage( who, dmg );
+	return Damages_RawDamageChunked( who, dmg );
 
 endfunction
 

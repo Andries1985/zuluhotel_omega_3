@@ -101,10 +101,12 @@ program cast_kill( parms )
 	var victimlevel := GetHP(cast_on);
 	var instantkill := Cint( magery * multiplier / 3 );
 	
+	// 2026-12-12: necro protection is a percent (40 keeps 60% of the threshold, 100 or more leaves no instant
+	// kill, a weakness raises it). It was read as a level from 1 to 5: 4% cut the threshold to 1 HP.
 	if( protection )
-		instantkill := instantkill - Cint( instantkill * protection * 0.25 );
-		if( instantkill < 1 )
-			instantkill := 1;
+		instantkill := Cint( instantkill * ( 100 - protection ) / 100 );
+		if( instantkill < 0 )
+			instantkill := 0;
 		endif
 	endif
 	

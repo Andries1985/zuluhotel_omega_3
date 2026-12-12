@@ -81,7 +81,7 @@ program walkon_parafield( who , item )
 		endif
 		if( CanMod( who , "p" ) )
 			if( !GetObjProperty( who , "FreeAction" ) )
-				if( !CheckSkill( who , SKILLID_MAGICRESISTANCE , diff , points ) )
+				if( !MagicResistRoll( who , diff , points ) )	// 2026-12-12: was CheckSkill, which an NPC always passes
 					PlayObjectCenteredEffect( who , FX_SPELL_PARALYZE , SPEED_SPELL_PARALYZE , LOOP_SPELL_PARALYZE );
 					PlaySoundEffect( who , SFX_SPELL_PARALYZE );
 					DoTempMod( who , "p" , 1 , duration );

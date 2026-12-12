@@ -53,6 +53,7 @@ if (song_delay < 2)
 	song_delay := 8;
 endif
 var num_songs := CInt(speechelem.num_songs);
+num_songs := ParagonSongs( me, num_songs );	// 2026-12-11: a paragon gets more songs where the template caps them (paragonread, via killpcssetup.inc)
 var bard_backoffs := 0;
 
 program KillPlayers()

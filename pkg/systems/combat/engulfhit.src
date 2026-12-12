@@ -1,0 +1,46 @@
+// engulfhit.src -- the Gelatinous Cube's engulf (2026-12-11, Slimes rework).
+// ChanceOfEffect % of its hits hold the target for 2 seconds and burn it with acid (6d6+39, not reduced by
+// armour). Free Action, or a hold already on the target, blocks it. A short-hold version of paralyzehit,
+// which holds for 15 seconds.
+
+use uo;
+use os;
+
+include "include/spelldata";
+include "include/dotempmods";
+include ":combat:hitscriptinc";
+include "include/random";
+include "include/areas";
+include "include/acidwear";
+
+program engulfhit( attacker, defender, weapon, armor, basedamage, rawdamage )
+
+	if( Lower( TypeOf( attacker ) ) == "array" )
+		defender   := attacker[2];
+		weapon     := attacker[3];
+		armor      := attacker[4];
+		basedamage := attacker[5];
+		rawdamage  := attacker[6];
+		attacker   := attacker[1];
+	endif
+
+	var chance := CInt( GetObjProperty( weapon, "ChanceOfEffect" ) );
+	if( !IsPvPBlockedByArea( attacker, defender ) )
+		if( RandomDiceStr( "1d100" ) <= chance )
+			if( CanMod( defender, "p" ) )
+				if( !GetObjProperty( defender, "FreeAction" ) )
+					CLogEffect( attacker, defender, "engulf 2s (weapon hit " + chance + "%)" );
+					PrintTextAbove( attacker, "*" + attacker.name + " engulfs " + defender.name + "!*" );
+					DoTempMod( defender, "p", 1, 2 );
+					AcidBurn( defender, attacker );
+				else
+					CLogEffect( attacker, defender, "engulf blocked (FreeAction)" );
+				endif
+			endif
+		endif
+	endif
+
+	rawdamage := RecalcDmg( attacker, defender, weapon, armor, basedamage );
+	DealDamage( attacker, defender, weapon, armor, basedamage, rawdamage );
+
+endprogram

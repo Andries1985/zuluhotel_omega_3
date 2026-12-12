@@ -13,13 +13,11 @@ program polymorphing( parms )
 	var new_form	:= Cint( parms[2] );
 	var new_color	:= Cint( parms[3] );
 	var duration	:= Cint( parms[4] );
-	var mods;
-	if( parms[5] )
-		mods := parms[5];
-	endif
-	var liche;
-	if( parms[6] )
-		liche := parms[6];
+	var mods	:= Cint( parms[5] );
+	var liche	:= parms[6];
+	var kind	:= parms[7];
+	if( !kind )
+		kind := "poly";
 	endif
 	
 	if( !CanMod( cast_on , "poly" ) )
@@ -29,30 +27,45 @@ program polymorphing( parms )
 
 	// 2026-10-03: refuse BEFORE the body changes when the poly mod would be refused (an armor buff is
 	// running), otherwise nothing ever reverts the graphic.
-	if( mods and !CanModNoConflict( cast_on , "poly" ) )
+	// 2026-12-12: checked for every form now, since every form gets a stat entry (see below)
+	if( !CanModNoConflict( cast_on , "poly" ) )
 		SendSysMessage( cast_on , "Another buff you are under conflicts with that form." );
 		return;
 	endif
 
-	var old_graphic := cast_on.graphic;
-	var old_color	:= cast_on.color;
-	SetObjProperty(cast_on, "old_colah", cast_on.color);
-	var serial := cast_on.serial;
-	
-	if(!GetEquipmentByLayer( cast_on, 25 ))
-		cast_on.graphic := new_form;
+	// 2026-12-12: no form while riding (the body used to stay the rider's while the stats changed). The spells
+	// refuse before any mana is spent; this is the last check.
+	if( Form_BlockedByMount( cast_on ) )
+		SendSysMessage( cast_on , "You cannot change your form while riding." );
+		return;
 	endif
+
+	if( cast_on.dead )
+		return;
+	endif
+
+	// 2026-12-12: the durable form marker, so logoff, death, login and the watchdog can always end it
+	SetObjProperty( cast_on, "old_colah", cast_on.color );
+	Form_Start( cast_on , kind , duration );
+	if( liche )
+		SetObjProperty( cast_on, "IsLiche", 1 );
+		if( !cast_on.isA(POLCLASS_NPC) )
+			SetObjProperty( cast_on, "Type", "Undead" );
+		endif
+	endif
+
+	cast_on.graphic := new_form;
 	if( new_color )
 		cast_on.color := new_color;
 	else
 		cast_on.color := 0;
 	endif
 
-	if( mods )
-		if(!liche)
-			DoTempMod( cast_on , "poly" , mods , duration );
-		else
-			DoTempMod( cast_on , "poly" , mods , duration , liche);
-		endif
+	// 2026-12-12: always a stat entry, even at 0, so its timer ends the form (a Polymorph that rolled no
+	// bonus used to have none, and the watchdog put the body back within 5 seconds)
+	if( liche )
+		DoTempMod( cast_on , "poly" , mods , duration , liche );
+	else
+		DoTempMod( cast_on , "poly" , mods , duration );
 	endif
 endprogram

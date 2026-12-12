@@ -28,6 +28,7 @@ include "include/bard";
 include "include/eventid";
 include "include/classes";
 include "include/attributes";
+include "include/npcdifficulty";	// 2026-12-12: GetNpcDifficultyOverride, as provocation/peacemaking use
 
 
 program Enticement( who )
@@ -84,6 +85,16 @@ program Enticement( who )
 
 	elem := FindConfigElem( configfile, subject.npctemplate );
 	difficulty := Cint( elem.entice );
+	// 2026-12-11: an instance "entice" value beats the template field, as provoke and peacemake already do
+	// (a paragon carries one: its template value plus the layer's bard bonus)
+	// 2026-12-12: and an instance 0 means "cannot be enticed", as provocation treats provoke 0
+	var own_entice := GetNpcDifficultyOverride( subject, "entice" );
+	if( own_entice == 0 )
+		SendSysMessage( who, "You cannot entice that!" );
+		return 0;
+	elseif( own_entice > 0 )
+		difficulty := own_entice;
+	endif
 	
 	if( !difficulty )
 		difficulty := 100;

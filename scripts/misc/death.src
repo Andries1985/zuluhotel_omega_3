@@ -23,6 +23,7 @@ include ":lootlottery:lootlottery";
 include ":containers:storageAreas";
 include ":warriorforhire:include/wfhcommon";	// 2026-10-10: WFH_MAX_DEATHS
 include ":warriorforhire:include/wfhescrow";	// 2026-10-10: WFH_EscrowCorpseGear for a warrior its owner gave up
+include ":paragon:include/paragondeath";	// 2026-12-11: ParagonCorpseDeath (the chest, the kill count, the Gold world message)
 
 program npcdeath(corpse)
 
@@ -222,6 +223,16 @@ program npcdeath(corpse)
 		return DestroyItem(corpse);
 	endif
 
+	// 2026-12-11 (paragons): does this death leave the paragon chest? Not when the NPC itself was set to drop
+	// nothing (a risen body is noloot only because it carries the first corpse's loot, so it still does), and
+	// not in a safe zone (below). Loot Lottery bags do not replace it: the chest always goes on the corpse.
+	var paragon_chest_ok := 1;
+	if( GetObjProperty( corpse, "noloot" ) )
+		if( !GetObjProperty( corpse, "RiseLootTransfer" ) )
+			paragon_chest_ok := 0;
+		endif
+	endif
+
 	if (Getobjproperty(corpse, "LottoDrops"))
 		LootLottery(corpse);
 		if(GetObjProperty(corpse, "LottoLootBag"))
@@ -235,6 +246,7 @@ program npcdeath(corpse)
 	if (IsInSafeArea(corpse) && GetObjProperty(corpse,"npctemplate") != "warriorforhire" && !GetObjProperty( corpse, "master" ))
 		PrintTextAbove(corpse, "*The magic surrounding the area strips the corpse of any items*", 3, 87);
 		SetObjProperty(corpse, "noloot", 1);
+		paragon_chest_ok := 0;	// 2026-12-11: no paragon chest in a safe zone either
 	endif
 
 	// 2026-12-06: CProp LootOnRisen (the Rat King): this corpse rolls no loot and keeps no gear; the body it
@@ -259,6 +271,13 @@ program npcdeath(corpse)
 	else
 		MakeLoot(corpse);
 		RegisterNPC(corpse);
+	endif
+
+	// 2026-12-11 (paragons): the chest goes into the corpse (the nocorpse block below drops it on the ground
+	// with everything else), the killer's paragon kill is counted and a Gold kill is announced. A body that
+	// rises again pays nothing here: the layer moves to the risen body (misc/rise.src).
+	if( ParagonInfo( corpse ) )
+		ParagonCorpseDeath( corpse, paragon_chest_ok );
 	endif
 	
 	if( nocorpse )

@@ -7,6 +7,8 @@
 // week, and it re-rolled the type every minute, so the 50%/10% bonus-hour roll checked a
 // random type instead of the one that ran. The flag names are unchanged, so every script
 // that reads PHH/PHC/PHS works as before.
+// 2026-12-11: type 1 is the Paragon Hour now (flag PHP: paragon spawn rates x paragon.cfg PowerHourRate);
+// the Hunting hour (PHH) and its loot doubling are gone.
 //
 // Started by start.src at boot (and by .phadmin if it is found dead). Runs
 // forever, ticking once a minute or sooner when nudged with a "ph_wake"
@@ -83,6 +85,11 @@ endprogram
 
 // Heals state the old in-memory scheduler could leave behind, or that a restart interrupted.
 function RecoverAfterRestart()
+
+	// 2026-12-11: a Hunting hour that was running when the Paragon Hour replaced it: clear it and its end time
+	if(GetGlobalProperty(PH_GPROP_OLD_HUNT))
+		PH_ClearActive();
+	endif
 
 	var active := PH_ActiveType();
 

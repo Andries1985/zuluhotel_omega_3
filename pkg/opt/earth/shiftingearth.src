@@ -65,33 +65,27 @@ program cast_shifting_earth( parms )
 		return;
 	endif
 
-	var magery := GeteffectiveSkill(caster, SKILLID_MAGERY);
+	var curse_doubled := 0;
 	if( immunity == CURSED )
 		SendSysmessage( cast_on , "One of your equipped items increases the effect of the spell!" );
-		magery := magery * 2;
+		curse_doubled := 1;
 		circle := circle * 2;
 	endif
 
 	var dmg := CalcSpellDamage( caster , cast_on , circle );
 	ApplyElementalDamage( caster , cast_on , circle , dmg , element );
 
-        if( !CanMod( cast_on , "dex" ) )
-        	EraseObjProperty( caster , "#Casting" );
-                return;
-        endif
-        
-	var prot := GetResultingElementalProt( cast_on , element );
-	if( prot )
-		magery := Cint( magery - ( magery * prot / 10 ) );
+	if( !CanMod( cast_on , "dex" ) )
+		EraseObjProperty( caster , "#Casting" );
+		return;
 	endif
-	
-	if( magery < 1 )
-		magery := 1;
-	endif
-	
+
 	EraseObjProperty( caster , "#Casting" );
-        var mod_amount := Resisted( caster , cast_on , circle , GetModAmount( caster ) );
-	var duration := GetModDuration( caster );
-        DoTempMod( cast_on , "dex" , 0 - mod_amount , duration );
+	// 2026-12-12: the curse is scaled by the target's earth protection and doubled by a cursed item
+	// (ElementalCurseAmount, dotempmods.inc); the protection maths that sat here was never used
+	var mod_amount := ElementalCurseAmount( caster , cast_on , circle , element , curse_doubled );
+	if( mod_amount > 0 )
+		DoTempMod( cast_on , "dex" , 0 - mod_amount , GetModDuration( caster ) );
+	endif
 
 endprogram

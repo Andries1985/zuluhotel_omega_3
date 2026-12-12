@@ -32,14 +32,15 @@ program mass_dispel ( parms, spell_id )
 		endif
 	else
         caster := parms;
-		if (IsPaladin(caster))
-			SendSysMessage(caster, "Paladins may not cast this spell!");
-			return 0;
-		endif
 		// For scrolls, StartSpellScript isn't working >:(
 		if (TypeOf(parms) == "Array")
 			caster := parms[1];
 			spell_id := parms[2];
+		endif
+		// 2026-12-12: the scroll unpack now comes first; the Paladin check used to look at the scroll's array and let a scroll cast through
+		if (IsPaladin(caster))
+			SendSysMessage(caster, "Paladins may not cast this spell!");
+			return 0;
 		endif
 		if (TryToCast( caster, spell_id ) != SUCCESS);
 			EraseObjProperty(caster, "#Casting");
@@ -88,7 +89,7 @@ program mass_dispel ( parms, spell_id )
 					dispel_power := Cint( dispel_power * ClasseBonus( caster, CLASSEID_MAGE ) );
 				endif
 		
-				if( !CheckSkill( mobile, SKILLID_MAGICRESISTANCE, dispel_power, 50 ))
+				if( !MagicResistRoll( mobile, dispel_power, 50 ) )	// 2026-12-12: was CheckSkill, which an NPC always passes
 					PlaySoundEffect( mobile, SFX_SPELL_DISPEL );
 					MoveObjectToLocation( mobile, DEFAULT_LOCATION_NPC_RELOCATION_X, DEFAULT_LOCATION_NPC_RELOCATION_Y, DEFAULT_LOCATION_NPC_RELOCATION_Z, DEFAULT_LOCATION_NPC_RELOCATION_R, MOVEOBJECT_FORCELOCATION );
 					// was ApplyTheDamage(x,GetMaxHP(x)+n), silently no-ops above 65535 HP;
@@ -113,7 +114,7 @@ program mass_dispel ( parms, spell_id )
 					dispel_power := Cint( dispel_power * ClasseBonus( caster, CLASSEID_MAGE ) );
 				endif
 		
-				if( !CheckSkill( mobile, SKILLID_MAGICRESISTANCE, dispel_power, 50 ))
+				if( !MagicResistRoll( mobile, dispel_power, 50 ) )	// 2026-12-12: was CheckSkill, which an NPC always passes
 					PlaySoundEffect( mobile, SFX_SPELL_DISPEL );
 					// was ApplyTheDamage(x,GetMaxHP(x)+n), silently no-ops above 65535 HP;
 					// set KilledBy/KilledBySerial manually so RegisterNPC/ProcessQuestKill still credit the kill

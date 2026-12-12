@@ -1,0 +1,119 @@
+// puzzle.src -- one run of the Plague Beast Lord puzzle window (2026-12-11).
+// Started with { player, lord } when a blade is used on a hardened Lord (scripts/items/bladed.src) and by
+// .testplaguepuzzle. Only the player who cut it open may work on it, within 2 tiles. Closing the window keeps
+// the puzzle (CProp PuzzleState on the Lord): a blade on the beast opens it again while time remains.
+// The clock is the Lord's own script (include/plaguelord.inc): it sets PuzzleResult "failed" when the 90
+// seconds or a bleeding wound run out, and it is that script that makes the beast dissolve, solved or not.
+
+use uo;
+use os;
+
+include ":plaguebeast:include/plaguepuzzle";
+
+program plaguepuzzle( params )
+
+	var who := params[1];
+	var lord := params[2];
+	if( !who or !lord )
+		return 0;
+	endif
+	var lord_serial := lord.serial;
+	if( !GetObjProperty( lord, "Hardened" ) )
+		return 0;
+	endif
+	if( Distance( who, lord ) > PP_RANGE )
+		SendSysMessage( who, "You must stand next to the plague beast to cut it open." );
+		return 0;
+	endif
+
+	var opener := CInt( GetObjProperty( lord, "#PuzzleOpener" ) );
+	if( opener )
+		if( opener != who.serial )
+			SendSysMessage( who, "That is being used by someone else." );
+			return 0;
+		endif
+	endif
+	var old_pid := CInt( GetObjProperty( lord, "#PuzzlePid" ) );
+	if( old_pid )
+		if( GetProcess( old_pid ) )
+			return 0;	// this player's window is already up
+		endif
+	endif
+
+	var st := GetObjProperty( lord, "PuzzleState" );
+	if( TypeOf( st ) != "Struct" )
+		st := PP_NewState();
+		SendSysMessage( who, "* You slice through the plague beast's amorphous tissue *" );
+		PP_Step( lord, who, "slices through the plague beast's amorphous tissue" );
+		PlaySoundEffect( lord, 0x248 );
+	endif
+	// 2026-12-11 (review): the deadlines go on the Lord before the opener does. The Lord's own loop starts
+	// its clock when it sees "#PuzzleOpener"; with the opener first it could read an end time of 0 and fail
+	// the puzzle the moment it opened.
+	PP_Save( lord, st );
+	SetObjProperty( lord, "#PuzzleOpener", who.serial );
+	SetObjProperty( lord, "#PuzzlePid", GetPid() );
+
+	while( 1 )
+		if( !SystemFindObjectBySerial( lord_serial ) )
+			break;	// it has dissolved
+		endif
+		if( GetObjProperty( lord, "PuzzleResult" ) )
+			SendSysMessage( who, "The plague beast dissolves before you can finish." );
+			break;
+		endif
+		if( who.dead )
+			break;
+		endif
+
+		st.beat := 1 - CInt( st.beat );
+		var gump := PP_BuildGump( st );
+		var result := GFSendGump( who, gump );
+		var pressed := CInt( result[0] );
+
+		if( !SystemFindObjectBySerial( lord_serial ) )
+			break;
+		endif
+		if( GetObjProperty( lord, "PuzzleResult" ) )
+			SendSysMessage( who, "The plague beast dissolves before you can finish." );
+			break;
+		endif
+		if( !pressed )
+			SendSysMessage( who, "You step back from the plague beast. Use a blade on it to look inside again." );
+			break;
+		endif
+		if( Distance( who, lord ) > PP_RANGE )
+			SendSysMessage( who, "You are too far from the plague beast." );
+			continue;
+		endif
+
+		var outcome := PP_Press( who, lord, st, pressed );
+
+		// a cut takes a few seconds: the beast may be gone by the time it is done
+		if( !SystemFindObjectBySerial( lord_serial ) )
+			break;
+		endif
+		if( GetObjProperty( lord, "PuzzleResult" ) )
+			SendSysMessage( who, "The plague beast dissolves before you can finish." );
+			break;
+		endif
+
+		if( outcome == "solved" )
+			var prize := CreateItemInBackpack( who, PP_OBJ_CORE, 1 );
+			if( !prize )
+				prize := CreateItemAtLocation( who.x, who.y, who.z, PP_OBJ_CORE, 1, who.realm );
+			endif
+			SendSysMessage( who, "* You remove the plague mutation core from the plague beast, causing it to dissolve into a pile of goo *" );
+			PP_Step( lord, who, "cuts the mutation core free" );
+			SetObjProperty( lord, "PuzzleResult", "solved" );
+			break;
+		endif
+		PP_Save( lord, st );
+	endwhile
+
+	if( SystemFindObjectBySerial( lord_serial ) )
+		EraseObjProperty( lord, "#PuzzlePid" );
+	endif
+	return 1;
+
+endprogram

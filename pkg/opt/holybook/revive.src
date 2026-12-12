@@ -44,7 +44,11 @@ program spell_resurrect( parms )
 
 	if( !fromhit )
 		detach();
-		cast_on := Reflected( caster , cast_on , circle );
+		// 2026-12-12: only a target this spell would HARM reflects it (Type "Undead", a Liche-form player included).
+		// On anyone else it is a helpful spell: it used to land on the caster and burn a friend's Magic Reflection.
+		if( GetObjProperty( cast_on , "Type" ) == "Undead" )
+			cast_on := Reflected( caster , cast_on , circle );
+		endif
 	else
 		PlayObjectCenteredEffect(cast_on,SPELL_EFFECT_ID, SPELL_EFFECT_SPEED, SPELL_EFFECT_LOOP);
 	endif
@@ -65,12 +69,15 @@ program spell_resurrect( parms )
 			EraseObjProperty( caster , "#Casting" );
 			return;
 		endif
-		var circle_mult := ModifyWithMagicEfficiency( caster , 8 );
-		if( !CheckSkill( cast_on , SKILLID_MAGICRESISTANCE , ( circle * circle_mult ) , 0 ) )
-			ApplyTheDamage( cast_on , caster , Cint( GetVital( cast_on, "life" ) + 3) , DMGID_MAGIC );
-		else
-			ApplyTheDamage( cast_on , caster , Cint( GetVital( cast_on, "life" ) / 2 ) , DMGID_MAGIC );
-		endif
+		// 2026-12-12: an undead takes a normal holy spell roll at this spell's circle, like the other
+		// holy spells: holy protection or weakness, the usual resist roll and the PvP rules all apply
+		// (ApplyPlanarDamage). It used to be an outright kill behind a Magic Resistance check, or half
+		// the target's HP when resisted; NPCs always pass skill checks, so every NPC undead lost half.
+		// The old amounts also read GetVital("life"), which is hundredths of a hit point.
+		var undead_circle := GetCircle( SPELLID_REVIVE );
+		var undead_dmg := CalcSpellDamage( caster , cast_on , undead_circle );
+		ApplyPlanarDamage( caster , cast_on , undead_circle , undead_dmg , HOLY );
+		EraseObjProperty( caster , "#Casting" );	// 2026-12-12: this path left the flag set ("already casting" until another spell cleared it)
 		return;
 	endif
 

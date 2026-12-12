@@ -146,6 +146,8 @@ Why it matters: the usual "create it, `Sleep(n)`, destroy it" pattern has no cle
 - A `const` with the same name as a parameter wins inside the body, so that parameter really is unused (townsfolk.inc `RunFromOpponent(opponent, HALT_THRESHOLD)`, left as the one remaining warning).
 - Commenting out debug calls can orphan locals that existed only for the message (declaration-only = warning; any assignment or `+=` counts as a use), and can leave an empty `case` branch, which falls through to the next label.
 
+**30. `CheckSkill` always succeeds for an NPC.** The CheckSkill syshook (`ShilCheckSkill`, `pkg/systems/attributes/hooks/shilhook.src`) returns 1 at once when `who.IsA(POLCLASS_NPC)` for every skill except Detecting Hidden, and likewise for any character with a cmdlevel. So a guard like `if( !CheckSkill( cast_on, SKILLID_MAGICRESISTANCE, diff, 0 ) )` never takes its "failed" branch when `cast_on` is an NPC: Revive and Resurrection's "kill the undead unless it resists" always landed in the resisted half-HP branch for monsters, and only a Liche-form player could ever be killed outright. Before saying what a skill roll does to a monster, read the hook; the template's skill value is irrelevant. (Wrong review finding 2026-12-12: "Revive kills most undead outright because they have no Magic Resistance".) NPC-vs-player resist maths that matter live in `Resisted()` (`scripts/include/spelldata.inc`), which reads `GetEffectiveSkill` directly and does not call CheckSkill.
+
 ## New craftable/deed item checklist (abbreviated — see memory for full detail)
 
 - Rotate-script items (`Script :itemutils:rotate/rotate`) never get a deed — craft them direct (`ApplyMaterialProperties` + `CreateItemInBackpack`), no `MakeDeed`.

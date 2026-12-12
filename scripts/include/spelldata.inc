@@ -289,6 +289,9 @@ function CalcSpellDamage( caster, cast_on, circle, area_spell := SINGLE_TARGET_S
 
 	dmg := ModifyWithMagicEfficiency( caster, dmg );
 	dmg := CInt( dmg * NpcStatDamageMultiplier( caster, "spell" ) );	// 2026-12-05: opt-in NPC INT spell damage (CProp StatDamage)
+	if( caster.isA(POLCLASS_NPC) )
+		dmg := CInt( dmg * ParagonDamageMultiplier( caster, "spell" ) );	// 2026-12-11: a paragon's extra spell multiplier
+	endif
 
 	if( !cast_on.npctemplate ) 
 		dmg := CInt(dmg / SPELL_DAMAGES_ON_PLAYER_DIVIDER);
@@ -881,7 +884,8 @@ function ModifyWithBardicEfficiency( who, val )
 endfunction
 
 
-function PolymorphMobile( cast_on, new_form, new_color, duration, modd := 0, liche := 0 )
+// 2026-12-12: kind names the form in the saved "ActiveForm" marker (polymorph, shapeshift, liche, wraithform)
+function PolymorphMobile( cast_on, new_form, new_color, duration, modd := 0, liche := 0, kind := "poly" )
 
 	var parms := {};
 
@@ -889,12 +893,9 @@ function PolymorphMobile( cast_on, new_form, new_color, duration, modd := 0, lic
 	parms[2] := Cint( new_form );
 	parms[3] := Cint( new_color );
 	parms[4] := Cint( duration );
-	if( modd )
-		parms[5] := modd;
-	endif
-	if(liche)
-		parms[6] := liche;
-	endif
+	parms[5] := modd;
+	parms[6] := liche;
+	parms[7] := kind;
 
 	Start_script( ":summoning:polymorphing", parms );
 
@@ -1074,6 +1075,42 @@ function Resisted( caster , cast_on , circle , dmg )
 endfunction
 
 
+// 2026-12-12: a Magic Resistance roll that also works on NPCs. CheckSkill returns success for every NPC
+// (ShilCheckSkill, attributes hooks), so a spell that acts "unless the target resists" never acted on a
+// monster: Dispel and Mass Dispel on summons, Paralyze Field, the halving of field damage. A player still
+// rolls through CheckSkill (skill gain included). An NPC rolls the chance that hook gives players:
+// (skill - difficulty + 20) x 2.5%, at most 98%, and none at all with no Magic Resistance. 1 = resisted.
+function MagicResistRoll( who , difficulty , points := 0 )
+
+	if( !who.isa(POLCLASS_NPC) )
+		return CheckSkill( who , SKILLID_MAGICRESISTANCE , difficulty , points );
+	endif
+
+	var mr_skill := GetEffectiveSkill( who , SKILLID_MAGICRESISTANCE );
+	if( mr_skill <= 0 )
+		return 0;
+	endif
+
+	var mr_chance := CInt( mr_skill - difficulty + 20 );
+	if( mr_chance < 0 )
+		return 0;
+	elseif( mr_chance == 0 )
+		mr_chance := 2;
+	else
+		mr_chance := CInt( mr_chance * 2.5 );
+		if( mr_chance > 98 )
+			mr_chance := 98;
+		endif
+	endif
+
+	if( RandomInt( 100 ) < mr_chance )
+		return 1;
+	endif
+	return 0;
+
+endfunction
+
+
 function ResistedDefinedSkillGain( caster , cast_on , dmg , diff , points := 0 )
 
 	if( cast_on.dead ) return 0; endif
@@ -1090,7 +1127,7 @@ function ResistedDefinedSkillGain( caster , cast_on , dmg , diff , points := 0 )
 
 	var resist	:= GetEffectiveSkill( cast_on , SKILLID_MAGICRESISTANCE );
 
-	if( CheckSkill( cast_on, SKILLID_MAGICRESISTANCE, diff, points ) )
+	if( MagicResistRoll( cast_on, diff, points ) )	// 2026-12-12: NPCs get a real roll (they always "resisted", so fields did half to every monster)
 		dmg := Cint( dmg / 2 );
 		if( dmg < 1 )
 			dmg := 1;
@@ -1347,7 +1384,9 @@ function TryToCast( caster, spell, anim := ANIM_CAST_DIR )
 				endif
 			endif
 
-			if(/* circ > 8 || */ spell == 32 || spell == 52)
+			// 2026-12-12: Earthquake (57) joins Recall and Gate: move during the cast and it is lost, before any
+			// mana or reagents are spent. Unlike those two, damage and nearby hostiles do not interrupt it.
+			if(/* circ > 8 || */ spell == 32 || spell == 52 || spell == 57)
 				if( caster.x != sx or caster.y != sy or caster.z != sz )
 					SendSysmessage( caster, ERROR_MSG_LOST_CONCENTRATION );
 					PlayObjectCenteredEffect(caster, FX_SPELL_FIZZLE, SPEED_SPELL_FIZZLE, LOOP_SPELL_FIZZLE );
@@ -1659,6 +1698,49 @@ function NpcCasterPlayerMaster( caster )
 	endif
 
 	return owner;
+
+endfunction
+
+// 2026-12-12: who a Holy Bolt hurts and who it heals (holybook/holybolt.src and the NPC Mass Holy Bolt in
+// npccastspells.inc). 1 = holy damage, 0 = heal.
+//   player caster: players are healed; evil and neutral creatures are hurt, good ones healed (ZH2.5 6866c55;
+//                  it used to hurt undead only and heal every other monster)
+//   NPC caster:    players are hurt. An NPC is hurt when the bolt crosses sides: a monster's bolt on a pet,
+//                  summon or hireling, or a pet's bolt on an evil or neutral creature nobody owns. Its own
+//                  side is healed. It used to heal every NPC, the pets fighting the caster included.
+function HolyBoltDamages( caster, cast_on )
+
+	if( !cast_on.isa(POLCLASS_NPC) )
+		return caster.isa(POLCLASS_NPC);
+	endif
+
+	var hb_owner := NpcCasterPlayerMaster( cast_on );	// the player who owns the target, or 0
+	if( caster.isa(POLCLASS_NPC) )
+		if( !NpcCasterPlayerMaster( caster ) )
+			// a monster's bolt
+			if( hb_owner )
+				return 1;
+			endif
+			return 0;
+		endif
+		// a pet's bolt: players' pets are healed
+		if( hb_owner )
+			return 0;
+		endif
+	endif
+
+	// a player's bolt, or a pet's on a creature nobody owns: by the creature's alignment
+	var hb_elem := ReadConfigFile( "::npcdesc" )[TruncPkgName( CStr( cast_on.npctemplate ) )];
+	if( !hb_elem )
+		return 0;
+	endif
+	var hb_alignment := Lower( CStr( hb_elem.alignment ) );
+	if( hb_alignment == "evil" )
+		return 1;
+	elseif( hb_alignment == "neutral" )
+		return 1;
+	endif
+	return 0;
 
 endfunction
 

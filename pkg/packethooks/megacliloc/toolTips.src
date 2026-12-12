@@ -9,6 +9,8 @@ use cfgfile;
 use polsys;
 use os;
 
+include "include/article";
+
 const OFFSET_OBJECT_SERIAL   := 0x05;
 const OFFSET_CLILOC_ID       := 0x0F;
 const OFFSET_LENGTH_ID       := 0x13;
@@ -37,6 +39,7 @@ exported function MegaCliloc( who, byref packet )
 			// Everywhere Else, Plural Description
 			Object_Name := xObject.desc;
 		endif
+		Object_Name := FixDescArticle( Object_Name ); // 2026-12-11: a/an from the name, not the tiledata flag
 
 		var Object_Color := GetObjectColor( xObject );
 		if(Object_Color)

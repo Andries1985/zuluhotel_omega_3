@@ -75,7 +75,9 @@ function ApplyMaterialProperties(byref product_desc, material, is_exceptional, c
 			//Print("No material name found, leaving desc as is.");
 		else
 			product_desc.Material := naming_desc.Name;
-			product_desc.Desc := naming_desc.Name +" "+product_desc.Desc;
+			if( !Crafting_MaterialPrefixIsRedundant( product_desc.Desc, naming_desc ) )
+				product_desc.Desc := naming_desc.Name +" "+product_desc.Desc;
+			endif
 			//Print("Material Name: " + naming_desc.Name);
 			//Print("Product Desc Material: " + product_desc.Material);
 		endif
@@ -160,12 +162,28 @@ function ApplyMaterialProperties(byref product_desc, material, is_exceptional, c
 
 endfunction
 
+// 2026-12-12: stations are looked for among placed items AND map/multi statics
+// (Zento's anvils are map statics, so the item-only search never found them).
+// Radius 2 around the player; statics within the engine's default z range.
+function Crafting_StationObjtypesNear(me)
+
+	var found := array{};
+	foreach item in ListItemsNearLocation( me.x, me.y, me.z, 2, me.realm )
+		found.append( CInt(item.objtype) );
+	endforeach
+	foreach entry in ListStaticsNearLocation( me.x, me.y, me.z, 2, 0, me.realm )
+		found.append( CInt(entry.objtype) );
+	endforeach
+	return found;
+
+endfunction
+
 function NearASoulforge(me)
 
-	foreach item in ListItemsNearLocation( me.x, me.y, me.z, 2, me.realm )
-		if (item.objtype >= UOBJ_MINISOULFORGE_START and item.objtype <= UOBJ_MINISOULFORGE_END)
+	foreach ot in Crafting_StationObjtypesNear(me)
+		if (ot >= UOBJ_MINISOULFORGE_START and ot <= UOBJ_MINISOULFORGE_END)
 			return 1;
-		elseif (item.objtype >= UOBJ_LARGESOULFORGE_START and item.objtype <= UOBJ_LARGESOULFORGE_END)
+		elseif (ot >= UOBJ_LARGESOULFORGE_START and ot <= UOBJ_LARGESOULFORGE_END)
 			return 1;
 		endif
 	endforeach
@@ -176,8 +194,8 @@ endfunction
 
 function NearAnElvenAnvilOrForge(me)
 
-	foreach item in ListItemsNearLocation( me.x, me.y, me.z, 2, me.realm )
-		if (item.objtype == UOBJ_ELVEN_ANVIL1 or item.objtype == UOBJ_ELVEN_ANVIL2 or item.objtype == UOBJ_ELVEN_FORGE)
+	foreach ot in Crafting_StationObjtypesNear(me)
+		if (ot == UOBJ_ELVEN_ANVIL1 or ot == UOBJ_ELVEN_ANVIL2 or ot == UOBJ_ELVEN_FORGE)
 			return 1;
 		endif
 	endforeach
@@ -195,21 +213,21 @@ function NearForgeAndAnvil(me)
 	var have_anvil := 0;
 	var have_forge := 0;
 
-	foreach item in ListItemsNearLocation( me.x, me.y, me.z, 2, me.realm )
+	foreach ot in Crafting_StationObjtypesNear(me)
 		// Blacksmith Machine is a single self-contained apparatus -- every tile
 		// in its whole graphic range (0x9A82-0x9A91, 0x9AA8-0x9AA9) is tiledata-
 		// labeled "Machine Blacksmith" with no separate matching anvil piece
 		// anywhere in the set (unlike Large Forge/Soulforge, which each have a
 		// real distinct anvil companion) -- so it satisfies both requirements
 		// by itself instead of needing a second object placed next to it.
-		if (item.objtype >= UOBJ_BLACKSMITH_MACHINE_START and item.objtype <= UOBJ_BLACKSMITH_MACHINE_END)
+		if (ot >= UOBJ_BLACKSMITH_MACHINE_START and ot <= UOBJ_BLACKSMITH_MACHINE_END)
 			have_anvil := 1;
 			have_forge := 1;
 		endif
-		if (item.objtype == UOBJ_ANVIL1 or item.objtype == UOBJ_ANVIL2 or item.objtype == UOBJ_ELVEN_ANVIL1 or item.objtype == UOBJ_ELVEN_ANVIL2 or (item.objtype >= UOBJ_SOULFORGE_ANVIL_START and item.objtype <= UOBJ_SOULFORGE_ANVIL_END))
+		if (ot == UOBJ_ANVIL1 or ot == UOBJ_ANVIL2 or ot == UOBJ_ELVEN_ANVIL1 or ot == UOBJ_ELVEN_ANVIL2 or (ot >= UOBJ_SOULFORGE_ANVIL_START and ot <= UOBJ_SOULFORGE_ANVIL_END))
 			have_anvil := 1;
 		endif
-		if (item.objtype == UOBJ_SMALL_FORGE or (item.objtype >= UOBJ_FORGE_START and item.objtype <= UOBJ_FORGE_END) or item.objtype == UOBJ_ELVEN_FORGE or item.objtype == UOBJ_SOULFORGE or (item.objtype >= UOBJ_MINISOULFORGE_START and item.objtype <= UOBJ_MINISOULFORGE_END) or (item.objtype >= UOBJ_LARGESOULFORGE_START and item.objtype <= UOBJ_LARGESOULFORGE_END))
+		if (ot == UOBJ_SMALL_FORGE or (ot >= UOBJ_FORGE_START and ot <= UOBJ_FORGE_END) or ot == UOBJ_ELVEN_FORGE or ot == UOBJ_SOULFORGE or (ot >= UOBJ_MINISOULFORGE_START and ot <= UOBJ_MINISOULFORGE_END) or (ot >= UOBJ_LARGESOULFORGE_START and ot <= UOBJ_LARGESOULFORGE_END))
 			have_forge := 1;
 		endif
 	endforeach
@@ -229,6 +247,19 @@ function GetNamingMaterialDesc( material_desc, name_material )
 		naming_cfg := ReadConfigFile( ":blacksmithy:blacksmithy" );
 	endif
 	return naming_cfg[name_material.objtype];
+endfunction
+
+// 2026-12-11: true when a base material (Difficulty 0) would repeat the first
+// word of the product name - regular hides "Leather" + "Leather Gloves" made
+// "Leather Leather Gloves". Special materials keep the prefix even then
+// ("Crystal Crystal Altar"), since plain logs add none and the name would no
+// longer say which wood it is.
+function Crafting_MaterialPrefixIsRedundant( product_name, naming_desc )
+	if( CInt( naming_desc.Difficulty ) != 0 )
+		return 0;
+	endif
+	var prefix := Lower( naming_desc.Name ) + " ";
+	return ( Lower( CStr( product_name ) )[1, Len( prefix )] == prefix );
 endfunction
 
 // name_material (2026-12-10): see ApplyMaterialProperties.
@@ -273,11 +304,15 @@ function ApplyMaterialPropertiesDeed(byref product_desc, material, is_exceptiona
 		if( !naming_desc.Name || naming_desc.Name == "" )
 			product_desc.Desc := product_desc.Desc;
 		else
-			product_desc.Desc := naming_desc.Name +" "+product_desc.Desc;
+			if( !Crafting_MaterialPrefixIsRedundant( product_desc.Desc, naming_desc ) )
+				product_desc.Desc := naming_desc.Name +" "+product_desc.Desc;
+			endif
 			product_desc.Material := naming_desc.Name;
 			// Print("Material Name: " + naming_desc.Name);
 			// Print("Product Desc Material: " + product_desc.Material);
-			product_desc.deedname := naming_desc.Name + " " + product_desc.deedname;
+			if( !Crafting_MaterialPrefixIsRedundant( product_desc.deedname, naming_desc ) )
+				product_desc.deedname := naming_desc.Name + " " + product_desc.deedname;
+			endif
 		endif
 		//product_desc.Desc := material_desc.Name +" "+product_desc.Desc;
 	// endif

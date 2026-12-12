@@ -180,7 +180,7 @@ function ChaosMutation(who)
 			PlaySoundEffect(who, SFX_SPELL_EXPLOSION);
 			return;
 		5:
-			ApplyRawDamage(who, who.hp);
+			who.kill(); // 2026-12-12: was ApplyRawDamage(who, who.hp); a mobile has no .hp, so it did nothing
 			return;
 		6:
 			SetMana(who, 0);

@@ -51,6 +51,14 @@ program itemdata(parms)
 			allprops.append(prop);
 		endif
 	endif
+	// 2026-12-12: engraving tools store the text here (SetEngraving in the
+	// container method scripts); nothing displayed it before.
+	var engraved := GetObjProperty(xObject, "EngravedText");
+	if(engraved)
+		prop.clilocid := 1070722; // Nothing - raw text
+		prop.values := array {"Engraved: "+engraved};
+		allprops.append(prop);
+	endif
 	var trophyweight := GetObjProperty(xObject, "TrophyWeight");
 	if(trophyweight)
 		prop.clilocid := 1070722; // Nothing - raw text

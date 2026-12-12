@@ -18,7 +18,6 @@ program cast_poison( parms, spell_id )
 	var caster;
 	var cast_on;
 	var fromhit;
-	var maxx := ModifyWithMagicEfficiency( caster , 4 );
 
 	if (parms[1] == "#MOB")
 		caster := parms[2];
@@ -34,14 +33,15 @@ program cast_poison( parms, spell_id )
 		send_attack( cast_on , caster , SPELLID_POISON );
 	else
         caster := parms;
-		if (IsPaladin(caster))
-			SendSysMessage(caster, "Paladins may not cast this spell!");
-			return 0;
-		endif
 		// For scrolls, StartSpellScript isn't working >:(
 		if (TypeOf(parms) == "Array")
 			caster := parms[1];
 			spell_id := parms[2];
+		endif
+		// 2026-12-12: the scroll unpack now comes first; the Paladin check used to look at the scroll's array and let a scroll cast through
+		if (IsPaladin(caster))
+			SendSysMessage(caster, "Paladins may not cast this spell!");
+			return 0;
 		endif
 		if (TryToCast( caster, spell_id ) != SUCCESS);
 			EraseObjProperty(caster, "#Casting");
@@ -67,19 +67,22 @@ program cast_poison( parms, spell_id )
 		return;
 	endif
 	
-	var p_level := ModifyWithMagicEfficiency( caster , Cint(GetEffectiveSkill(caster, SKILLID_MAGERY )/40)+1 );
-	if( immunity == CURSED )
-		p_level := p_level * 2;
-	endif
-	
-	p_level := Resisted( caster , cast_on , circle , p_level);
-	
-	if( p_level > maxx )
-		p_level := maxx;
+	if( cast_on.dead )
+		return;
 	endif
 
-	if( p_level )
-		SetPoison( cast_on , p_level , caster.name + " has poisoned you!", caster );
-	endif
+	// 2026-12-12: the level comes from Magery and Evaluating Intelligence together: 1 at 0 and 0, one more
+	// for every 56 points of the two skills added up, 6 at 140 and 140 (6 is the highest level defined).
+	// A monster goes off its Magery alone, counted for both (few templates carry Eval Int).
+	// No class bonus any more. It was Magery / 40 + 1 with the Mage bonus, under a cap that was worked
+	// out before the caster was known and so was always 4.
+	// The formula now lives in dotempmods.inc (SpellPoisonLevel), shared with Wyvern Strike and Plague.
+	var p_level := SpellPoisonLevel( caster , ( immunity == CURSED ) );
+
+	// The target's resistance can lower the level (resist roll, resist skill above the caster's Eval Int,
+	// class) but never raise it, and a poison that lands is never below level 1.
+	p_level := SpellPoisonResisted( caster , cast_on , circle , p_level );
+
+	SetPoison( cast_on , p_level , caster.name + " has poisoned you!", caster );
 
 endprogram

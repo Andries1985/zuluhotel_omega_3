@@ -106,7 +106,9 @@ function GetCacheIgnoreCProps()
 		endif
 	endif
 
-	foreach pname in array{ "BaseName", "foodvalue" }
+	// 2026-12-12: CraftedWith is ignored for backpack stacking (stacking.cfg)
+	// but kept in the cache key, so withdrawn items keep their material.
+	foreach pname in array{ "BaseName", "foodvalue", "CraftedWith" }
 		if(ignore_list[pname])
 			ignore_list.erase(pname);
 		endif

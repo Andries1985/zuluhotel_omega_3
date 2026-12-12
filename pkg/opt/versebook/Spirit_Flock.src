@@ -185,7 +185,7 @@ function KillFlock()
 		goat := SystemFindObjectBySerial(goat);
 		PlayStationaryEffectEx( goat.x, goat.y, goat.z, goat.realm, 14120, 8, 15, GFX_COLOUR);
 		MoveObjectToLocation(goat, DEFAULT_LOCATION_NPC_RELOCATION_X, DEFAULT_LOCATION_NPC_RELOCATION_Y, DEFAULT_LOCATION_NPC_RELOCATION_Z, DEFAULT_LOCATION_NPC_RELOCATION_R, MOVEOBJECT_FORCELOCATION);
-		ApplyRawdamage(goat, GetMaxHP(goat)+1);
+		goat.kill(); // 2026-12-12: was ApplyRawDamage(hp+n), a no-op above 65535 hp
 	endforeach
 
 endfunction

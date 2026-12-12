@@ -26,7 +26,7 @@ times := getobjproperty(ev.source, "sb");
 
 if (times)
         case (cint(times))
-                1: applyrawdamage(ev.source, GetHP(ev.source) + 100);
+                1: ev.source.kill(); // 2026-12-12: was ApplyRawDamage(hp+n), a no-op above 65535 hp
                    broadcast("Bucon: You are angering me, " + ev.source.name);
                    setobjproperty(ev.source, "sb", 2);
                    broadcast("Bucon: let this be your warning!");
@@ -35,7 +35,7 @@ if (times)
                    var y := ev.source.y;
                    var z := ev.source.z;
                    var realm := ev.source.realm;
-                   applyrawdamage(ev.source, GetHP(ev.source) + 100);
+                   ev.source.kill(); // 2026-12-12: was ApplyRawDamage(hp+n), a no-op above 65535 hp
                    foreach corpse in listitemsnearlocation(x, y, z, 1, realm)
                         if (corpse.corpsetype)
                                 destroyitem(corpse);
@@ -49,7 +49,7 @@ if (times)
                    var y := ev.source.y;
                    var z := ev.source.z;
                    var realm := ev.source.realm;
-                   applyrawdamage(ev.source, GetHP(ev.source) + 100);
+                   ev.source.kill(); // 2026-12-12: was ApplyRawDamage(hp+n), a no-op above 65535 hp
                    foreach corpse in listitemsnearlocation(x, y, z, 1, realm)
                         if (corpse.corpsetype)
                                 destroyitem(corpse);

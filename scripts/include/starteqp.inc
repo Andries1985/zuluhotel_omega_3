@@ -28,6 +28,7 @@ use os;
 include "include/client";
 include "include/random";
 include "include/attributes";
+include "include/paragonread";	// 2026-12-11: ParagonInfo (the Paragon CProp a paragon's corpse carries)
 //
 //  See starteqp.cfg for a description of what we expect in the config file.
 //
@@ -61,6 +62,11 @@ var unique_items_created := {};
 var corpsetype;
 var lootgroupglob;
 var creating_starter_all_group := 0;
+
+// 2026-12-11 (paragons): set by MakeLoot for a paragon's corpse, read by the Item and Stack line handlers.
+var paragon_bump := 0;		// % of its magic items that roll one tier higher
+var paragon_bumpmax := 9;	// tier from which nothing bumps
+var paragon_coins := 1.0;	// coin stack multiplier
 
 set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
 
@@ -199,6 +205,21 @@ function MakeLoot( corpse , lootgroup := 0, magic_chance_default := 0, magic_lev
 			lootgroups := GetConfigStringArray( elem, "lootgroup" );
 		endif
 
+		// 2026-12-11 (paragons): a paragon's corpse adds the layer's boost to the mob's own item chance
+		// (capped at 100), rolls a share of its magic items one tier higher and multiplies coin stacks.
+		var loot_paragon := ParagonInfo( corpse );
+		if( loot_paragon )
+			if( mprop )
+				mprop := mprop + CInt( loot_paragon.chance );
+				if( mprop > 100 )
+					mprop := 100;
+				endif
+			endif
+			paragon_bump := CInt( loot_paragon.bump );
+			paragon_bumpmax := CInt( loot_paragon.bumpmax );
+			paragon_coins := CDbl( loot_paragon.coins );
+		endif
+
 		if( mprop )
 			magicspawnchance := mprop;
 			basechance := magicspawnchance;
@@ -329,16 +350,7 @@ function CreateFromItemString( who, str )
 	// It's a chance drop
 	if ( CInt(params[2]) )
 		chance := CInt( params[2] );
-		var killer;
-		if(GetObjProperty(who, "KilledBySerial"))
-			killer := SystemFindObjectBySerial(GetObjProperty(who, "KilledBySerial"),SYSFIND_SEARCH_OFFLINE_MOBILES );
-		endif
-		if(GetGlobalProperty("PHH") || GetObjProperty(killer, "#PPHH"))
-			chance := chance*2;
-			if(chance > 100)
-				chance := 100;
-			endif
-		endif
+		// 2026-12-11: the Hunting Power Hour (PHH / #PPHH) doubled this chance; it is gone, the Paragon Hour took its place
 	else
 
 	// It's a definite drop
@@ -377,6 +389,16 @@ function CreateFromItemString( who, str )
 			// Leaving this the same, so when defining npcs remember that MagicItemChance
 			// has an effect. It will basically lower the level of the loot if low.
 			// It can keep looping and missing until it spawns the normal item...
+
+			// 2026-12-11 (paragons): Silver and Gold corpses roll a share of their items one tier higher;
+			// tier paragon_bumpmax (9) and above never bump. The reset below puts magiclevel back for the next item.
+			if( paragon_bump > 0 )
+				if( magiclevel > 0 and magiclevel < paragon_bumpmax )
+					if( Random(100) < paragon_bump )
+						magiclevel := magiclevel + 1;
+					endif
+				endif
+			endif
 
 			while( magiclevel > 0 )
 				if( (Random(100)+1) <= magicspawnchance )
@@ -1450,16 +1472,7 @@ function CreateFromRandomString( who, desc )
 
     	if ( CInt(params[2]) )
         	chance := CInt( params[2] );
-			var killer;
-			if(GetObjProperty(who, "KilledBySerial"))
-				killer := SystemFindObjectBySerial(GetObjProperty(who, "KilledBySerial"),SYSFIND_SEARCH_OFFLINE_MOBILES );
-			endif
-			if(GetGlobalProperty("PHH") || GetObjProperty(killer, "#PPHH"))
-				chance := chance*2;
-				if(chance > 100)
-					chance := 100;
-				endif
-			endif
+			// 2026-12-11: Hunting Power Hour doubling removed (see CreateFromItemString)
     	else
         	chance := 100; // if no roll then spawn an item, only 1 as count is 1 if it hits here
     	endif
@@ -1583,7 +1596,6 @@ function CreateFromStackString( who, str )
     var params := SplitWords( str );
 	var count;
 	var objname;
-	var killer;
 	var chance;
 
     	if ( RandomDiceStr( params[1] ) )
@@ -1600,31 +1612,22 @@ function CreateFromStackString( who, str )
 	if (!objname) return; endif
     	if ( CInt(params[2]) )
         	chance := CInt( params[2] );
-			if(GetObjProperty(who, "KilledBySerial"))
-				killer := SystemFindObjectBySerial(GetObjProperty(who, "KilledBySerial"),SYSFIND_SEARCH_OFFLINE_MOBILES );
-			endif
-			if(GetGlobalProperty("PHH") || GetObjProperty(killer, "#PPHH"))
-				chance := chance*2;
-				if(chance > 100)
-					chance := 100;
-				endif
-			endif
+			// 2026-12-11: Hunting Power Hour doubling removed (see CreateFromItemString)
     	else
         	chance := 100;
     	endif
 
   	if( Random(100) < chance )
   			var item;
-			if(GetObjProperty(who, "KilledBySerial"))
-				killer := SystemFindObjectBySerial(GetObjProperty(who, "KilledBySerial"),SYSFIND_SEARCH_OFFLINE_MOBILES );
+			// 2026-12-11: the Hunting Power Hour doubled every stack here; it is gone. A paragon's corpse
+			// multiplies its coin stacks instead (GoldCoin, SilverCoin, CopperCoin) by the layer's CoinMult.
+			var stack_amount := count;
+			if( paragon_coins > 1.0 )
+				if( Find( Lower( CStr( objname ) ), "coin", 1 ) )
+					stack_amount := CInt( count * paragon_coins + 0.5 );
+				endif
 			endif
-			// 2026-09-23: was "!shard hour || !personal hour", which only doubled the stack when both
-			// were on; the item chance rolls above double on either, and now so does the stack.
-			if(!GetGlobalProperty("PHH") && !GetObjProperty(killer, "#PPHH"))
-        		item := CreateItemInContainer( who , objname , count );
-			else
-				item := CreateItemInContainer( who , objname , count*2 );
-			endif
+			item := CreateItemInContainer( who , objname , stack_amount );
         	if (!item)
 				return;
         	endif
@@ -1633,6 +1636,120 @@ function CreateFromStackString( who, str )
         		item.color := CInt( params[3] );
     		endif        	
   	endif
+
+endfunction
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// 2026-12-11 (Paragon system): the item rolls of a paragon's chest.
+//
+// Each roll is one loot item roll of the mob that died: its item chance (the caller has already added the
+// layer's boost) at its tier, falling through to lower tiers exactly like corpse loot (a miss adds 15 to the
+// chance and drops a tier). A roll that lands makes one magic item of that tier from the weapon, armour,
+// jewelry and clothing pools. A roll that never lands makes nothing: the chest holds no plain items.
+// bump = % of rolls that start one tier higher (never from tier bumpmax up). Returns the items made.
+//
+/////////////////////////////////////////////////////////////////////////////
+function MakeParagonChestItems( pc_chest, pc_rolls, pc_chance, pc_level, pc_bump, pc_bumpmax )
+
+	if( !starteqp_cfg )
+		starteqp_cfg := ReadConfigFile( "::nlootgroup" );
+	endif
+
+	// CreateFromItemString would bump again from the corpse's own setting; the chest rolls its own bump
+	var saved_bump := paragon_bump;
+	paragon_bump := 0;
+
+	var pc_made := 0;
+	pc_rolls := CInt( pc_rolls );
+	while( pc_rolls > 0 )
+		pc_rolls := pc_rolls - 1;
+
+		var roll_level := CInt( pc_level );
+		if( pc_bump > 0 )
+			if( roll_level > 0 and roll_level < pc_bumpmax )
+				if( Random(100) < pc_bump )
+					roll_level := roll_level + 1;
+				endif
+			endif
+		endif
+
+		var roll_chance := CInt( pc_chance );
+		var pc_landed := 0;
+		while( roll_level > 0 )
+			if( (Random(100)+1) <= roll_chance )
+				pc_landed := 1;
+				break;
+			endif
+			roll_chance := roll_chance + 15;
+			roll_level := roll_level - 1;
+		endwhile
+
+		if( pc_landed )
+			var base_item := ParagonChestBaseItem();
+			if( base_item )
+				// the roll is decided: make the item magic at exactly this tier
+				magicspawnchance := 100;
+				basechance := 100;
+				magiclevel := roll_level;
+				baselevel := roll_level;
+				CreateFromItemString( pc_chest, base_item );
+				pc_made := pc_made + 1;
+			endif
+		endif
+	endwhile
+
+	paragon_bump := saved_bump;
+	return pc_made;
+
+endfunction
+
+// A random enchantable item name for a chest roll: weapons 30%, armour 30%, jewelry 25%, clothing 15%.
+// A pool line's own chance ("BattleAxe 50") makes that item a rarer pick, as it does in corpse loot.
+function ParagonChestBaseItem()
+
+	var pool_roll := Random(100);
+	var pool_name := "Clothes";
+	if( pool_roll < 30 )
+		pool_name := "NormalWeapons";
+	elseif( pool_roll < 60 )
+		pool_name := "NormalArmor";
+	elseif( pool_roll < 85 )
+		pool_name := "Jewelry";
+	endif
+
+	var pool_elem := FindConfigElem( starteqp_cfg, pool_name );
+	if( !pool_elem )
+		return 0;
+	endif
+	var pool_items := GetConfigStringArray( pool_elem, "Item" );
+	if( !pool_items.size() )
+		return 0;
+	endif
+
+	// 2026-12-11 (review): only entries the enchanting code accepts. 12 of the 66 NormalWeapons (throwing
+	// weapons and the like) are not in enchantableitems.cfg; a chest roll that picked one made a plain item.
+	var pc_tries := 0;
+	while( pc_tries < 25 )
+		pc_tries := pc_tries + 1;
+		var pool_words := SplitWords( pool_items[ Random( pool_items.size() ) + 1 ] );
+		if( MagicAllowedandType( pool_words[1] ) )
+			var keep_chance := CInt( pool_words[2] );
+			if( !keep_chance )
+				return pool_words[1];
+			endif
+			if( Random(100) < keep_chance )
+				return pool_words[1];
+			endif
+		endif
+	endwhile
+	foreach pool_line in pool_items
+		var line_words := SplitWords( pool_line );
+		if( MagicAllowedandType( line_words[1] ) )
+			return line_words[1];
+		endif
+	endforeach
+	return 0;
 
 endfunction
 

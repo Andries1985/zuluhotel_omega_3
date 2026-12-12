@@ -1,4 +1,6 @@
-// Synopsis: Activate your hunting power hour bonus
+// Synopsis: Start your personal power hour for the week: half resources or double skill gain
+// 2026-12-11: the personal Hunting hour is gone with the Hunting Power Hour (the Paragon Hour that replaced it is
+// server-wide only: it changes what spawns), so the gump offers two types.
 use uo;
 use os;
 
@@ -47,9 +49,7 @@ program textcmd_setPH(who)
 		// 2026-10-10: the radios are read directly (as ZH2.5 1.1.4 does); the old loop over
 		// "gumpdata.keys" had no parentheses, a member read that may yield nothing (gotcha 22).
 		var playerchoice := 0;
-		if(gumpdata[100])
-			playerchoice := 100;
-		elseif(gumpdata[200])
+		if(gumpdata[200])
 			playerchoice := 200;
 		elseif(gumpdata[300])
 			playerchoice := 300;
@@ -58,9 +58,7 @@ program textcmd_setPH(who)
 		// 2026-10-29: the same type running server-wide already gives everything a personal one would, so the
 		// week's powerhour would be wasted; a different type still adds something (ZH2.5 1.1.5 port)
 		var choice_type := PH_TYPE_NONE;
-		if(playerchoice == 100)
-			choice_type := PH_TYPE_HUNT;
-		elseif(playerchoice == 200)
+		if(playerchoice == 200)
 			choice_type := PH_TYPE_RES;
 		elseif(playerchoice == 300)
 			choice_type := PH_TYPE_SKILL;
@@ -78,7 +76,6 @@ program textcmd_setPH(who)
 		endif
 
 		case(playerchoice)
-			100:	activateph(who, "#PPHH");
 			200:	activateph(who, "#PPHC");
 			300:	activateph(who, "#PPHS");
 			default:
@@ -116,11 +113,7 @@ function SendPHGump(who)
 
 	GFSetRadioGroup(gump, 1);
 
-	var y_pos := 130;
-	GFRadioButton(gump, 40, y_pos, ph_radio_off, ph_radio_on, 0, 100);
-	GFTextLine(gump, 90, y_pos+2, ph_option_color, "Hunting Powerhour");
-
-	y_pos += 34;
+	var y_pos := 147;	// 2026-12-11: two options now (was three from 130), centred in the same space
 	GFRadioButton(gump, 40, y_pos, ph_radio_off, ph_radio_on, 0, 200);
 	GFTextLine(gump, 90, y_pos+2, ph_option_color, "Half-resources Powerhour");
 
@@ -149,7 +142,7 @@ function activateph(who, choice)
 	// Durable (non-"#") record of which type is active -- "#"-prefixed
 	// properties like "choice" itself aren't reliably persisted across a
 	// server restart in this repo, but logon.src's resume-after-reboot logic
-	// needs to know which of #PPHH/#PPHC/#PPHS to re-set. This is that
+	// needs to know which of #PPHC/#PPHS to re-set. This is that
 	// durable source of truth; logon.src reads it instead of the "#" flags.
 	SetObjProperty(who, "pph_active_type", choice);
 

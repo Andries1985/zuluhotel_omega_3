@@ -1,3 +1,4 @@
+include "include/paragonread";	// 2026-12-11: ParagonAggroRange -- a paragon notices players from further away
 include "include/npcboosts";
 
 function main_AI_loop(next_wander := 0)
@@ -64,7 +65,7 @@ endfunction
 
 function look_around()
 
-	foreach critter in ListMobilesInLineOfSight( me, HALT_THRESHOLD )
+	foreach critter in ListMobilesInLineOfSight( me, ParagonAggroRange( me, HALT_THRESHOLD ) )
           if ((!critter.npctemplate) or (critter.script = "tamed") or (critter.script = "meek") || GetObjProperty(critter, "NPCAttack") )
                 Fight( critter );
 		return;
@@ -77,7 +78,7 @@ function EnableMainEvents()
 
     cleareventque();
     DisableEvents( SYSEVENT_SPEECH + SYSEVENT_LEFTAREA + SYSEVENT_DISENGAGED + SYSEVENT_OPPONENT_MOVED );
-    EnableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED + SYSEVENT_ENTEREDAREA, HALT_THRESHOLD );
+    EnableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED + SYSEVENT_ENTEREDAREA, ParagonAggroRange( me, HALT_THRESHOLD ) );
 
 endfunction
 

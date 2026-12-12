@@ -108,9 +108,16 @@ program processtempmods( parms )
 					SetIntelligenceMod( who, GetIntelligenceMod(who)+ mmod[2]);
 					who.ar_mod := who.ar_mod + cint(mmod[2] / 2 );
 				else
+					// 2026-12-12: Liche passes { Int bonus, Dex penalty }; the Dex penalty used to be the Strength amount
+					var liche_int := liche;
+					var liche_dex := mmod[2];
+					if( TypeOf(liche) == "Array" )
+						liche_int := CInt(liche[1]);
+						liche_dex := CInt(liche[2]);
+					endif
 					SetStrengthMod( who, GetStrengthMod(who)+ mmod[2]);
-					SetDexterityMod( who, GetDexterityMod(who)+ mmod[2]);
-					SetIntelligenceMod( who, GetIntelligenceMod(who)+ mmod[4]);
+					SetDexterityMod( who, GetDexterityMod(who)+ liche_dex);
+					SetIntelligenceMod( who, GetIntelligenceMod(who)+ CInt(liche_int));
 				endif
 				BuffOn(who, "polymorph", amt, duration);
 	endcase
@@ -134,7 +141,7 @@ program processtempmods( parms )
 		var i;
 		for( i := 1 ; i <= len(allmods) ; i := i + 1 )
 			if( allmods[i][1] == mmod[1] and ReadGameClock() >= allmods[i][3] )
-				UndoTheMod( who , allmods[i][1] , allmods[i][2] );
+				UndoTheMod( who , allmods[i][1] , allmods[i][2] , allmods[i][4] );	// 2026-12-12: with the Liche amounts (the Int bonus stayed)
 			else
 				newmods.append( allmods[i] );
 			endif

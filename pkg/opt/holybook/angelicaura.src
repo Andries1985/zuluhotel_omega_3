@@ -69,7 +69,7 @@ program cast_natures_touch( parms )
 		endif
 		PlayObjectCenteredEffect(cast_near, SPELL_EFFECT_ID, SPELL_EFFECT_SPEED, SPELL_EFFECT_LOOP);
 		PlaySoundEffect( cast_near , SFX_SPELL_TOUCH_OF_GOD );
-		var healed := ModifyWithMagicEfficiency( caster , RandomDiceStr( "6d4+15" ) );
+		var healed := RandomDiceStr( "6d4+15" );	// 2026-12-12: flat, no magic efficiency (ZH2.5 f3a5ed5): armour penalty no longer cuts the heal
 		var bonus := GetObjProperty( cast_near , "HealingIncrease" );
 		if( bonus )
 			healed := healed + Cint( healed * bonus * 0.2 );

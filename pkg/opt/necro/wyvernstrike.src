@@ -70,19 +70,10 @@ program cast_wyvernstrike( parms )
 	endif
 	
 	var dmg	:= CalcSpellDamage( caster , cast_on , circle );
-	var magery	:= GetEffectiveSkill ( caster , SKILLID_MAGERY );
-	var plvl	:= ModifyWithMagicEfficiency( caster , Cint( magery /40 ) + 1 );
-	var maxx	:= ModifyWithMagicEfficiency( caster , 4 );
-
-	if( protected == CURSED )
-		plvl := plvl * 2;
-	endif
-	
-	plvl := Resisted( caster , cast_on , circle , plvl );
-	
-	if( plvl > maxx )
-		plvl := maxx;
-	endif
+	// 2026-12-12: the Poison spell's level (Magery + Eval Int, monsters on Magery alone, 6 at most, no Mage
+	// bonus); resistance can only lower it. Was Magery / 40 + 1 with the Mage bonus, capped at 4 (Mage up to 10).
+	var plvl	:= SpellPoisonLevel( caster , ( protected == CURSED ) );
+	plvl := SpellPoisonResisted( caster , cast_on , circle , plvl );
 		
 	EraseObjProperty( caster , "#Casting" );
 	ApplyPlanarDamage( caster , cast_on , circle , dmg , plane );

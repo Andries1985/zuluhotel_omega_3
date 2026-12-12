@@ -1,0 +1,44 @@
+// acidpool.src -- control script of the acid pool item (2026-12-11, Slimes rework).
+// The pool lasts 30 seconds. Every 2 seconds each player standing in it takes an acid burn (6d6+39, not
+// reduced by armour) and their boots or leggings lose 1 durability (never below 2). NPCs, pets and staff
+// are not affected. CProp PoolOwner = serial of the creature that left it (gets the damage credit).
+
+use uo;
+use os;
+
+include "include/client";
+include "include/damages";
+include "include/acidwear";
+
+const ACIDPOOL_TICKS := 15;	// x 2 seconds
+
+program acidpool( pool )
+
+	var owner_serial := CInt( GetObjProperty( pool, "PoolOwner" ) );
+	var ticks := 0;
+	while( ticks < ACIDPOOL_TICKS )
+		Sleep( 2 );
+		ticks := ticks + 1;
+		if( !pool.serial )
+			return 0;	// already gone
+		endif
+
+		var owner := 0;
+		if( owner_serial )
+			owner := SystemFindObjectBySerial( owner_serial );
+		endif
+		var standing := ListMobilesNearLocationEx( pool.x, pool.y, pool.z, 0, LISTEX_FLAG_NORMAL + LISTEX_FLAG_HIDDEN, pool.realm );
+		foreach mobile in standing
+			if( !mobile.isA( POLCLASS_NPC ) )
+				if( !mobile.dead and !mobile.cmdlevel )
+					AcidWearRandom( mobile, 2 );
+					AcidBurn( mobile, owner );
+				endif
+			endif
+		endforeach
+	endwhile
+
+	DestroyItem( pool );
+	return 1;
+
+endprogram

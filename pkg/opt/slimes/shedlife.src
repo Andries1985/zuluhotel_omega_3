@@ -1,0 +1,32 @@
+// shedlife.src -- a shed slime dies off after its time (2026-12-11, Slimes rework).
+// Started with { npc, seconds } by NpcAbilShed (scripts/ai/combat/npcabilities.inc). The slime carries
+// CProp summoned, so death.src removes its corpse and it drops nothing.
+
+use uo;
+use os;
+use vitals;
+
+program shedlife( params )
+
+	var npc := params[1];
+	var seconds := CInt( params[2] );
+	if( !npc )
+		return 0;
+	endif
+	var npc_serial := npc.serial;
+	if( seconds < 1 )
+		seconds := 300;
+	endif
+	Sleep( seconds );
+
+	if( !SystemFindObjectBySerial( npc_serial ) )
+		return 0;
+	endif
+	if( npc.dead )
+		return 0;
+	endif
+	SetObjProperty( npc, "guardkill", 1 );
+	npc.kill(); // 2026-12-12: was ApplyRawDamage(hp+n), a no-op above 65535 hp
+	return 1;
+
+endprogram

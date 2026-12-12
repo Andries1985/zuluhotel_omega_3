@@ -4,6 +4,7 @@ include "include/npcboosts";
 include "ai/main/npcinfo";
 include "include/attributes";
 include "ai/main/lootblockers";
+include "ai/combat/npcabilities";	// 2026-12-11: CProp-driven abilities (acid spit, pools, devour ...), see the file
 
 function Fight( opponent )
 
@@ -131,6 +132,7 @@ function Fight( opponent )
 	endcase
 
 	in_combat_event_loop(opponent);
+	NpcAbilityCombatTick(opponent);	// 2026-12-11: abilities a template switches on with a CProp (npcabilities.inc)
 
 	ev := wait_for_event( waittime );
 	case (ev.type)
@@ -138,6 +140,9 @@ function Fight( opponent )
 		SYSEVENT_ENGAGED:
 			if (ev.source)
 			  process_combat_event(ev);
+			  if (ev.type == SYSEVENT_DAMAGED)
+				NpcAbilityDamaged(ev);	// 2026-12-11: abilities that answer a hit (npcabilities.inc)
+			  endif
 			  if (Random(6)==1)
 				if ((!ev.source.npctemplate) or ev.source.script == "tamed" || GetObjProperty(ev.source, "NPCAttack") )
 					opponent := ev.source;

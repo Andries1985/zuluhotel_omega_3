@@ -80,6 +80,11 @@ program summon_creature( parms )
 	//Old Britannia Map
 	//var thecritter := CreateNpcFromTemplate( npctemplate, 5283, 1184, 0, 0, "britannia");
 	var thecritter	:= CreateNpcFromTemplate( npctemplate, 6338, 1581, 0, 0, "britannia_alt" );
+	// 2026-12-12: an unknown template used to run on with nothing summoned and no word to the caster
+	if( !thecritter )
+		SendSysMessage( caster, "The summoning fails." );
+		return 0;
+	endif
 	// 2026-09-21: never written to the world save. This script sleeps for the
 	// summon's duration and then kills it; a restart in between killed the
 	// script but brought the saved creature back -- and the tamed AI skips

@@ -71,5 +71,5 @@ program Beastal_Bond()
 	EraseObjProperty(who, "BeastalBond");
 	
 	SetObjProperty(me, "guardkill", 1);
-	ApplyRawDamage(me, GetHP(me)+10);
+	me.kill(); // 2026-12-12: was ApplyRawDamage(hp+n), a no-op above 65535 hp
 endprogram

@@ -48,6 +48,13 @@ program cast_liche( parms )
 			return;
 		endif
 
+		// 2026-12-12: no form while riding; refused before any mana is spent
+		if( Form_BlockedByMount( caster ) )
+			SendSysMessage( caster, "You cannot change your form while riding." );
+			EraseObjProperty( caster, "#Casting" );
+			return;
+		endif
+
 		var result := TryToCast( caster, SPELLID_LICHE );
 		if( result != SUCCESS )
 			if( result == NO_SKILL )
@@ -70,8 +77,6 @@ program cast_liche( parms )
 	var casterskill	:= GetEffectiveSkill( caster, SKILLID_MAGERY );
 	var duration		:= casterskill * 5;
 
-	var oldchargraphic	:= caster.graphic;
-	SetObjProperty(caster,"origform",oldchargraphic);
 	var str_modulation	:= 0 - CInt( GetStrength(caster) / 2 );
 	var dex_modulation	:= 0 - CInt( GetDexterity(caster) / 2 );
 	var int_modulation	:= GetIntelligence(caster);
@@ -87,13 +92,10 @@ program cast_liche( parms )
 	PlaySoundEffect( caster, LICHE_MORPH_SOUND );
 	
 	EraseObjProperty( caster, "#Casting" );
-	SetObjProperty( caster, "IsLiche", 1 );
-	
-	if( !caster.isA(POLCLASS_NPC) )
-		SetObjProperty( caster, "Type", "Undead" );
-	endif
 
-	PolymorphMobile( caster , 0x18 , 0 , duration , str_modulation, int_modulation );
+	// 2026-12-12: the form script sets IsLiche and Type (only once the form is really taken), and gets the Dex
+	// penalty as well, which used to be worked out and never passed (Dex dropped by the Strength amount)
+	PolymorphMobile( caster , 0x18 , 0 , duration , str_modulation, { int_modulation, dex_modulation }, "liche" );
 	SendBoostMessage( caster, caster, "liche", int_modulation, duration, 0 );
 
 endprogram

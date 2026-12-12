@@ -726,7 +726,7 @@ function MakeLord(me, mergewith)
 	MoveObjectToLocation( mergewith, DEFAULT_LOCATION_NPC_RELOCATION_X, DEFAULT_LOCATION_NPC_RELOCATION_Y, DEFAULT_LOCATION_NPC_RELOCATION_Z, DEFAULT_LOCATION_NPC_RELOCATION_R, MOVEOBJECT_FORCELOCATION);
 	RevokePrivilege( mergewith, "invul" );
 	setobjproperty( mergewith, "guardkill", 1);
-	ApplyRawDamage( mergewith, Cint(GetMAXHP(mergewith)+3) );
+	mergewith.kill(); // 2026-12-12: was ApplyRawDamage(hp+n), a no-op above 65535 hp
 
 	// transform flash on the survivor, then the Lord steps into its place
 	pmg := me.graphic;
@@ -743,7 +743,7 @@ function MakeLord(me, mergewith)
 	PlaySoundEffect( lord , 0x020a );
 	RevokePrivilege( me, "invul" );
 	setobjproperty( me, "guardkill", 1);
-	ApplyRawDamage( me, Cint(GetMAXHP(me)+3) );
+	me.kill(); // 2026-12-12: was ApplyRawDamage(hp+n), a no-op above 65535 hp
 endfunction
 
 function SplitLord(me)
@@ -785,7 +785,7 @@ function SplitLord(me)
 	PlaySoundEffect( twin1 , 0x020a );	
 	RevokePrivilege( me, "invul" );
 	setobjproperty( me, "guardkill", 1);
-	ApplyRawDamage( me, Cint(GetHP(me)+3) );
+	me.kill(); // 2026-12-12: was ApplyRawDamage(hp+n), a no-op above 65535 hp
 	return;
 endfunction
 

@@ -78,6 +78,15 @@ program logon( who )
     GrantPrivilege( who, "seeghosts" );
 	who.Enable( "seeghosts" );
 
+	// 2026-12-12: an Incognito name left by a restart goes back before the name check sees it (playermanager's
+	// WipeMods runs in parallel and could be too late, sending the player to the rename prompt)
+	var incog_realname := GetObjProperty( who, "realname" );
+	if( incog_realname )
+		SetName( who, CStr(incog_realname) );
+		EraseObjProperty( who, "realname" );
+		EraseObjProperty( who, "IncognitoUntil" );
+	endif
+
 	// Name Check
         var check := CheckName(who.name,who);
         if (check[1] == 0 || check != 1 || GetObjProperty(who, "Converted"))
@@ -146,6 +155,18 @@ program logon( who )
 	// resumeph.src and every crafting-skill-gain check that reads #PPHH/
 	// #PPHC/#PPHS directly keep working unchanged.
 	var active_type := GetObjProperty(who, PPH_PROP_ACTIVE);
+	// 2026-12-11: a personal Hunting hour saved before the Hunting Power Hour was removed: nothing to resume.
+	// The week's personal powerhour is handed back, since the type it was spent on no longer exists.
+	if(active_type == PPH_PROP_OLD_HUNT)
+		PPH_ClearFlags(who);
+		EraseObjProperty(who, PPH_PROP_ACTIVE);
+		EraseObjProperty(who, PPH_PROP_SETTING);
+		EraseObjProperty(who, PPH_PROP_PID);
+		EraseObjProperty(who, PPH_PROP_USE_TIME);
+		EraseObjProperty(who, PPH_PROP_WEEKDAY);
+		SendSysMessage(who, "The Hunting Powerhour has been retired. Your personal powerhour for this week has been given back.");
+		active_type := 0;
+	endif
 	if(active_type && !active_type.errortext)
 		// A plain disconnect (not a reboot) does NOT kill the original activateph()
 		// instance -- it keeps sleeping toward the same end time. Kill it here so

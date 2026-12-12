@@ -30,7 +30,19 @@ program cast_wraithform( parms )
 
 	else
 		caster := parms;	
-      
+
+		// 2026-12-12: no safe areas, and no form while riding; both refused before any mana is spent
+		if( IsInSafeArea( caster ) )
+			SendSysMessage( caster , "This spell can not be cast here." );
+			EraseObjProperty( caster , "#Casting" );
+			return;
+		endif
+		if( Form_BlockedByMount( caster ) )
+			SendSysMessage( caster , "You cannot change your form while riding." );
+			EraseObjProperty( caster , "#Casting" );
+			return;
+		endif
+
 		if( TryToCast( caster, SPELLID_WRAITHFORM ) != SUCCESS )
 			EraseObjProperty( caster , "#Casting" );
 			return;
@@ -43,27 +55,40 @@ program cast_wraithform( parms )
 		return;
 	endif
 	
-	var oldCharGraphic	:= caster.graphic;
-	var oldCharColor	:= caster.color;
 	var casterSkill	:= GetEffectiveSkill( caster , SKILLID_MAGERY );
-	var duration		:= ModifyWithMagicEfficiency( caster , Cint( casterSkill / 15 ) );
+	var pulses		:= ModifyWithMagicEfficiency( caster , Cint( casterSkill / 15 ) );
 	var range		:= ModifyWithMagicEfficiency( caster , Cint( casterSkill / 30 ) );
 	var powerlvl		:= ModifyWithMagicEfficiency( caster , Cint( casterSkill / 15 ) );
-	var sleeptime		:= 5;
-
-	sleeptime	:= Cint( sleeptime / ClasseBonus( caster , CLASSEID_MAGE ) );
+	var sleeptime		:= Cint( 5 / ClasseBonus( caster , CLASSEID_MAGE ) );
+	if( sleeptime < 1 )
+		sleeptime := 1;
+	endif
 	
 	var damageDie		:= "2d" + powerlvl;
 
-	caster.color		:= WRAITHFORM_WRAITH_COLOR;
-	
 	PlaySoundEffect( caster , WRAITHFORM_MORPH_SOUND );
 	
 	EraseObjProperty( caster , "#Casting" );
-	PolymorphMobile( caster , WRAITHFORM_WRAITH_GRAPHIC , WRAITHFORM_WRAITH_GRAPHIC , duration , 1 );
-	SendBoostMessage( caster, caster, "wraithform", 1, duration, 0 );
+
+	// 2026-12-12: the body and the wraith colour now last as long as the drain. The body used to be timed at
+	// Magery / 15 seconds (10) while the drain ran that many pulses of up to 5 seconds (50), the colour went in
+	// the graphic's place, and the spell put the body back from its own variables at the end. The form script
+	// owns the body now, so logoff, death, login and the watchdog can end it; the drain stops with the form.
+	var form_time := pulses * sleeptime;
+	PolymorphMobile( caster , WRAITHFORM_WRAITH_GRAPHIC , WRAITHFORM_WRAITH_COLOR , form_time , 1 , 0 , "wraithform" );
+	SendBoostMessage( caster, caster, "wraithform", 1, form_time, 0 );
+
+	// the form script runs on its own; give it a moment, then drain only if the form was taken
+	SleepMS( 500 );
+	var form := GetObjProperty( caster , "ActiveForm" );
+	if( !form )
+		return;
+	elseif( form.kind != "wraithform" )
+		return;
+	endif
+	var wraith_start := form.start;
 	
-	while( duration > 0 and !caster.dead )
+	while( pulses > 0 && Wraithform_StillOn( caster , wraith_start ) )
 	
 		var victims := ListMobilesNearLocation( cint(caster.x) , cint(caster.y) , cint(caster.z) , cint(range), caster.realm );
 
@@ -91,18 +116,38 @@ program cast_wraithform( parms )
 			endif
 		endforeach
 
-		duration := duration - 1;
+		pulses := pulses - 1;
 		Sleep( sleeptime );
 		
 	endwhile
 
-	if( caster.dead == 1 )
-		oldCharGraphic := oldCharGraphic + 2;
+	// the drain is over: end the body with it, unless logoff, death, a dispel or the timer already did
+	if( Wraithform_StillOn( caster , wraith_start ) )
+		EndForm( caster );
+		PlayObjectCenteredEffect( caster , WRAITHFORM_MORPH_EFFECT , SPELL_EFFECT_SPEED , SPELL_EFFECT_LOOP );
+		PlaySoundEffect( caster , WRAITHFORM_MORPH_SOUND );
 	endif
-	
-	caster.graphic	:= oldCharGraphic;
-	caster.color	:= oldCharColor;
-	PlayObjectCenteredEffect( caster , WRAITHFORM_MORPH_EFFECT , SPELL_EFFECT_SPEED , SPELL_EFFECT_LOOP );
-	PlaySoundEffect( caster , WRAITHFORM_MORPH_SOUND );
 
 endprogram
+
+
+// 2026-12-12: this cast's wraith form is still on: the caster is online and alive, and the form marker is
+// the one this cast started (not ended, not replaced)
+function Wraithform_StillOn( caster , wraith_start )
+
+	if( !caster )
+		return 0;
+	elseif( caster.dead )
+		return 0;
+	endif
+	var form := GetObjProperty( caster , "ActiveForm" );
+	if( !form )
+		return 0;
+	elseif( form.kind != "wraithform" )
+		return 0;
+	elseif( form.start != wraith_start )
+		return 0;
+	endif
+	return 1;
+
+endfunction

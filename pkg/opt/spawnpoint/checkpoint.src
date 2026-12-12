@@ -14,6 +14,7 @@ include ":lootlottery:include/lootlottery";
 include "include/all";
 //include "include/constants";
 include "include/mrcspawn";
+include ":paragon:include/paragonspawn";	// 2026-12-11: ParagonSpawnRoll (a rare spawn comes up as a Copper, Silver or Gold paragon)
 
 const VALIDATE_INTERVAL	:= 4 * TIMEID_SECONDS_PER_HOUR;
 
@@ -518,6 +519,13 @@ function CreateSpawnPointNpc( byref point, byref template, byref pt_data )
 		if( standing )
 			if( !standing.multi )
 				if( MoveObjectToLocation( critter, x, y, point.z , realm, MOVEOBJECT_FORCELOCATION ) )
+					// 2026-12-11 (paragons): a plain NPC spawn rolls for a paragon layer once it stands on its tile.
+					// Custom and quest NPCs never roll; the layer itself is applied by :paragon:makeparagon.
+					if( pt_data[1] == "NPC" )
+						if( !GetObjProperty( point, "CustomPoint" ) )
+							ParagonSpawnRoll( critter );
+						endif
+					endif
 					RestartScript(critter);
 					serials := GetObjProperty( point, PROPID_SPAWNPOINT_SPAWNED_OBJECTS );
 					if( !serials )
@@ -660,6 +668,10 @@ function CreateSpawnPointNpcFromGroup( byref point, byref pt_data )
 				endif
 
 				if( MoveObjectToLocation( critter, x, y, z , realm, MOVEOBJECT_FORCELOCATION ) )
+					// 2026-12-11 (paragons): a group spawn rolls for a paragon layer too (not on a custom point)
+					if( !GetObjProperty( point, "CustomPoint" ) )
+						ParagonSpawnRoll( critter );
+					endif
 					RestartScript(critter);
 					serials := GetObjProperty( point, PROPID_SPAWNPOINT_SPAWNED_OBJECTS );
 					if( !serials )

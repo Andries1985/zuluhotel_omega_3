@@ -280,6 +280,18 @@ function WarnManagerOfNpcDeath( corpse )
 endfunction
 
 
+// 2026-12-12: a living creature taken over by a spell (Control Undead, Spellbind) leaves both spawners for good:
+// they are told it is gone, so they spawn a replacement, and it no longer carries their marks.
+function LeaveSpawnersForGood( npc )
+
+	WarnManagerOfNpcDeath( npc );
+	EraseObjProperty( npc, PROPID_MOBILE_SPAWNPOINT_SERIAL );
+	EraseObjProperty( npc, PROPID_MOBILE_AREASPAWNER );
+	EraseObjProperty( npc, "Anchor" );
+
+endfunction
+
+
 function WarnAreaSpawnerOfNpcDeath( corpse )
 
 	var area_info := GetObjProperty( corpse, PROPID_MOBILE_AREASPAWNER );

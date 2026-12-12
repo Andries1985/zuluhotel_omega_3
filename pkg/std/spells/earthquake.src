@@ -43,20 +43,9 @@ program earthquake( parms, spell_id )
 		endif
 	endif
 	
-	var sx  := caster.x;
-	var sy  := caster.y;
-	var shp := GetHP(caster);
-	
-	if( caster.x != sx )
-		SendSysMessage( caster, "You lost your concentration." );
-		return 0;
-	elseif( caster.y != sy )
-		SendSysMessage( caster, "You lost your concentration." );
-		return 0;
-	elseif( GetHP(caster) < shp )
-		SendSysMessage( caster, "You were interrupted while casting." );
-		return 0;
-	endif
+	// 2026-12-12: a concentration check sat here that compared the caster's position and HP with values
+	// read on the line above, so it never fired. Moving during the cast now cancels Earthquake inside
+	// TryToCast (spelldata.inc, with Recall and Gate), before mana and reagents are taken.
 
 	var magery := GetEffectiveSkill(caster, SKILLID_MAGERY),okay;
 	var range := ModifyWithMagicEfficiency( caster, magery / 20 );

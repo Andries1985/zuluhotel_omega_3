@@ -356,7 +356,7 @@ function DespawnAll(byref point)
 			"Group":	// Kill all NPCs.
 					RevokePrivilege( spawno , "invul" );
 					SetObjProperty(  spawno , "guardkill" , 1 );
-					ApplyRawDamage(  spawno , Cint(spawno.maxhp + 3) );
+					spawno.kill(); // 2026-12-12: was ApplyRawDamage(.maxhp+3); a mobile has no .maxhp, so it did nothing
 					break;
 
 			"Container":
@@ -481,7 +481,7 @@ function CreateSpawnPointNpc( byref point, template )
 	if( !MoveObjectToLocation( critter, x, y, z, realm, MOVEOBJECT_FORCELOCATION ) )
 		RevokePrivilege( critter , "invul" );
 		SetObjProperty(  critter , "guardkill" , 1 );
-		ApplyRawDamage(  critter , Cint(critter.maxhp + 3) );
+		critter.kill(); // 2026-12-12: was ApplyRawDamage(.maxhp+3); a mobile has no .maxhp, so it did nothing
 		return 0;
 	endif
 	

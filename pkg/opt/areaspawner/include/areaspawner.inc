@@ -17,6 +17,7 @@ include ":attributes:npcvitals";	// SetNpcVitalOverride - custom npc max HP/Stam
 include "include/npcdifficulty";	// GetSnoopDifficulty/GetStealDifficulty - snoopme/stealme are template fields now (2026-09-30)
 include "include/starteqp";	// MakeLoot - chest kind loot rolling, matches pkg/opt/spawnpoint's CreateSpawnPointContainer
 include ":areas:include/areapolicy";	// pulls in :datafile:datafile for DFOpenDataFile/DFFindElement/DFGetProp
+include ":paragon:include/paragonspawn";	// 2026-12-11: ParagonSpawnRoll (a rare spawn comes up as a Copper, Silver or Gold paragon)
 
 const AREASPAWNER_CFG				:= ":areaspawner:areagroups";
 const AREASPAWNER_CHESTS_CFG			:= ":areaspawner:areachests";
@@ -731,6 +732,9 @@ function TryPlaceAreaSpawnerCritter(realm, box, template, allow_water := 0)
 	endif
 
 	//AreaSpawnerDebug("placed '"+template+"' at "+CStr(x)+","+CStr(y)+" ("+realm+") after "+CStr(tries)+" tries");
+	// 2026-12-11 (paragons): an npc / group spawn rolls for a paragon layer once it stands in the box. The custom
+	// NPC path (TryPlaceAreaSpawnerCustomNpc) never rolls; the layer itself is applied by :paragon:makeparagon.
+	ParagonSpawnRoll( critter );
 	RestartScript(critter);
 	critter.hidden := 0;
 	return struct{ critter := critter, config_error := "" };

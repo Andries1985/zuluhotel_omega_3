@@ -160,7 +160,7 @@ endfunction
 /////////////////////////////////////////////////////////////////////////////
 function CloseDistance( opponent )
 
-  var sleepdelay := 300 - (CInt(me.dexterity) * 1.5);
+  var sleepdelay := 300 - (CInt(GetDexterity(me)) * 1.5); // 2026-12-12: was me.dexterity, not a member (always 0)
   if (sleepdelay < 0) sleepdelay := 0; endif
 
     case (Distance( me, opponent ))

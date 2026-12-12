@@ -1,8 +1,10 @@
+include "include/paragonread";	// 2026-12-11: ParagonAggroRange -- a paragon notices players from further away
 include "ai/main/npcinfo";
 include "include/client";
 include "include/areas";
 include "include/attributes";
 include "include/npcboosts";
+include "ai/combat/npcabilities";	// 2026-12-11: NpcAbilityIdleTick (devour corpses, swallow items, lesser copies)
 
 function main_AI_loop()
 	var ev;
@@ -25,7 +27,7 @@ function main_AI_loop()
 
 	while (1)
 
-		var hiders := ListMobilesNearLocationEx( me.x , me.y , me.z , HALT_THRESHOLD , LISTEX_FLAG_HIDDEN, me.realm );
+		var hiders := ListMobilesNearLocationEx( me.x , me.y , me.z , ParagonAggroRange( me, HALT_THRESHOLD ) , LISTEX_FLAG_HIDDEN, me.realm );
 		if(Len(hiders))
 			foreach mobile in hiders
 				var hiding := GetEffectiveSkill( mobile , SKILLID_HIDING );
@@ -51,6 +53,8 @@ function main_AI_loop()
 			SetObjProperty(me, "lbc", ReadGameClock()+5);
 			checkmymod(me);
 		endif
+
+		NpcAbilityIdleTick();	// 2026-12-11: abilities a template switches on with a CProp (npcabilities.inc)
 
 		if (mydestx != 0)
 			WalkTowardLocation(mydestx, mydesty);
@@ -108,13 +112,13 @@ function main_AI_loop()
 endfunction
 
 function look_around()
-	foreach critter in ListMobilesInLineOfSight( me, HALT_THRESHOLD )
+	foreach critter in ListMobilesInLineOfSight( me, ParagonAggroRange( me, HALT_THRESHOLD ) )
 		if (!critter.npctemplate or critter.script == "tamed"|| GetObjProperty(critter, "NPCAttack"))
 			Fight( critter );
 		endif
 	endforeach
 
-	var hiders := ListMobilesNearLocationEx( me.x , me.y , me.z , HALT_THRESHOLD , LISTEX_FLAG_HIDDEN, me.realm );
+	var hiders := ListMobilesNearLocationEx( me.x , me.y , me.z , ParagonAggroRange( me, HALT_THRESHOLD ) , LISTEX_FLAG_HIDDEN, me.realm );
 	if( len(hiders) )
 		foreach mobile in hiders
 			var hiding := GetEffectiveSkill( mobile , SKILLID_HIDING );
@@ -134,7 +138,7 @@ endfunction
 function EnableMainEvents()
 
 	DisableEvents( SYSEVENT_SPEECH + SYSEVENT_LEFTAREA + SYSEVENT_DISENGAGED + SYSEVENT_OPPONENT_MOVED );
-	EnableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED + SYSEVENT_ENTEREDAREA, HALT_THRESHOLD );
+	EnableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED + SYSEVENT_ENTEREDAREA, ParagonAggroRange( me, HALT_THRESHOLD ) );
 
 endfunction
 

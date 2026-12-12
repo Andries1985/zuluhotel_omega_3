@@ -168,8 +168,12 @@ endfunction
 // Pickable-family dispatch. "Log" and "Hide" exist today.
 // ------------------------------------------------------------------
 
+// 2026-12-11: Tinkering's statues take wood OR ore in slot 2 -- one family
+// made of the Log and Ingot families together.
+const CRAFTMENU_FAMILY_LOG_OR_INGOT := "Log or Ingot";
+
 function CraftMenu_IsPickableFamily( materialType )
-	if( materialType == "Log" or materialType == "Hide" or materialType == "Cloth" or materialType == "Ingot" )
+	if( materialType == "Log" or materialType == "Hide" or materialType == "Cloth" or materialType == "Ingot" or materialType == CRAFTMENU_FAMILY_LOG_OR_INGOT )
 		return 1;
 	endif
 	return CraftMenu_IsGroupFamily( materialType );
@@ -191,6 +195,8 @@ function CraftMenu_GetFamilyTotal( character, materialType, byref cache )
 		total := CraftMenu_GetClothFamilyTotal( character, cache );
 	elseif( materialType == "Ingot" )
 		total := CraftMenu_GetIngotFamilyTotal( character, cache );
+	elseif( materialType == CRAFTMENU_FAMILY_LOG_OR_INGOT )
+		total := CraftMenu_GetFamilyTotal( character, "Log", cache ) + CraftMenu_GetFamilyTotal( character, "Ingot", cache );
 	elseif( CraftMenu_IsGroupFamily( materialType ) )
 		total := CraftMenu_GetGroupFamilyTotal( character, materialType, cache );
 	endif
@@ -209,6 +215,12 @@ function CraftMenu_EnumerateFamilyOptions( character, materialType, byref cache 
 		return CraftMenu_EnumerateClothOptions( character, cache );
 	elseif( materialType == "Ingot" )
 		return CraftMenu_EnumerateIngotOptions( character, cache );
+	elseif( materialType == CRAFTMENU_FAMILY_LOG_OR_INGOT )
+		var both := CraftMenu_EnumerateLogOptions( character, cache );
+		foreach ingot_opt in ( CraftMenu_EnumerateIngotOptions( character, cache ) )
+			both.append( ingot_opt );
+		endforeach
+		return both;
 	elseif( CraftMenu_IsGroupFamily( materialType ) )
 		return CraftMenu_EnumerateGroupOptions( character, materialType, cache );
 	endif
@@ -223,7 +235,7 @@ function CraftMenu_FamilyOptionToRequest( character, materialType, opt, byref ca
 		return CraftMenu_HideOptionToRequest( character, opt, cache );
 	elseif( materialType == "Cloth" )
 		return CraftMenu_ClothOptionToRequest( character, opt, cache );
-	elseif( materialType == "Ingot" )
+	elseif( materialType == "Ingot" or materialType == CRAFTMENU_FAMILY_LOG_OR_INGOT ) // Log and Ingot options convert the same way
 		return CraftMenu_IngotOptionToRequest( character, opt, cache );
 	elseif( CraftMenu_IsGroupFamily( materialType ) )
 		return CraftMenu_GroupOptionToRequest( character, opt, cache );
@@ -233,6 +245,13 @@ endfunction
 
 
 function CraftMenu_FamilyOptionDisplayName( materialType, objtype )
+	if( materialType == CRAFTMENU_FAMILY_LOG_OR_INGOT )
+		if( IsLog( struct{ objtype := CInt(objtype) } ) )
+			materialType := "Log";
+		else
+			return GetItemDisplayName(objtype);
+		endif
+	endif
 	if( materialType == "Log" )
 		var logs_cfg := ReadConfigFile( ":carpentry:carpentry" );
 		var name := logs_cfg[objtype].Name;
@@ -280,6 +299,19 @@ function CraftMenu_ResolveFamilyDefault( character, materialType, byref cache )
 		return CraftMenu_ResolveHideDefault( character, cache );
 	elseif( materialType == "Ingot" )
 		return CraftMenu_ResolveIngotDefault( character, cache );
+	elseif( materialType == CRAFTMENU_FAMILY_LOG_OR_INGOT )
+		// Wood is gated by Carpentry and ore by Blacksmithy, so default to the
+		// one the character is better at; the other if they have none of it.
+		var first_family := "Ingot", second_family := "Log";
+		if( GetEffectiveSkill( character, SKILLID_CARPENTRY ) > GetEffectiveSkill( character, SKILLID_BLACKSMITHY ) )
+			first_family := "Log";
+			second_family := "Ingot";
+		endif
+		var default_req := CraftMenu_ResolveFamilyDefault( character, first_family, cache );
+		if( !default_req )
+			default_req := CraftMenu_ResolveFamilyDefault( character, second_family, cache );
+		endif
+		return default_req;
 	elseif( CraftMenu_IsGroupFamily( materialType ) )
 		return CraftMenu_ResolveGroupDefault( character, materialType, cache );
 	endif
@@ -335,7 +367,7 @@ endfunction
 
 function CraftMenu_GetLogFamilyTotal( character, byref cache )
 	var total := 0;
-	foreach item in EnumerateItemsInContainer( character.backpack, ENUMERATE_ROOT_ONLY )
+	foreach item in EnumerateItemsInContainer( character.backpack )
 		if( IsLog(item) )
 			total := total + item.amount;
 		endif
@@ -355,11 +387,14 @@ function CraftMenu_GetLogFamilyTotal( character, byref cache )
 endfunction
 
 
+// 2026-12-12: every backpack search in this file is recursive (was ROOT_ONLY),
+// so materials in sub-bags show in the window; consumption was already
+// recursive. Locked sub-containers are still skipped by the engine.
 function CraftMenu_EnumerateLogOptions( character, byref cache )
 	var options := array{};
 	var seen := dictionary;
 
-	foreach item in EnumerateItemsInContainer( character.backpack, ENUMERATE_ROOT_ONLY )
+	foreach item in EnumerateItemsInContainer( character.backpack )
 		if( IsLog(item) and !seen[CInt(item.objtype)] )
 			seen[CInt(item.objtype)] := 1;
 			options.append( struct{ objtype := CInt(item.objtype), item := item } );
@@ -440,7 +475,7 @@ endfunction
 
 function CraftMenu_GetIngotFamilyTotal( character, byref cache )
 	var total := 0;
-	foreach item in EnumerateItemsInContainer( character.backpack, ENUMERATE_ROOT_ONLY )
+	foreach item in EnumerateItemsInContainer( character.backpack )
 		if( IsIngot(item) )
 			total := total + item.amount;
 		endif
@@ -461,7 +496,7 @@ function CraftMenu_EnumerateIngotOptions( character, byref cache )
 	var options := array{};
 	var seen := dictionary;
 
-	foreach item in EnumerateItemsInContainer( character.backpack, ENUMERATE_ROOT_ONLY )
+	foreach item in EnumerateItemsInContainer( character.backpack )
 		if( IsIngot(item) and !seen[CInt(item.objtype)] )
 			seen[CInt(item.objtype)] := 1;
 			options.append( struct{ objtype := CInt(item.objtype), item := item } );
@@ -537,7 +572,7 @@ endfunction
 
 function CraftMenu_GetHideFamilyTotal( character, byref cache )
 	var total := 0;
-	foreach item in EnumerateItemsInContainer( character.backpack, ENUMERATE_ROOT_ONLY )
+	foreach item in EnumerateItemsInContainer( character.backpack )
 		if( IsHide(item.objtype) )
 			total := total + item.amount;
 		endif
@@ -558,7 +593,7 @@ function CraftMenu_EnumerateHideOptions( character, byref cache )
 	var options := array{};
 	var seen := dictionary;
 
-	foreach item in EnumerateItemsInContainer( character.backpack, ENUMERATE_ROOT_ONLY )
+	foreach item in EnumerateItemsInContainer( character.backpack )
 		if( IsHide(item.objtype) and !seen[CInt(item.objtype)] )
 			seen[CInt(item.objtype)] := 1;
 			options.append( struct{ objtype := CInt(item.objtype), item := item } );
@@ -653,7 +688,7 @@ endfunction
 
 function CraftMenu_GetClothFamilyTotal( character, byref cache )
 	var total := 0;
-	foreach item in EnumerateItemsInContainer( character.backpack, ENUMERATE_ROOT_ONLY )
+	foreach item in EnumerateItemsInContainer( character.backpack )
 		if( IsCloth(item) )
 			total := total + item.amount;
 		endif
@@ -674,7 +709,7 @@ function CraftMenu_EnumerateClothOptions( character, byref cache )
 	var options := array{};
 	var seen := dictionary;
 
-	foreach item in EnumerateItemsInContainer( character.backpack, ENUMERATE_ROOT_ONLY )
+	foreach item in EnumerateItemsInContainer( character.backpack )
 		if( IsCloth(item) and !seen[CInt(item.objtype)] )
 			seen[CInt(item.objtype)] := 1;
 			options.append( struct{ objtype := CInt(item.objtype), item := item } );
@@ -813,7 +848,7 @@ endfunction
 // Group families (2026-12-03): a MaterialType that names an element of
 // :crafting:materialfamilies is a pickable family made of exactly the
 // objtypes listed there (Objtype lines, hex is fine -- GetConfigIntArray).
-// Same backpack-root + Omega Cache shape as the Cloth family above. The
+// Same backpack + Omega Cache shape as the Cloth family above. The
 // default pick is the first listed objtype the player has any of, so list
 // the "plain" variant first.
 // ------------------------------------------------------------------
@@ -899,7 +934,7 @@ function CraftMenu_GetGroupFamilyTotal( character, materialType, byref cache )
 	var candidates := CraftMenu_GroupObjtypeCandidates( materialType );
 	var worths := CraftMenu_GroupWorths( materialType );
 	var total := 0;
-	foreach item in EnumerateItemsInContainer( character.backpack, ENUMERATE_ROOT_ONLY )
+	foreach item in EnumerateItemsInContainer( character.backpack )
 		var ot := CInt(item.objtype);
 		if( ot in candidates )
 			var worth := 1;
@@ -930,7 +965,7 @@ function CraftMenu_EnumerateGroupOptions( character, materialType, byref cache )
 	var options := array{};
 	var seen := dictionary;
 
-	foreach item in EnumerateItemsInContainer( character.backpack, ENUMERATE_ROOT_ONLY )
+	foreach item in EnumerateItemsInContainer( character.backpack )
 		var ot := CInt(item.objtype);
 		if( ot in candidates and !seen.Exists(ot) )
 			seen[ot] := 1;
@@ -1064,7 +1099,7 @@ endfunction
 
 
 function CraftMenu_FindTypeInBackpack( character, objtype )
-	foreach item in EnumerateItemsInContainer( character.backpack, ENUMERATE_ROOT_ONLY )
+	foreach item in EnumerateItemsInContainer( character.backpack )
 		if( item.objtype == objtype )
 			return item;
 		endif
@@ -1711,8 +1746,9 @@ function CraftMenu_PreviewMaterialHue( skill_id, element, made, slot1Request, sl
 			return CInt(slot1Request.color);
 
 		SKILLID_TINKERING:
-			// tinkeringfunctions.inc names/colours from slot 2 when there is one.
-			if( element.Material2Type and slot2Request )
+			// tinkeringfunctions.inc names/colours from slot 2 for the wood-or-ore
+			// statues (2026-12-11: not the jewelry's gem slot).
+			if( element.Material2Type == CRAFTMENU_FAMILY_LOG_OR_INGOT and slot2Request )
 				naming := slot2Request;
 			endif
 			if( CInt(naming.objtype) == UOBJ_GOLD_INGOT or CInt(slot1Request.objtype) == UOBJ_GOLD_INGOT )

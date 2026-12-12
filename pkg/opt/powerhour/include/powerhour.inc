@@ -7,7 +7,9 @@
 // survives a restart. The scheduler (powerhour.src) owns every state
 // transition; .phadmin only writes requests/settings and nudges it.
 //
-//   PHH / PHC / PHS      - the active type flag (read by loot/crafting/skill code)
+//   PHP / PHC / PHS      - the active type flag (read by the paragon spawn roll / crafting / skill code)
+//                          2026-12-11: PHP (Paragon Hour) replaced PHH (Hunting): paragon spawn rates are
+//                          multiplied for the hour (paragon.cfg PowerHourRate); the loot doubling is gone.
 //   PH_EndTime           - systime at which the active powerhour ends
 //   PH_Source            - what started it: "scheduled", "bonus" or "admin"
 //   PH_Pending           - type currently in its 2-minute warning
@@ -18,7 +20,7 @@
 //   PH_LastSlot          - the most recent weekly slot already run or written off
 //   PH_SchedulerPID      - pid of the running scheduler script
 //
-// Personal powerhour state lives on the character: #PPHH/#PPHC/#PPHS (the
+// Personal powerhour state lives on the character: #PPHC/#PPHS (the
 // active type), pph_use_time and pph_use_weekday (the weekly lock, saved),
 // pph_active_type (durable copy of the active type, so logon.src can resume
 // the hour through resumeph.src), #PPHPid (the sleeping timer script) and
@@ -52,11 +54,12 @@ const PH_CATCHUP_SECONDS := 21600;
 const PH_STALE_END_SECONDS := 1800;
 
 const PH_TYPE_NONE  := 0;
-const PH_TYPE_HUNT  := 1;
+const PH_TYPE_PARAGON := 1;	// 2026-12-11: was PH_TYPE_HUNT; same number, so the weekly Random(3)+1 roll is unchanged
 const PH_TYPE_RES   := 2;
 const PH_TYPE_SKILL := 3;
 
-const PH_GPROP_HUNT       := "PHH";
+const PH_GPROP_PARAGON    := "PHP";	// 2026-12-11: the Paragon Hour (pkg/systems/paragon reads it as PARAGON_GPROP_HOUR)
+const PH_GPROP_OLD_HUNT   := "PHH";	// the retired Hunting hour: only ever erased now
 const PH_GPROP_RES        := "PHC";
 const PH_GPROP_SKILL      := "PHS";
 const PH_GPROP_END_TIME   := "PH_EndTime";
@@ -76,7 +79,7 @@ const PH_SOURCE_ADMIN     := "admin";
 const PH_SCHEDULER_SCRIPT := ":powerhour:powerhour";
 const PH_WAKE_EVENT       := "ph_wake";
 
-const PPH_PROP_HUNT     := "#PPHH";
+const PPH_PROP_OLD_HUNT := "#PPHH";	// 2026-12-11: the retired personal Hunting hour: only ever erased now
 const PPH_PROP_RES      := "#PPHC";
 const PPH_PROP_SKILL    := "#PPHS";
 const PPH_PROP_USE_TIME := "pph_use_time";
@@ -95,7 +98,7 @@ const PH_MSG_COLOR_BAD   := 2595;
 
 function PH_TypeName(ph_type)
 	case(CInt(ph_type))
-		PH_TYPE_HUNT:  return "Hunting";
+		PH_TYPE_PARAGON: return "Paragon";
 		PH_TYPE_RES:   return "Half-resources";
 		PH_TYPE_SKILL: return "Double skillgain";
 	endcase
@@ -105,7 +108,7 @@ endfunction
 // Global property that flags this type as the active server-wide powerhour.
 function PH_GlobalProp(ph_type)
 	case(CInt(ph_type))
-		PH_TYPE_HUNT:  return PH_GPROP_HUNT;
+		PH_TYPE_PARAGON: return PH_GPROP_PARAGON;
 		PH_TYPE_RES:   return PH_GPROP_RES;
 		PH_TYPE_SKILL: return PH_GPROP_SKILL;
 	endcase
@@ -114,7 +117,14 @@ endfunction
 
 function PH_IsValidType(ph_type)
 	ph_type := CInt(ph_type);
-	return (ph_type >= PH_TYPE_HUNT && ph_type <= PH_TYPE_SKILL);
+	return (ph_type >= PH_TYPE_PARAGON && ph_type <= PH_TYPE_SKILL);
+endfunction
+
+// 2026-12-11: a personal powerhour can only be Half-resources or Double skillgain. The Paragon Hour is
+// server-wide by nature (it changes what spawns), and the personal Hunting hour went with the Hunting hour.
+function PPH_IsValidType(ph_type)
+	ph_type := CInt(ph_type);
+	return (ph_type == PH_TYPE_RES || ph_type == PH_TYPE_SKILL);
 endfunction
 
 ///////////////////////////////////////////////////////////////////////////
@@ -122,8 +132,8 @@ endfunction
 ///////////////////////////////////////////////////////////////////////////
 
 function PH_ActiveType()
-	if(GetGlobalProperty(PH_GPROP_HUNT))
-		return PH_TYPE_HUNT;
+	if(GetGlobalProperty(PH_GPROP_PARAGON))
+		return PH_TYPE_PARAGON;
 	elseif(GetGlobalProperty(PH_GPROP_RES))
 		return PH_TYPE_RES;
 	elseif(GetGlobalProperty(PH_GPROP_SKILL))
@@ -162,7 +172,8 @@ endfunction
 
 // Clears everything that describes the active server-wide powerhour.
 function PH_ClearActive()
-	EraseGlobalProperty(PH_GPROP_HUNT);
+	EraseGlobalProperty(PH_GPROP_PARAGON);
+	EraseGlobalProperty(PH_GPROP_OLD_HUNT);
 	EraseGlobalProperty(PH_GPROP_RES);
 	EraseGlobalProperty(PH_GPROP_SKILL);
 	EraseGlobalProperty(PH_GPROP_END_TIME);
@@ -374,9 +385,7 @@ endfunction
 ///////////////////////////////////////////////////////////////////////////
 
 function PPH_ActiveType(who)
-	if(GetObjProperty(who, PPH_PROP_HUNT))
-		return PH_TYPE_HUNT;
-	elseif(GetObjProperty(who, PPH_PROP_RES))
+	if(GetObjProperty(who, PPH_PROP_RES))
 		return PH_TYPE_RES;
 	elseif(GetObjProperty(who, PPH_PROP_SKILL))
 		return PH_TYPE_SKILL;
@@ -436,7 +445,7 @@ endfunction
 
 // 2026-10-08: the three type flags, cleared together everywhere a personal powerhour stops.
 function PPH_ClearFlags(who)
-	EraseObjProperty(who, PPH_PROP_HUNT);
+	EraseObjProperty(who, PPH_PROP_OLD_HUNT);
 	EraseObjProperty(who, PPH_PROP_RES);
 	EraseObjProperty(who, PPH_PROP_SKILL);
 	return 1;

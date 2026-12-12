@@ -17,7 +17,7 @@ const BTN_SAVE_SCHEDULE := 4;
 const BTN_REFRESH       := 5;
 const BTN_CLOSE         := 6;
 
-const RADIO_HUNT  := 11;
+const RADIO_PARAGON := 11;	// 2026-12-11: was RADIO_HUNT; the Paragon Hour replaced the Hunting hour
 const RADIO_RES   := 12;
 const RADIO_SKILL := 13;
 
@@ -133,8 +133,8 @@ function SendPowerhourGump(who)
 	GFResizePic(gump, PANEL_X, y, 9200, PANEL_WIDTH, 60);
 	GFTextLine(gump, 25, y + 8, HUE_HEADER, "Start a powerhour now:");
 	if(can_start)
-		GFRadioButton(gump, 25, y + 30, RADIO_UP, RADIO_DOWN, 0, RADIO_HUNT);
-		GFTextLine(gump, 50, y + 32, HUE_TEXT, "Hunting");
+		GFRadioButton(gump, 25, y + 30, RADIO_UP, RADIO_DOWN, 0, RADIO_PARAGON);
+		GFTextLine(gump, 50, y + 32, HUE_TEXT, "Paragon");
 		GFRadioButton(gump, 135, y + 30, RADIO_UP, RADIO_DOWN, 0, RADIO_RES);
 		GFTextLine(gump, 160, y + 32, HUE_TEXT, "Half-resources");
 		GFRadioButton(gump, 275, y + 30, RADIO_UP, RADIO_DOWN, 0, RADIO_SKILL);
@@ -197,8 +197,8 @@ endfunction
 function HandleStart(who, result)
 
 	var ph_type := PH_TYPE_NONE;
-	if(result[RADIO_HUNT])
-		ph_type := PH_TYPE_HUNT;
+	if(result[RADIO_PARAGON])
+		ph_type := PH_TYPE_PARAGON;
 	elseif(result[RADIO_RES])
 		ph_type := PH_TYPE_RES;
 	elseif(result[RADIO_SKILL])
