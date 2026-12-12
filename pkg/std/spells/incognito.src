@@ -8,6 +8,9 @@ include "include/random";
 include "include/attributes";
 
 program cast_incognito( caster, spell_id )
+			// 2026-12-12: still switched off. The protection is in place if it is switched back on: the end time is
+			// saved ("IncognitoUntil"), and logoff, login (before the name check), death, WipeMods and the
+			// checkboost watchdog all put the real name back (Incognito_Restore in dotempmods.inc).
 			SendSysMessage(caster,"Disabled.");
 			EraseObjProperty(caster, "#Casting");
 			return 0;
@@ -32,22 +35,36 @@ program cast_incognito( caster, spell_id )
 	else
 		SetName ( caster , cstr(oldname) );
 		EraseObjProperty( caster , "realname" );
+		EraseObjProperty( caster , "IncognitoUntil" );
 		PrintTextAbovePrivate (caster,"Your name is " + caster.name + ", again.", caster);
 		PlaySoundEffect(caster, SFX_SPELL_INCOGNITO);
 		return;
 	endif
 
 	var newname := AssignName(caster);
+	var incog_time := 60 * Cint(GetEffectiveSkill( caster, SKILLID_MAGERY )/10 );
+	SetObjProperty( caster , "IncognitoUntil" , ReadGameClock() + incog_time );	// 2026-12-12: durable end time
 	SetName ( caster , newname );
 	PlaySoundEffect(caster, SFX_SPELL_INCOGNITO);
 	PrintTextAbovePrivate (caster,"Your new name is " + newname, caster);
 
 	detach();
-	set_critical(1);
-	sleep( 60 * Cint(GetEffectiveSkill( caster, SKILLID_MAGERY )/10 ) );
+	sleep( incog_time );
 
+	// 2026-12-12: only when this disguise is still on (logoff, death or a dispel may have ended it, and a second
+	// cast could have started a new one) and the character is online
+	if( !caster )
+		return;
+	endif
+	if( GetObjProperty( caster , "realname" ) != oldname )
+		return;
+	endif
+	if( CInt(GetObjProperty( caster , "IncognitoUntil" )) > ReadGameClock() )
+		return;
+	endif
 	SetName ( caster , cstr(oldname) );
 	EraseObjProperty( caster , "realname" );
+	EraseObjProperty( caster , "IncognitoUntil" );
 	PrintTextAbovePrivate (caster,"Your name is " + caster.name + ", again.", caster);
 	PlaySoundEffect(caster, SFX_SPELL_INCOGNITO);
 

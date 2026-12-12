@@ -78,8 +78,10 @@ program decayingray( parms )
 	var duration := GetModDuration( caster );
 	var protection := GetResultingPlaneProtection( cast_on , plane );
 	
+	// 2026-12-12: necro protection is a percent (40 keeps 60% of the curse, 100 or more blocks it, a weakness
+	// strengthens it). It was read as a level from 1 to 5: 5% made a target fully immune.
 	if( protection )
-		var modifier := 100 - (protection * 20);
+		var modifier := 100 - protection;
 		if( modifier < 1 )
 			modifier := 0;
 		endif

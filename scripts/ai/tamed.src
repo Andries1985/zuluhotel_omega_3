@@ -16,6 +16,7 @@ include "ai/setup/modsetup";
 include "include/random";
 include "include/attributes";
 include ":house:utility";
+include "include/magicbind";	// 2026-12-12: Control Undead / Spellbind / Animate Dead end on time after a restart
 
 const HALT_THRESHOLD := 10;
 // 2026-10-04: gold fine to reclaim a pet confiscated in a safe area = Strength x this (min 100).
@@ -72,6 +73,9 @@ else
 	setobjproperty(me,"freetime",freetime);
 endif
 
+// 2026-12-12: end of a magic binding (0 = none), see include/magicbind.inc
+var magicbind_ends := MagicBind_Until( me );
+
 var dragonspeak := 0;
 if ( me.npctemplate["dragon"] )
 	dragonspeak := 1;
@@ -84,6 +88,15 @@ program TamedAI()
 	if( GetObjProperty( me, "DonatorMount" ) )
 		SetObjProperty( me, "OmegaMount", 1 );
 		EraseObjProperty( me, "DonatorMount" );
+	endif
+
+	// 2026-12-12: a magic binding that is over, or whose caster is not online, ends the spell's way (GoWild below
+	// would keep a stolen pet from its owner)
+	if( magicbind_ends )
+		if( !master || ReadGameClock() > magicbind_ends )
+			MagicBind_End( me );
+			return;
+		endif
 	endif
 
 	if (!master)
@@ -394,6 +407,10 @@ function Transfer()
 
 		var npccfgfile := ReadConfigFile( "npcdesc" );
 		var tameskill := npccfgfile[me.npctemplate].tameskill;
+		// 2026-12-11: this pet's own (rolled) tame skill beats the template's, as in taming.src
+		if( CInt( GetObjProperty( me, "tamableAt" ) ) > 0 )
+			tameskill := CInt( GetObjProperty( me, "tamableAt" ) );
+		endif
 		var tgttaming := GetEffectiveSkill(whom, SKILLID_TAMING)+20;
 		if ( tgttaming < tameskill )
 			SendSysmessage( master , "That has no chance of controlling this beast!" );
@@ -453,6 +470,13 @@ endfunction
 function Release()
 
 	if( GetObjProperty( me, "OmegaMount") )
+		return;
+	endif
+
+	// 2026-12-12: a magically bound creature (Control Undead, Spellbind, Animate Dead) is released the spell's way:
+	// back to its own AI, back to the player it was taken from, or dead for an animated corpse
+	if( MagicBind_Until( me ) )
+		MagicBind_End( me );
 		return;
 	endif
 
@@ -723,6 +747,13 @@ function OpenMyPack();
 	endif
 
 	master.hidden := 0;
+
+	// 2026-12-12: no riding in a Polymorph, Shapeshift, Liche or Wraithform form (mounting put the rider's body
+	// back and the form's stats stayed)
+	if( GetObjProperty( master, "ActiveForm" ) || GetObjProperty( master, "IsLiche" ) )
+		SendSysMessage( master , "You cannot ride while transformed." );
+		return;
+	endif
 
 	var alreadymounted := GetEquipmentByLayer( master, 25 );
 	if (alreadymounted || master.graphic == 0x2a)
@@ -1083,6 +1114,14 @@ function MainAILoop()
 			else
 				waittime := 2;
 				loops := 0;
+			endif
+		endif
+
+		// 2026-12-12: a magic binding whose spell script is gone (a restart) ends here, 10 seconds after its time
+		if( magicbind_ends )
+			if( ReadGameClock() > magicbind_ends + 10 )
+				MagicBind_End( me );
+				return;
 			endif
 		endif
 

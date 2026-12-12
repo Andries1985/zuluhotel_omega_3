@@ -50,7 +50,8 @@ program cast_plague( parms )
 
 	var magery	:= GetEffectiveSkill( caster , SKILLID_MAGERY );
 	var range	:= ModifyWithMagicEfficiency( caster , Cint(magery / 20 ) );
-	var plvl	:= ModifyWithMagicEfficiency( caster , Cint( magery / 50 ) + 2 );
+	// 2026-12-12: the Poison spell's level (Magery + Eval Int, monsters on Magery alone, 6 at most, no Mage
+	// bonus), per victim below. Was Magery / 50 + 2 with the Mage bonus.
 
 	EraseObjProperty( caster , "#Casting" );
 	var victims := ListMobilesNearLocationEx( cast_on.x , cast_on.y , cast_on.z , range , 0x03, cast_on.realm );
@@ -61,18 +62,15 @@ program cast_plague( parms )
 		if( CheckLosAt( mobile , cast_on.x , cast_on.y , cast_on.z ) )
 			var immunity	:= IsProtected( caster , mobile , circle );
 			var resultprot := GetResultingElementalProt( mobile, 0x0010 );
-			var newplvl	:= plvl;
+			var newplvl	:= SpellPoisonLevel( caster , ( immunity == CURSED ) );
 			if( immunity != IMMUNED )
-				if( immunity == CURSED )
-					newplvl := newplvl * 2;
-				endif
 
 				send_attack( mobile , caster , SPELLID_PLAGUE );
 							
 				PlayObjectCenteredEffect( mobile , SPELL_EFFECT_ID , SPELL_EFFECT_SPEED , SPELL_EFFECT_LOOP );
 				PlaySoundEffect( mobile , SFX_SPELL_PLAGUE );
 				if( newplvl && resultprot < 100)
-					SetPoison( mobile , Resisted( caster , mobile , circle , newplvl ) , "You feel deadly ill...", caster );
+					SetPoison( mobile , SpellPoisonResisted( caster , mobile , circle , newplvl ) , "You feel deadly ill...", caster );
 				endif
 			endif
 		endif

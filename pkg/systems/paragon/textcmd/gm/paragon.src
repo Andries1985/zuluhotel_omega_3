@@ -1,0 +1,82 @@
+// Synopsis: Turn a targeted NPC into a paragon: .paragon copper|silver|gold (also: info, reload)
+//
+// 2026-12-11 (Paragon system). The layer is applied at once, whatever the NPC is: the eligibility
+// rules of the natural spawn roll are only reported, not enforced, so staff can test any template.
+//   .paragon copper|silver|gold   target an NPC
+//   .paragon info                 target an NPC or a corpse: what its paragon record holds
+//   .paragon reload               re-read paragon.cfg after an edit (applies to paragons made afterwards)
+
+use uo;
+use os;
+use cfgfile;
+
+include ":staff:include/staff";
+include ":paragon:include/paragon";
+include ":paragon:include/paragonspawn";
+
+program textcmd_paragon( who, text )
+
+	text := Lower( CStr( text ) );
+
+	if( text == "reload" )
+		UnloadConfigFile( PARAGON_CFG );
+		if( ParagonSettings() )
+			SendSysMessage( who, "paragon.cfg reloaded. Paragons made from now on use the new numbers." );
+		else
+			SendSysMessage( who, "paragon.cfg did not load: check the file." );
+		endif
+		return;
+	endif
+
+	if( text == "info" )
+		SendSysMessage( who, "Target a paragon or its corpse." );
+		var looked := Target( who, TGTOPT_NOCHECK_LOS );
+		if( !looked )
+			SendSysMessage( who, "Canceled." );
+			return;
+		endif
+		var shown := ParagonInfo( looked );
+		if( !shown )
+			SendSysMessage( who, "That is not a paragon." );
+			return;
+		endif
+		SendSysMessage( who, shown.tag + " Paragon (" + shown.rank + "): HP x" + shown.hpmult + " (was " + shown.basehp + "), weapon damage x" + shown.dmg + ", spell damage x" + shown.spelldmg + " (total x" + shown.dmgtotal + ")." );
+		SendSysMessage( who, "Loot: item chance +" + shown.chance + ", level bump " + shown.bump + "% (not from tier " + shown.bumpmax + "), coins x" + shown.coins + ", chest rolls = tier x" + shown.chestx + ", karma/fame x" + shown.kf + "." );
+		SendSysMessage( who, "AI: casts +" + shown.casts + ", songs +" + shown.songs + ", notice range +" + shown.aggro + ", poison +" + shown.poison + "." );
+		return;
+	endif
+
+	var layer := ParagonLayerFromText( text );
+	if( !layer )
+		SendSysMessage( who, "Usage: .paragon copper|silver|gold  (or .paragon info, .paragon reload)" );
+		return;
+	endif
+
+	SendSysMessage( who, "Target the NPC to make a " + ParagonLayerName( layer ) + " Paragon." );
+	var targetted := Target( who, TGTOPT_NOCHECK_LOS );
+	if( !targetted )
+		SendSysMessage( who, "Canceled." );
+		return;
+	endif
+	if( !targetted.isA( POLCLASS_NPC ) )
+		SendSysMessage( who, "That is not an NPC." );
+		return;
+	endif
+
+	// what the spawn roll would have said about it, before the layer goes on
+	var natural := ParagonEligible( targetted );
+
+	var made := MakeParagon( targetted, layer );
+	if( !made )
+		SendSysMessage( who, "Not done: " + made.errortext );
+		return;
+	endif
+	RestartScript( targetted );	// the AI reads flee point, cast cap, notice range and regen at start
+
+	SendSysMessage( who, targetted.name + ": HP " + made.basehp + " -> " + GetMaxHp( targetted ) + ", weapon damage x" + made.dmg + ", spell damage x" + made.spelldmg + "." );
+	if( !natural )
+		SendSysMessage( who, "Note: a natural spawn of this NPC would never roll as a paragon (see paragon.cfg)." );
+	endif
+	LogCommand( who, GetProcess( GetPid() ).name, targetted.x + "," + targetted.y + "," + targetted.z + "," + targetted.realm, targetted.npctemplate + "/" + targetted.serial + " made a " + made.tag + " Paragon" );
+
+endprogram

@@ -39,7 +39,7 @@ program wand_of_id( who , item )
 		return;
 	endif
 		
-	if(the_item.intelligence )
+	if( the_item.IsA(POLCLASS_MOBILE) ) // 2026-12-12: was the_item.intelligence, an error on a mobile, so mobiles got through
 		SendSysMessage( who , "That's not an item!" );
 		ReleaseItem( item );
 		return;

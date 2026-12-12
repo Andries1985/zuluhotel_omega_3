@@ -231,7 +231,18 @@ function CraftLogRecipe( character, what, element, logRequest, reagentRequest )
 				endif
 			endif
 
-			var theitem := CreateItemInBackpack( character, what );
+			// 2026-12-12: Bulk recipes (Shafts, Kindling) are stackable: create them
+			// the way CraftLogBulk does (colour on the descriptor; no quality, name
+			// or exceptional), or they repainted/renamed the stack they merged into
+			// and exceptional ones never stacked.
+			var theitem;
+			if( element.Bulk )
+				var stack_desc := GetItemDescriptor( CInt(what) );
+				stack_desc.Color := logs_color;
+				theitem := CreateItemInBackpack( character, stack_desc );
+			else
+				theitem := CreateItemInBackpack( character, what );
+			endif
 			if( !theitem )
 				// Charged once, same as carpentry/tailoring -- CheckSkill has
 				// already paid out the skill gain, so a free failure would be a
@@ -239,7 +250,9 @@ function CraftLogRecipe( character, what, element, logRequest, reagentRequest )
 				SendSysMessage( character, "Your backpack is full." );
 				break;
 			endif
-			if( theitem )
+			if( element.Bulk )
+				SendSysmessage( character, "You create the item and place it in your pack." );
+			elseif( theitem )
 
 				var excep_ch := 10;
 

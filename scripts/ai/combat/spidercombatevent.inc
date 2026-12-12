@@ -94,7 +94,8 @@ function DoPoison(you)
 
 	if ( (distance(me,you)<2) and (Random(4)==1) )
 
-		var plvl := Random(GetMaxHP(me)/40)+1;
+		// 2026-12-11 (paragons): sized by the HP it had before its paragon bonus, plus the layer's poison level (paragonread, via dotempmods)
+		var plvl := Random(ParagonPoisonHp(me, GetMaxHP(me))/40)+1 + ParagonPoisonBonus(me);
 		SetPoison(you,plvl,"You have been poisoned by " + me.name);
 
 	endif

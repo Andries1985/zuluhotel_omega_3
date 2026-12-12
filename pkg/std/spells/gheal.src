@@ -56,7 +56,11 @@ program cast_heal( parms, spell_id )
 	if(!byPassMR)
 		if( !fromhit )
 			detach();
-			cast_on := Reflected( caster , cast_on , circle );
+			// 2026-12-12: only a target this spell would HARM reflects it (Type "Undead", a Liche-form player included).
+			// On anyone else it is a helpful spell: it used to land on the caster and burn a friend's Magic Reflection.
+			if( GetObjProperty( cast_on , "Type" ) == "Undead" )
+				cast_on := Reflected( caster , cast_on , circle );
+			endif
 		endif
 	endif
 		PlayObjectCenteredEffect(cast_on, 

@@ -39,7 +39,7 @@ program blindingscript( attacker, defender, weapon, armor, basedamage, rawdamage
                 targ := defender;
             endif
 
-            if( !GetObjProperty( targ , "PermNightSight" ) )
+            if( !GetObjProperty( targ , "PermNightSight" ) and !GetObjProperty( targ , "#PermNightSight" ) )	// 2026-12-12: Owl Sight, Light of Day and Song of Light set the # flag, which nothing read
                 PlaySoundEffect( targ , SFX_SPELL_NIGHT_SIGHT );
                     PlayObjectCenteredEffect( targ , FX_SPELL_OWL_SIGHT , SPEED_SPELL_OWL_SIGHT , LOOP_SPELL_OWL_SIGHT );
                     targ.setlightlevel( 30 , 60 );

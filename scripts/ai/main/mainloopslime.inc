@@ -1,3 +1,4 @@
+include "include/paragonread";	// 2026-12-11: ParagonAggroRange -- a paragon notices players from further away
 include "include/areas";
 include "include/npcboosts";
 
@@ -67,7 +68,7 @@ function EnableMainEvents()
 
     cleareventque();
     DisableEvents( SYSEVENT_SPEECH + SYSEVENT_LEFTAREA + SYSEVENT_DISENGAGED + SYSEVENT_OPPONENT_MOVED );
-    EnableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED + SYSEVENT_ENTEREDAREA, HALT_THRESHOLD );
+    EnableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED + SYSEVENT_ENTEREDAREA, ParagonAggroRange( me, HALT_THRESHOLD ) );
 
 endfunction
 

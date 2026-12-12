@@ -98,9 +98,11 @@ program editcharacter( who )
 	SetBaseDexterity( target_char, dexterity - GetDexterityMod(target_char) );
 	SetBaseIntelligence( target_char, intelligence - GetIntelligenceMod(target_char) );
 
-	SetVital( target_char, VITALID_LIFE, strength );
-	SetVital( target_char, VITALID_STAMINA, dexterity );
-	SetVital( target_char, VITALID_MANA, intelligence );
+	// 2026-12-12: was SetVital(life, strength) etc.: SetVital takes hundredths, so a 100-STR
+	// edit left 1 hit point. Top every vital up to its new maximum instead.
+	SetHp( target_char, GetMaxHp( target_char ) );
+	SetStamina( target_char, GetMaxStamina( target_char ) );
+	SetMana( target_char, GetMaxMana( target_char ) );
 
 	for( i := 0; i <= SKILLID__HIGHEST; i := i + 1 )
 		var entry_id := SKILL_ENTRY_BASE + i;

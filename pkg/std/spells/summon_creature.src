@@ -22,14 +22,15 @@ program cast_summon( parms, spell_id )
 
 	else
 		caster := parms;
-		if (IsPaladin(caster))
-			SendSysMessage(caster, "Paladins may not cast this spell!");
-			return 0;
-		endif
 		// For scrolls, StartSpellScript isn't working >:(
 		if (TypeOf(parms) == "Array")
 			caster := parms[1];
 			spell_id := parms[2];
+		endif
+		// 2026-12-12: the scroll unpack now comes first; the Paladin check used to look at the scroll's array and let a scroll cast through
+		if (IsPaladin(caster))
+			SendSysMessage(caster, "Paladins may not cast this spell!");
+			return 0;
 		endif
 		if (TryToCast( caster, spell_id ) != SUCCESS);
 			EraseObjProperty(caster, "#Casting");
@@ -86,7 +87,7 @@ program cast_summon( parms, spell_id )
 		 0: thecreature := "bull";
 		 1: thecreature := "bear";
 		 2: thecreature := "frostwolf";
-		 3: thecreature := "gheart";
+		 3: thecreature := "wolf";	// 2026-12-12: was "gheart", a template that never existed (nothing was summoned)
 		 4: thecreature := "hildisvini";
 		 5: thecreature := "blackbear";
 		 6: thecreature := "alligator";
@@ -101,7 +102,7 @@ program cast_summon( parms, spell_id )
 		 4: thecreature := "grizzly";
 		 5: thecreature := "giantserpent";
 		 6: thecreature := "direwolf";
-		 7: thecreature := "polar";
+		 7: thecreature := "polarbear";	// 2026-12-12: was "polar", renamed polarbear in npcdesc
 		endcase
 	endcase
 

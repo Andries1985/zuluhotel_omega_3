@@ -3,6 +3,7 @@ use uo;
 use os;
 use npc;
 include "include/npcspawncolor";	// 2026-12-09: colorlist / colorrange spawn hue (ApplySpawnHue)
+include "include/paragonread";	// 2026-12-11: ParagonFleePoint / ParagonCasts
 
 
 set_critical(0);
@@ -34,6 +35,7 @@ speech := getconfigstring(speechelem, "speech") ;
 spells := GetConfigStringArray( speechelem, "spell" );
 cast_pct := speechelem.cast_pct;
 num_casts  := speechelem.num_casts;	// 2026-12-05: casts allowed per fight (spellcombatevent.inc); unset = unlimited. count_casts removed.
+num_casts  := ParagonCasts( me, num_casts );	// 2026-12-11: a paragon gets more casts where the template caps them
 var equipname := speechelem.equip;
 saywords := speechelem.saywords;
 if (!cast_pct)
@@ -43,6 +45,7 @@ flee_point := speechelem.flee_point;
 if (!flee_point)
         flee_point := 10;
 endif
+flee_point := ParagonFleePoint( me, flee_point );	// 2026-12-11: a paragon never flees (include/paragonread)
 var mybow := npccfg[me.npctemplate].missileweapon;
 if (!me.backpack)
 	if( me.name["<random>"] )

@@ -64,7 +64,7 @@ endif
 		MoveObjectToLocation( me, DEFAULT_LOCATION_NPC_RELOCATION_X, DEFAULT_LOCATION_NPC_RELOCATION_Y, DEFAULT_LOCATION_NPC_RELOCATION_Z, DEFAULT_LOCATION_NPC_RELOCATION_R, MOVEOBJECT_FORCELOCATION );
 		RevokePrivilege( me, "invul" );
 		setobjproperty( me, "guardkill", 1);
-		ApplyRawDamage( me, Cint(GetHP(me)+3) );
+		me.kill(); // 2026-12-12: was ApplyRawDamage(hp+n), a no-op above 65535 hp
 		najs := 1;
 		endif
 	endif

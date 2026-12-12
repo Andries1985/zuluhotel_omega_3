@@ -26,7 +26,7 @@ program KillPlayers()
 	var oldhp;
 	var ldr;
 	var hastarget;
-	SetObjProperty(me,"oldhp",me.maxhp);
+	SetObjProperty(me,"oldhp",GetMaxHP(me)); // 2026-12-12: was me.maxhp, not a member
 	if (GetObjProperty(me, "frozen"))
 		me.frozen := 1;
 	endif
@@ -167,7 +167,7 @@ function MyPos(me)
 		var gif := 0;
 		while (me.x != formx or me.y != formy and gif < 11 )
 			gif := gif + 1;
-			me.stamina := me.maxstamina+5;
+			SetStamina(me, GetMaxStamina(me)); // 2026-12-12: was me.stamina := me.maxstamina+5, a no-op
 			if (GetObjProperty(leader,"takingdamage"))
 				WalkTowardLocation(formx, formy);
 			else

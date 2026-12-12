@@ -706,7 +706,7 @@ function demolish(sign)									// Decay timer has ran out. House will go up for
   foreach thing in (GetHouseMobiles(sign))
     if(thing.npctemplate == "playervendor")
       RevokePrivilege(thing, "invul");
-      ApplyRawDamage(thing, GetVital(thing, "Life")+ 100);
+      thing.kill(); // 2026-12-12: was ApplyRawDamage(hp+n), a no-op above 65535 hp
     endif
   endforeach
   foreach thing in GetObjProperty(sign, "bantiles")

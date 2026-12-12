@@ -1,6 +1,8 @@
 use os;
 use uo;
 
+include "include/attributes";
+
 
 program astral_incapacity( who )
 	
@@ -14,7 +16,8 @@ program astral_incapacity( who )
 	who.frozen := 1;
 	set_critical( 0 );
 	
-	while( (who.mana <= 0) and (who.stamina <= 0) )
+	// 2026-12-12: was who.mana / who.stamina, not members of a mobile, so the loop never ran
+	while( (GetMana(who) <= 0) and (GetStamina(who) <= 0) )
 		Sleep( 10 );
 		who.frozen := 1;
 	endwhile

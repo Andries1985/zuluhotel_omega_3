@@ -6,6 +6,7 @@ use uo;
 
 include "include/spelldata";
 include "include/client";
+include "include/housetravel";	// 2026-12-12: FindHouseAtSpot
 //include "util/bank";
 
 program telekinesis ( caster, spell_id )
@@ -41,6 +42,12 @@ program telekinesis ( caster, spell_id )
 	elseif( cast_on.container )
 		return 0;
 	elseif( cast_on.multi )
+		SendSysmessage( caster, "You cannot use that on items inside houses." );
+		return 0;
+	endif
+
+	// 2026-12-12: a static house or a courtyard has no .multi; the footprint test Recall and Gate use sees them
+	if( FindHouseAtSpot( cast_on.x, cast_on.y, cast_on.z, cast_on.realm ) )
 		SendSysmessage( caster, "You cannot use that on items inside houses." );
 		return 0;
 	endif

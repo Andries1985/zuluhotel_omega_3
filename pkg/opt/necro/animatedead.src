@@ -6,6 +6,8 @@ include "include/spelldata";
 include "../pkg/mobiles/npcs/include/NPCBackpacks";
 include "include/client";
 include "include/attributes";
+include ":attributes:npcvitals";	// 2026-12-12: half HITS/MANA/STAM for the raised creature
+include "include/magicbind";	// 2026-12-12: the binding's end survives a restart
 
 const SPELL_EFFECT_TYPE_MOVING 	:= MOVING_SPELL_ANIMATE_DEAD;
 const SPELL_EFFECT_ID		:= FX_SPELL_ANIMATE_DEAD;
@@ -94,14 +96,20 @@ program cast_animate_dead( parms )
 	endif
 	
 	var protection := GetResultingPlaneProtection( cast_on , plane );
+	// 2026-12-12: necro protection is a percent (40 keeps 60%, 100 or more blocks it, a weakness strengthens
+	// it); it was read as a level from 1 to 5 (5% blocked it). Power is now scaled from power: it was worked out
+	// from the duration (a typo).
 	if( protection )
-		var modifier := 100 - (protection * 20);
+		var modifier := 100 - protection;
 		if( modifier < 1 )
 			modifier := 0;
 		endif
 			
 		duration := Cint( duration * modifier / 100 );
-		power := Cint( duration * modifier / 100 );
+		power := Cint( power * modifier / 100 );
+		if( power > 95 )
+			power := 95;
+		endif
 		
 		if( !duration or !power )
 			PrintTextAbovePrivate( cast_on , "The nature of the target prevent it from being animated!" , caster );
@@ -118,6 +126,12 @@ program cast_animate_dead( parms )
 	
 	var thecritter;
 	thecritter := CreateNPCfromTemplate( npctemplate , cast_on.x , cast_on.y , cast_on.z, 0, cast_on.realm );
+	// 2026-12-12: the corpse and everything in it used to be destroyed even when no creature came out
+	if( !thecritter )
+		PrintTextAbovePrivate( cast_on , "The corpse does not respond to your call." , caster );
+		EraseObjProperty( caster , "#Casting" );
+		return;
+	endif
 
 	SetObjProperty( thecritter , "master" , caster.serial );
 	SetObjProperty( thecritter , "script" , thecritter.script );
@@ -127,6 +141,8 @@ program cast_animate_dead( parms )
 	SetObjProperty( thecritter , "Type" , "Undead" );
 	
 	var truename := ExtractName( cast_on.desc );
+	SetObjProperty( thecritter , "AnimatedName" , truename );
+	var bind_until := MagicBind_Start( thecritter , duration );
 	thecritter.name   := "a Reanimated " + truename;
 	thecritter.color  := ANIMATE_DEAD_CORPSE_COLOR;
 	
@@ -162,6 +178,12 @@ program cast_animate_dead( parms )
 	// 2026-09-30: the halved Base*mod CProps used to go back on as mods here; they are folded into
 	// the template stats now, so halving the base already gives the same (base + mod) / 2.
 
+	// 2026-12-12: half pools as well. HP, mana and stamina come from the template's HITS/MANA/STAM since the
+	// HITS migration, so halving the stats left the creature at full pools.
+	AnimateDead_HalveVital( thecritter , "HITS" );
+	AnimateDead_HalveVital( thecritter , "MANA" );
+	AnimateDead_HalveVital( thecritter , "STAM" );
+
 	SetHP(thecritter, GetMaxHP(thecritter));
 	SetMana(thecritter, GetMaxMana(thecritter));
 	SetStamina(thecritter, GetMaxStamina(thecritter));
@@ -175,9 +197,27 @@ program cast_animate_dead( parms )
 	
 	EraseObjProperty( caster , "#Casting" );
 	sleep( duration );
-	
-	PrintTextAbovePrivate( thecritter , "The spell effect wear off" , caster );
-	thecritter.name := truename;
-	thecritter.kill(); // was ApplyRawDamage(x,GetMaxHP(x)+n), silently no-ops above 65535 HP
+
+	// 2026-12-12: ended through the binding, which the pet AI also ends after a restart (kills the creature)
+	if( MagicBind_Until( thecritter ) == bind_until )
+		PrintTextAbovePrivate( thecritter , "The spell effect wear off" , caster );
+		MagicBind_End( thecritter );
+	endif
 
 endprogram
+
+
+// 2026-12-12: the creature's own HITS/MANA/STAM pool, halved (at least 1)
+function AnimateDead_HalveVital( critter , vitalfield )
+
+	var hundredths := GetNpcVitalSetting( critter , vitalfield );
+	if( hundredths < 0 )
+		return 0;
+	endif
+	var points := CInt( hundredths / 200 );
+	if( points < 1 )
+		points := 1;
+	endif
+	return SetNpcVitalOverride( critter , vitalfield , points );
+
+endfunction

@@ -10,6 +10,7 @@ include "include/client";
 include "include/random";
 include "include/attributes";
 include "include/managers";
+include "include/magicbind";
 
 const SPELL_EFFECT_TYPE_MOVING 	:= MOVING_SPELL_SPELLBIND;
 const SPELL_EFFECT_ID		:= FX_SPELL_SPELLBIND;
@@ -90,6 +91,19 @@ program cast_spellbind( parms )
 		return;
 	endif
 		
+	// 2026-12-12: summons, raised corpses, creatures already under a spell, Omega Mounts and hirelings (a master
+	// without the pet AI) can't be spellbound; a player's ordinary pet can, against its owner's control (below)
+	if( GetObjProperty( cast_on , "summoned" ) || GetObjProperty( cast_on , "animated" ) || GetObjProperty( cast_on , "charmed" ) || GetObjProperty( cast_on , "EBSummons" ) || GetObjProperty( cast_on , "OmegaMount" ) || MagicBind_Until( cast_on ) )
+		SendSysmessage( caster , "That creature's mind is already bound." );
+		EraseObjProperty( caster , "#Casting" );
+		return;
+	endif
+	if( GetObjProperty( cast_on , "master" ) && cast_on.script != "tamed" )
+		SendSysmessage( caster , "You can't take the control of that!" );
+		EraseObjProperty( caster , "#Casting" );
+		return;
+	endif
+
 	var difficulty := elem.tameskill;
 	if( !difficulty )
 		var victim_stats := {
@@ -99,7 +113,6 @@ program cast_spellbind( parms )
 		};
 		difficulty := Max(victim_stats);
 	endif
-	SendSysmessage(caster, "difficulty: "+difficulty);
 
 	//check if target has Ice Arrows, Arrows or Bolts, please report here if you find out why
 	var ammo_check := 0;
@@ -134,14 +147,21 @@ program cast_spellbind( parms )
 	
 	var protection := GetResultingPlaneProtection( cast_on , plane );
 	if( protection )
-		if( protection >= 4 )
+		// 2026-12-12: both refusals used to end with no message (mana and reagents already spent). Necro
+		// protection is a percent (40 keeps 60% of the duration, 100 or more blocks it, a weakness lengthens it);
+		// it was read as a level from 1 to 5 (4% blocked it).
+		if( protection >= 100 )
+			SendSysmessage( caster , "That creature's mind is protected from your spell!" );
+			EraseObjProperty( caster , "#Casting" );
 			return;
 		else
-			duration := duration - Cint( duration * protection * 0.25 );
-			if( duration <= 0 )
-				return;
-			endif
+			duration := Cint( duration * ( 100 - protection ) / 100 );
 		endif
+	endif
+	if( duration <= 0 )
+		SendSysmessage( caster , "That creature's mind resists your spell!" );
+		EraseObjProperty( caster , "#Casting" );
+		return;
 	endif
 
 	if( magery < difficulty )
@@ -150,6 +170,7 @@ program cast_spellbind( parms )
 		return;
 	endif	
 	
+	var prev_master := 0;
 	if( cast_on.script == "tamed" )
 		if( GetObjProperty( cast_on , "master" ) == caster.serial )
 			SendSysmessage(caster, "This creature is already under your control");
@@ -158,7 +179,10 @@ program cast_spellbind( parms )
 		endif
 	
 		var owner_serial	:= GetObjProperty( cast_on , "master" );
-		var owner			:= SystemFindObjectBySerial( owner_serial );
+		// 2026-12-12: an offline owner's control counts too (pets of offline players had none); the pet goes back
+		// to its owner when the spell ends (it used to be left with no master, lost)
+		var owner			:= SystemFindObjectBySerial( owner_serial , SYSFIND_SEARCH_OFFLINE_MOBILES );
+		prev_master := CInt( owner_serial );
 		
 		if( owner )
 			var owner_taming	:= GetEffectiveSkill( owner , SKILLID_TAMING );
@@ -181,27 +205,30 @@ program cast_spellbind( parms )
 
 	SendSysmessage( caster , "Spellbinding is successful!" );
 	PrintTextAbove( cast_on, "You take control of " + cast_on.name + "'s mind." );
-	WarnManagerOfNpcDeath(cast_on);
+	// 2026-12-12: both spawners are told once (the area spawner was told twice and the spawn point only once),
+	// and the end time is kept on the creature so a restart can't leave it a permanent pet (include/magicbind.inc)
+	if( !prev_master )
+		LeaveSpawnersForGood( cast_on );
+	endif
 	SetObjProperty( cast_on ,"master" , caster.serial );
 	SetObjProperty( cast_on ,"charmed", cast_on.script );
-	EraseObjProperty( cast_on, "SpawnPoint" );
-	EraseObjProperty( cast_on, "Anchor" );
+	var bind_until := MagicBind_Start( cast_on , duration , prev_master );
 	cast_on.setmaster( caster );
 	cast_on.script := "tamed";
-	WarnManagerOfNpcDeath(cast_on);
 	RestartScript( cast_on );
 
 	EraseObjProperty( caster , "#Casting" );
 	
 	Sleep(duration);
-	
-	cast_on.setmaster(0);
-	cast_on.script := GetObjProperty( cast_on , "charmed" );
-	EraseObjProperty( cast_on , "master" );
-	EraseObjProperty( cast_on ,"charmed" );
-	
-	SetObjProperty( cast_on , "tametimer" , (ReadGameClock() + 300) );
-	RestartScript( cast_on );
+
+	// still this binding (not released, dead, or ended by its AI)
+	if( MagicBind_Until( cast_on ) != bind_until )
+		return;
+	endif
+	// 1 = went back to the wild, where it may turn on the caster; a stolen pet goes home instead
+	if( MagicBind_End( cast_on ) != 1 )
+		return;
+	endif
 	if( victim_int > Cint(magery / 2) + 15 )
 		if( ( victim_int >= (magery + 20) ) or ( Random(100)+1 <= Cint( (victim_int - eval_int) / 2) ) )
 			var ev := array;

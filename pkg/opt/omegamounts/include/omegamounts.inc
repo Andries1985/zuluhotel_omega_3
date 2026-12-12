@@ -590,6 +590,12 @@ function OM_Summon( who, byref rec, id )
 		SendSysMessage( who, "You are already mounted.", FONT_NORMAL, OM_ERR_COLOR );
 		return 0;
 	endif
+	// 2026-12-12: no riding in a Polymorph, Shapeshift, Liche or Wraithform form (the mount put the rider's body
+	// back and the form's stats stayed)
+	if( GetObjProperty(who, "ActiveForm") || GetObjProperty(who, "IsLiche") )
+		SendSysMessage( who, "You cannot ride while transformed.", FONT_NORMAL, OM_ERR_COLOR );
+		return 0;
+	endif
 
 	var idx := OM_EntryIndex( rec, id );
 	if( !idx )

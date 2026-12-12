@@ -60,7 +60,10 @@ function cast_meteor( caster )
 	var targets := ListMobilesNearLocation(me.x, me.y, me.z, 4, me.realm);
 	PerformAction(me, 0x0c);
 
-	var dmg := Cint( GetHP(me) / 30 ) + RandomDiceStr("1d15");
+	// 2026-12-11 (paragons): breath follows current HP, so a paragon's bigger HP pool would multiply it. It breathes
+	// as its normal self would at the same share of health, times the layer's damage number (paragonread, via damages.inc).
+	var dmg := Cint( ParagonBreathHp( me, GetHP(me) ) / 30 ) + RandomDiceStr("1d15");
+	dmg := CInt( dmg * ParagonDamageTotal( me ) );
 		
 	foreach mobile in targets
 		if ( (mobile) and (!mobile.npctemplate or mobile.script == "tamed" || GetObjProperty(mobile, "NPCAttack")) and (!mobile.cmdlevel))

@@ -28,6 +28,7 @@ const VALUE_MULTIPLIER_FOR_TAMED  := 0.5;
 const DELAY_TO_GET_KARMA_FAME := 300;
 
 //include "include/client";
+include "include/paragonread";	// 2026-12-11: ParagonKarmaFameMultiplier (a paragon kill is worth more)
 // Action ids used by AwardKarmaFameForAction function
 /*
 const ACTIONID_BEGGING       := 1;
@@ -265,7 +266,7 @@ function NpcKillKarmaFame( npc_or_corpse, tmpl_name )
 
 	var kkf_own := GetObjProperty( npc_or_corpse, "KillKarmaFame" );
 	if( TypeOf( kkf_own ) != "Array" )
-		return kkf;
+		return ParagonKillKarmaFame( npc_or_corpse, kkf );
 	endif
 
 	var kkf_karma := Abs( CInt( kkf_own[1] ) );
@@ -279,6 +280,19 @@ function NpcKillKarmaFame( npc_or_corpse, tmpl_name )
 	kkf.fame := CInt( kkf_own[2] );
 	if( kkf.fame < 0 )
 		kkf.fame := 0;
+	endif
+	return ParagonKillKarmaFame( npc_or_corpse, kkf );
+
+endfunction
+
+// 2026-12-11 (paragons): a paragon's kill is worth more karma and fame (the layer's KarmaFameMult, kept in
+// the Paragon CProp the corpse carries). The losses for a wrongful kill are not scaled.
+function ParagonKillKarmaFame( npc_or_corpse, kkf )
+
+	var pkf_mult := ParagonKarmaFameMultiplier( npc_or_corpse );
+	if( pkf_mult != 1.0 )
+		kkf.karma := CInt( kkf.karma * pkf_mult );
+		kkf.fame := CInt( kkf.fame * pkf_mult );
 	endif
 	return kkf;
 

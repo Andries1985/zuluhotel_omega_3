@@ -45,7 +45,7 @@ program cast_antidote( parms )
 
 	if( !fromhit )
 		EraseObjProperty( caster , "#Casting" );
-		cast_on := Reflected( caster , cast_on , circle );
+		// 2026-12-12: no Reflected() here any more: a helpful spell, it used to land on the caster and burn a friend's Magic Reflection
 	endif
 		//PlayObjectCenteredEffect(cast_on, SPELL_EFFECT_ID, SPELL_EFFECT_SPEED, SPELL_EFFECT_LOOP);
 		PlayObjectCenteredEffectEx( cast_on, SPELL_EFFECT_ID, SPELL_EFFECT_SPEED, 10 );

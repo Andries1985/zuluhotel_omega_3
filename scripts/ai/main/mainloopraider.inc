@@ -1,3 +1,4 @@
+include "include/paragonread";	// 2026-12-11: ParagonAggroRange -- a paragon notices players from further away
 //FIXME: because there are hundreds of these fellas, the ai might be a tad to complex, ie, dont run on a slow server..
 // These npcs dont resopnd well to .restarts, so dont restart em
 //v0.7c
@@ -360,7 +361,7 @@ endfunction
 
 function EnableMainEvents()
     DisableEvents( SYSEVENT_SPEECH + SYSEVENT_LEFTAREA + SYSEVENT_DISENGAGED + SYSEVENT_OPPONENT_MOVED);
-    EnableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED, HALT_THRESHOLD );
+    EnableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED, ParagonAggroRange( me, HALT_THRESHOLD ) );
 endfunction
 
 
@@ -436,6 +437,6 @@ endfunction
 
 function enableenteredarea()
 	if (!settings[SET_PROVOKE])
-		EnableEvents(SYSEVENT_ENTEREDAREA,HALT_THRESHOLD);
+		EnableEvents(SYSEVENT_ENTEREDAREA,ParagonAggroRange( me, HALT_THRESHOLD ));
 	endif
 endfunction

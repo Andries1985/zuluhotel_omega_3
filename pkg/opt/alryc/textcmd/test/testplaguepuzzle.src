@@ -1,0 +1,51 @@
+// Synopsis: Harden a targeted Plague Beast Lord and open its organ puzzle for you, without the fight
+//
+// 2026-12-11 (Plague Beast Lord puzzle). The Lord hardens at once (as if paralysed under 25% HP) and the
+// puzzle window opens for you as the player who cut it open. Everything after that is the real puzzle:
+// 90 seconds, the wounds, the healthy gland (.create plaguegland), scissors and bandages in your pack.
+
+use uo;
+use os;
+
+program textcmd_testplaguepuzzle( who )
+
+	SendSysMessage( who, "Target a Plague Beast Lord." );
+	var targetted := Target( who, TGTOPT_NOCHECK_LOS );
+	if( !targetted )
+		SendSysMessage( who, "Canceled." );
+		return;
+	endif
+	if( !targetted.isA( POLCLASS_NPC ) )
+		SendSysMessage( who, "That is not an NPC." );
+		return;
+	endif
+	if( !GetObjProperty( targetted, "PlaguePuzzle" ) )
+		SendSysMessage( who, "That NPC has no puzzle (CProp PlaguePuzzle). Use .createnpc plaguebeastlord." );
+		return;
+	endif
+
+	if( !GetObjProperty( targetted, "Hardened" ) )
+		SetObjProperty( targetted, "PuzzleTest", 1 );
+		SendSysMessage( who, "Waiting for it to harden (its AI must be awake: stay within 20 tiles)..." );
+		var waited := 0;
+		while( waited < 20 )
+			Sleepms( 500 );
+			waited := waited + 1;
+			if( GetObjProperty( targetted, "Hardened" ) )
+				break;
+			endif
+		endwhile
+		if( !GetObjProperty( targetted, "Hardened" ) )
+			EraseObjProperty( targetted, "PuzzleTest" );
+			SendSysMessage( who, "It did not harden within 10 seconds. Is its AI running?" );
+			return;
+		endif
+	endif
+
+	if( Distance( who, targetted ) > 2 )
+		SendSysMessage( who, "It is hardened. Stand within 2 tiles and use a blade on it, or run this again from there." );
+		return;
+	endif
+	Start_Script( ":plaguebeast:puzzle", array{ who, targetted } );
+
+endprogram

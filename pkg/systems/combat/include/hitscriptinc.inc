@@ -372,6 +372,7 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 			basedamage *= 1 + GetDexterity(attacker) * 0.0005;
 		else
 			basedamage *= NpcStatDamageMultiplier( attacker, "ranged" );	// 2026-12-05: opt-in NPC DEX damage (CProp StatDamage)
+			basedamage *= ParagonDamageMultiplier( attacker, "ranged" );	// 2026-12-11: a paragon's extra weapon multiplier (1.0 for anything else)
 		endif
 		if(DEBUG_MODE)
 			SendSysMessage( attacker, "Stat Bonus: "+basedamage, FONT_NORMAL, 2569 );
@@ -418,6 +419,7 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 			basedamage *= 1 + GetDexterity(attacker) * 0.0007;
 		else
 			basedamage *= NpcStatDamageMultiplier( attacker, "ranged" );	// 2026-12-05: opt-in NPC DEX damage (CProp StatDamage)
+			basedamage *= ParagonDamageMultiplier( attacker, "ranged" );	// 2026-12-11: a paragon's extra weapon multiplier (1.0 for anything else)
 		endif
 		if(DEBUG_MODE)
 			SendSysMessage( attacker, "Stat Bonus: "+basedamage, FONT_NORMAL, 2569 );
@@ -464,6 +466,7 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 			var tacticsSkillLevel := GetAttribute( attacker, ATTRIBUTEID_TACTICS );
 			basedamage *=  1 + (tacticsSkillLevel * 0.00025); //avg of +5% pre absorbtion
 			basedamage *= NpcStatDamageMultiplier( attacker, "melee" );	// 2026-12-05: opt-in NPC STR/DEX damage (CProp StatDamage)
+			basedamage *= ParagonDamageMultiplier( attacker, "melee" );	// 2026-12-11: a paragon's extra weapon multiplier (1.0 for anything else)
 		else
 		    if(GetObjProperty(attacker, CLASSEID_WARRIOR) || GetObjProperty(attacker, CLASSEID_POWERPLAYER))
 		    	var anatomySkillLevel := GetAttribute( attacker, ATTRIBUTEID_ANATOMY );

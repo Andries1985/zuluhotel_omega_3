@@ -85,7 +85,7 @@ function PurgeStaticHouseEntry(sign)
 	foreach mobile in GetHouseMobiles(sign)
 		if(mobile && mobile.npctemplate == "playervendor")
 			RevokePrivilege(mobile, "invul");
-			ApplyRawDamage(mobile, GetVital(mobile, "Life") + 100);
+			mobile.kill(); // 2026-12-12: was ApplyRawDamage(hp+n), a no-op above 65535 hp
 			removed := removed + 1;
 		endif
 	endforeach

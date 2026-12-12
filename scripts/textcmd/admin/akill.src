@@ -99,6 +99,10 @@ program akill( who, text )
 			continue;
 		endif
 		WarnManagerofNPCDeath(mob);
+		// 2026-12-12: the staff member is the killer (paragon death code then treats it as a staff
+		// kill); champion credit still needs StaffChampCredit below
+		SetObjProperty(mob, "KilledBy", who.name);
+		SetObjProperty(mob, "KilledBySerial", who.serial);
 		if( credit )
 			if( GetObjProperty(mob, "iChampSpawn") )
 				SetObjProperty(mob, "KilledBySerial", who.serial);

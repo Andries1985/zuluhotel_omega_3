@@ -9,7 +9,7 @@
 const NPCTEMPLATE_ALLIGATOR		:= "alligator";
 const NPCTEMPLATE_BEAR			:= "bear";
 const NPCTEMPLATE_BEAR_BLACK		:= "blackbear";
-const NPCTEMPLATE_BEAR_POLAR		:= "polar";
+const NPCTEMPLATE_BEAR_POLAR		:= "polarbear";	// 2026-12-12: the template was renamed
 const NPCTEMPLATE_BIRD			:= "bird";
 const NPCTEMPLATE_BLADE_SPIRIT		:= "bladespirit";
 const NPCTEMPLATE_BULL			:= "bull";

@@ -43,6 +43,14 @@ program use_scissors( character , scissors )
 	SendSysmessage( character , "Select the object to cut." );
 	var boltcount, cloth := Target( character );
 
+	// 2026-12-11: scissors do not open a hardened Plague Beast Lord; a blade does (pkg/opt/plaguebeast)
+	if( cloth.isA(POLCLASS_NPC) )
+		if( GetObjProperty( cloth, "Hardened" ) )
+			SendSysMessage( character, "You can't cut through the plague beast's amorphous skin with scissors!" );
+			return;
+		endif
+	endif
+
 	foreach thing in listequippeditems(character)
 		if(  thing.serial == cloth.serial )
 			SendSysMessage( character, "You cannot cut something that is equipped." );

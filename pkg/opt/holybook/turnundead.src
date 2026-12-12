@@ -3,6 +3,7 @@ use uo;
 include "include/spelldata";
 include "include/client";
 include "include/eventid";
+include "include/npcdifficulty";	// 2026-12-12: GetNpcDifficultyOverride (peacemake 0 = cannot be calmed)
 
 program cast_owlsight( parms )
 	var ev := struct;
@@ -46,6 +47,12 @@ program cast_owlsight( parms )
 	var turned := 0;
 	foreach cast_near in affected
 		if( cast_near.npctemplate and GetObjProperty(cast_near, "Type") == "Undead" and cast_near.warmode )
+			// 2026-12-12: bosses are exempt, as from Revive, and so is an NPC that Peacemaking cannot
+			// calm (instance peacemake 0); the spell used to calm every undead with no check
+			if( GetObjProperty( cast_near , "Boss" ) or GetObjProperty( cast_near , "SuperBoss" ) or GetNpcDifficultyOverride( cast_near , "peacemake" ) == 0 )
+				PrintTextAbovePrivate( cast_near , "The nature of the target shields it from the spell!" , caster );
+				continue;
+			endif
 			turned := turned + 1;
 			SendEvent( cast_near, ev );
 			cast_near.warmode := 0;
@@ -59,6 +66,6 @@ program cast_owlsight( parms )
 		SendSysMessage( caster, "There's no hostile undead in range." );
 	endif
 	EraseObjProperty( caster , "#Casting" );
-	Sleep( Cint( magery ) );
+	// 2026-12-12: an idle Sleep( magery ) sat here; nothing ran after it
 	
 endprogram

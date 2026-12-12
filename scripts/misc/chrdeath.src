@@ -5,7 +5,9 @@ use math;
 include "include/dotempmods";
 include "include/objtype";
 include "include/client";
-include "include/possess";
+// 2026-12-12: include/possess removed (dead: no .possess command exists); these two are what it brought in
+include "include/constants/locations";
+include "include/attributes";
 include "include/reportmurder";
 include ":mdgumps:yesNo";
 include ":karmafame:karmafame";
@@ -234,11 +236,10 @@ program chrdeath(corpse,ghost)
 	endif */
 
 	// Set real name if incog
-	var temp:=GetObjProperty(ghost,"realname");
-	if (temp)
-		SetName(ghost,temp);
-		EraseObjProperty(ghost,"realname");
-	endif
+	// 2026-12-12: and end any form (a Liche kept half Strength and the undead flag through death until its timer ran out)
+	Incognito_Restore( ghost );
+	EndForm( ghost );
+	var temp;
 
 	if (GetObjProperty(ghost,"origform"))
 		EraseObjProperty(ghost,"origform");

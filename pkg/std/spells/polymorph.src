@@ -23,6 +23,12 @@ program cast_poly( parms, spell_id )
 		return;
 	else
 		caster := parms;
+		// For scrolls, StartSpellScript isn't working >:(
+		if (TypeOf(parms) == "Array")
+			caster := parms[1];
+			spell_id := parms[2];
+		endif
+		// 2026-12-12: the scroll unpack now comes first; the Paladin check used to look at the scroll's array and let a scroll cast through
 		if (IsPaladin(caster))
 			SendSysMessage(caster, "Paladins may not cast this spell!");
 			return 0;
@@ -38,15 +44,16 @@ program cast_poly( parms, spell_id )
 			SendSysMessage( caster , "You're already blessed." );
 			return;
 		endif
-		// For scrolls, StartSpellScript isn't working >:(
-		if (TypeOf(parms) == "Array")
-			caster := parms[1];
-			spell_id := parms[2];
-		endif
 		// 2026-10-03: an armor buff conflicts with the poly mod; refuse before any mana is spent
 		if( !CanModNoConflict( caster , "poly" ) )
 			EraseObjProperty( caster , "#Casting" );
 			SendSysMessage( caster , "Another buff you are under conflicts with that form." );
+			return;
+		endif
+		// 2026-12-12: no form while riding; refused before any mana is spent
+		if( Form_BlockedByMount( caster ) )
+			SendSysMessage( caster , "You cannot change your form while riding." );
+			EraseObjProperty( caster , "#Casting" );
 			return;
 		endif
 		if (TryToCast( caster, spell_id ) != SUCCESS);
@@ -175,7 +182,7 @@ program cast_poly( parms, spell_id )
 	var mod_amount := ModifyWithMagicEfficiency( caster , Cint((critgroup * 3) + critter) );
 	var duration	 := GetModDuration( caster );
 
-	PolymorphMobile( caster , thecreature , new_color , duration , mod_amount );
+	PolymorphMobile( caster , thecreature , new_color , duration , mod_amount , 0 , "polymorph" );
 	SendBoostMessage( caster, caster, "polymorph", mod_amount, duration, 0 );
 	
 endprogram

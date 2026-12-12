@@ -14,6 +14,7 @@ include "include/client";
 include "include/skilltitles";
 include "ai/setup/modsetup";
 include "include/attributes";
+include ":paragon:include/paragoncfg";	// 2026-12-11: ParagonEarnedTitles (the paragon kill titles, four a layer)
 
 set_script_option( SCRIPTOPT_NO_RUNAWAY , 1 );
 var me:= self();
@@ -227,6 +228,13 @@ function FillInArrays( who , byref layout , byref data )
 	if( classe_title )
 		FillInData( classe_title , layout , data , done , pagecount , rowcount );
 	endif
+
+	// 2026-12-11: the paragon kill titles this character has earned (pkg/systems/paragon), so an earned
+	// title can be worn here whenever the player likes
+	var slayer_titles := ParagonEarnedTitles( who );
+	foreach slayer_title in slayer_titles
+		FillInData( slayer_title , layout , data , done , pagecount , rowcount );
+	endforeach
 	
 endfunction
 

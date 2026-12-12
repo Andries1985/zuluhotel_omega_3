@@ -1,0 +1,39 @@
+// acidtouchhit.src -- the Acid Slug's touch (2026-12-11, Slimes rework).
+// Every hit that lands poisons at the weapon's Poisonlvl (as poisonhit does) and wears one random piece of
+// the target's worn armour by 1 point, never below 2 (include/acidwear). One script, because a weapon has
+// only one hit script.
+
+use uo;
+use os;
+
+include "include/dotempmods";
+include ":combat:hitscriptinc";
+include "include/areas";
+include "include/acidwear";
+
+program acidtouchhit( attacker, defender, weapon, armor, basedamage, rawdamage )
+
+	if( Lower( TypeOf( attacker ) ) == "array" )
+		defender   := attacker[2];
+		weapon     := attacker[3];
+		armor      := attacker[4];
+		basedamage := attacker[5];
+		rawdamage  := attacker[6];
+		attacker   := attacker[1];
+	endif
+
+	if( !IsPvPBlockedByArea( attacker, defender ) )
+		var poison_level := CInt( GetObjProperty( weapon, "Poisonlvl" ) );
+		if( poison_level > 0 )
+			// the wielder only gets the kill credit, as in poisonhit.src
+			SetPoison( defender, poison_level, "You have been poisoned by " + attacker.name, 0, 0, attacker );
+		endif
+		if( !defender.isA( POLCLASS_NPC ) )
+			AcidWearRandom( defender, 1 );
+		endif
+	endif
+
+	rawdamage := RecalcDmg( attacker, defender, weapon, armor, basedamage );
+	DealDamage( attacker, defender, weapon, armor, basedamage, rawdamage );
+
+endprogram

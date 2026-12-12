@@ -1,3 +1,4 @@
+include "include/paragonread";	// 2026-12-11: ParagonAggroRange -- a paragon notices players from further away
 include "include/areas";
 include "include/npcboosts";
 
@@ -82,7 +83,7 @@ endfunction
 function look_around()
 
 	var hatelist := "animal cat barker tamed chicken sheep bird";
-	foreach critter in ListMobilesInLineOfSight( me, HALT_THRESHOLD )
+	foreach critter in ListMobilesInLineOfSight( me, ParagonAggroRange( me, HALT_THRESHOLD ) )
 		if ( (critter.script) and ( hatelist[critter.script] ) )
 			Fight( critter );
 			return;
@@ -94,7 +95,7 @@ endfunction
 function EnableMainEvents()
 
     DisableEvents( SYSEVENT_SPEECH + SYSEVENT_LEFTAREA + SYSEVENT_DISENGAGED + SYSEVENT_OPPONENT_MOVED);
-    EnableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED + SYSEVENT_ENTEREDAREA + SYSEVENT_LEFTAREA, HALT_THRESHOLD );
+    EnableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED + SYSEVENT_ENTEREDAREA + SYSEVENT_LEFTAREA, ParagonAggroRange( me, HALT_THRESHOLD ) );
 
 endfunction
 
@@ -110,7 +111,7 @@ function get_help( opponent )
 	ev.+type := EVID_ALL_ATTACK_CMD;
 	ev.+source := opponent;
 
-	foreach critter in ListMobilesNearLocation( me.x, me.y, me.z, HALT_THRESHOLD, me.realm )
+	foreach critter in ListMobilesNearLocation( me.x, me.y, me.z, ParagonAggroRange( me, HALT_THRESHOLD ), me.realm )
 		if ( (critter.npctemplate == me.npctemplate) and (critter.script != "tamed") && !GetObjProperty(ev.source, "NPCAttack") and (!critter.warmode) )
 			SendEvent(critter, ev);
 		endif

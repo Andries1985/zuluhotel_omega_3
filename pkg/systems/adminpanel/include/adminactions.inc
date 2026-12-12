@@ -397,6 +397,12 @@ function AP_DoKill(staff, mob, leave_corpse := 0)
 		AP_Record(staff, mob, "Killed");
 		SetObjProperty(mob, "guardkill", 1);
 	endif
+	// 2026-12-12: the staff member is the killer, so death code (paragon kill counts and
+	// announcements) sees a staff kill instead of the last player who hit the NPC
+	if(mob.npctemplate)
+		SetObjProperty(mob, "KilledBy", staff.name);
+		SetObjProperty(mob, "KilledBySerial", staff.serial);
+	endif
 	mob.kill(); // NPC callers (.kill) warn the spawn manager first
 	return 1;
 endfunction

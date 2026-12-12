@@ -175,7 +175,7 @@ if (GetHP(me) < (GetMaxHP(me)/1.5))
 		ReadyStaff(me);
 	endif
 	sleep (1);
-	me.mana := me.mana + 50;
+	SetMana(me, GetMana(me) + 50); // 2026-12-12: was me.mana := me.mana + 50, a no-op (as chaosmultikillpcs, fixed 2026-09-23)
 	CastSpell(me,me,"naturestouch");
 	SetHP(me, GetHP(me)+50);
 	sleep(1);
@@ -203,7 +203,7 @@ if (gank > 1)
 	if (omfg > 29)
 		ReadySword ();
 		turntoward( opponent );
-		me.mana := me.mana + 30;
+		SetMana(me, GetMana(me) + 30); // 2026-12-12: same, was me.mana
 		CastSpell(me,opponent,"teleport");
 	endif
 endif
@@ -262,7 +262,7 @@ endif
 
 //EBLESS
 safe :=1;
-if (me.ar <= 30 and Random(3) == 1 and me.mana > 20)
+if (me.ar <= 30 and Random(3) == 1 and GetMana(me) > 20) // 2026-12-12: was me.mana > 20, always false
 	foreach critter in ListMobilesInLineOfSight( me, 4 )
 		if (critter.name != me.name)
 			safe := 0;
@@ -409,7 +409,7 @@ if (notgts3 > 2 and Random (5) == 1 and !crazymode)
 		endwhile
 		saywords := 1;
 		if (CheckLineOfSight( me, opponent) )
-			me.mana := me.mana + 30;
+			SetMana(me, GetMana(me) + 30); // 2026-12-12: same, was me.mana
 			CastSpell(me, opponent, "mindblast");	
 			sleep(1);
 		endif
@@ -428,7 +428,7 @@ var amethod := 0;
 var ow1;
 var ow2;
 	if (omage)
-		if (opponent.mana > 20)
+		if (GetMana(opponent) > 20) // 2026-12-12: was opponent.mana > 20, always false
 			amethod := "arch";
 		else
 			amethod := "melee";
@@ -669,7 +669,7 @@ function MakeLord(me, mergewith)
 	MoveObjectToLocation( mergewith, DEFAULT_LOCATION_NPC_RELOCATION_X, DEFAULT_LOCATION_NPC_RELOCATION_Y, DEFAULT_LOCATION_NPC_RELOCATION_Z, DEFAULT_LOCATION_NPC_RELOCATION_R, MOVEOBJECT_FORCELOCATION);
 	RevokePrivilege( mergewith, "invul" );
 	setobjproperty( mergewith, "guardkill", 1);
-	ApplyRawDamage( mergewith, Cint(GetMAXHP(mergewith)+3) );
+	mergewith.kill(); // 2026-12-12: was ApplyRawDamage(hp+n), a no-op above 65535 hp
 	pmg := me.graphic;
 	ct := GetEquipmentByLayer( me,  LAYER_ROBE );
 	ct.color := 1174;
@@ -725,7 +725,7 @@ function SplitLord(me)
 	PlaySoundEffect( twin1 , 0x020a );	
 	RevokePrivilege( me, "invul" );
 	setobjproperty( me, "guardkill", 1);
-	ApplyRawDamage( me, Cint(GetHP(me)+3) );
+	me.kill(); // 2026-12-12: was ApplyRawDamage(hp+n), a no-op above 65535 hp
 	return;
 endfunction
 

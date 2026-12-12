@@ -161,19 +161,10 @@ function SpecialWyvernStrike(caster, cast_on)
 	endif
 	
 	var dmg	:= CalcSpellDamage( caster , cast_on , circle );
-	var magery	:= GetEffectiveSkill ( caster , SKILLID_MAGERY );
-	var plvl	:= ModifyWithMagicEfficiency( caster , Cint( magery /40 ) + 1 );
-	var maxx	:= ModifyWithMagicEfficiency( caster , 4 );
-
-	if( protected == CURSED )
-		plvl := plvl * 2;
-	endif
-	
-	plvl := Resisted( caster , cast_on , circle , plvl );
-	
-	if( plvl > maxx )
-		plvl := maxx;
-	endif
+	// 2026-12-12: the Poison spell's level (Magery + Eval Int, monsters on Magery alone, 6 at most, no Mage
+	// bonus); resistance can only lower it. Was Magery / 40 + 1 with the Mage bonus, capped at 4 (Mage up to 10).
+	var plvl	:= SpellPoisonLevel( caster , ( protected == CURSED ) );
+	plvl := SpellPoisonResisted( caster , cast_on , circle , plvl );
 		
 	EraseObjProperty( caster , "#Casting" );
 	ApplyPlanarDamage( caster , cast_on , circle , dmg , plane );
@@ -223,10 +214,12 @@ function SpecialKill(caster, cast_on)
 	var victimlevel := GetHP(cast_on);
 	var instantkill := Cint( magery * multiplier / 3 );
 	
+	// 2026-12-12: necro protection is a percent (40 keeps 60% of the threshold, 100 or more leaves no instant
+	// kill, a weakness raises it). It was read as a level from 1 to 5: 4% cut the threshold to 1 HP.
 	if( protection )
-		instantkill := instantkill - Cint( instantkill * protection * 0.25 );
-		if( instantkill < 1 )
-			instantkill := 1;
+		instantkill := Cint( instantkill * ( 100 - protection ) / 100 );
+		if( instantkill < 0 )
+			instantkill := 0;
 		endif
 	endif
 	
@@ -307,34 +300,28 @@ function SpecialShiftingEarth(caster, cast_on)
 		return;
 	endif
 
-	var magery := GeteffectiveSkill(caster, SKILLID_MAGERY);
+	var curse_doubled := 0;
 	if( immunity == CURSED )
 		SendSysmessage( cast_on , "One of your equipped items increases the effect of the spell!" );
-		magery := magery * 2;
+		curse_doubled := 1;
 		circle := circle * 2;
 	endif
 
 	var dmg := CalcSpellDamage( caster , cast_on , circle );
 	ApplyElementalDamage( caster , cast_on , circle , dmg , element );
 
-        if( !CanMod( cast_on , "dex" ) )
-        	EraseObjProperty( caster , "#Casting" );
-                return;
-        endif
-        
-	var prot := GetResultingElementalProt( cast_on , element );
-	if( prot )
-		magery := Cint( magery - ( magery * prot / 10 ) );
+	if( !CanMod( cast_on , "dex" ) )
+		EraseObjProperty( caster , "#Casting" );
+		return;
 	endif
-	
-	if( magery < 1 )
-		magery := 1;
-	endif
-	
+
 	EraseObjProperty( caster , "#Casting" );
-        var mod_amount := Resisted( caster , cast_on , circle , GetModAmount( caster ) );
-	var duration := GetModDuration( caster );
-        DoTempMod( cast_on , "dex" , 0 - mod_amount , duration );
+	// 2026-12-12: the curse is scaled by the target's earth protection and doubled by a cursed item
+	// (ElementalCurseAmount, dotempmods.inc); the protection maths that sat here was never used
+	var mod_amount := ElementalCurseAmount( caster , cast_on , circle , element , curse_doubled );
+	if( mod_amount > 0 )
+		DoTempMod( cast_on , "dex" , 0 - mod_amount , GetModDuration( caster ) );
+	endif
 endfunction
 
 // 2026-10-29: Champfire hits for fixed dice, whatever the caster's skills or the target's resist and class:
@@ -556,7 +543,7 @@ function SpecialHolyBolt(caster, cast_on)
 	endif
 	
 	var dmg := (CalcSpellDamage( caster ,cast_on , circle ));
-	if ((!caster.npctemplate and cast_on.npctemplate and GetObjproperty(cast_on,"Type")== "Undead") or (caster.npctemplate and !cast_on.npctemplate))
+	if( HolyBoltDamages( caster , cast_on ) )	// 2026-12-12: by alignment and side (spelldata.inc); it healed pets
 		ApplyPlanarDamage( caster , cast_on , circle , dmg , plane );
 	else
 		HealDamage( cast_on , dmg);

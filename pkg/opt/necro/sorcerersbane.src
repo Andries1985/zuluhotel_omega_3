@@ -125,6 +125,9 @@ program sorcerersbane( parms )
 	var wavetop2 := CreateItemAtLocation( cint(x) , cint(y) , cint(z+110) , 0x34ed , 1, cRealm );
 	wavetop1.movable := 0;
 	wavetop2.movable := 0;
+	// 2026-12-12: never written to the save, so a restart in their 5 seconds can't leave them behind
+	wavetop1.saveonexit := 0;
+	wavetop2.saveonexit := 0;
 
 	var i;
 	

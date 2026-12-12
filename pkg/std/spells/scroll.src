@@ -64,5 +64,9 @@ program use_scroll( who, scroll )
 
 	SubtractAmount(scroll, 1);
 	SleepMS(spelldelay);
+	// 2026-12-12: a spell that refuses before TryToCast (Recall in a no-recall area, a class or circle
+	// refusal...) never consumed these, and the next book cast was reagent-free. TryToCast has read
+	// them by now if the cast went ahead (holyscroll/druidscroll/songscroll already clean up).
+	EraseObjProperty( who, CASTINGOPT_PROP_NAME );
 
 endprogram

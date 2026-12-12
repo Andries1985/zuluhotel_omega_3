@@ -6,6 +6,9 @@
 //
 //   CLOG <ms> PC     <name> STR DEX INT HP STAM AR weapon(skill) Tactics       (.combatlog on, and each player's first logged event)
 //   CLOG <ms> NPC    <template-serial> '<name>' the same stats                  (first time an NPC shows up in a logged fight)
+//                    a paragon adds: PARAGON <layer> hp x<n> weapon x<n> spell x<n>   (2026-12-11)
+//   CLOG <ms> LOOT   <template> <layer> Paragon (<rank>) tier <n> chance <n>% bump <n>% chest rolls <n> -> <n> magic items, <n> reward items
+//                    (a paragon's chest, written by pkg/systems/paragon/include/paragondeath.inc whenever the log is on)
 //   CLOG <ms> SWING  <attacker> > <defender> <weapon> chance <n>% HIT|MISS stam <n>/<max> mana <n>/<max>   (the attacker's)
 //   CLOG <ms> MELEE  <attacker> > <defender> base <n> shield -<n> ar <n> absorbed -<n> after <n>
 //   CLOG <ms> DMG    <by> > <who> <dmg> type <hex> hp <before> -> <after>/<max>
@@ -93,7 +96,18 @@ function CLogSnapshot(mob)
 	endif
 	CLogPrint(kind + " " + label + " STR " + GetStrength(mob) + " DEX " + GetDexterity(mob) + " INT " + GetIntelligence(mob)
 		+ " HP " + GetHp(mob) + "/" + GetMaxHp(mob) + " STAM " + GetStamina(mob) + "/" + GetMaxStamina(mob) + " AR " + CInt(mob.ar)
-		+ " weapon " + wpn_name + "(" + wpn_attr + " " + GetAttribute(mob, wpn_attr) + ") Tactics " + GetAttribute(mob, "Tactics"));
+		+ " weapon " + wpn_name + "(" + wpn_attr + " " + GetAttribute(mob, wpn_attr) + ") Tactics " + GetAttribute(mob, "Tactics")
+		+ CLogParagon(mob));
+endfunction
+
+
+// 2026-12-11: " PARAGON <layer> hp x<n> weapon x<n> spell x<n>" for the NPC line of a paragon, "" for anything else
+function CLogParagon(mob)
+	var clog_paragon := GetObjProperty(mob, "Paragon");
+	if( TypeOf(clog_paragon) != "Struct" )
+		return "";
+	endif
+	return " PARAGON " + clog_paragon.tag + " hp x" + clog_paragon.hpmult + " weapon x" + clog_paragon.dmg + " spell x" + clog_paragon.spelldmg;
 endfunction
 
 

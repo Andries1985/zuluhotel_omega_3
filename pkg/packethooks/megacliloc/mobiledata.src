@@ -61,6 +61,22 @@ program mobiledata(parms)
 		allprops.append(prop);
 	endif
 
+	// 2026-12-11 (paragons): the layer, in its metal's colour, under the name (which carries the tag too)
+	if(npc)
+		var tip_paragon := GetObjProperty(xObject, "Paragon");
+		if(TypeOf(tip_paragon) == "Struct")
+			var tip_paragon_colour := "#E8C24A";
+			if(CInt(tip_paragon.layer) == 1)
+				tip_paragon_colour := "#C77B4A";
+			elseif(CInt(tip_paragon.layer) == 2)
+				tip_paragon_colour := "#C4C4CC";
+			endif
+			prop.clilocid := 1070722; // ~1_NOTHING~
+			prop.values := array {"<BASEFONT COLOR=" + tip_paragon_colour + ">" + tip_paragon.tag + " Paragon</BASEFONT>"};
+			allprops.append(prop);
+		endif
+	endif
+
 	// 2026-10-25: Arcomage card players (pkg/opt/arcomage): their title in gold, and how to play.
 	// ArcomageTitle is set by the NPC's AI from its rule set.
 	if(npc)
@@ -278,12 +294,25 @@ program mobiledata(parms)
 		endif
 		if(npc)
 			var taming := mob[xObject.npctemplate].tameskill;
+			var own_taming := GetObjProperty(xObject, "tamableAt");	// 2026-12-11: this NPC's own (rolled) tame skill, once it is a number
+			if(TypeOf(own_taming) == "Integer")
+				if(own_taming > 0)
+					taming := own_taming;
+				endif
+			endif
+			if(GetObjProperty(xObject, "untamable"))	// 2026-12-11: no taming line on an NPC flagged untamable (every paragon is)
+				taming := 0;
+			endif
 			if(taming && (GetEffectiveSkill(who, SKILLID_TAMING) > 50))
 				prop.clilocid := 1063524; // 
 				prop.values := array {taming};
 				allprops.append(prop);
 			endif
 			var provoke := mob[xObject.npctemplate].provoke;
+			var own_provoke := GetNpcDifficultyOverride(xObject, "provoke");	// 2026-12-11: this NPC's own value (.npcedit, a paragon) beats the template's
+			if(own_provoke >= 0)	// 2026-12-12: an instance 0 = cannot be provoked, so no line (was: template value shown)
+				provoke := own_provoke;
+			endif
 			if(provoke && (GetEffectiveSkill(who, SKILLID_PROVOCATION) > 50))
 				prop.clilocid := 1063525; // 
 				prop.values := array {provoke};

@@ -7,6 +7,7 @@ use vitals;
 use attributes;
 
 include "include/attributes";
+include ":attributes:npcvitals";	// 2026-12-12: SetNpcVitalOverride, as newmobedit.src
 include "include/client";
 include ":mdgumps:gumps";
 include ":mdgumps:gumps_ex";
@@ -183,15 +184,26 @@ program textcmd_mobedit(who)
 			SendSysMessage(who, "Changing INT to: "+new_stats[4]);
 		endif
 		if (old_stats[5] != new_stats[5])
-			SetVital(mobile, VITALID_LIFE, Cint(new_stats[5]));
+			// 2026-12-12: was SetVital raw hundredths on the current value (HP 500 became 5 hit
+			// points, no new maximum); same fix newmobedit.src got 2026-09-23.
+			if (is_npc)
+				SetNpcVitalOverride(mobile, "HITS", Cint(new_stats[5]));
+			endif
+			SetHp(mobile, Cint(new_stats[5]));
 			SendSysMessage(who, "Changing HP to: "+new_stats[5]);
 		endif
 		if (old_stats[6] != new_stats[6])
-			SetVital(mobile, VITALID_STAMINA, Cint(new_stats[6]));
+			if (is_npc)
+				SetNpcVitalOverride(mobile, "STAM", Cint(new_stats[6]));
+			endif
+			SetStamina(mobile, Cint(new_stats[6]));
 			SendSysMessage(who, "Changing Stamina to: "+new_stats[6]);
 		endif
 		if (old_stats[7] != new_stats[7])
-			SetVital(mobile, VITALID_MANA, Cint(new_stats[7]));
+			if (is_npc)
+				SetNpcVitalOverride(mobile, "MANA", Cint(new_stats[7]));
+			endif
+			SetMana(mobile, Cint(new_stats[7]));
 			SendSysMessage(who, "Changing Mana to: "+new_stats[7]);
 		endif
 		if (old_stats[8] != new_stats[8])

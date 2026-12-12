@@ -8,7 +8,7 @@
 
 use uo;
 
-const TRAVEL_DEBUG := 1;
+const TRAVEL_DEBUG := 0;	// 2026-12-11: switched off at the user's request
 
 function TravelDebugRef( obj )
 

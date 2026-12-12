@@ -1,16 +1,28 @@
-// Synopsis: Spawn an NPC from a template at your location
+// Synopsis: Spawn an NPC from a template at your location (add copper, silver or gold for a paragon)
 use uo;
+use os;
 
 include ":staff:include/staff";
 include "include/mrcspawn";
 include ":adminpanel:include/panelpick";
+include ":paragon:include/paragoncfg";	// 2026-12-11: ParagonLayerFromText / ParagonLayerName
 
 program textcmd_createnpc( who, template )
 
 	template := AP_PanelText( who, template ); // 2026-12-10: .npcpanel passes the template; "Spawn here" picks your own spot (panelpick.inc)
 	if( !template )
-		SendSysMessage( who, "Usage is .createnpc <template>" );
+		SendSysMessage( who, "Usage is .createnpc <template> [copper|silver|gold]" );
 		return;
+	endif
+
+	// 2026-12-11 (paragons): ".createnpc <template> copper|silver|gold" makes it a paragon of that layer
+	var paragon_layer := 0;
+	var template_words := SplitWords( CStr( template ) );
+	if( template_words.size() >= 2 )
+		paragon_layer := ParagonLayerFromText( template_words[2] );
+		if( paragon_layer )
+			template := template_words[1];
+		endif
 	endif
 
 	var forbidden := GetGlobalProperty( "ForbiddenTemplates" );
@@ -34,6 +46,11 @@ program textcmd_createnpc( who, template )
 		SendSysMessage( who, "NPC Creation Failed: " + result.errortext );
 	else
 		setobjproperty(result,"LFucker",who.serial + " - " + who.name);
+		if( paragon_layer )
+			// applied a moment later, once the AI has named, coloured and armed it (:paragon:makeparagon)
+			Start_Script( ":paragon:makeparagon", array{ result, paragon_layer, "create" } );
+			SendSysMessage( who, "It becomes a " + ParagonLayerName( paragon_layer ) + " Paragon in a moment." );
+		endif
 		LogCommand(who, GetProcess(GetPid()).name, result.x+","+result.y+","+result.z+","+result.realm, template+"/"+result.serial);
 		if(result.script == "merchant" || result.script == "vanityvendor" || result.script == "animaltrainer")
 			var merctype := FindMerchantType( template );

@@ -10,6 +10,7 @@ use os;
 use cfgfile;
 
 include "include/client";
+include "include/attributes";
 include "getspellid";
 
 program magicwands( who, item )
@@ -22,11 +23,12 @@ if(!ReserveItem(item)) return; endif
 	endif
 
     	var charges := Cint(GetObjProperty(item, "charges"));
-	var shp := who.hp;
+	// 2026-12-12: was who.hp / who.mana (not members of a mobile): the interrupt check never fired
+	var shp := GetHP(who);
 	var sx := who.x;
 	var sy := who.y;
 	var sz := who.z;
-	var smana := who.mana;
+	var smana := GetMana(who);
 
     	if (charges)
         	var spellid := GetSpellId( item );
@@ -38,7 +40,7 @@ if(!ReserveItem(item)) return; endif
 		while ( loop > 500)
 			loop := loop - 1000;
 			sleep(1);
-			if ((who.hp < shp ) and (smana>70))
+			if ((GetHP(who) < shp ) and (smana>70))
 				Sendsysmessage( who , "Your were interrupted while casting!");
 				PlayObjectCenteredEffect(who, 0x3735, 7, 7);
 				PlaySoundEffect(who, 0x05b);
@@ -48,7 +50,7 @@ if(!ReserveItem(item)) return; endif
 		endwhile
 	
 		sleepms(loop);
-		if ((who.hp < shp ) and (smana>70))
+		if ((GetHP(who) < shp ) and (smana>70))
 			Sendsysmessage( who , "Your were interrupted while casting!");
 			PlayObjectCenteredEffect(who, 0x3735, 7, 7);
 			PlaySoundEffect(who, 0x05b);

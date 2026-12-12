@@ -58,7 +58,7 @@ program para_control( item )
 		foreach mobile in victims
 			if( CanMod( mobile , "p" ) )
 				if( !GetObjProperty( mobile , "FreeAction" ) )
-					if( !CheckSkill( mobile , SKILLID_MAGICRESISTANCE , diff , points ) )
+					if( !MagicResistRoll( mobile , diff , points ) )	// 2026-12-12: was CheckSkill, which an NPC always passes: the field never held a monster
 						PlayObjectCenteredEffect( mobile , FX_SPELL_PARALYZE , SPEED_SPELL_PARALYZE , LOOP_SPELL_PARALYZE );
 						PlaySoundEffect( mobile , SFX_SPELL_PARALYZE );
 						if(!mobile.multi)

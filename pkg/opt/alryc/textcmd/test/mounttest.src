@@ -38,7 +38,7 @@ function DeleteCurrentMount(who)
 		SleepMS(60);
 		MoveObjectToLocation(equipped_mount, DEFAULT_LOCATION_NPC_RELOCATION_X, DEFAULT_LOCATION_NPC_RELOCATION_Y, DEFAULT_LOCATION_NPC_RELOCATION_Z, DEFAULT_LOCATION_NPC_RELOCATION_R, MOVEOBJECT_FORCELOCATION);
 		SetObjProperty(equipped_mount, "guardkill", 1);
-		ApplyRawDamage(equipped_mount, CInt(GetHP(equipped_mount) + 3));
+		equipped_mount.kill(); // 2026-12-12: was ApplyRawDamage(hp+n), a no-op above 65535 hp
 	endif
 
 	var mount_serial := CInt(GetObjProperty(who, "OmegaMountSerial"));	// 2026-12-03: Omega Mounts pointer
@@ -47,7 +47,7 @@ function DeleteCurrentMount(who)
 		if (old_mount)
 			MoveObjectToLocation(old_mount, DEFAULT_LOCATION_NPC_RELOCATION_X, DEFAULT_LOCATION_NPC_RELOCATION_Y, DEFAULT_LOCATION_NPC_RELOCATION_Z, DEFAULT_LOCATION_NPC_RELOCATION_R, MOVEOBJECT_FORCELOCATION);
 			SetObjProperty(old_mount, "guardkill", 1);
-			ApplyRawDamage(old_mount, CInt(GetHP(old_mount) + 3));
+			old_mount.kill(); // 2026-12-12: was ApplyRawDamage(hp+n), a no-op above 65535 hp
 		endif
 	endif
 
@@ -204,7 +204,7 @@ function CreateAndMount(who, mount_entry)
 
 	if (!EquipItem(who, mount))
 		SendSysMessage(who, "Could not mount that creature.");
-		ApplyRawDamage(mount, CInt(GetHP(mount) + 3));
+		mount.kill(); // 2026-12-12: was ApplyRawDamage(hp+n), a no-op above 65535 hp
 		return 0;
 	endif
 

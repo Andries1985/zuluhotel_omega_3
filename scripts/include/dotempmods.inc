@@ -14,6 +14,7 @@ include ":adminpanel:include/adminpanel";
 include ":attributes:regen";
 include "include/spellprots";	// 2026-10-25: spell protection levels (ZH2.5 1.1.5 port)
 include "include/buffs";	// 2026-10-25: BuffOn / BuffOff / SendBuffPacket moved to buffs.inc (ZH2.5 1.1.5 port)
+include "include/paragonread";	// 2026-12-11: ParagonPoisonBonus (a paragon's poison is one level stronger)
 
 
 function AddToPersistedMods( byref allmods , byref mmod )
@@ -323,6 +324,33 @@ function GetModDuration( who )
 endfunction
 
 
+// 2026-12-12: the size of a stat curse that rides on an elemental spell (Shifting Earth's Dexterity curse).
+// The target's protection against that element takes its share off (40% protection = 60% of the curse,
+// 100% or more = none) and a cursed item doubles it. The spells used to work out a protection-reduced
+// Magery and never use it (GetModAmount once took that Magery; it reads the caster's skill now), so an
+// earth-immune target still took the full curse. 0 = no curse.
+function ElementalCurseAmount( caster , cast_on , circle , element , cursed_item := 0 )
+
+	var ec_amount := GetModAmount( caster );
+	if( cursed_item )
+		ec_amount := ec_amount * 2;
+	endif
+
+	var ec_prot := CInt( GetResultingElementalProt( cast_on , element ) );
+	if( ec_prot >= 100 )
+		return 0;
+	elseif( ec_prot > 0 )
+		ec_amount := CInt( ec_amount * ( 100 - ec_prot ) / 100 );
+	endif
+	if( ec_amount < 1 )
+		return 0;
+	endif
+
+	return Resisted( caster , cast_on , circle , ec_amount );
+
+endfunction
+
+
 function GetPoisonRegenMod( plvl )
 
 	case (plvl)
@@ -438,6 +466,16 @@ function SetPoison( who , plvl , msg := 0, caster := 0, shuriken := 0, credit :=
 		plvl := 1;
 	endif
 
+	// 2026-12-11 (paragons): poison from a paragon is stronger by the layer's PoisonBonus. The poisoner is the
+	// caster, or the credit when only that is passed (weapon poison). The two poison AIs pass neither and add it themselves.
+	var poison_source := caster;
+	if( !poison_source )
+		poison_source := credit;
+	endif
+	if( poison_source )
+		plvl := plvl + ParagonPoisonBonus( poison_source );
+	endif
+
 	if(caster)
 		// 2026-10-29: PoisonedBy is now written by processpoisonmod's SetPoisonCredit, only when the poisoning lands (ZH2.5 1.1.5 port)
 		RecordCharacterPoisoning(who, CStr(caster.name), plvl);
@@ -520,29 +558,28 @@ function UndoTheMod( who , prop , amt , liche := 0 )
 						BuffOff(who, "curse");
 					endif
 		"cpoly":
-		"poly":		
-					if(!GetObjProperty( who, "IsLiche" ))
+		"poly":
+					// 2026-12-12: Liche passes { Int bonus, Dex penalty }. An older entry passed the Int bonus alone
+					// and its Dex penalty was the Strength amount.
+					if( !liche && !GetObjProperty( who, "IsLiche" ) )
 						who.ar_mod := who.ar_mod - cint( amt / 2 );
 						msg := "Armor is now " + who.ar;
 						SetStrengthMod(who, GetStrengthMod(who) - amt);
 						SetDexterityMod(who, GetDexterityMod(who)-amt);
 						SetIntelligenceMod(who, GetIntelligenceMod(who)-amt);
 					else
-						SetStrengthMod(who, GetStrengthMod(who) - amt);
-						SetDexterityMod(who, GetDexterityMod(who) - amt);
-						SetIntelligenceMod(who, GetIntelligenceMod(who)-liche);
-						EraseObjProperty( who, "IsLiche" );
-						if(GetObjProperty( who, "Type" ) == "Undead")
-							EraseObjProperty( who, "Type" );
+						var liche_int := CInt(liche);
+						var liche_dex := amt;
+						if( TypeOf(liche) == "Array" )
+							liche_int := CInt(liche[1]);
+							liche_dex := CInt(liche[2]);
 						endif
+						SetStrengthMod(who, GetStrengthMod(who) - amt);
+						SetDexterityMod(who, GetDexterityMod(who) - liche_dex);
+						SetIntelligenceMod(who, GetIntelligenceMod(who) - liche_int);
 					endif
 					SendSysMessage( who , "You resume to your true form." );
-					who.graphic := who.trueobjtype;
-					who.color	:= GetObjProperty(who, "old_colah");
-							
-					if( who.dead )
-						who.graphic := who.graphic + 2;
-					endif
+					Form_RestoreBody( who );	// 2026-12-12: body, colour, Liche flags and the form marker
 					sound := 0x01E3;
 					BuffOff(who, "polymorph");
 				
@@ -597,8 +634,14 @@ endfunction
 function WipeMods( who )
 
 	Set_Critical( 1 );
-	
+
 	var had_mods := 0;
+
+	// 2026-12-12: end a form first (its "#mods" entry, or just the body when the entry is gone)
+	if( Form_IsActive( who ) )
+		EndForm( who );
+		had_mods := 1;
+	endif
 	var modarray := GetObjProperty( who , "#mods" );
 	if( !modarray )
 		modarray := {};
@@ -671,5 +714,234 @@ function WipeMods( who )
 	Set_Critical(0);
 	
 	return had_mods;
+
+endfunction
+
+
+// ---------------------------------------------------------------------------------------------------------
+// 2026-12-12: forms (Polymorph, Shapeshift, Liche, Wraithform). polymorphing.src saves "ActiveForm"
+// (kind, start, ends, colour) as a plain, durable property, so a form can always be found and ended:
+// at logoff, death and login, when the 5-second watchdog (checkboost) finds no stat entry behind it or its
+// time long gone, and from WipeMods (dispel, help, Song of Dismissal). Staff are covered too.
+// ---------------------------------------------------------------------------------------------------------
+
+function Form_IsActive( who )
+
+	if( GetObjProperty( who , "ActiveForm" ) )
+		return 1;
+	elseif( GetObjProperty( who , "IsLiche" ) )
+		return 1;
+	endif
+	return 0;
+
+endfunction
+
+
+// A player on a mount keeps the mount's body, so a form is refused while riding (and mounting while in a form
+// is refused by tamed.src and the Omega Mount whistle).
+function Form_BlockedByMount( who )
+
+	if( who.isA(POLCLASS_NPC) )
+		return 0;
+	endif
+	if( GetEquipmentByLayer( who , 25 ) )
+		return 1;
+	endif
+	return 0;
+
+endfunction
+
+
+function Form_Start( who , kind , duration )
+
+	var form := struct;
+	form.+kind	:= kind;
+	form.+start	:= ReadGameClock();
+	form.+ends	:= ReadGameClock() + CInt(duration);
+	form.+color	:= who.color;
+	SetObjProperty( who , "ActiveForm" , form );
+
+endfunction
+
+
+// Body, colour and the Liche flags back; the form marker gone. Stats are UndoTheMod's job.
+function Form_RestoreBody( who )
+
+	var old_color := GetObjProperty( who , "old_colah" );
+	var form := GetObjProperty( who , "ActiveForm" );
+	if( form )
+		if( form.color != error )
+			old_color := form.color;
+		endif
+	endif
+	if( old_color == error )
+		old_color := who.truecolor;
+	endif
+
+	if( who.dead )
+		who.graphic := who.trueobjtype + 2;
+	else
+		who.graphic := who.trueobjtype;
+	endif
+	who.color := CInt( old_color );
+
+	if( GetObjProperty( who , "IsLiche" ) )
+		EraseObjProperty( who , "IsLiche" );
+		// an undead NPC is undead by template; only a player's Type came from the form
+		if( !who.isA(POLCLASS_NPC) )
+			if( GetObjProperty( who , "Type" ) == "Undead" )
+				EraseObjProperty( who , "Type" );
+			endif
+		endif
+	endif
+	EraseObjProperty( who , "ActiveForm" );
+	EraseObjProperty( who , "old_colah" );
+
+endfunction
+
+
+function Form_HasPolyMod( who )
+
+	var allmods := GetObjProperty( who , "#mods" );
+	if( !allmods )
+		return 0;
+	endif
+	foreach mmod in allmods
+		if( mmod[1] == "poly" || mmod[1] == "cpoly" )
+			return 1;
+		endif
+	endforeach
+	return 0;
+
+endfunction
+
+
+// Ends the form now: undoes its "#mods" entry (UndoTheMod restores stats, body, colour and flags) or, when the
+// entry is gone (a restart, a refused mod), restores the body. Returns 1 when there was a form to end.
+function EndForm( who )
+
+	var ended := 0;
+	var allmods := GetObjProperty( who , "#mods" );
+	if( allmods )
+		var newmods := {};
+		foreach mmod in allmods
+			if( mmod[1] == "poly" || mmod[1] == "cpoly" )
+				UndoTheMod( who , mmod[1] , mmod[2] , mmod[4] );
+				ended := 1;
+			else
+				newmods.append( mmod );
+			endif
+		endforeach
+		if( len(newmods) )
+			SetObjProperty( who , "#mods" , newmods );
+		else
+			EraseObjProperty( who , "#mods" );
+		endif
+	endif
+
+	if( !ended )
+		if( Form_IsActive( who ) )
+			Form_RestoreBody( who );
+			BuffOff( who , "polymorph" );
+			ended := 1;
+		endif
+	endif
+
+	return ended;
+
+endfunction
+
+
+// The watchdog's check (checkboost.src, every 5 seconds per online character). Gives a new form 5 seconds
+// for its stat entry to appear, then ends it when the entry is missing or its time is more than 10 seconds gone.
+function Form_WatchdogCheck( who )
+
+	var form := GetObjProperty( who , "ActiveForm" );
+	if( form )
+		if( ReadGameClock() < CInt(form.start) + 5 )
+			return 0;
+		endif
+		if( !Form_HasPolyMod( who ) )
+			return EndForm( who );
+		elseif( ReadGameClock() > CInt(form.ends) + 10 )
+			return EndForm( who );
+		endif
+	elseif( GetObjProperty( who , "IsLiche" ) )
+		// a Liche flag saved by the old code, with no form behind it
+		if( !Form_HasPolyMod( who ) )
+			return EndForm( who );
+		endif
+	endif
+	return 0;
+
+endfunction
+
+
+// 2026-12-12: Incognito (switched off in incognito.src). The real name is saved in "realname" and the end time in
+// "IncognitoUntil", both durable, so logoff, login (before the name check), death, WipeMods and the watchdog can
+// put the name back even after a restart.
+function Incognito_Restore( who )
+
+	var realname := GetObjProperty( who , "realname" );
+	if( !realname )
+		EraseObjProperty( who , "IncognitoUntil" );
+		return 0;
+	endif
+	SetName( who , CStr(realname) );
+	EraseObjProperty( who , "realname" );
+	EraseObjProperty( who , "IncognitoUntil" );
+	BuffOff( who , "incognito" );
+	return 1;
+
+endfunction
+
+
+function Incognito_WatchdogCheck( who )
+
+	if( !GetObjProperty( who , "realname" ) )
+		return 0;
+	endif
+	var incog_ends := CInt( GetObjProperty( who , "IncognitoUntil" ) );
+	if( !incog_ends || ReadGameClock() > incog_ends + 10 )
+		return Incognito_Restore( who );
+	endif
+	return 0;
+
+endfunction
+
+
+// 2026-12-12: the spell poison level (Poison, Wyvern Strike, Plague): 1 plus one for every 56 points of Magery
+// and Evaluating Intelligence added up, 6 at 140 and 140. A monster goes off its Magery alone, counted for both.
+// A cursed item on the target doubles it; 6 is the highest level defined. No class bonus.
+function SpellPoisonLevel( caster , cursed_item := 0 )
+
+	var p_magery := GetEffectiveSkill( caster , SKILLID_MAGERY );
+	var p_evalint := GetEffectiveSkill( caster , SKILLID_EVALINT );
+	if( caster.isa(POLCLASS_NPC) )
+		p_evalint := p_magery;
+	endif
+	var p_level := 1 + CInt( ( p_magery + p_evalint ) / 56 );
+	if( cursed_item )
+		p_level := p_level * 2;
+	endif
+	if( p_level > 6 )
+		p_level := 6;
+	endif
+	return p_level;
+
+endfunction
+
+
+// The target's resistance can lower the level but never raise it, and a poison that lands is never below 1.
+function SpellPoisonResisted( caster , cast_on , circle , p_level )
+
+	var resisted_level := Resisted( caster , cast_on , circle , p_level );
+	if( resisted_level < p_level )
+		p_level := resisted_level;
+	endif
+	if( p_level < 1 )
+		p_level := 1;
+	endif
+	return p_level;
 
 endfunction

@@ -67,26 +67,13 @@ program cast_gust_of_air( parms )
 		return;
 	endif
 
-	var magery  	:= Cint(GetEffectiveSkill( caster , SKILLID_MAGERY ) / 10 );
 	if( immunity == CURSED )
 		circle := circle * 2;
-		magery := magery * 2;
 	endif
 	
 	var dmg := CalcSpellDamage( caster ,cast_on , circle );
 	ApplyElementalDamage( caster , cast_on , circle , dmg , element );
-	
-	var kickbackx := Cint((Random(magery) - Cint(magery/2) ));
-	var kickbacky := Cint((Random(magery) - Cint(magery/2) ));
-	var kickbackz := Cint((Random(magery) - Cint(magery/2) ));
-	var newx	:= cast_on.x + kickbackx;
-	var newy	:= cast_on.y + kickbacky;
-	var newz	:= cast_on.z + kickbackz;
-	var newr	:= cast_on.realm;
-		
-	if( CheckLosAt( cast_on , newx , newy , newz ) )
-		//MoveObjectToLocation( cast_on, newx, newy, newz, newr );
-	endif
+	// 2026-12-12: the knockback maths that sat here was unused (its MoveObjectToLocation is commented out since ZH2.5)
 	
 	EraseObjProperty( caster , "#Casting" );
 

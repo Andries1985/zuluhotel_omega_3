@@ -30,6 +30,13 @@ program use_blade( user )
 	if( !use_on )
 		return;
 	endif
+	// 2026-12-11: a blade on a hardened Plague Beast Lord cuts it open (pkg/opt/plaguebeast)
+	if( use_on.mobile )
+		if( GetObjProperty( use_on.mobile, "Hardened" ) )
+			Start_Script( ":plaguebeast:puzzle", array{ user, use_on.mobile } );
+			return;
+		endif
+	endif
 	if( use_on.objtype == UOBJ_CORPSE )
 		Carve_Corpse(user, use_on.item);
 

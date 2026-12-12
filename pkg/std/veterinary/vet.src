@@ -287,6 +287,10 @@ function ResAnimal( who , patient , bandages )
 	var cfgfile := ReadConfigFile("::npcdesc");
 	npctemplate := FindConfigElem( cfgfile, npctemplate );
 	var tameat := GetConfigInt(npctemplate, "tameskill");
+	// 2026-12-11: the pet's own (rolled) tame skill, kept on its corpse, beats the template's, as in taming.src
+	if( CInt( GetObjProperty( patient, "tamableAt" ) ) > 0 )
+		tameat := CInt( GetObjProperty( patient, "tamableAt" ) );
+	endif
 
 	if (!tameat)
 		SendSysMessage( who , "This creature can not be resurrected." );

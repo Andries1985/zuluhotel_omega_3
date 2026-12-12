@@ -9,6 +9,8 @@
 use uo;
 use polsys;
 
+include "include/article";
+
 program Install()
 
         print("INSTALLING: Singleclick." );
@@ -25,7 +27,11 @@ exported function OnSingleClick( who, byref packet )
 		 endif
 
          if( object.IsA( POLCLASS_ITEM ))
-                  define_Packet( who, serial, object, object.desc );
+                  define_Packet( who, serial, object, FixDescArticle( object.desc )); // 2026-12-11: a/an from the name, not the tiledata flag
+                  var engraved := GetObjProperty( object, "EngravedText" ); // 2026-12-12: engraving tools' text
+                  if( engraved )
+                           define_Packet( who, serial, object, "["+engraved+"]" );
+                  endif
            
                   var forgedType := GetObjProperty( object, "ExceptionalType" ),
                       forgedTag := CInt( GetObjProperty( object, "Exceptional" )),

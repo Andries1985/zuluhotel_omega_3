@@ -76,7 +76,7 @@ program unequip( who, it )
 	endif
 
 	if (GetObjProperty( it , "OfBlackrock" ) )
-		who.mana := 0;
+		SetMana( who, 0 ); // 2026-12-12: was who.mana := 0, a no-op
 	endif
 
 	EraseObjProperty( it , "EquippedAlready" );

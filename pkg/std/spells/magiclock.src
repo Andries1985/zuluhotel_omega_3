@@ -70,6 +70,12 @@ var circle := 3;
 		SendSysMessageCL( caster, 502071, color := 44 ); // That is secure.
 		return 0;
 	endif
+	// 2026-12-12: same house refusal as unlock.src. A locked-down container in a static house has no .multi
+	// and Unlock refuses it, so the owner could not undo a visitor's Magic Lock.
+	if( GetObjProperty( cast_on, "houseserial" ) )
+		SendSysMessage( caster, "That cannot be locked with this spell!" );
+		return 0;
+	endif
 	if ( cast_on.multi )
 		SendSysMessage(caster, "The Gods frown on picking this!");
 		PlayLightningBoltEffect( caster );

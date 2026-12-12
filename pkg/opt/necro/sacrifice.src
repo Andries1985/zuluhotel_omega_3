@@ -65,27 +65,40 @@ program sacrifice( parms )
 	EraseObjProperty( caster , "#Casting" );
 
 	var victims	:= ListMobilesNearLocationEx( x , y , z , range , 0x03, cast_on.realm );
-	var length	:= len( victims );
-	if( caster in victims )
-		length	:= length - 1;
-	endif
-	
+	victims := SmartAoE(caster, victims);
+
+	// 2026-12-12: the pet's HP is split among the creatures that are really hit (in sight, not the caster, not
+	// immune). It used to be split among everything in range, your own pets and party included, before they were
+	// filtered out. Each share is capped at Magery x 4 (600 at 150) before the Mage bonus: pets and summons carry
+	// far bigger pools since the HITS migration, and a 2,000 HP pet next to one monster dealt 2,000.
+	var targets := array{};
+	foreach mobile in victims
+		if( CheckLosAt( mobile , x , y , z ) and mobile.serial != caster.serial )
+			if( IsProtected( caster , mobile , circle ) != IMMUNED )
+				targets.append( mobile );
+			endif
+		endif
+	endforeach
+
+	var length := len( targets );
 	if( !length )
-		length	:= 1;
+		length := 1;
 	endif
-	
+
 	var dmg	:= Cint( hp / length );
+	var share_cap := Cint( GetEffectiveSkill( caster , SKILLID_MAGERY ) * 4 );
+	if( dmg > share_cap )
+		dmg := share_cap;
+	endif
 	dmg := Cint( dmg * ClasseBonus( caster , CLASSEID_MAGE ) );
 
 	if( dmg < 1 )
 		dmg := 1;
 	endif
-	
-	victims := SmartAoE(caster, victims);
 
-	foreach mobile in victims
+	foreach mobile in targets
 
-		if( CheckLosAt( mobile , x , y , z ) and mobile.serial != caster.serial )
+		if( !mobile.dead )
 			var immunity := IsProtected( caster , mobile , circle );
 			var circ := circle;
 			var dam  := dmg;
@@ -99,10 +112,11 @@ program sacrifice( parms )
 				Send_attack( mobile , caster , SPELLID_SACRIFICE );
 				PlaySoundEffect( mobile , SFX_SPELL_SACRIFICE );
 				PlayStationaryEffect( mobile.x, mobile.y, mobile.z , FX_SPELL_SACRIFICE , SPEED_SPELL_SACRIFICE , LOOP_SPELL_SACRIFICE, 0, mobile.realm );
+				// 2026-12-12: dam, not dmg: a cursed item's doubling was worked out and then not used
 				if( mobile.npctemplate )
-					ApplyplanarDamage( caster , mobile , circ , dmg , plane );
+					ApplyplanarDamage( caster , mobile , circ , dam , plane );
 				else
-					ApplyplanarDamage( caster , mobile , circ , Cint(dmg / 2) , plane );
+					ApplyplanarDamage( caster , mobile , circ , Cint(dam / 2) , plane );
 				endif
 			endif
 		endif

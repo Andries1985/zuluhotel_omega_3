@@ -41,7 +41,7 @@ SetObjProperty(me,"myy",me.y);
   var mlvar ;
   var elem;
   var configfile := ReadConfigFile("::npcdesc");
-  me.stamina := me.maxstamina;
+  SetStamina(me, GetMaxStamina(me)); // 2026-12-12: was me.stamina := me.maxstamina, a no-op
   SetMana(me, GetMana(me)+50);
   if (GetMana(me) > GetMaxMana(me))
 	SetMana(me, GetMaxMana(me));

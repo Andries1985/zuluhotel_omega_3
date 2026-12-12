@@ -1,3 +1,4 @@
+include "include/paragonread";	// 2026-12-11: ParagonAggroRange -- a paragon notices players from further away
 include "include/areas";
 include "include/npcboosts";
 
@@ -82,7 +83,7 @@ function look_around()
 	var max_mana := -1;
 	var targ;
 
-	foreach critter in ListMobilesInLineOfSight( me , HALT_THRESHOLD )
+	foreach critter in ListMobilesInLineOfSight( me , ParagonAggroRange( me, HALT_THRESHOLD ) )
 		if( ( GetMana(critter) > max_mana ) and (!critter.script["humuc"]) and (!critter.script["merchant"]) )
 			max_mana := GetMana(critter); // 2026-09-23: was critter.mana (error), so only the first mobile was ever chosen
 			targ := critter;
@@ -99,7 +100,7 @@ endfunction
 function EnableMainEvents()
 
     DisableEvents( SYSEVENT_SPEECH + SYSEVENT_LEFTAREA + SYSEVENT_DISENGAGED + SYSEVENT_OPPONENT_MOVED );
-    EnableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED + SYSEVENT_ENTEREDAREA, HALT_THRESHOLD );
+    EnableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED + SYSEVENT_ENTEREDAREA, ParagonAggroRange( me, HALT_THRESHOLD ) );
 
 endfunction
 

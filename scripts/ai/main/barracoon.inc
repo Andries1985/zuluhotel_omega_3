@@ -75,8 +75,9 @@ function PolymorphOpponent(who)
   
   if( CanMod( who , "poly" ) )
 	  dismount(who);
-	  who.graphic := 0x2a;
-	  PolymorphMobile(who, 0x2a, 0, 60);
+	  // 2026-12-12: the form script sets the body (and refuses cleanly when another buff conflicts); it lasts the
+	  // full 60 seconds now (with no stat bonus it had no timer and the watchdog put the body back within 5)
+	  PolymorphMobile(who, 0x2a, 0, 60, 0, 0, "barracoon");
 	  PrintTextAbove(me, "You will join my legion, "+ who.name +"!");
   endif
   return;

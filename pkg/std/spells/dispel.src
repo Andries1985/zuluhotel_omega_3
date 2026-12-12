@@ -88,7 +88,7 @@ program dispel ( parms, spell_id )
 
 		endif
 		
-		if( !CheckSkill( cast_on, SKILLID_MAGICRESISTANCE, magery, 50 ))
+		if( !MagicResistRoll( cast_on, magery, 50 ) )	// 2026-12-12: was CheckSkill, which an NPC always passes: no summon was ever dispelled
 			PlaySoundEffect( cast_on, SFX_SPELL_DISPEL );
 			MoveObjectToLocation(cast_on, DEFAULT_LOCATION_NPC_RELOCATION_X, DEFAULT_LOCATION_NPC_RELOCATION_Y, DEFAULT_LOCATION_NPC_RELOCATION_Z, DEFAULT_LOCATION_NPC_RELOCATION_R, MOVEOBJECT_FORCELOCATION);
 			// 2026-09-21: was ApplyTheDamage( cast_on, caster, GetMaxHp(caster) + 3 )
@@ -121,7 +121,7 @@ program dispel ( parms, spell_id )
 
 		endif
 		
-		if( !CheckSkill( cast_on, SKILLID_MAGICRESISTANCE, magery, 50 ))
+		if( !MagicResistRoll( cast_on, magery, 50 ) )	// 2026-12-12: was CheckSkill, which an NPC always passes: no summon was ever dispelled
 			PlaySoundEffect( cast_on, SFX_SPELL_DISPEL );
 			// was ApplyTheDamage(x,GetMaxHP(x)+n), silently no-ops above 65535 HP;
 			// set KilledBy/KilledBySerial manually so RegisterNPC/ProcessQuestKill still credit the kill
