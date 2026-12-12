@@ -5,7 +5,7 @@ Always check Discord announcements for all the patch notes.
 
 ## What Changed
 
-**Patch 3.1.9 adds Paragons: rare copper, silver and gold versions of normal monsters, with their own chests and kill titles, and a Paragon Hour in place of the Hunting Power Hour. The Slimes are rebuilt from beginner to super boss, with a puzzle inside the Plague Beast Lord. Crafters can move and turn the house decorations they make, five large Tinkering pieces become placement deeds, Carpentry furniture takes the colour of the wood it's named after, Tinkering picks its second material in the crafting window, and small bulk orders are back. There are seven new Omega Mounts, three Mount Dye tiers, an Omega Dye preview, tidier item names and one-tile boat commands.**
+**Patch 3.1.9 adds Paragons: rare copper, silver and gold versions of normal monsters, with their own chests and kill titles, and a Paragon Hour in place of the Hunting Power Hour. The Slimes are rebuilt from beginner to super boss, with a puzzle inside the Plague Beast Lord. Crafters can move and turn the house decorations they make, five large Tinkering pieces become placement deeds, Carpentry furniture takes the colour of the wood it's named after, Tinkering picks its second material in the crafting window, and small bulk orders are back. There are seven new Omega Mounts, three Mount Dye tiers, an Omega Dye preview, tidier item names and one-tile boat commands. The Holy, Earth, Magery and Necromancy spell books are overhauled, transformations can no longer get stuck, and a round of crafting fixes lands.**
 
 ---
 
@@ -276,6 +276,115 @@ Statues and jewelry no longer ask you to target their second material.
 
 ---
 
+## Crafting Fixes
+
+A round of fixes from crafting reports.
+
+### Player Impact
+- Tailored banners carry their names instead of just "cloth". Two blank "Banner" entries are gone from the Banners list.
+- Blacksmiths can make Decorative Armor South 1 and South 2 under Decorations.
+- Dropping a wall decoration straight onto a wall now tells you to place it with the interior decorator instead of only saying "too far away".
+- Engraved text shows on the item's tooltip and when you single-click it, for all three engraving tools.
+- Bottles, lockpicks, gears, springs, hinges, blank scrolls, clock parts, dipping sticks, tarot cards and empty flasks no longer come out exceptional, so they stack. Crafted bottles stack with bought ones.
+- Arrow shafts and kindling made one at a time join your existing stack instead of renaming and recolouring it.
+- The crafting window counts materials in bags inside your backpack. Locked containers are still skipped.
+- The forges and anvils built into the map, like the ones in Zento City, count as crafting stations.
+
+---
+
+## Kills on Big Monsters
+
+### Player Impact
+- Guards, instant-kill effects and other "kill outright" effects now work on monsters with very high health, such as large paragons and bosses. Before, they did nothing above about 65,000 health.
+- Very large hits apply in full.
+- Monsters killed by staff give no paragon credit to anyone.
+- The copy a paragon slime splits off is a normal slime's half, not a paragon-sized one.
+- A monster that can't be enticed now says so.
+
+---
+
+## Monster and Item Fixes
+
+### Player Impact
+- Taking damage can now interrupt a magic wand cast.
+- Taking off a Blackrock item now drains your mana as intended.
+- Some monster mages now get their mana boosts and recognise mage opponents, and some formation monsters refill their stamina.
+
+---
+
+## Holy Book
+
+### Player Impact
+- Five holy spells deal holy damage: Holy Bolt, Wrath of God, Divine Fury, Astral Storm and Apocalypse. Revive now deals holy damage to undead too.
+- **Holy Bolt** damages evil and neutral creatures and heals good creatures and players. It used to damage only undead and heal every other monster.
+- **Monster Holy Bolts** no longer heal the pets, summons and hirelings fighting them.
+- **Revive** on undead deals a normal holy spell's damage instead of taking half their health. Bosses are still unaffected.
+- **Resurrection** no longer takes half the health of undead bosses.
+- **Wrath of God** cast by evil monsters hits you instead of bouncing back onto them. A cursed item doubles its power as intended.
+- **Astral Storm** respects holy protection.
+- **Turn Undead** no longer calms bosses or undead that can't be calmed.
+- **Angelic Aura** heals the same amount whatever armour you wear.
+- **Remove Curse** works for Paladins, using Magery and Magic Resistance.
+- Holy attack spells and Summon Guardian can't be cast in safe areas.
+
+---
+
+## Book of the Earth
+
+### Player Impact
+- **Shifting Earth's** Dexterity curse is reduced by earth protection, and blocked by full protection. A cursed item doubles it.
+- **Owl Sight** now protects against blinding weapons.
+- **Nature's Touch** and **Antidote** no longer bounce off a friend's Magic Reflection.
+- **Ice Strike** can't be cast in safe areas.
+
+---
+
+## Magery
+
+### Player Impact
+- **Dispel** and **Mass Dispel** can remove summons. The summon resists with its Magic Resistance against your Magery; evenly matched is about even odds.
+- Monsters now roll real Magic Resistance against fields. **Paralyze Field** holds monsters, and **Fire, Energy and Poison Fields** deal full damage to monsters without resistance. Free Action still protects.
+- Paladins can no longer cast their forbidden spells from scrolls.
+- A scroll cast that is refused (Recall in a no-recall area, for example) no longer makes your next book cast free of reagents.
+- **Summon Creature** always summons something.
+- **Heal**, **Greater Heal** and **Resurrection** no longer bounce off a friend's Magic Reflection. They still bounce when they would harm undead.
+- **Magic Lock** can't lock a house's containers.
+- **Telekinesis** can't lift items inside any house from outside.
+- **Earthquake** is cancelled if you move while casting, before any mana or reagents are used.
+- **Poison's** strength now comes from Magery and Evaluating Intelligence together. Level 1 at 0 and 0, level 6 at 140 and 140, with no class bonus. Monsters use their Magery.
+
+---
+
+## Transformations
+
+Polymorph, Shapeshift, Liche and Wraithform.
+
+### Player Impact
+- A form always ends: when its time runs out, at logout, at death, when it is dispelled, and when you log back in after a server restart. No more staying in a form.
+- You can't change form while riding, and you can't mount while transformed. The cast is refused before any mana is spent.
+- **Liche** lowers your Dexterity by half your Dexterity (it used half your Strength), and its Intelligence bonus goes away when it ends.
+- **Wraithform** keeps its wraith look and colour for as long as it drains, and the drain stops if you log out or die.
+- **Polymorph** always lasts its full time, even when it gives no stat bonus.
+- A Barracoon's rat curse lasts its full minute.
+
+---
+
+## Necromancy
+
+### Player Impact
+- **Control Undead**, **Spellbind** and **Animate Dead** creatures always leave on time, even across a server restart.
+- **Control Undead** no longer takes undead that already belong to someone.
+- **Spellbind** can take another player's ordinary pet, against its owner's control, even when the owner is offline. When the spell ends, the pet goes back to its owner. Summons, raised corpses, Omega Mounts and hirelings can't be spellbound.
+- A creature taken by Control Undead or Spellbind lets its spawner make a new one.
+- **Spellbind** no longer shows a "difficulty" line, and it tells you when it fails.
+- **Animate Dead** creatures have half their normal health, mana and stamina. If the corpse can't be raised, it is no longer destroyed.
+- A little necro protection no longer makes a target immune. Protection now cuts Decaying Ray, Spellbind, Kill, Control Undead and Animate Dead by its percentage: 40% protection keeps 60% of the effect, 100% blocks it.
+- **Wyvern Strike** and **Plague** poison like the Poison spell: Magery and Evaluating Intelligence together, up to level 6, no class bonus.
+- **Sacrifice** splits its damage only among the creatures it actually hits, and each one takes at most 4 times your Magery (600 at 150) before the Mage bonus.
+- **Darkness**, **Wraith's Breath**, **Wraithform** and **Summon Spirit** can't be cast in safe areas.
+
+---
+
 ## Small Fixes
 
 - The Tainted Shrines have a new colour.
@@ -312,6 +421,14 @@ Statues and jewelry no longer ask you to target their second material.
 - **Tinkering:** statues and jewelry take their second material from the crafting window; categories are named Ingot and Log.
 - **Item names:** correct "a" and "an", no doubled material names, a handful of renames.
 - **Boats:** one-tile move commands, "turn around" and "come about"; no stray hold key on new boats.
+- **Crafting fixes:** banners are named, Decorative Armor South 1 and 2 can be smithed, engravings show, simple crafts stack, sub-bags count, map forges and anvils work.
+- **Big monsters:** guards and kill effects work on any health; staff kills give no credit; enticement refusals are shown.
+- **Monster and item fixes:** wand casts can be interrupted, Blackrock drains mana, some monster mages and formations behave as intended.
+- **Holy book:** Holy Bolt hurts evil and neutral creatures, monster bolts stop healing pets, Revive deals holy damage to undead, Wrath of God and Remove Curse fixed, no attacks from safe areas.
+- **Book of the Earth:** earth protection reduces Shifting Earth's curse, Owl Sight stops blinding, friendly heals don't bounce.
+- **Magery:** summons can be dispelled, fields work on monsters, Paladin scroll and reagent loopholes closed, Summon Creature always works, Earthquake needs you to stand still, Poison scales with Magery and Eval Int.
+- **Transformations:** forms always end, no forms while riding and no riding in a form, Liche and Wraithform fixed.
+- **Necromancy:** bound creatures leave on time, stolen pets go home, necro protection works as a percentage, Wyvern Strike and Plague poison like Poison, Sacrifice is capped.
 - **Small fixes:** new Tainted Shrine colour; Zento is now Zento City; pieces placed from crafted deeds lose the "deed" in their name; the Glass "Telescope" recipe is now Spyglass.
 
 Thanks for playing Zuluhotel Omega 3.

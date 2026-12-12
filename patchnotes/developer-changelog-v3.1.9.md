@@ -1,15 +1,15 @@
 # Developer Changelog - v3.1.9
 
-Range: `4fa48c5`..the final 3.1.9 commit on Patch-3.1.9 (`4fa48c5` = the v3.1.8 merge). Covers `b64f189`, `14e15c2`, `a386d97` and `0e6c926` (code), `ab2e020` and the later patch-notes commits (these four documents, plus the patch-date commit `d11c1f6`). `b64f189`/`ab2e020` were merged into develop as PR #127, `14e15c2` and the first notes update as PR #128; `a386d97`, `0e6c926` and their notes go in PR #129. Sections 13-24 (paragons, the Slimes rework, the Plague Beast Lord puzzle, Mount Dye tiers, Tinkering second materials, item names, boat commands) describe the working tree on top of `b993d0c`; that batch was not yet committed when this was written.
+Range: `4fa48c5`..the final 3.1.9 commit on Patch-3.1.9 (`4fa48c5` = the v3.1.8 merge). Covers `b64f189`, `14e15c2`, `a386d97` and `0e6c926` (code), `ab2e020` and the later patch-notes commits (these four documents, plus the patch-date commit `d11c1f6`). `b64f189`/`ab2e020` were merged into develop as PR #127, `14e15c2` and the first notes update as PR #128; `a386d97`, `0e6c926` and their notes go in PR #129. Sections 13-33 (paragons, the Slimes rework, the Plague Beast Lord puzzle, Mount Dye tiers, Tinkering second materials, item names, boat commands, crafting fixes, guaranteed kills, the vitals sweep, the possession include, and the Holy, Earth, Magery and Necro book reviews) are commit `1a8c65c` on top of `b993d0c`, PR'd into develop with the fifth notes commit.
 Branch: Patch-3.1.9
-Date: 2026-12-11
+Date: 2026-12-12
 
 ---
 
 ## Scope Summary
 
-- Total files changed: 140 (33 added, 107 modified, 0 deleted, 0 renamed), the four patch-note documents included; `d11c1f6` also fills the dates of `patch-v3.1.6.md`-`patch-v3.1.8.md` (outside the 3.1.9 inventory). Code commits: `b64f189` 21 files (6 added, 15 modified); `14e15c2` 5 files (all modified, 2 of them new to the range: `bulkorderbook.src`, `bulkorders.cfg`); `a386d97` 6 files (all modified, 5 new to the range; `craftmenu.inc` is a comment only); `0e6c926` 6 files (all modified, 4 new to the range).
-- Working-tree batch on top of `b993d0c` (sections 13-24): 111 files (25 added, 86 modified), 104 of them new to the range. Tracked files +4,982 / -1,995 (`git diff --shortstat HEAD`); the 25 new files add 3,601 lines.
+- Total files changed: 255 (34 added, 220 modified, 1 deleted, 0 renamed), the four patch-note documents included (`git diff --name-status 4fa48c5 1a8c65c`); `d11c1f6` also fills the dates of `patch-v3.1.6.md`-`patch-v3.1.8.md` (outside the 3.1.9 inventory). Code commits: `b64f189` 21 files (6 added, 15 modified); `14e15c2` 5 files (all modified, 2 of them new to the range: `bulkorderbook.src`, `bulkorders.cfg`); `a386d97` 6 files (all modified, 5 new to the range; `craftmenu.inc` is a comment only); `0e6c926` 6 files (all modified, 4 new to the range).
+- `1a8c65c` on top of `b993d0c` (sections 13-33): 229 files (26 added, 202 modified, 1 deleted), +11,271 / -2,798 (`git show --shortstat 1a8c65c`), the four patch-note documents included as they stood before this update.
 - Net textual delta of the code commits: `b64f189` +536 / -208, `14e15c2` +50 / -5, `a386d97` +366,945 / -4,603, nearly all of it the regenerated `previewart.cfg`; `0e6c926` +511 / -72 (`git diff --shortstat`). No binaries changed.
 - Largest shifts:
   - `pkg/systems/crafting/previewart.cfg` (+366,826 / -4,489) - regenerated for every item graphic (1,015 -> 46,307 entries)
@@ -33,6 +33,11 @@ Date: 2026-12-11
   - `pkg/systems/paragon/include/paragondeath.inc` (321, new), `config/paragon.cfg` (308, new), `include/paragon.inc` (299, new)
   - `pkg/std/tinkering/tinker.cfg` (+207 / -183) - Material2 fields, Ingot: / Log: categories
   - `scripts/include/starteqp.inc` (+156 / -39) - paragon loot hooks, chest item rolls, Hunting hour removed
+  - `scripts/include/dotempmods.inc` (+287 / -15) - form helpers, Incognito restore, shared poison level, elemental curse amount
+  - `pkg/items/banners/config/itemdesc.cfg` (+120) - Desc for 118 banners
+  - `scripts/include/magicbind.inc` (96, new) - magic bindings that survive a restart
+  - `scripts/include/spelldata.inc` (+91 / -9) - `HolyBoltDamages`, `MagicResistRoll`, Earthquake movement cancel, `PolymorphMobile` kind
+  - `pkg/opt/necro/wraithform.src` (+65 / -20) - body lasts as long as the drain
 - Non-merge commits in range:
   - `b64f189` Patch 3.1.9: movable crafted decor, Tinkering deeds, Carpentry colour rule, origami kit, BOD batch tools
   - `ab2e020` Patch 3.1.9: patch notes, launcher notes and developer changelog
@@ -43,7 +48,7 @@ Date: 2026-12-11
   - `d11c1f6` Patch notes: date 3.1.6-3.1.9 by the day each patch was PR'd into develop
   - `0e6c926` Patch 3.1.9: seven new Omega Mount kinds, deed Desc cleanup, BOD book MaxItems
   - the fourth patch-notes commit: these four documents
-  - the working-tree batch, to be committed: paragons, Slimes rework, Plague Beast Lord puzzle, Mount Dye tiers, Tinkering second materials, item names, boat commands
+  - `1a8c65c` Patch 3.1.9: paragons, slimes, Plague Beast Lord, crafting fixes, spell book reviews
   - the fifth patch-notes commit: these four documents
 - Merge commits: `bfac0a6` (PR #127 into develop) and the PR #128 merge, no unique changes.
 
@@ -64,10 +69,12 @@ Legend: `A` added, `M` modified, `D` deleted, `R` renamed (old -> new).
 | M | `config/itemdesc.cfg` |
 | M | `config/nlootgroup.cfg` |
 | M | `config/npcdesc.cfg` |
+| M | `config/stacking.cfg` |
 | A | `patchnotes/developer-changelog-v3.1.9.md` |
 | M | `patchnotes/developer-changelog.md` |
 | M | `patchnotes/launchernotes.md` |
 | A | `patchnotes/patch-v3.1.9.md` |
+| M | `pkg/items/banners/config/itemdesc.cfg` |
 | M | `pkg/items/containers/config/itemdesc.cfg` |
 | A | `pkg/items/deed/built/largeGravestone.cfg` |
 | A | `pkg/items/deed/built/ornateBrazier.cfg` |
@@ -78,12 +85,52 @@ Legend: `A` added, `M` modified, `D` deleted, `R` renamed (old -> new).
 | M | `pkg/items/gargishFurniture/config/itemdesc.cfg` |
 | M | `pkg/items/origami/kit/use.src` |
 | M | `pkg/multis/boat/config/commands.cfg` |
+| M | `pkg/multis/staticHousing/commands/gm/removeStaticDeed.src` |
 | M | `pkg/multis/staticHousing/config/itemdesc.cfg` |
+| M | `pkg/multis/staticHousing/sign/control.src` |
+| M | `pkg/multis/staticHousing/sign/destroy.src` |
+| M | `pkg/opt/alryc/textcmd/test/editcharacter.src` |
+| M | `pkg/opt/alryc/textcmd/test/mounttest.src` |
 | A | `pkg/opt/alryc/textcmd/test/testplaguepuzzle.src` |
 | M | `pkg/opt/areaspawner/config/areagroups.cfg` |
 | M | `pkg/opt/areaspawner/include/areaspawner.inc` |
+| M | `pkg/opt/astralfights/astralincapacity.src` |
+| M | `pkg/opt/earth/antidote.src` |
+| M | `pkg/opt/earth/earthportal.src` |
+| M | `pkg/opt/earth/gustofair.src` |
+| M | `pkg/opt/earth/icestrike.src` |
+| M | `pkg/opt/earth/naturestouch.src` |
+| M | `pkg/opt/earth/shapeshift.src` |
+| M | `pkg/opt/earth/shiftingearth.src` |
+| M | `pkg/opt/holybook/angelicaura.src` |
+| M | `pkg/opt/holybook/apocalypse.src` |
+| M | `pkg/opt/holybook/astralstorm.src` |
+| M | `pkg/opt/holybook/divinefury.src` |
+| M | `pkg/opt/holybook/holybolt.src` |
+| M | `pkg/opt/holybook/removecurse.src` |
+| M | `pkg/opt/holybook/revive.src` |
+| M | `pkg/opt/holybook/summonguardian.src` |
+| M | `pkg/opt/holybook/turnundead.src` |
+| M | `pkg/opt/holybook/wrathofgod.src` |
 | M | `pkg/opt/karmafame/karmafame.inc` |
 | M | `pkg/opt/lootlottery/itemdesc.cfg` |
+| M | `pkg/opt/MagicWands/magicwands.src` |
+| M | `pkg/opt/necro/animatedead.src` |
+| M | `pkg/opt/necro/controlundead.src` |
+| M | `pkg/opt/necro/darkness.src` |
+| M | `pkg/opt/necro/decayingray.src` |
+| M | `pkg/opt/necro/kill.src` |
+| M | `pkg/opt/necro/liche.src` |
+| M | `pkg/opt/necro/plague.src` |
+| M | `pkg/opt/necro/sacrifice.src` |
+| M | `pkg/opt/necro/sorcerersbane.src` |
+| M | `pkg/opt/necro/spellbind.src` |
+| M | `pkg/opt/necro/summonspirit.src` |
+| M | `pkg/opt/necro/wraithbreath.src` |
+| M | `pkg/opt/necro/wraithform.src` |
+| M | `pkg/opt/necro/wyvernstrike.src` |
+| M | `pkg/opt/omegacache/omegacache.inc` |
+| M | `pkg/opt/omegamounts/include/omegamounts.inc` |
 | M | `pkg/opt/omegamounts/itemdesc.cfg` |
 | M | `pkg/opt/omegamounts/mountdyes.cfg` |
 | M | `pkg/opt/omegamounts/mounttypes.cfg` |
@@ -99,20 +146,31 @@ Legend: `A` added, `M` modified, `D` deleted, `R` renamed (old -> new).
 | M | `pkg/opt/powerscrolls/itemdesc.cfg` |
 | M | `pkg/opt/rituals/config/itemdesc.cfg` |
 | M | `pkg/opt/shilitems/itemdesc.cfg` |
+| M | `pkg/opt/shilitems/wandofid.src` |
 | A | `pkg/opt/slimes/acidpool.src` |
 | A | `pkg/opt/slimes/itemdesc.cfg` |
 | A | `pkg/opt/slimes/pkg.cfg` |
 | A | `pkg/opt/slimes/shedlife.src` |
 | M | `pkg/opt/spawnpoint/checkpoint.src` |
 | M | `pkg/opt/spawnpoint/config/groups.cfg` |
+| M | `pkg/opt/summoning/checkboost.src` |
+| M | `pkg/opt/summoning/polymorphing.src` |
+| M | `pkg/opt/summoning/processtempmod.src` |
+| M | `pkg/opt/summoning/summoning.src` |
 | M | `pkg/opt/townstones/playertowns.cfg` |
 | M | `pkg/opt/townstones/textcmd/admin/createtownstone.src` |
 | M | `pkg/opt/townstones/upgrades.cfg` |
 | M | `pkg/opt/vanityshop/customitemdye.src` |
+| M | `pkg/opt/versebook/ai_beastal_bond.src` |
+| M | `pkg/opt/versebook/Spirit_Flock.src` |
+| M | `pkg/packethooks/megacliloc/itemdata.src` |
 | M | `pkg/packethooks/megacliloc/mobiledata.src` |
 | M | `pkg/packethooks/megacliloc/toolTips.src` |
+| M | `pkg/packethooks/packethook/packethook.src` |
 | M | `pkg/packethooks/SingleClick/singleClick.src` |
 | M | `pkg/std/alchemy/itemdesc.cfg` |
+| M | `pkg/std/blacksmithy/blacksmithy.cfg` |
+| M | `pkg/std/bowcraft/bowcraft.src` |
 | M | `pkg/std/bulkorders/bulkorder.inc` |
 | M | `pkg/std/bulkorders/bulkorder_generation.inc` |
 | M | `pkg/std/bulkorders/bulkorderbook.src` |
@@ -125,7 +183,35 @@ Legend: `A` added, `M` modified, `D` deleted, `R` renamed (old -> new).
 | M | `pkg/std/carpentry/itemdesc.cfg` |
 | M | `pkg/std/cooking/itemdesc.cfg` |
 | M | `pkg/std/snooping/stealme.cfg` |
+| M | `pkg/std/spells/archcure.src` |
+| M | `pkg/std/spells/blade_spirit.src` |
+| M | `pkg/std/spells/clumsy.src` |
+| M | `pkg/std/spells/curse.src` |
+| M | `pkg/std/spells/dispel.src` |
+| M | `pkg/std/spells/earthquake.src` |
+| M | `pkg/std/spells/energy_field.src` |
+| M | `pkg/std/spells/feeblemind.src` |
+| M | `pkg/std/spells/gheal.src` |
+| M | `pkg/std/spells/heal.src` |
+| M | `pkg/std/spells/incognito.src` |
+| M | `pkg/std/spells/magiclock.src` |
+| M | `pkg/std/spells/masscurse.src` |
+| M | `pkg/std/spells/massdispel.src` |
+| M | `pkg/std/spells/poison.src` |
+| M | `pkg/std/spells/polymorph.src` |
+| M | `pkg/std/spells/resurrect.src` |
+| M | `pkg/std/spells/scroll.src` |
+| M | `pkg/std/spells/summon_air.src` |
+| M | `pkg/std/spells/summon_creature.src` |
+| M | `pkg/std/spells/summon_daemon.src` |
+| M | `pkg/std/spells/summon_earth.src` |
+| M | `pkg/std/spells/summon_fire.src` |
+| M | `pkg/std/spells/summon_water.src` |
+| M | `pkg/std/spells/telekinesis.src` |
+| M | `pkg/std/spells/vortex.src` |
+| M | `pkg/std/spells/weaken.src` |
 | M | `pkg/std/tailoring/scissors.src` |
+| M | `pkg/std/tailoring/tailoring.cfg` |
 | M | `pkg/std/taming/taming.src` |
 | M | `pkg/std/taunt/taunt.src` |
 | M | `pkg/std/tinkering/itemdesc.cfg` |
@@ -133,15 +219,20 @@ Legend: `A` added, `M` modified, `D` deleted, `R` renamed (old -> new).
 | M | `pkg/std/tinkering/tinkeringfunctions.inc` |
 | M | `pkg/std/training/itemdesc.cfg` |
 | M | `pkg/std/veterinary/vet.src` |
+| M | `pkg/systems/adminpanel/include/adminactions.inc` |
 | A | `pkg/systems/combat/acidtouchhit.src` |
+| M | `pkg/systems/combat/blindingonhit.src` |
+| M | `pkg/systems/combat/blindingscript.src` |
 | M | `pkg/systems/combat/config/itemdesc.cfg` |
 | M | `pkg/systems/combat/config/swingactions.cfg` |
 | A | `pkg/systems/combat/engulfhit.src` |
+| M | `pkg/systems/combat/guardhitscript.src` |
 | M | `pkg/systems/combat/include/hitscriptinc.inc` |
 | M | `pkg/systems/crafting/include/craftingfunctions.inc` |
 | M | `pkg/systems/crafting/include/craftmenu.inc` |
 | M | `pkg/systems/crafting/materialfamilies.cfg` |
 | M | `pkg/systems/crafting/previewart.cfg` |
+| M | `pkg/systems/oldmobedit/textcmd/admin/mobedit.src` |
 | A | `pkg/systems/paragon/config/itemdesc.cfg` |
 | A | `pkg/systems/paragon/config/paragon.cfg` |
 | A | `pkg/systems/paragon/include/paragon.inc` |
@@ -154,13 +245,19 @@ Legend: `A` added, `M` modified, `D` deleted, `R` renamed (old -> new).
 | M | `pythonscripts/_gen_craft_preview_art_cfg.py` |
 | M | `regions/regions.cfg` |
 | M | `scripts/ai/bardkillpcs.src` |
+| M | `scripts/ai/chaosmultikillpcs.src` |
 | M | `scripts/ai/combat/fight.inc` |
 | M | `scripts/ai/combat/firecombatevent.inc` |
 | A | `scripts/ai/combat/npcabilities.inc` |
 | M | `scripts/ai/combat/poisoncombatevent.inc` |
 | M | `scripts/ai/combat/slimecombatevent.inc` |
 | M | `scripts/ai/combat/spidercombatevent.inc` |
+| M | `scripts/ai/daves_healer.src` |
+| M | `scripts/ai/formationkillpcs.src` |
+| M | `scripts/ai/formationleader.src` |
+| M | `scripts/ai/listener.src` |
 | M | `scripts/ai/main/animalsetup.inc` |
+| M | `scripts/ai/main/barracoon.inc` |
 | M | `scripts/ai/main/chaoskillpcsloop.inc` |
 | M | `scripts/ai/main/dumbkillpcsloop.inc` |
 | M | `scripts/ai/main/killpcsloop.inc` |
@@ -173,28 +270,48 @@ Legend: `A` added, `M` modified, `D` deleted, `R` renamed (old -> new).
 | M | `scripts/ai/main/meanloop.inc` |
 | M | `scripts/ai/main/setup.inc` |
 | M | `scripts/ai/main/vortexloopkill.inc` |
+| M | `scripts/ai/newbiemultikillpcs.src` |
+| M | `scripts/ai/quagkillpcs.src` |
 | M | `scripts/ai/setup/archersetup.inc` |
 | M | `scripts/ai/setup/killpcssetup.inc` |
 | M | `scripts/ai/setup/setup.inc` |
 | M | `scripts/ai/setup/spellsetup.inc` |
 | M | `scripts/ai/tamed.src` |
 | M | `scripts/ai/titlemaster1.src` |
+| M | `scripts/ai/triwolf.src` |
+| M | `scripts/control/paracontrol.src` |
+| M | `scripts/control/skilladvancerunequip.src` |
 | A | `scripts/include/acidwear.inc` |
 | A | `scripts/include/article.inc` |
+| M | `scripts/include/chaoseffects.inc` |
 | M | `scripts/include/combatlog.inc` |
+| M | `scripts/include/constants/locations.inc` |
+| M | `scripts/include/constants/npctemplates.inc` |
+| M | `scripts/include/constants/propids.inc` |
 | M | `scripts/include/damages.inc` |
 | M | `scripts/include/dotempmods.inc` |
+| A | `scripts/include/magicbind.inc` |
+| M | `scripts/include/managers.inc` |
+| M | `scripts/include/npccast.inc` |
+| M | `scripts/include/npccastspells.inc` |
 | M | `scripts/include/npcrollprops.inc` |
 | A | `scripts/include/paragonread.inc` |
+| D | `scripts/include/possess.inc` |
+| M | `scripts/include/spawnpoint.inc` |
 | M | `scripts/include/spelldata.inc` |
 | M | `scripts/include/starteqp.inc` |
 | M | `scripts/include/traveldebug.inc` |
 | M | `scripts/items/bladed.src` |
+| M | `scripts/items/walkon_parafield.src` |
+| M | `scripts/misc/chrdeath.src` |
 | M | `scripts/misc/death.src` |
+| M | `scripts/misc/logoff.src` |
 | M | `scripts/misc/logon.src` |
 | M | `scripts/misc/rise.src` |
+| M | `scripts/textcmd/admin/akill.src` |
 | M | `scripts/textcmd/coun/createnpc.src` |
 | M | `scripts/textcmd/seer/createnpc.src` |
+| M | `scripts/textcmd/seer/info.src` |
 
 ---
 
@@ -596,6 +713,175 @@ Notable functional changes:
 Expected impact:
 - No player-visible effect; the console no longer prints travel traces.
 
+### 25. Crafting fixes: banner names, decorative armor, wall drops, engraving, stacking, sub-bags, map-static stations
+
+Files involved:
+- `pkg/items/banners/config/itemdesc.cfg`, `pkg/std/tailoring/tailoring.cfg`, `pkg/std/blacksmithy/blacksmithy.cfg`
+- `pkg/packethooks/packethook/packethook.src`, `pkg/packethooks/megacliloc/itemdata.src`, `pkg/packethooks/SingleClick/singleClick.src`
+- `pkg/std/tinkering/tinkeringfunctions.inc`, `pkg/std/tinkering/tinker.cfg`, `config/stacking.cfg`, `pkg/opt/omegacache/omegacache.inc`, `pkg/std/bowcraft/bowcraft.src`
+- `pkg/systems/crafting/include/craftmenu.inc`, `pkg/systems/crafting/include/craftingfunctions.inc`
+
+Notable functional changes:
+- Banners: 118 banner items had no `Desc`, so the crafted name was the material alone ("cloth"). Each gets a `Desc` from its tile name (116 "banner", 2 "banner hanger").
+- `tailoring.cfg`: the two "Banner" recipes 0x3CB7 and 0x3CB8 are removed (no tiles.cfg entry; kept on the remind-me list). The two dolphin-rug pieces filed under Banners (0x3903 / 0x3904) are left as they are.
+- `blacksmithy.cfg`: Decorative Armor South 1 (0x151C) and South 2 (0x1512) added to Decorations.
+- `packethook.src`: `DropHint_WallDrop(char, packet)`, called from `CheckDrop6017` when a ground drop lands on a wall tile, tells the player to place wall decorations with the interior decorator (the engine refuses those drops as "too far away").
+- `itemdata.src` / `singleClick.src`: an `EngravedText` CProp shows as an "Engraved: ..." tooltip line and a `[text]` line on single click, for all three engraving tools.
+- `tinkeringfunctions.inc:469`: the exceptional roll is gated on the recipe's `Exceptional` value, as Carpentry already was (about 37 stackable recipes could roll exceptional). `tinker.cfg`: Dipping Stick 0x1428, Tarot Cards 0x12ac and the empty flask 0x182d get `Exceptional 0`.
+- `stacking.cfg`: `CraftedWith` added to `IgnoreCprops`, so crafted bottles stack with vendor bottles. `omegacache.inc`: `CraftedWith` added to the protected list, so cached items keep their material.
+- `bowcraft.src`: an `element.Bulk` craft made one at a time (shafts, kindling) is created from a descriptor carrying the colour, with no quality, name or exceptional roll, so it merges into the stack instead of renaming and recolouring it.
+- `craftmenu.inc`: the 11 `ENUMERATE_ROOT_ONLY` flags are removed; the crafting window counts materials in sub-bags (locked containers are still skipped). The consume code already searched sub-bags.
+- `craftingfunctions.inc`: new `Crafting_StationObjtypesNear(me)` lists nearby item and map-static objtypes (`ListStaticsNearLocation`); `NearForgeAndAnvil`, `NearASoulforge` and `NearAnElvenAnvilOrForge` use it.
+
+Expected impact:
+- Banners carry their names; the two Decorative Armor South pieces can be smithed; a wall drop explains the decorator; engravings are visible; bottles, lockpicks, gears, shafts and kindling stack; the crafting window sees sub-bags; Zento's map anvils work as crafting stations.
+
+### 26. Guaranteed kills, chunked damage, staff kill credit, paragon level parse, Entice 0, provoke tooltip
+
+Files involved:
+- `pkg/systems/combat/guardhitscript.src`, `scripts/ai/chaosmultikillpcs.src`, `scripts/ai/newbiemultikillpcs.src`, `scripts/ai/quagkillpcs.src`, `scripts/ai/triwolf.src`, `scripts/ai/listener.src`, `scripts/ai/combat/npcabilities.inc`, `scripts/ai/combat/slimecombatevent.inc`, `pkg/opt/plaguebeast/include/plaguelord.inc`, `pkg/opt/slimes/shedlife.src`, `pkg/opt/versebook/ai_beastal_bond.src`, `pkg/opt/versebook/Spirit_Flock.src`, `pkg/multis/staticHousing/commands/gm/removeStaticDeed.src`, `pkg/multis/staticHousing/sign/control.src`, `pkg/multis/staticHousing/sign/destroy.src`, `pkg/opt/alryc/textcmd/test/mounttest.src`, `scripts/include/chaoseffects.inc`, `scripts/include/spawnpoint.inc`
+- `scripts/include/damages.inc`
+- `pkg/systems/adminpanel/include/adminactions.inc`, `scripts/textcmd/admin/akill.src`, `scripts/textcmd/seer/info.src`
+- `pkg/systems/paragon/include/paragonspawn.inc`, `pkg/std/taunt/taunt.src`, `pkg/packethooks/megacliloc/mobiledata.src`
+
+Notable functional changes:
+- 25 HP-based kill lines in 18 files (`ApplyRawDamage(x, GetHP(x)+3)`, `GetMAXHP` spellings, `GetVital("Life")+100` and similar) become `x.kill()`. The September sweep had matched only one spelling. `ApplyRawDamage` ignores a single call above 65,535, so these did nothing to large paragons and bosses. `deathvortex.src` (player-only trap damage) is left as kept in September.
+- `damages.inc`: new `Damages_RawDamageChunked(who, dmg)` deals damage in 65,535-point pieces; the seven `return ApplyRawDamage(who, dmg)` exits of `ApplyTheDamage` call it, so every lethal hit, including Kill's and Sacrifice's "current HP + 3", works on 100k-HP targets with immunity, the PvP cut and `SlainOnlyBy` still applied.
+- `slimecombatevent.inc`: a split copy gets half of `ParagonPoisonHp(me, GetMaxHP(me))`, the slime's HP before its paragon multiplier.
+- Staff kills: `AP_DoKill` (NPCs only), `.akill` and the `.info` kill button set `KilledBy` / `KilledBySerial` to the staff member before `.kill()`, so the paragon code reports "Staff kill... not counted, not announced" and no player gets the kill. Champion credit is unchanged (`.akill credit` still credits the last player hitter).
+- `paragonspawn.inc`: new `ParagonLootLevelMax()` reads `MagicItemLevel` in the four `RollLootNumber` formats (number, range, list, dice) and takes the highest tier the template can drop, so eligibility does not change from spawn to spawn ("1d2+7" = 9, "8-9" = 9, "0,1" = 1).
+- `taunt.src`: Entice reads `GetNpcDifficultyOverride(subject, "entice")` and refuses 0 with "You cannot entice that!", like provoke and peacemake.
+- `mobiledata.src`: the provoke tooltip line needs `own_provoke >= 0`, so an NPC with provoke 0 shows none.
+
+Expected impact:
+- Guards, instant-kill effects and staff tools kill monsters of any size. Staff kills give no paragon credit. Split slime copies are the size of a normal slime's half. An NPC that cannot be enticed says so.
+
+### 27. Vitals: mobile member reads replaced
+
+Files involved:
+- `pkg/opt/MagicWands/magicwands.src`, `pkg/opt/astralfights/astralincapacity.src`, `scripts/control/skilladvancerunequip.src`, `pkg/opt/shilitems/wandofid.src`, `scripts/ai/newbiemultikillpcs.src`, `scripts/ai/formationkillpcs.src`, `scripts/ai/formationleader.src`, `scripts/ai/daves_healer.src`
+- `pkg/systems/oldmobedit/textcmd/admin/mobedit.src`, `pkg/opt/alryc/textcmd/test/editcharacter.src`
+
+Notable functional changes:
+- A mobile has no `hp`, `mana`, `stamina` or `dexterity` member in this engine (reads are errors, writes do nothing). The reads become `GetHP` / `GetMana` / `GetStamina` / `GetDexterity` and the writes `SetHP` / `SetMana` / `SetStamina`: wand casts were never interrupted by damage; the Astral Incapacity freeze loop never ran; removing a Blackrock item never zeroed mana; the newbie mage AI never got its mana boosts or spotted mage opponents (5 lines, the chaos twin was fixed in September); formation AIs never refilled stamina or stored "oldhp"; the healer AI's move delay ignored DEX.
+- `wandofid.src`: "That's not an item!" uses `IsA(POLCLASS_MOBILE)`.
+- `mobedit.src`: HP / mana / stamina edits go through `SetNpcVitalOverride` plus `SetHp` / `SetStamina` / `SetMana`, as in newmobedit. `editcharacter.src` refills to the new maximum.
+- Dead code with the same bad reads is left alone (no includers or callers): clonecombatevent, mainloopquestie, mainloopraider, animal.inc, both buddies.inc, creatureRoutines, creature_spellcast, snoop.inc's `isamark` / `snoopindifficulty`, racegate.src, questreg.src.
+
+Expected impact:
+- Damage can interrupt a wand cast; removing a Blackrock item drains mana; the affected monster AIs behave as written.
+
+### 28. Possession include removed
+
+Files involved:
+- `scripts/include/possess.inc` (deleted), `scripts/misc/chrdeath.src`, `scripts/misc/logoff.src`, `scripts/include/constants/locations.inc`, `scripts/include/constants/propids.inc`
+
+Notable functional changes:
+- There was no `.possess` command in the repo, its history or ZH2.5; `possess.inc` was only included. It is deleted. `chrdeath.src` includes `include/constants/locations` and `include/attributes` directly; `logoff.src` includes `include/myutil` and `include/constants/locations`, and its possession cleanup block (behind a flag nothing set) is removed.
+- Removed constants: `DEFAULT_LOCATION_POSSESSION_*` (4) in `locations.inc`, `PROPID_ITEM_REEQUIP_ON_UNPOSSESS` and `PROPID_MOBILE_POSSESSING` in `propids.inc`.
+
+Expected impact:
+- No player-visible effect.
+
+### 29. Holy book
+
+Files involved:
+- `pkg/opt/holybook/holybolt.src`, `wrathofgod.src`, `divinefury.src`, `astralstorm.src`, `apocalypse.src`, `summonguardian.src`, `revive.src`, `turnundead.src`, `angelicaura.src`, `removecurse.src`
+- `scripts/include/spelldata.inc`, `scripts/include/npccastspells.inc`, `pkg/std/spells/resurrect.src`
+
+Notable functional changes:
+- New `HolyBoltDamages(caster, cast_on)` (`spelldata.inc`), used by `holybolt.src` and `SpecialHolyBolt`: a player's bolt hurts evil and neutral NPCs and heals good NPCs and players; an NPC's bolt hurts players and NPCs of the other side (pets, summons, hirelings) and heals its own side. Holy Bolt used to hurt undead only and heal every other monster, and monster bolts healed the pets fighting them.
+- `astralstorm.src` reads `HolyProtection`. `turnundead.src` skips Boss / SuperBoss and NPCs whose instance peacemake difficulty is 0, and drops its idle sleep. `angelicaura.src` heals a flat `6d4+15`, not reduced by magic efficiency. `removecurse.src`: a Paladin's chance is (Magery + Magic Resistance) / 4; everyone else keeps Item ID / 2.
+- `wrathofgod.src`: an NPC caster always hits its target, scaled by the karma gap (evil casters at -11,000 karma used to reflect onto themselves); players keep the lower-karma rule; the cursed-item doubling is applied to the karma circle.
+- `revive.src`: on undead it deals a normal holy spell roll at Revive's circle through `ApplyPlanarDamage(..., HOLY)` (the old branch took half current HP, since NPCs always pass skill checks, and its "kill" used hundredths of HP); bosses stay exempt; reflection only applies to undead targets; the casting flag is erased on that path.
+- `resurrect.src`: Boss and SuperBoss undead are exempt; other undead still lose half their HP.
+- Holy Bolt, Wrath of God, Divine Fury, Astral Storm, Apocalypse and Summon Guardian refuse in safe areas.
+
+Expected impact:
+- Five holy spells deal holy damage (Holy Bolt, Wrath of God, Divine Fury, Astral Storm, Apocalypse) and Revive now joins them against undead; Holy Bolt works against evil monsters; monster bolts stop healing pets.
+
+### 30. Earth book
+
+Files involved:
+- `pkg/opt/earth/shiftingearth.src`, `icestrike.src`, `gustofair.src`, `earthportal.src`, `naturestouch.src`, `antidote.src`
+- `scripts/include/dotempmods.inc`, `scripts/include/npccast.inc`, `scripts/include/npccastspells.inc`
+- `pkg/systems/combat/blindingscript.src`, `pkg/systems/combat/blindingonhit.src`
+
+Notable functional changes:
+- New `ElementalCurseAmount(caster, cast_on, circle, element, cursed_item := 0)` (`dotempmods.inc`): the Dexterity curse that rides on Shifting Earth is scaled by the target's earth protection (none at 100% or more) and doubled by a cursed item. Used by the book spell, `SummonsShiftingEarth` and `SpecialShiftingEarth`; they computed a protection-reduced value and never used it.
+- `icestrike.src`: safe-area refusal. `earthportal.src`: the console "Cannot cast spell!" print is removed. `gustofair.src`: the disabled knockback code is removed.
+- `blindingscript.src` / `blindingonhit.src`: `#PermNightSight` also protects, so the night sight spells (Owl Sight) block blinding weapons.
+- `naturestouch.src`, `antidote.src`: no `Reflected()` call.
+
+Expected impact:
+- Earth-protected targets shrug off Shifting Earth's curse; Owl Sight blocks blinding hits; Nature's Touch and Antidote no longer bounce off a friend's Magic Reflection.
+
+### 31. Magery
+
+Files involved:
+- `scripts/include/spelldata.inc`, `pkg/std/spells/dispel.src`, `massdispel.src`, `scripts/control/paracontrol.src`, `scripts/items/walkon_parafield.src`
+- The 17 Paladin-restricted spells: `blade_spirit.src`, `clumsy.src`, `curse.src`, `energy_field.src`, `feeblemind.src`, `masscurse.src`, `massdispel.src`, `poison.src`, `polymorph.src`, `summon_air.src`, `summon_creature.src`, `summon_daemon.src`, `summon_earth.src`, `summon_fire.src`, `summon_water.src`, `vortex.src`, `weaken.src`
+- `pkg/std/spells/scroll.src`, `summon_creature.src`, `pkg/opt/spawnpoint/config/groups.cfg`, `scripts/include/constants/npctemplates.inc`, `pkg/opt/summoning/summoning.src`
+- `pkg/std/spells/heal.src`, `gheal.src`, `resurrect.src`, `magiclock.src`, `telekinesis.src`, `archcure.src`, `earthquake.src`, `poison.src`
+
+Notable functional changes:
+- New `MagicResistRoll(who, difficulty, points := 0)` (`spelldata.inc`): players roll through `CheckSkill` as before; an NPC resists with (skill - difficulty + 20) x 2.5%, capped at 98%, and an NPC with no Magic Resistance never does. Used in `ResistedDefinedSkillGain`, both dispels (summons and animated creatures now roll against the dispeller), `paracontrol.src` and `walkon_parafield.src`. The NPC skill hook always returns success, so these rolls never failed for a monster.
+- The 17 Paladin-restricted spells unpack a scroll's parameters before the `IsPaladin` check.
+- `scroll.src`: `CASTINGOPT_PROP_NAME` is erased after the cast delay, so a refused scroll cast no longer leaves the next book cast reagent-free.
+- `summon_creature.src`: `gheart` -> `wolf`, `polar` -> `polarbear`; `groups.cfg` two `spawn polar` -> `polarbear`; the npctemplates constant fixed. `summoning.src` answers "The summoning fails." when the creature cannot be made.
+- `heal.src`, `gheal.src`, `resurrect.src`: reflection only when the target is undead.
+- `magiclock.src` refuses containers with `houseserial`. `telekinesis.src` refuses items inside any house footprint (`FindHouseAtSpot`, `include/housetravel`). `archcure.src` prints `caster.name`.
+- Earthquake: `TryToCast` cancels on movement for spells 32, 52 and 57 (Recall, Gate, Earthquake), checked every half second through the cast delay, before mana or reagents are taken; the dead concentration check in `earthquake.src` is removed.
+- `poison.src`: level = 1 + (Magery + Eval Int) / 56, 6 at 140 and 140; an NPC counts its Magery for both; cursed item x2; cap 6; `Resisted()` may only lower it; minimum 1; no Mage bonus (the old cap line ran before the caster was known and was always 4).
+
+Expected impact:
+- Summons can be dispelled; Paralyze Field holds monsters; fields deal full damage to monsters without resistance; Paladins are refused from scrolls; Summon Creature always summons; heals stop bouncing off friends; Earthquake needs the caster to stand still; Poison scales with Magery and Eval Int.
+
+### 32. Forms: Polymorph, Shapeshift, Liche, Wraithform, Incognito
+
+Files involved:
+- `scripts/include/dotempmods.inc`, `scripts/include/spelldata.inc`
+- `pkg/opt/summoning/polymorphing.src`, `processtempmod.src`, `checkboost.src`
+- `pkg/opt/necro/liche.src`, `wraithform.src`, `pkg/std/spells/polymorph.src`, `pkg/opt/earth/shapeshift.src`, `pkg/std/spells/incognito.src`, `scripts/ai/main/barracoon.inc`
+- `scripts/misc/logoff.src`, `scripts/misc/logon.src`, `scripts/misc/chrdeath.src`
+- `scripts/ai/tamed.src`, `pkg/opt/omegamounts/include/omegamounts.inc`
+
+Notable functional changes:
+- New in `dotempmods.inc`: `Form_IsActive`, `Form_BlockedByMount`, `Form_Start`, `Form_RestoreBody`, `Form_HasPolyMod`, `EndForm`, `Form_WatchdogCheck`, `Incognito_Restore`, `Incognito_WatchdogCheck`. A form saves the plain (durable) CProp `ActiveForm` { kind, start, ends, color }.
+- `PolymorphMobile` gains `kind := "poly"` and always passes all seven parameters. `polymorphing.src` is the single entry: it checks `CanMod` / `CanModNoConflict` for every form, refuses a mounted player ("You cannot change your form while riding.") and the dead, saves `old_colah` and `ActiveForm`, sets `IsLiche` / `Type Undead` (players only) for Liche, changes body and colour, and always calls `DoTempMod("poly", ...)`, even at 0, so every form has a timer.
+- `UndoTheMod` "poly": the Liche branch is taken on the `liche` parameter or `IsLiche`; `liche` may be { Int bonus, Dex penalty }; body, colour, the Liche flags and the marker are restored by `Form_RestoreBody` (colour from the marker, else `old_colah`, else `truecolor`; a ghost gets `trueobjtype + 2`; `Type` is only erased on a player).
+- `processtempmod.src`: the Liche Dex penalty comes from the array; its own expiry passes `allmods[i][4]`, so the Liche Intelligence bonus is removed (it stayed until the watchdog reset all mods).
+- `EndForm` undoes the "poly" entry or, with none left (a restart, a refused mod), restores the body. Called by: `logoff.src` (replaces the "liche Fix" that subtracted `lstrmod` / `ldexmod` / `lintmod`, which nothing set, and left the entry behind), `chrdeath.src`, `WipeMods` (login, dispel, help, Song of Dismissal, Blackrock), and `Form_WatchdogCheck` in `checkboost.src` (5 s grace, then ends a form with no stat entry or more than 10 s past its end; staff too; also an old `IsLiche` with no entry). `DoubleCheckMod` leaves a new form alone.
+- Mounting while `ActiveForm` or `IsLiche` is set is refused ("You cannot ride while transformed.") in `tamed.src` `OpenMyPack` and `OM_Summon`. Polymorph, Shapeshift, Liche and Wraithform refuse a mounted caster before `TryToCast`.
+- `liche.src`: passes { int_modulation, dex_modulation } (the Dex penalty was computed and never passed; Dex dropped by half Strength) and kind "liche"; no longer sets `origform`, `IsLiche` or `Type` itself.
+- `wraithform.src`: body time = pulses x pulse delay (was Magery / 15 = 10 s against a drain of up to 50 s); colour passed as `WRAITHFORM_WRAITH_COLOR` (the graphic was passed in its place and `old_colah` caught the wraith colour); drains only after its form is confirmed and while `Wraithform_StillOn` (online, alive, same `ActiveForm` start); ends its own form when the drain ends; safe-area refusal.
+- Incognito stays disabled. `incognito.src` saves `IncognitoUntil` and restores only its own disguise. `logon.src` restores `realname` before `CheckName` (a fake name after a restart could send the player to the rename prompt); logoff, death, `WipeMods` and the watchdog use `Incognito_Restore`.
+- `barracoon.inc`: the body is set through `PolymorphMobile(..., "barracoon")`; with the always-on timer the rat form lasts its 60 seconds (it reverted within 5).
+
+Expected impact:
+- A form always ends: at logoff, death, login, a dispel or its time, staff included. No form while riding and no riding in a form. Wraithform's look lasts as long as its drain. Liche lowers Dexterity by half the caster's Dexterity.
+
+### 33. Necro book
+
+Files involved:
+- `scripts/include/magicbind.inc` (new), `scripts/ai/tamed.src`, `scripts/include/managers.inc`
+- `pkg/opt/necro/controlundead.src`, `spellbind.src`, `animatedead.src`, `decayingray.src`, `kill.src`, `sacrifice.src`, `wyvernstrike.src`, `plague.src`, `darkness.src`, `wraithbreath.src`, `summonspirit.src`, `sorcerersbane.src`
+- `scripts/include/npccastspells.inc`, `scripts/include/dotempmods.inc`, `pkg/std/spells/poison.src`
+
+Notable functional changes:
+- `magicbind.inc`: `MagicBind_Start(npc, duration, prev_master)` saves `MagicBindUntil` (and `MagicBindPrevMaster`); `MagicBind_End(npc)` kills an animated creature (name from `AnimatedName`), returns a stolen pet to its previous owner (online or not), or restores the original script from `charmed` (template script as fallback), clears the master and sets `tametimer` +300. `tamed.src`: ends the binding at AI start when it is over or the caster is offline, in the main loop 10 s after its time (a restart killed the spell's sleeping script, and the creature stayed a pet while fed), and on release or hunger release.
+- `managers.inc`: `LeaveSpawnersForGood(npc)` warns both spawners once and erases `SpawnPoint`, `AreaSpawner` and `Anchor`.
+- Control Undead: refuses a creature that already has a master, a summon or a bound creature ("That creature already has a master."; it took other players' undead pets and left them masterless); stores the original script in `charmed`; `setmaster` on start; ends through `MagicBind_End`.
+- Spellbind: refuses summons, animated, charmed, `EBSummons`, `OmegaMount` and bound creatures, and a mastered NPC without the pet AI (hirelings); the owner contest also finds offline owners; a stolen pet goes back to its owner; both spawners are told once (the area spawner was told twice); the debug "difficulty: N" message is removed; the two silent refusals answer and clear the casting flag; the retaliation roll only follows a release into the wild.
+- Animate Dead: HITS / MANA / STAM halved through `AnimateDead_HalveVital` (`SetNpcVitalOverride`); a failed `CreateNPCfromTemplate` keeps the corpse; ends through the binding.
+- Necro protection as a percent (it was multiplied like a level from 1 to 5): Decaying Ray and Animate Dead `modifier := 100 - protection`; Control Undead and Spellbind duration x (100 - protection) / 100, Spellbind refused at 100; Kill and `SpecialKill` instant-kill threshold x (100 - protection) / 100, minimum 0. Animate Dead's power is scaled from power (it was taken from the duration) and capped at 95.
+- New `SpellPoisonLevel(caster, cursed_item)` and `SpellPoisonResisted(...)` in `dotempmods.inc` hold the Poison formula; `poison.src`, Wyvern Strike (book and `SpecialWyvernStrike`) and Plague use them, monsters on Magery alone (was Magery / 40 + 1 and Magery / 50 + 2, with the Mage bonus).
+- Sacrifice: the pet's HP is split among the creatures actually hit (in sight, not the caster, not immune, after `SmartAoE`), each share capped at Magery x 4 before the Mage bonus; the cursed-item doubling is applied.
+- Darkness, Wraith's Breath, Wraithform and Summon Spirit refuse in safe areas. Sorcerer's Bane's wave items get `saveonexit := 0`.
+
+Expected impact:
+- Controlled, spellbound and raised creatures always leave on time, also after a restart; stolen pets go home. Small amounts of necro protection no longer make targets immune. Wyvern Strike and Plague poison like Poison. Sacrifice tops out at 600 a target before the Mage bonus.
+
 ---
 
 ## Validation Notes
@@ -621,3 +907,9 @@ Expected impact:
 - Not tested in game. Checks owed (puzzle): `.testplaguepuzzle` on a Lord (gump layout, every organ, a wrong vein, a wound left to bleed, the gland, the core); the real route (paralyse under 25% health, blade, 90 seconds); letting the 2 minutes run out (it attacks again); a gland carved from a `plaguebeast` corpse.
 - Not tested in game. Checks owed (parallel sessions): craft a statue and a necklace through the crafting window, Make Max on jewelry; "Leather Gloves" from regular hides; tooltips of a jar, an empty flask and an Elven Forge; "forward one", "left one", "turn around" on a boat; a newly placed boat's hold has no key inside.
 - Open, not in this patch: containers open silently in TazUO with "Use large container gumps" on (client `containers.txt` gives the large gumps sound 0); kept as a reminder.
+- Sections 25-33 (2026-12-12): one session's work on top of the 13-24 batch, committed with it as `1a8c65c` (everything in the working tree except a 24 MB screen recording in `ainotes/`). Inventory rows added from `git diff --name-status b993d0c 1a8c65c`.
+- Full compile after the last edit (2026-12-12, `scripts\ecompile.exe -A`): 1,420 scripts, 0 errors, 4 warnings, all `townsfolk.inc:65` `HALT_THRESHOLD`. Two variable/function name collisions (`magicbind_until`, `form_start`) were renamed before it.
+- The Holy, Earth, Magery and Necro changes follow picks the user made on review pages; ZH2.5 shares the Revive stuck-casting flag, the Revive hundredths-of-HP damage, the monster Holy Bolt healing pets, the monster skill-check rule, both Magery scroll bugs and the Poison cap.
+- Not tested in game. Checks owed (sections 25-27): a crafted banner's name; Decorative Armor South 1 / 2; a sconce dropped on a wall (hint); engrave a chest and read the tooltip; craft bottles and shafts into an existing stack; craft from materials in a sub-bag; smith at Zento's map anvil (the west smithy near x 638 has no anvil at all: world data, not code); a guard against a Gold paragon above 65k HP; `.kill` / `.akill` / `.info` kill on a paragon (no credit); split a paragon slime; entice an NPC with entice 0.
+- Not tested in game. Checks owed (sections 29-31): Holy Bolt on an evil, a neutral and a good NPC; a monster's Holy Bolt on a pet; Revive and Resurrection on an undead boss; Wrath of God from an evil caster; Shifting Earth on an earth-immune target; Owl Sight against a blinding weapon; dispel a summon; walk a monster into Paralyze Field; a Paladin with a Curse scroll; Recall refused from a scroll, then a book cast (reagents taken); Earthquake while moving; Poison at different Magery / Eval Int.
+- Not tested in game. Checks owed (sections 32-33): log out and in as a Liche; die in a form; cast a form while mounted and mount while in a form; Wraithform from start to end; restart with a Control Undead, Spellbind and Animate Dead creature active (released or dead within about 10 seconds of its time); Spellbind another player's pet and let it run out (goes home); Sacrifice a large summon beside one monster.
