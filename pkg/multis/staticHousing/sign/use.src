@@ -9,6 +9,7 @@ include ":containers:storageAreas";
 include ":currency:currency";
 include ":mdgumps:yesNo";
 include "include/housing";
+include "include/housesigngump";
 include ":mdgumps:confirmationSizable";
 include "../include/settings";
 include "../include/gumpMessage";
@@ -398,7 +399,8 @@ sign := sgn;
 	// settings file describes and as the classic sign does (your pick).
 	EnsureBaseResaleTemplate(sign);
 	NormalizeLegacySecuresForSign(sign);
-	Detach();
+	// 2026-12-13: was a bare Detach(); also closes an older copy of the gump.
+	HouseSign_TakeOverGump(who);
 
 	// End new house purchase stuff.
 	sign := sgn;

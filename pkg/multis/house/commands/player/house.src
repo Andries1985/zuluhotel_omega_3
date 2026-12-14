@@ -1,0 +1,17 @@
+// Synopsis: Open the sign of the house you are standing in, from anywhere inside it
+// 2026-12-13: opens the sign gump as if the sign had been double-clicked
+// (UseItem has no range check); every permission check stays in the sign
+// script. Works for deed, custom and static houses.
+use uo;
+
+include "include/housing";
+
+program textcmd_house(who)
+	var hsign := GetHouseSign(who);
+	if (!hsign)
+		SendSysMessage(who, "You must be inside a house to use this.", color := 33);
+		return 0;
+	endif
+	UseItem(hsign, who);
+	return 1;
+endprogram
