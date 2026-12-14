@@ -30,6 +30,7 @@ include ":mdgumps:yesNo";
 // AllocateLockID() instead of a private lowercase "lockid" that no key ever
 // matched (see MigrateCustomHouseLockIds in include/house.inc).
 include ":keys:key";
+include "include/housesigngump";
 
 // 2026-09-03: removed the sign.objtype == 0x17060 ("static" custom house)
 // dead-code branch that used to live here (DisownHouse, and this program's
@@ -43,6 +44,8 @@ include ":keys:key";
 // different, unrelated case -- fixed 2026-09-03 to recognize real
 // static-housing signs via :statichousing:'s own FindStaticHouseForLocation.
 program use_house_sign (character, sign)
+	// 2026-12-13: detach so the gump doesn't block item use; closes an older copy.
+	HouseSign_TakeOverGump (character);
 	//If its a deeded house, make sure its house exists...
 	var hserial := ResolveCustomHouseSerial (sign);
 	if (!hserial)

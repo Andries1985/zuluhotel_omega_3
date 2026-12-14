@@ -9,6 +9,7 @@ include ":containers:storageAreas";
 include ":houseExtras:settings";
 include ":house:multihouse_settings";
 include "include/housing";
+include "include/housesigngump";
 include "include/omegacache_utils";
 include ":omegacache:slotgump";
 include ":mdgumps:gumps";
@@ -277,6 +278,8 @@ function ShowPagedNameListGump(who, title, names)
 endfunction
 
 program Mulit_House_sign(who, sign)
+	// 2026-12-13: detach so the gump doesn't block item use; closes an older copy.
+	HouseSign_TakeOverGump(who);
 	var hserial := GetObjProperty(sign, "houseserial");
 	if(!hserial)
 		if(sign.multi)
