@@ -4,33 +4,58 @@ use os;
 include ":mdgumps:gumps";
 include ":mdgumps:textConsts";
 include "include/housing";
+include ":itemutils:itemdesc";
 
 const CMD_LEVEL_OVERRIDE := 2;
 
+// 2026-12-13: decorator exploit fix + first-use fix.
+//  - A new decorator had no saved mode, so the first use always failed with
+//    "Must set decorator first." It now opens the mode gump on first use and
+//    the target prompt names the current mode.
+//  - Only items: mobiles have no .movable member, so they passed the old
+//    "movable == 1" test and could be shoved into walls / up 20 z.
+//  - Only the house's own lockdowns/secures (doors and other fixtures refused).
+//  - The destination must be inside the house too (items could be pushed one
+//    tile out, where neither the decorator nor release could reach them).
+//  - Multi-part deed addons ("OtherItems") move as one piece.
 program use_decorator(who, theDecorator)
-var doMultiCheck := !(who.cmdlevel >= CMD_LEVEL_OVERRIDE);
+var is_staff := (who.cmdlevel >= CMD_LEVEL_OVERRIDE);
 var theManipulation := GetObjProperty(theDecorator, "Manipulation");
-var theTarget;
+var targetted;
 
-  if (theManipulation == error)
-    theManipulation := "up";
+  if (!theManipulation)
+    theManipulation := ChangeManipulation(who, theDecorator, "up");
+    if (!theManipulation)
+      return;
+    endif
   endif
 
-  SendSysMessage(who, "What do you want to manipulate?");
-  theTarget := Target(who, TGTOPT_NOCHECK_LOS);
+  SendSysMessage(who, "Decorator mode: " + ManipulationName(theManipulation) + ". Target a locked-down item, or target the decorator to change mode.");
+  targetted := Target(who, TGTOPT_NOCHECK_LOS);
 
-  if ((theTarget == error) || (!theTarget))
+  if (!targetted)
     SendSysMessage(who, "Cancelled.");
     return;
   endif
 
-  if (theTarget.serial == theDecorator.serial)
+  if (targetted.serial == theDecorator.serial)
     ChangeManipulation(who, theDecorator, theManipulation);
     return;
   endif
 
-  if (doMultiCheck)
-    var hsign := GetHouseSign(who);
+  if (!targetted.IsA(POLCLASS_ITEM) || targetted.container)
+    SendSysMessage(who, "You can only decorate with items placed in the house.");
+    return;
+  endif
+
+  if (targetted.movable)
+    SendSysMessage(who, "Target not locked down!");
+    return;
+  endif
+
+  var hsign := 0;
+  if (!is_staff)
+    hsign := GetHouseSign(who);
     if (!hsign)
       SendSysMessage(who, "You aren't in a house!");
       return;
@@ -39,191 +64,141 @@ var theTarget;
       SendSysMessage(who, "You aren't a co-owner here.");
       return;
     endif
-    if (!hsign.IsObjectInsideHouse(theTarget))
+    if (!hsign.IsObjectInsideHouse(targetted))
       SendSysMessage(who, "That isn't in something you own!");
+      return;
+    endif
+    if (!IsHouseLockdown(targetted))
+      SendSysMessage(who, "You can only decorate with items locked down or secured in this house.");
       return;
     endif
   endif
 
-  if (theTarget.movable == 1)
-    SendSysMessage(who, "Target not locked down!");
+  // 2026-12-13: a house teleporter's partner keeps its old spot as fixed
+  // DestX/DestY/DestZ, so moving one breaks the pair.
+  if (GetObjProperty(targetted, "Othertele"))
+    SendSysMessage(who, "House teleporters can't be moved with a decorator.");
     return;
   endif
 
-  DoManipulation(who, theDecorator, theTarget);
+  DoManipulation(who, hsign, theManipulation, targetted);
 
 endprogram
 
-function DoManipulation(who, theDecorator, theTarget)
-var theManipulation := GetObjProperty(theDecorator, "Manipulation");
-
-  if (theManipulation == error)
-    SendSysMessage(who, "Must set decorator first.");
-    return;
+// Every house system marks its lockdowns/secures with one of these
+// ("lockeddown" 1 or the sign serial, "secure" 1, "secured" = sign serial).
+// Doors and other house fixtures carry none of them.
+function IsHouseLockdown(item)
+  if (GetObjProperty(item, "lockeddown"))
+    return 1;
+  elseif (GetObjProperty(item, "secure"))
+    return 1;
+  elseif (GetObjProperty(item, "secured"))
+    return 1;
   endif
+  return 0;
+endfunction
 
-  theTarget.movable := 1;
+// The item plus, for a deed addon, every other piece listed in "OtherItems".
+function GetDecoratorParts(item)
+  var parts := array{item};
+  var other_serials := GetObjProperty(item, "OtherItems");
+  if (other_serials)
+    foreach part_serial in other_serials
+      if (CInt(part_serial) != item.serial)
+        var part := SystemFindObjectBySerial(CInt(part_serial));
+        if (part)
+          parts.append(part);
+        endif
+      endif
+    endforeach
+  endif
+  return parts;
+endfunction
+
+// hsign is 0 for staff, who skip the destination check.
+function DoManipulation(who, hsign, theManipulation, targetted)
+var dx := 0;
+var dy := 0;
+var dz := 0;
 
   case (theManipulation)
-    "up"    : if ((theTarget.z+1) > (who.z+20))
+    "up"    : if ((targetted.z+1) > (who.z+20))
                 SendSysMessage(who, "Can't move that high.");
-                theTarget.movable := 0;
                 return;
               endif
-              MoveObjectToLocation(theTarget, theTarget.x, theTarget.y, theTarget.z+1, who.realm, MOVEOBJECT_FORCELOCATION);
-    "down"  : if ((theTarget.z-1) < (who.z-5))
+              dz := 1;
+    "down"  : if ((targetted.z-1) < (who.z-5))
                 SendSysMessage(who, "Can't move that low.");
-                theTarget.movable := 0;
                 return;
               endif
-              MoveObjectToLocation(theTarget, theTarget.x, theTarget.y, theTarget.z-1, who.realm, MOVEOBJECT_FORCELOCATION);
-    "north" : MoveObjectToLocation(theTarget, theTarget.x, theTarget.y-1, theTarget.z, who.realm, MOVEOBJECT_FORCELOCATION);
-    "south" : MoveObjectToLocation(theTarget, theTarget.x, theTarget.y+1, theTarget.z, who.realm, MOVEOBJECT_FORCELOCATION);
-    "west"  : MoveObjectToLocation(theTarget, theTarget.x-1, theTarget.y, theTarget.z, who.realm, MOVEOBJECT_FORCELOCATION);
-    "east"  : MoveObjectToLocation(theTarget, theTarget.x+1, theTarget.y, theTarget.z, who.realm, MOVEOBJECT_FORCELOCATION);
-    "flip"  : DoFlip(who, theTarget);
+              dz := -1;
+    "north" : dy := -1;
+    "south" : dy := 1;
+    "west"  : dx := -1;
+    "east"  : dx := 1;
+    "flip"  : if (GetObjProperty(targetted, "OtherItems"))
+                SendSysMessage(who, "That item cannot be reoriented.");
+                return;
+              endif
+              DoFlip(who, targetted);
+              return;
+    default : SendSysMessage(who, "Target the decorator to choose a mode first.");
+              return;
   endcase
 
-  theTarget.movable := 0;
+  var parts := GetDecoratorParts(targetted);
+
+  if (hsign)
+    foreach part in parts
+      var dest := struct{"x" := part.x + dx, "y" := part.y + dy, "z" := part.z + dz, "realm" := part.realm};
+      if (!hsign.IsObjectInsideHouse(dest))
+        SendSysMessage(who, "That would put the item outside your house.");
+        return;
+      endif
+    endforeach
+  endif
+
+  set_critical(1);
+  foreach part in parts
+    part.movable := 1;
+    MoveObjectToLocation(part, part.x + dx, part.y + dy, part.z + dz, part.realm, MOVEOBJECT_FORCELOCATION);
+    part.movable := 0;
+  endforeach
+  set_critical(0);
 
 endfunction
 
+function ManipulationName(theManipulation)
+  case (theManipulation)
+    "up"    : return "Nudge Up";
+    "down"  : return "Nudge Down";
+    "north" : return "Nudge North";
+    "south" : return "Nudge South";
+    "west"  : return "Nudge West";
+    "east"  : return "Nudge East";
+    "flip"  : return "Flip";
+  endcase
+  return "not set";
+endfunction
+
+// 2026-12-13: flips by the itemdesc RotateTo chain (the same one
+// :itemutils:rotate/rotate uses) instead of a hardcoded graphic table.
 function DoFlip(who, theItem)
-
-    case (theItem.graphic)
-        0xa97:
-            theItem.graphic := 0xa9a;   // bookshelves
-        0xa9a:
-            theItem.graphic := 0xa97;
-        0xa98:
-            theItem.graphic := 0xa99;
-        0xa99:
-            theItem.graphic := 0xa98;
-        0xa9b:
-            theItem.graphic := 0xa9c;
-        0xa9c:
-            theItem.graphic := 0xa9b;
-        0xa9d:
-            theItem.graphic := 0xa9e;
-        0xa9e:
-            theItem.graphic := 0xa9d;
-        0xe3c:
-            theItem.graphic := 0xe3d;   // Large crate
-        0xe3d:
-            theItem.graphic := 0xe3c;
-        0xe3e:
-            theItem.graphic := 0xe3f;   // Medium crate
-        0xe3f:
-            theItem.graphic := 0xe3e;
-        0x9a9:
-            theItem.graphic := 0xe7e;   // Small crate
-        0xe7e:
-            theItem.graphic := 0x9a9;
-        0x9a8:
-            theItem.graphic := 0xe80;   // Metal box
-        0xe80:
-            theItem.graphic := 0x9a8;
-        0x9aa:
-            theItem.graphic := 0xe7d;   // Wooden box
-        0xe7d:
-            theItem.graphic := 0x9aa;
-        0x9ab:
-            theItem.graphic := 0xe7c;   // Metal chest, plain
-        0xe7c:
-            theItem.graphic := 0x9ab;
-        0xe40:
-            theItem.graphic := 0xe41;   // Metal chest, gold lining
-        0xe41:
-            theItem.graphic := 0xe40;
-        0xe42:
-            theItem.graphic := 0xe43;   // Wooden chest
-        0xe43:
-            theItem.graphic := 0xe42;
-        0x9b2:
-            theItem.graphic := 0xe75;   // Backpack
-        0xe75:
-            theItem.graphic := 0x9b2;
-        0x9b0:
-            theItem.graphic := 0xe79;   // Beltpouch
-        0xe79:
-            theItem.graphic := 0x9b0;
-        0xb7d:
-            theItem.graphic := 0xb90;   // Plank table
-        0xb90:
-            theItem.graphic := 0xb7d;
-        0xb7c:
-            theItem.graphic := 0xb8f;   // fancy table
-        0xb8f:
-            theItem.graphic := 0xb7c;
-        0xb2c:
-            theItem.graphic := 0xb2d;   // Bench
-        0xb2d:
-            theItem.graphic := 0xb2c;
-        0xb5b:
-            theItem.graphic := 0xb5a;   // Poor chair
-        0xb5a:
-            theItem.graphic := 0xb5c;
-        0xb5c:
-            theItem.graphic := 0xb5d;
-        0xb5d:
-            theItem.graphic := 0xb5b;
-        0xb57:
-            theItem.graphic := 0xb56;   // Chair
-        0xb56:
-            theItem.graphic := 0xb58;
-        0xb58:
-            theItem.graphic := 0xb59;
-        0xb59:
-            theItem.graphic := 0xb57;
-        0xb4f:
-            theItem.graphic := 0xb4e;   // Fancy Chair
-        0xb4e:
-            theItem.graphic := 0xb50;
-        0xb50:
-            theItem.graphic := 0xb51;
-        0xb51:
-            theItem.graphic := 0xb4f;
-        0xb2e:
-            theItem.graphic := 0xb2f;   // Throne
-        0xb2f:
-            theItem.graphic := 0xb30;
-        0xb30:
-            theItem.graphic := 0xb31;
-        0xb31:
-            theItem.graphic := 0xb2e;
-        0xb32:
-            theItem.graphic := 0xb33;   // Magician's Throne
-        0xb33:
-            theItem.graphic := 0xb32;
-        0xa4f:
-            theItem.graphic := 0xa53;  // Armoire
-        0xa53:
-            theItem.graphic := 0xa4f;
-        0xa4d:
-            theItem.graphic := 0xa51;  // Cherry wood armoire
-        0xa51:
-            theItem.graphic := 0xa4d;
-        0xa2c:
-            theItem.graphic := 0xa34;  // Dressor
-        0xa34:
-            theItem.graphic := 0xa2c;
-        0xa30:
-            theItem.graphic := 0xa38;  // Dressor, bright handles
-        0xa38:
-            theItem.graphic := 0xa30;
-        0xec6:
-            theItem.graphic := 0xec7;  // Dress form
-        0xec7:
-            theItem.graphic := 0xec6;
-        default:
-            SendSysMessage(who, "That item cannot be reoriented.");
-    endcase
-
+  var desc_info := GetItemDescInfo(theItem.graphic);
+  var rotate_to := CInt(desc_info.RotateTo);
+  if (!rotate_to)
+    SendSysMessage(who, "That item cannot be reoriented.");
+    return;
+  endif
+  theItem.graphic := rotate_to;
 endfunction
 
+// Returns the mode chosen (also saved on the decorator), or 0 if cancelled.
 function ChangeManipulation(who, theDecorator, currManipulation)
 var result;
 var i;
+var modes := array{"up", "down", "north", "south", "west", "east", "flip"};
 
   var d_gump := GFCreateGump(0,0);
   GFPage(d_gump, 0);
@@ -248,25 +223,18 @@ var i;
   result := GFSendGump(who, d_gump);
   if (!result || result[0] != 99)
     SendSysMessage(who, "Cancelled.");
-    return;
+    return 0;
   endif
 
   for (i:=1; i<=7; i:=i+1)
     if (result[i])
-      break;
+      SetObjProperty(theDecorator, "Manipulation", modes[i]);
+      SendSysMessage(who, "Decorator set to " + ManipulationName(modes[i]) + ".");
+      return modes[i];
     endif
   endfor
 
-  if (i <= 7)
-    case (i)
-      1: SetObjProperty(theDecorator, "Manipulation", "up");
-      2: SetObjProperty(theDecorator, "Manipulation", "down");
-      3: SetObjProperty(theDecorator, "Manipulation", "north");
-      4: SetObjProperty(theDecorator, "Manipulation", "south");
-      5: SetObjProperty(theDecorator, "Manipulation", "west");
-      6: SetObjProperty(theDecorator, "Manipulation", "east");
-      7: SetObjProperty(theDecorator, "Manipulation", "flip");
-    endcase
-  endif
+  SendSysMessage(who, "No mode chosen.");
+  return 0;
 
 endfunction
