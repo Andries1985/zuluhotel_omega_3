@@ -229,7 +229,7 @@ A place to try out the new monsters in peace, open during the beta.
 - The moongates lead to the families and from there to each pen. The rune in front of a pen takes you in, the one inside takes you out.
 - In the middle of each area you find a healer, a banker and shops.
 - `.testbed <monster>` goes straight to a pen, and `.testbed leave` takes you to Shandalaar.
-- A monster is back 10 minutes after it dies. Loot, fame and paragons work as everywhere else, and **so does dying: your things stay on your corpse in the pen.**
+- A monster is back 5 minutes after it dies. Loot, fame and paragons work as everywhere else, and **so does dying: your things stay on your corpse in the pen.**
 
 ---
 

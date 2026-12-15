@@ -16,7 +16,7 @@ include "include/constants/propids";
 
 const TB_SPAWNPOINT      := 0xA300;
 const TB_PER_SQUARE      := 24;
-const TB_RESPAWN_MINUTES := 10;		// counted from the monster's death (spawnpoint:spawndeath)
+const TB_RESPAWN_MINUTES := 5;		// counted from the monster's death (spawnpoint:spawndeath)
 
 // the low wooden fence, 6 high: nothing walks or flies through, arrows and spells pass over it
 const TB_FENCE_CORNER := 0x085C;	// south-east corner
@@ -514,7 +514,7 @@ function TB_RespawnPen( tb_pen )
 				tb_mob.kill();
 			endif
 		endforeach
-		Sleep( 2 );	// its death takes it off the spawnpoint's list and starts the ten minutes
+		Sleep( 2 );	// its death takes it off the spawnpoint's list and starts the timer
 	endif
 	EraseObjProperty( tb_point, PROPID_SPAWNPOINT_NEXT_SPAWNING );
 	Start_Script( ":spawnpoint:checkpoint", tb_point );
