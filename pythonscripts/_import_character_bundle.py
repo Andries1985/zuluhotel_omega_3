@@ -67,6 +67,7 @@ CONVERTED = {
     0x3179: (0x1539, "Elven Pants", "Long Pants"),
     0x317A: (0x170B, "Elven Boots", "Boots"),
     0x3173: (0x1F03, "Elven Robe", "Robe"),
+    0x3174: (0x1F03, "Elven Robe", "Robe"),
     0x25EA: (0x1517, "Checkered Shirt", "Shirt"),
     # samurai clothes: the normal piece worn in the same slot
     0x2782: (0x1F03, "Male Kimono", "Robe"),
@@ -80,17 +81,23 @@ KEYS = {0x100E, 0x100F, 0x1010, 0x1012, 0x1013}
 # ZH2.5 mount diamonds became Omega Mount certificates, which start fresh: objtype -> MountKind.
 MOUNT_DIAMONDS = {0x8A28: (0x4000B2, "wolf")}
 
+# Class skills that differ: a ZH3 Thief needs these two where ZH2.5 counted Detecting Hidden and Snooping.
+# Skill -> its slot in pScrollMatrix, which lifts the cap of 130 (attributes.inc, NormalizeSkillAndSlot).
+CAP_SLOTS = {"Tactics": 27, "Throwing": 50}
+
 PACKAGE_MARK = "converted.txt"  # in the folder of a package; holds the report
 
 CHAR_DROP_FIELDS = {"CmdLevel", "RegisteredMulti", "TitleGuild", "TitleRace"}
 CHAR_DROP_CPROPS = {
     # clocks of the live server
-    "ExplosionCD", "LastPlanted", "LastShovel", "ResProtection", "StealthCD", "TrackingCounter", "bpTime", "death", "deathx", "deathy", "deathz",
+    "ExplosionCD", "Hitlist", "LastPlanted", "LastShovel", "LastShuriken", "ResProtection", "StealthCD", "TrackingCounter", "bpTime", "death", "deathx", "deathy", "deathz",
     "nextguard", "suicide",
     # links to things that stay on live
     "BoatOwned", "DMountSerial", "DonatorMounted", "GuildChat", "GuildTitle", "Houses", "KillerSerial", "KillerAcct",
     "PoisonedBySerial", "ShrinkLogoff", "henchman", "old_colah",
     "badpackets",
+    # something they were in the middle of: a gate, a deal with the high priest
+    "JustGated", "PriestDemand", "PriestPrice", "TargetedItem",
     # the safe area they logged out in, with its protection
     "InSafeArea", "NOPKAREA", "c",
 }
@@ -224,6 +231,8 @@ def main():
     ap.add_argument("--pin")
     ap.add_argument("--backup-dir", help="default: next to the data folder")
     ap.add_argument("--report", help="default: transfer-report.txt next to the data folder")
+    ap.add_argument("--raise-skills", default="",
+                    help=f"set these to 150, cap included, with commas (possible: {', '.join(CAP_SLOTS)})")
     ap.add_argument("--skip", default="runebook,keyring",
                     help="live itemdesc names to leave behind, with commas (default: runebook,keyring)")
     ap.add_argument("--write", action="store_true")
@@ -264,7 +273,7 @@ def main():
             objtype = int(get(item, "ObjType"), 0)
             worn = int(get(item, "Container"), 0) == char_serial
             if worn and get(item, "Layer") == "25":
-                notes.append("- The mount he sat on is not copied; he arrives on foot.")
+                notes.append("- The mount being ridden is not copied; the character arrives on foot.")
                 dropped.add(int(get(item, "Serial"), 0))
                 continue
             old, new = live.get(objtype), beta.get(objtype)
@@ -338,6 +347,16 @@ def main():
                and not (f[0] == "CProp" and cprop_name(f[1]) in CHAR_DROP_CPROPS)]
     for key in ("Privs", "Settings"):
         put(char, key, " ".join(w for w in get(char, key).split() if w != "invul"))
+    for skill in [n.strip() for n in args.raise_skills.split(",") if n.strip()]:
+        if skill not in CAP_SLOTS:
+            sys.exit(f"ERROR: --raise-skills does not know {skill}.")
+        put(char, skill, "150")
+        matrix = next((v.split(None, 1)[1] for k, v in char if k == "CProp" and cprop_name(v) == "pScrollMatrix"), "a0:")
+        slots = re.findall(r"i(\d+)", matrix.split(":", 1)[1])
+        slots += ["0"] * (50 - len(slots))
+        slots[CAP_SLOTS[skill] - 1] = "20"
+        put_cprop(char, "pScrollMatrix", f"a{len(slots)}:" + "".join("i" + v for v in slots))
+        notes.append(f"- {skill} set to 150, with its cap raised to 150.")
     for key, value in zip("XYZ", START):
         put(char, key, value)
     put(char, "Realm", BETA_REALM)
