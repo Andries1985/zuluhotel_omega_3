@@ -424,13 +424,15 @@ function GetGeneralSkills()
 endfunction
 
 
+// 2026-12-14: the circle limit of the primary (highest-level) class, as 3.1.4 made every other class rule.
+// It took the first held class in GetClasseIds() order, so a Warrior who also counted as a Paladin got the
+// Paladin's limit (none) and a Crafter 5 / Bladesinger 1 was held to circle 1.
 function GetMaxCircle( who )
 
-	foreach classeid in GetClasseIds()
-		if( GetObjProperty( who , classeid ) )
-			return GetMaxCircleForClasse( classeid );
-		endif
-	endforeach
+	var classeid := GetPrimaryClasseId( who );
+	if( classeid )
+		return GetMaxCircleForClasse( classeid );
+	endif
 
 	return 0;
 

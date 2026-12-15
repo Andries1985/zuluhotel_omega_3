@@ -21,6 +21,7 @@ include "include/res";
 include "include/attributes";
 include "include/difficulty";
 include "include/math";
+include "include/corpseraise";	// 2026-12-14: paragons, bosses, untamables... are never brought back
 
 const SOUND_EFFECT_RES 	  := 0x215;
 const BLOODY_BANDAGE 	  := 0x0e20;
@@ -280,6 +281,14 @@ function ResAnimal( who , patient , bandages )
 		SendSysMessage( who , "You don't have enough bandages." );
 		EraseObjProperty(patient, "#Ressing");
 		return;
+	endif
+
+	// 2026-12-14: a paragon (3.1.9: it can never be tamed), boss, untamable or self-rising creature
+	// could be resurrected here as the vet's pet; CannotBeRaisedOrBound is the shared rule.
+	if( CannotBeRaisedOrBound( patient ) )
+		SendSysMessage( who , "This creature can not be resurrected." );
+		EraseObjProperty(patient, "#Ressing");
+		return 0;
 	endif
 
 	var npctemplate := GetObjProperty(patient, "npctemplate");

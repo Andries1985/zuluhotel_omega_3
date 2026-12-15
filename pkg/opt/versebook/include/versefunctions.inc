@@ -725,7 +725,14 @@ endfunction
 // SmartSongBoost() - Removes person according to faction and team
 //////////////////////////////////////////////////////////////////////////////////////
 
-function SmartSongBoost(who, person)
+// 2026-12-14: include_guild 1 also lets in members of the bard's guild (Dragon Skin, whose notes
+// promise party, guild and pets); the faction and war-colour checks apply to them as to party members.
+function SmartSongBoost(who, person, include_guild := 0)
+
+	var same_guild := 0;
+	if( include_guild && who.guildid && (person.guildid == who.guildid) )
+		same_guild := 1;
+	endif
 
 	// 2026-09-22: a character with no party gets an error value for .party and two
 	// error values compare equal, so two party-less strangers counted as a party.
@@ -733,7 +740,7 @@ function SmartSongBoost(who, person)
 		return 1;
 	elseif ((person.isa(POLCLASS_NPC)) && (person.master == who))
 		return 1;
-	elseif ((!person.isa(POLCLASS_NPC)) && (!who.isa(POLCLASS_NPC)) && who.party && (person.party == who.party))
+	elseif ((!person.isa(POLCLASS_NPC)) && (!who.isa(POLCLASS_NPC)) && ((who.party && (person.party == who.party)) || same_guild))
 		var same_CWcolor := 1;
 		var same_faction := GetObjProperty(who, "IsRPer") == GetObjProperty(person, "IsRPer" );	
 		if (GetObjProperty(who, "cwarring"))

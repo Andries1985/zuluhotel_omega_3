@@ -41,15 +41,29 @@ program telekinesis ( caster, spell_id )
 		return 0;
 	elseif( cast_on.container )
 		return 0;
-	elseif( cast_on.multi )
-		SendSysmessage( caster, "You cannot use that on items inside houses." );
-		return 0;
 	endif
 
-	// 2026-12-12: a static house or a courtyard has no .multi; the footprint test Recall and Gate use sees them
-	if( FindHouseAtSpot( cast_on.x, cast_on.y, cast_on.z, cast_on.realm ) )
-		SendSysmessage( caster, "You cannot use that on items inside houses." );
-		return 0;
+	// 2026-12-12: a static house or a courtyard has no .multi; the footprint test Recall and Gate use sees them.
+	// 2026-12-14: refused only from OUTSIDE the item's house, as the 3.1.9 note says. A caster standing in the
+	// same house may lift what they could pick up by hand there (the pickupitem hook's same-house rule), but
+	// never a locked-down, secured or unmovable item (the engine also refuses an unmovable one; this says why).
+	var item_house := FindHouseAtSpot( cast_on.x, cast_on.y, cast_on.z, cast_on.realm );
+	if( cast_on.multi || item_house )
+		var caster_house := FindHouseAtSpot( caster.x, caster.y, caster.z, caster.realm );
+		var same_house := 0;
+		if( item_house && caster_house && ( item_house.serial == caster_house.serial ) )
+			same_house := 1;
+		elseif( cast_on.multi && caster.multi && ( cast_on.multi.serial == caster.multi.serial ) )
+			same_house := 1;
+		endif
+		if( !same_house )
+			SendSysmessage( caster, "You cannot use that on items inside a house you are not standing in." );
+			return 0;
+		endif
+		if( !cast_on.movable || GetObjProperty( cast_on, "lockeddown" ) || GetObjProperty( cast_on, "secure" ) || GetObjProperty( cast_on, "secured" ) )
+			SendSysmessage( caster, "That is fixed in place." );
+			return 0;
+		endif
 	endif
 
 	PlaySoundEffect( caster , SFX_SPELL_TELEKINESIS );

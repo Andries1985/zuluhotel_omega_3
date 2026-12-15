@@ -11,6 +11,7 @@ include "include/random";
 include "include/attributes";
 include "include/managers";
 include "include/magicbind";
+include "include/corpseraise";	// 2026-12-14: CannotBeRaisedOrBound
 
 const SPELL_EFFECT_TYPE_MOVING 	:= MOVING_SPELL_SPELLBIND;
 const SPELL_EFFECT_ID		:= FX_SPELL_SPELLBIND;
@@ -123,7 +124,8 @@ program cast_spellbind( parms )
 	endforeach
 
 	var untamable := GetObjProperty( cast_on , "untamable" );
-	if( (!difficulty) or untamable or (elem.Privs == "invul") || GetObjProperty( cast_on, "Boss" ) || GetObjProperty( cast_on, "SuperBoss") || ammo_check)
+	// 2026-12-14: Boss/SuperBoss widened to the shared rule (paragons, lesser bosses, champions, quest givers...)
+	if( (!difficulty) or untamable or (elem.Privs == "invul") || CannotBeRaisedOrBound( cast_on ) || ammo_check)
 	  	SendSysmessage(caster, "You can't take the control of that!");
 	  	EraseObjProperty( caster , "#Casting" );
 		return;

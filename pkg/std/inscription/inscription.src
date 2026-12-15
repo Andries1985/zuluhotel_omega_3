@@ -1057,6 +1057,19 @@ function ConsumeBookCloth( character , amount )
 	return amount <= 0;
 endfunction
 
+// 2026-12-14: the Half-Resources Power Hour (global PHC or the character's own #PPHC from .setph)
+// halves a material amount, rounded up so 1 stays 1, as CraftMenu_PowerHourCost does for the other crafts.
+function InscriptionPowerHourCost( character, amount )
+	amount := CInt( amount );
+	if( amount <= 0 )
+		return amount;
+	endif
+	if( GetGlobalProperty( "PHC" ) || GetObjProperty( character, "#PPHC" ) )
+		return CInt( ( amount + 1 ) / 2 );
+	endif
+	return amount;
+endfunction
+
 // 2026-12-10: dropped the unused 'blankscroll' param (cost comes from the cfg)
 function CreateBulkOrderBook( character )
 
@@ -1081,6 +1094,10 @@ function CreateBulkOrderBook( character )
 	if( needed_blank < 1 )
 		needed_blank := 1;
 	endif
+	// 2026-12-14: the Half-Resources Power Hour halves the materials (not the mana), as in every other craft
+	needed_blank := InscriptionPowerHourCost( character, needed_blank );
+	needed_logs  := InscriptionPowerHourCost( character, needed_logs );
+	needed_cloth := InscriptionPowerHourCost( character, needed_cloth );
 
 	if( GetEffectiveSkill( character , SKILLID_INSCRIPTION ) < idifficulty - 20 )
 		SendSysMessage( character , "You aren't skilled enough in inscription to make this yet." );
@@ -1157,6 +1174,8 @@ function CreateRunebook( character , item )
 		manacost     := Cint( manacost / ClasseBonus( character , CLASSEID_MAGE ) );
 		needed_blank := Cint( needed_blank / ClasseBonus( character , CLASSEID_MAGE ) );
 	endif
+	// 2026-12-14: the Half-Resources Power Hour halves the blank scrolls (not the mana or the gate/recall scroll)
+	needed_blank := InscriptionPowerHourCost( character, needed_blank );
 
 	// 2026-09-21: mana is checked before anything is consumed -- it used to be
 	// checked after the scrolls were already gone, so a short mage lost them

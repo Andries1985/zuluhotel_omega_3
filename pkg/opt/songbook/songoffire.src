@@ -50,10 +50,11 @@ program cast_songoffire( parms )
 	var peace := GetAttribute(player, ATTRIBUTEID_PEACEMAKING);
 	var mus := GetAttribute(player, ATTRIBUTEID_MUSICIANSHIP);
 	var spec := 0;
-	if (GetObjProperty(player, "IsBard"))
-		spec := GetObjProperty(player, "IsBard");
-	elseif (GetObjProperty(player, "IsBladesinger"))
-		spec := GetObjProperty(player, "IsBladesinger");
+	// 2026-12-14: the higher of the Bard and Bladesinger levels (it took the Bard level whenever there was
+	// one, so a level 4 Bladesinger who also counted as a level 1 Bard sang at level 1)
+	spec := CInt(GetObjProperty(player, "IsBard"));
+	if (CInt(GetObjProperty(player, "IsBladesinger")) > spec)
+		spec := CInt(GetObjProperty(player, "IsBladesinger"));
 	endif
 	var ps;
 	if (!spec)

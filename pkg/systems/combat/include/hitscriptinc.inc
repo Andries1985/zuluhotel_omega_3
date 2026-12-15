@@ -148,6 +148,7 @@ function RecalcPhysicalDmg( attacker, defender, weapon, armor, byref basedamage,
    	if( !ar )
     	ar := 0;
     endif
+	ar := ar + NpcTemplateArMod( defender );	// 2026-12-14: temporary AR on an NPC with a template AR key
 
 	if(DEBUG_MODE)
 		SendSysMessage(attacker, "MY opponents AR is: "+ar, FONT_NORMAL, 2601 );
@@ -992,3 +993,28 @@ function CheckEquipmentDamage(who, item);
 
 endfunction
 
+// 2026-12-14 (defence profiles): an NPC whose npcdesc template sets AR reports that value as .ar and the engine
+// ignores its ar_mod there (NPC::ar), so Protection, Song of Defense and AR curses did nothing to it. Combat adds the
+// temporary part here. Any other mobile already has ar_mod inside .ar (0 here). Never takes AR below 0.
+function NpcTemplateArMod( who )
+
+	if( !who.isA( POLCLASS_NPC ) )
+		return 0;
+	endif
+	var ta_mod := CInt( who.ar_mod );
+	if( !ta_mod )
+		return 0;
+	endif
+	var ta_elem := FindConfigElem( ReadConfigFile( "::npcdesc" ), who.npctemplate );
+	if( !ta_elem )
+		return 0;
+	endif
+	if( GetConfigString( ta_elem, "AR" ) == error )
+		return 0;
+	endif
+	if( CInt( who.ar ) + ta_mod < 0 )
+		return 0 - CInt( who.ar );
+	endif
+	return ta_mod;
+
+endfunction
