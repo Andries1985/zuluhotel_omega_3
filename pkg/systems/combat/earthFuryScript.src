@@ -53,7 +53,7 @@ program earthFuryScript(attacker, defender, weapon, armor, basedamage, rawdamage
             spelldmg *= 0.7;
         endif
 
-        PlayStationaryEffect( targ.x , targ.y , targ.z , FX_SPELL_EARTHQUAKE, speed:=7, loop:=7 );
+        PlayStationaryEffect( targ.x , targ.y , targ.z , FX_SPELL_EARTHQUAKE, speed:=7, loop:=7, realm:=targ.realm ); // 2026-12-14: realm added, was invisible
         PlaySoundEffect( targ , SFX_SPELL_EARTHQUAKE );
         ApplyElementalDamage( attacker , targ , 1 , spelldmg , DMGID_EARTH );
 

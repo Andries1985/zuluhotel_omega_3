@@ -1,6 +1,7 @@
 use cfgfile;
 use os;
 use uo;
+use guilds;
 
 UnloadConfigFile( ":house:settings" );
 var	housing_cfg := ReadConfigFile(":house:settings");
@@ -142,3 +143,18 @@ function IsAccountUnderHouseCap(acctname)
 	return GetAccountHouseCount(acctname) < get_max_houses_per_account();
 endfunction
 
+
+// 2026-12-15 (review): 1 when a guild has this house (the multi) as its guild house. Such a house can't change
+// owner: the guild master keeps access to everything in it, so the seller could empty the buyer's chests.
+function IsActiveGuildHouseMulti( house )
+	var gh_id := GetObjProperty( house, "GuildHouse" );
+	if( !gh_id )
+		return 0;
+	endif
+	foreach gh_guild in ( ListGuilds() )
+		if( CInt( gh_guild.guildid ) == CInt( gh_id ) && CInt( gh_guild.getprop( "GuildHouse" ) ) == CInt( house.serial ) )
+			return 1;
+		endif
+	endforeach
+	return 0;
+endfunction

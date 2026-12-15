@@ -1,0 +1,4 @@
+// 2026-12-15: runs once at boot.
+use os;
+
+Start_Script("escrowsweep");

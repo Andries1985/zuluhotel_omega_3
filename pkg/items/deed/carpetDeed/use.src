@@ -178,6 +178,7 @@ program gump_CarpetSelection(who, carpet_deed)
 	var carpet_tiles := ((X_Axis + Y_Axis) / 2);
 
 //Build me a carpet please
-CreateCarpet(who, x1, y1, x2, y2, carpet_z, hue, menu_choice, carpet_deed, sign, carpet_tiles);
-DestroyItem(carpet_deed);
+if (CreateCarpet(who, x1, y1, x2, y2, carpet_z, hue, menu_choice, carpet_deed, sign, carpet_tiles))
+	DestroyItem(carpet_deed);
+endif
 endprogram

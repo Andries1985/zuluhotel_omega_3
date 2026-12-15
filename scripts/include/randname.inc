@@ -44,6 +44,13 @@ function RandomName( me )
 	    1282:		newname := AssignName( me , RATMAN_IDX );	// big blade
 	    1310:		newname := AssignName( me , RATMAN_IDX );	// bow
 	    1827:		newname := AssignName( me , RATMAN_IDX );	// robed, staff
+	    // 2026-12-15: the snakeman and naga bodies (NameOption lines with <random>)
+	    367:
+	    856:
+	    1002:
+	    1076:
+	    1085:
+	    1132:		newname := AssignName( me , SNAKE_IDX );
 	    0x22a:
 	    0x1b3:		if( RandomInt(2) )
 	    				newname := AssignName( me , MALE_IDX );

@@ -59,6 +59,16 @@ program npcdeath(corpse)
 	// so we know when it died
 	SetObjProperty(corpse, "DeathTime", ReadGameClock());
         var npctemplate := GetObjProperty(corpse,"npctemplate");
+
+	// 2026-12-15: a Broodkin died: the abilities of those near it (:broodkin:brooddeath). Before anything can end this script.
+	// Not for one a spawner took away or that left with its leader ("guardkill").
+	if( GetObjProperty( corpse, "Type" ) == "Broodkin" and !GetObjProperty( corpse, "guardkill" ) )
+		var brood_side := GetObjProperty( corpse, "Feud" );
+		if( !brood_side )
+			brood_side := "";
+		endif
+		Start_Script( ":broodkin:brooddeath", array{ corpse.x, corpse.y, corpse.z, corpse.realm, npctemplate, brood_side, CInt( GetObjProperty( corpse, "#Swallowed" ) ), CInt( GetObjProperty( corpse, "KilledBySerial" ) ), CInt( GetObjProperty( corpse, "LeaderSerial" ) ) } );
+	endif
 	
 	// For now we destory the horse.  
 	// This will just make it a boat piece, destroy it down 
@@ -240,6 +250,27 @@ program npcdeath(corpse)
 		endif
 	endif
 	
+	// 2026-12-15 (ai/main/feud.inc): killed by a rival side with no player on the hit list: no loot, so nobody farms the wars.
+	// Read before AdviseAttackers, which erases the list. The list holds players only (a pet's damage counts for its master).
+	if( GetObjProperty( corpse, "Feud" ) )
+		if( !GetObjProperty( corpse, "Hitlist" ) )
+			var feud_killer := SystemFindObjectBySerial( CInt( GetObjProperty( corpse, "KilledBySerial" ) ) );
+			if( feud_killer )
+				if( feud_killer.npctemplate and GetObjProperty( feud_killer, "Feud" ) and !GetObjProperty( feud_killer, "master" ) )
+					SetObjProperty( corpse, "noloot", 1 );
+					paragon_chest_ok := 0;
+				endif
+			endif
+		endif
+	endif
+
+	// 2026-12-15: CProp DeathSwarm (the normal gazers): insect swarms burst out of the corpse
+	if( CInt( GetObjProperty( corpse, "DeathSwarm" ) ) > 0 )
+		if( !GetObjProperty( corpse, "master" ) and !GetObjProperty( corpse, "summoned" ) and !IsInSafeArea( corpse ) )
+			Start_Script( "misc/deathswarm", array{ corpse.x, corpse.y, corpse.z, corpse.realm, CInt( GetObjProperty( corpse, "DeathSwarm" ) ) } );
+		endif
+	endif
+
     AdviseAttackers( corpse );
 
 	// Safe zone check. No loot if dead in a safe zone

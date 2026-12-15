@@ -1,0 +1,87 @@
+// broodkinenvoy.src -- the four envoys of the Broodkin wars (2026-12-15). Say "quest" for their quests (quests.cfg 200-217) or "standing"
+// to hear what their side thinks of you. They turn away anyone below -300. CProps on the templates: QuestGiverTag, EnvoySide
+// (redsolen, blacksolen, terathan, ophidian), EnvoyHiss i1 for the Ophidian Delphi, who hisses every S.
+
+use npc;
+use os;
+use uo;
+use basic;
+
+include "include/eventid";
+include ":quests:questnpcgump";
+include ":quests:queststate";
+include ":quests:queststanding";
+include "ai/setup/modsetup";
+
+const ENVOY_CALL_RANGE := 8;
+
+var me := Self();
+var envoy_side := CStr( GetObjProperty( me, "EnvoySide" ) );
+
+EnableEvents( SYSEVENT_SPEECH, 3 );
+
+while( 1 )
+	var event := os::wait_for_event( 45 );
+	if( event )
+		case( event.type )
+			SYSEVENT_SPEECH:
+				EnvoyHears( event );
+		endcase
+	else
+		foreach mobile in ListMobilesNearLocation( me.x, me.y, me.z, ENVOY_CALL_RANGE, me.realm )
+			if( !mobile.npctemplate )
+				EnvoySay( EnvoyCall() );
+				break;
+			endif
+		endforeach
+	endif
+endwhile
+
+function EnvoyHears( ev_heard )
+
+	var ev_text := Lower( CStr( ev_heard.text ) );
+	if( !ev_text["quest"] and !ev_text["standing"] )
+		return 0;
+	endif
+	var ev_who := ev_heard.source;
+	if( !ev_who )
+		return 0;
+	endif
+	if( ev_who.isA( POLCLASS_NPC ) or ev_who.dead )
+		return 0;
+	endif
+	TurnToward( ev_who );
+	var ev_value := FeudStandingOf( ev_who, envoy_side );
+	if( ev_value < FEUD_STANDING_ENEMY )
+		EnvoySay( "I have nothing to say to an enemy of " + FeudSideName( envoy_side ) + "." );
+		return 0;
+	endif
+	if( ev_text["standing"] )
+		EnvoySay( "To " + FeudSideName( envoy_side ) + " you are: " + FeudStandingWord( ev_value ) + "." );
+		return 1;
+	endif
+	ShowQuestGiverGump( me, ev_who );
+	return 1;
+
+endfunction
+
+function EnvoyCall()
+
+	case( envoy_side )
+		"redsolen":	return "My queen looks for friends above ground. Ask me about a quest.";
+		"blacksolen":	return "The black hive pays its debts. Ask me about a quest.";
+		"ophidian":	return "The Ophidians seek peace with the humans. Ask me about a quest.";
+		"terathan":	return "Marvellous creatures, the Terathans! Ask me about a quest.";
+	endcase
+	return "";
+
+endfunction
+
+function EnvoySay( ev_text )
+
+	if( GetObjProperty( me, "EnvoyHiss" ) )
+		ev_text := StrReplace( ev_text, "s", "s-s-s" );
+	endif
+	PrintTextAbove( me, ev_text );
+
+endfunction

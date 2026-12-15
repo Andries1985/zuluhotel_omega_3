@@ -12,5 +12,22 @@ program onlogon(who)
 		// does the move (to a safe spot outside the footprint) and the message.
 		hsign.BootBannedFromHouse(who);
 	endif
+	ShowStaticHouseNotices(who);
 endprogram
 
+// 2026-12-15: a house that decayed or was removed while its owner was away
+// (STH_NotifyOwner in include/housereset.inc).
+function ShowStaticHouseNotices(who)
+	var acct := who.acct;
+	if(!acct)
+		return;
+	endif
+	var notices := acct.GetProp("StaticHouseNotices");
+	if(!notices)
+		return;
+	endif
+	foreach notice in notices
+		SendSysMessage(who, notice, color := 33);
+	endforeach
+	acct.EraseProp("StaticHouseNotices");
+endfunction

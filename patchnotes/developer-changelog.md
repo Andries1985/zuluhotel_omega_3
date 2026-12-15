@@ -1,6 +1,6 @@
 # Developer Changelog - v3.2.0
 
-Range: `84ec44e`..the final 3.2.0 commit on Patch-3.2.0 (`84ec44e` = the v3.1.9 merge, PR #130). Covers `9f35a3f` (code, committed on Patch-3.1.9 and merged into develop as PR #131, `829fd77`), the patch-notes commit that starts Patch-3.2.0 (`655d6cd`, these four documents), the interior decorator / RotateTo commit (`988d1b8`), the house sign / decorating panel commit (`211391f`), and the last commit: the spell and skill fixes found while updating the class test sheets, the gazers rework, and the fixes from its code review.
+Range: `84ec44e`..the final 3.2.0 commit on Patch-3.2.0 (`84ec44e` = the v3.1.9 merge, PR #130). Covers `9f35a3f` (code, committed on Patch-3.1.9 and merged into develop as PR #131, `829fd77`), the patch-notes commit that starts Patch-3.2.0 (`655d6cd`, these four documents), the interior decorator / RotateTo commit (`988d1b8`), the house sign / decorating panel commit (`211391f`), the gazers commit (`8f3f11c`: the spell and skill fixes found while updating the class test sheets, the gazers rework and the fixes from its code review), and the last commit: the custom and static house repairs, the Broodkin, the monster test bed, the container rate / crafting menu fixes, the Anniversary Painting, the wrong-map fixes, and the NPC vendor stock.
 Branch: Patch-3.2.0
 Date: 2026-12-12
 
@@ -8,12 +8,19 @@ Date: 2026-12-12
 
 ## Scope Summary
 
-- Total files changed: 80 (8 added, 72 modified, 0 deleted, 0 renamed), the four patch-note documents included.
+- Total files changed: 240 (66 added, 174 modified, 0 deleted, 0 renamed), the four patch-note documents included.
   - Code commit `9f35a3f`: 1 file, +2 / -1 (`git show --shortstat 9f35a3f`).
   - Interior decorator / RotateTo commit `988d1b8`: 11 code and config files, +432 / -1084, plus the four notes documents.
   - House sign / decorating panel commit `211391f`: 9 code and config files (3 added), +359 / -682, plus the four notes documents.
   - Spell and skill fixes, gazers rework and review fixes: 57 script and config files (3 added), +2499 / -621, plus the four notes documents.
+  - Container rate and crafting menu fixes: 4 script and config files, +63 / -11.
+  - Anniversary Painting: 5 new files, plus `rewards.cfg` and the deed `itemdesc.cfg`.
+  - Ratkin and Elementals defence profiles: 2 config files, +946 / -563.
+  - Slayer armour change and Bane ores: 5 script and config files, +52 / -2.
+  - Broodkin abilities, envoys, quests and standing: 38 files (20 added).
+  - Broodkin rework, part one: 36 script and config files (4 added). The configs were written by a script from the Broodkin designer.
 - Largest shifts:
+  - `config/npcdesc.cfg` (+935 / -484) - defence values of 113 Ratkin and Elementals templates, own-element rule on 8 gazers
   - `config/npcdesc.cfg` (+883 / -384) - the `sBeholder` section rebuilt: 14 gazer templates
   - `pkg/systems/combat/config/itemdesc.cfg` (+271 / -2) - 13 gazer weapons, `GazerWeapon` rebalanced
   - `config/nlootgroup.cfg` (+189 / -0) and `pkg/std/snooping/stealme.cfg` (+169 / -57) - own loot and snoop pack per gazer
@@ -30,7 +37,7 @@ Date: 2026-12-12
   - `655d6cd` Patch 3.2.0: patch notes for the beta house limit
   - `988d1b8` Interior decorator exploit fixes; .flip and the decorator turn items by RotateTo
   - `211391f` .house command, sign gumps no longer block item use, one decorating panel for every house type
-  - Spell and skill fixes (scrolls, Dragon Skin, Inscription power hour, Telekinesis, night-sight guard, wands, Throwing, raising special monsters, snooping), gazers rework with defence profile, code-review fixes
+  - `8f3f11c` Spell and skill fixes (scrolls, Dragon Skin, Inscription power hour, Telekinesis, night-sight guard, wands, Throwing, raising special monsters, snooping), gazers rework with defence profile, code-review fixes
 - Merge commits: `829fd77` (PR #131, Patch-3.1.9 into develop) carries no changes of its own.
 
 ---
@@ -117,10 +124,170 @@ Legend: A = added, M = modified, D = deleted, R = renamed.
 | M | `scripts/include/npccast.inc` |
 | M | `pkg/systems/combat/hooks/omegaattack.inc` |
 | M | `pkg/systems/combat/include/hitscriptinc.inc` |
+| M | `pkg/systems/combat/mainhit.src` |
+| M | `pkg/items/containers/include/canRemove.inc` |
+| M | `pkg/systems/crafting/include/craftmenu.inc` |
+| M | `pkg/std/carpentry/carpentry.cfg` |
+| M | `pkg/items/deed/config/itemdesc.cfg` |
+| A | `pkg/items/anniversaryPainting/pkg.cfg` |
+| A | `pkg/items/anniversaryPainting/config/itemdesc.cfg` |
+| A | `pkg/items/anniversaryPainting/use.src` |
+| A | `pkg/items/deed/built/anniversaryPainting.cfg` |
+| A | `pkg/items/deed/built/largeAnniversaryPainting.cfg` |
+| M | `pkg/items/deed/commands/player/redeed.src` |
+| M | `pkg/items/deed/deed/use.src` |
+| M | `pkg/std/bulkorders/rewards.cfg` |
+| M | `pkg/systems/playervendor/playermerchant.src` |
+| M | `scripts/misc/logoff.src` |
+| M | `scripts/include/housing.inc` |
+| M | `pkg/multis/staticHousing/sign/control.src` |
+| M | `pkg/multis/staticHousing/sign/destroy.src` |
+| M | `pkg/multis/staticHousing/commands/gm/removeStaticDeed.src` |
+| M | `pkg/multis/boat/multi/listener.src` |
+| M | `pkg/systems/combat/dualplanaronhit.src` |
+| M | `pkg/systems/combat/earthFuryOnHit.src` |
+| M | `pkg/systems/combat/earthFuryScript.src` |
+| M | `pkg/systems/combat/waterFuryOnHit.src` |
+| M | `pkg/systems/combat/waterFuryScript.src` |
+| M | `pkg/opt/GMItems/warfork_usescript.src` |
+| M | `scripts/include/npccastspells.inc` |
+| M | `config/mrcspawn.cfg` |
+| M | `pkg/items/lighting/config/itemdesc.cfg` |
+| M | `pkg/opt/decoratefacets/decorations/britannia_alt/spawnpoints.cfg` |
+| M | `pkg/opt/decoratefacets/decorations/tokuno/spawnpoints.cfg` |
+| M | `pkg/opt/spawnpoint/spawnpointmanager.src` |
 | A | `patchnotes/patch-v3.2.0.md` |
 | A | `patchnotes/developer-changelog-v3.2.0.md` |
 | M | `patchnotes/developer-changelog.md` |
 | M | `patchnotes/launchernotes.md` |
+| M | `pkg/systems/combat/slayerscript.src` |
+| M | `pkg/systems/crafting/include/craftingfunctions.inc` |
+| M | `pkg/packethooks/megacliloc/itemdata.src` |
+| M | `pkg/std/blacksmithy/blacksmithy.cfg` |
+| M | `config/names.cfg` |
+| M | `pkg/systems/combat/config/hitscriptdesc.cfg` |
+| M | `pkg/systems/combat/config/onhitscriptdesc.cfg` |
+| M | `pkg/opt/areaspawner/include/areaspawner.inc` |
+| M | `pkg/std/treasuremap/guardians.cfg` |
+| M | `pkg/std/tracking/tracking.src` |
+| M | `pkg/opt/rituals/rituals/racialTheurgy.src` |
+| M | `pkg/systems/combat/raceresistonhit.src` |
+| M | `scripts/ai/main/killpcsloop.inc` |
+| M | `scripts/ai/main/dumbkillpcsloop.inc` |
+| M | `scripts/ai/combat/healercombatevent.inc` |
+| M | `scripts/ai/combat/spidercombatevent.inc` |
+| M | `scripts/ai/setup/modsetup.inc` |
+| M | `scripts/include/randname.inc` |
+| M | `scripts/include/randname_util.inc` |
+| M | `scripts/include/starteqp.inc` |
+| M | `scripts/misc/death.src` |
+| A | `pkg/systems/combat/coilhit.src` |
+| A | `scripts/ai/main/feud.inc` |
+| A | `scripts/ai/setup/nameoption.inc` |
+| A | `scripts/misc/deathswarm.src` |
+| M | `scripts/ai/combat/fight.inc` |
+| M | `scripts/ai/titlemaster1.src` |
+| M | `scripts/include/damages.inc` |
+| M | `scripts/misc/chrdeath.src` |
+| M | `pkg/opt/quests/config/quests.cfg` |
+| M | `pkg/opt/quests/include/queststate.inc` |
+| M | `pkg/opt/quests/include/questnpcgump.inc` |
+| A | `pkg/opt/broodkin/pkg.cfg` |
+| A | `pkg/opt/broodkin/itemdesc.cfg` |
+| A | `pkg/opt/broodkin/egg.src` |
+| A | `pkg/opt/broodkin/eggsmash.src` |
+| A | `pkg/opt/broodkin/web.src` |
+| A | `pkg/opt/broodkin/webcut.src` |
+| A | `pkg/opt/broodkin/cavein.src` |
+| A | `pkg/opt/broodkin/rift.src` |
+| A | `pkg/opt/broodkin/brooddeath.src` |
+| A | `pkg/opt/quests/neststudy.src` |
+| A | `pkg/opt/quests/config/itemdesc.cfg` |
+| A | `pkg/opt/quests/questlogs/BroodkinQuests.md` |
+| M | `pkg/opt/quests/include/questmapgump.inc` |
+| M | `pkg/opt/quests/include/questdebuggump.inc` |
+| M | `pkg/opt/quests/include/questjournal.inc` |
+| M | `pkg/opt/quests/textcmd/gm/questmap.src` |
+| M | `pkg/opt/quests/textcmd/test/queststate.src` |
+| A | `pkg/opt/quests/textcmd/gm/questkill.src` |
+| A | `pkg/opt/quests/textcmd/gm/setstanding.src` |
+| A | `pkg/opt/quests/ai/broodkinenvoy.src` |
+| A | `pkg/opt/quests/textcmd/player/standing.src` |
+| A | `pkg/opt/quests/include/queststanding.inc` |
+| A | `pkg/opt/quests/include/questtemplatekill.inc` |
+| A | `scripts/ai/combat/broodabilities.inc` |
+| A | `scripts/include/brooddamage.inc` |
+| M | `pkg/items/deed/include/carpet.inc` |
+| M | `pkg/multis/customhousing/include/house.inc` |
+| A | `pkg/multis/customhousing/include/housefixtures.inc` |
+| M | `pkg/multis/customhousing/scripts/customhousedeed.src` |
+| A | `pkg/multis/house/banwatch.src` |
+| M | `pkg/multis/house/include/multihouse_settings.inc` |
+| A | `pkg/multis/house/include/transferconsent.inc` |
+| M | `pkg/multis/house/multiDeed/changeOwner.src` |
+| M | `pkg/multis/house/multiDeed/use.src` |
+| M | `pkg/multis/house/multiSign/control.src` |
+| M | `pkg/multis/staticHousing/commands/gm/staticDeed.src` |
+| A | `pkg/multis/staticHousing/include/housepanel.inc` |
+| A | `pkg/multis/staticHousing/include/housereset.inc` |
+| M | `pkg/multis/staticHousing/lockunlock.src` |
+| M | `pkg/opt/earth/bookofearth.src` |
+| M | `pkg/opt/holybook/holybook.src` |
+| M | `pkg/opt/necro/codexdamnorum.src` |
+| M | `pkg/opt/songbook/songbook.src` |
+| M | `pkg/opt/songbook/songscroll.src` |
+| M | `pkg/systems/playervendor/include/escrow.inc` |
+| M | `scripts/ai/combat/spellcombatevent.inc` |
+| A | `scripts/include/furnituredeed.inc` |
+| M | `scripts/misc/customhousecommit.src` |
+| A | `ainotes/code-review-fixlog-20261215.md` |
+| A | `ainotes/code-review-fixlog-20261215.diff` |
+| M | `.claude/skills/escript-gotchas/SKILL.md` |
+| M | `.claude/subagent-briefing.md` |
+| M | `config/golocs_by_id.cfg` |
+| M | `pkg/items/deed/carpetDeed/use.src` |
+| M | `pkg/items/doors/config/itemdesc.cfg` |
+| A | `pkg/multis/customhousing/config/designfloors.cfg` |
+| A | `pkg/multis/customhousing/config/designpieces.cfg` |
+| M | `pkg/multis/customhousing/config/itemdesc.cfg` |
+| M | `pkg/multis/customhousing/decaywatcher.src` |
+| A | `pkg/multis/customhousing/designhooks.src` |
+| M | `pkg/multis/customhousing/signcontrol.src` |
+| M | `pkg/multis/customhousing/syshook/closecustomhouse.src` |
+| A | `pkg/multis/customhousing/teleporterwalk.src` |
+| A | `pkg/multis/customhousing/uopacket.cfg` |
+| M | `pkg/multis/house/include/footagearrays.inc` |
+| A | `pkg/multis/house/include/placement.inc` |
+| M | `pkg/multis/house/multiSign/method.src` |
+| M | `pkg/multis/house/walkOn.src` |
+| A | `pkg/multis/staticHousing/commands/gm/housefinder.src` |
+| A | `pkg/multis/staticHousing/config/housetiles.cfg` |
+| M | `pkg/multis/staticHousing/config/itemdesc.cfg` |
+| M | `pkg/multis/staticHousing/config/settings.cfg` |
+| A | `pkg/multis/staticHousing/include/housefinder.inc` |
+| M | `pkg/multis/staticHousing/include/staticHousing.inc` |
+| M | `pkg/multis/staticHousing/logon.src` |
+| M | `pkg/multis/staticHousing/securecontainer/staticSecureCont.src` |
+| M | `pkg/multis/staticHousing/transferdeed/staticTransferDeed.src` |
+| M | `pkg/opt/areas/areas.cfg` |
+| A | `pkg/opt/testbed/gate.src` |
+| A | `pkg/opt/testbed/include/testbed.inc` |
+| A | `pkg/opt/testbed/include/testbedbuild.inc` |
+| A | `pkg/opt/testbed/itemdesc.cfg` |
+| A | `pkg/opt/testbed/keeper.src` |
+| A | `pkg/opt/testbed/pkg.cfg` |
+| A | `pkg/opt/testbed/start.src` |
+| A | `pkg/opt/testbed/textcmd/player/testbed.src` |
+| M | `pkg/opt/warriorforhire/include/wfhescrow.inc` |
+| M | `pkg/systems/playervendor/commands/player/escrow.src` |
+| M | `pkg/systems/playervendor/commands/test/pmescrowtest.src` |
+| A | `pkg/systems/playervendor/escrowsweep.src` |
+| A | `pkg/systems/playervendor/start.src` |
+| M | `regions/regions.cfg` |
+| A | `scripts/include/housedesign.inc` |
+| A | `scripts/include/housevendors.inc` |
+| M | `scripts/misc/logon.src` |
+| M | `scripts/misc/runalways.src` |
 
 ---
 
@@ -285,6 +452,371 @@ Expected impact:
 
 ---
 
+### 7. Container take rate, crafting menu Back, Decorative Acorn, Rose Rug deed
+
+Files involved:
+- `pkg/items/containers/include/canRemove.inc`
+- `pkg/systems/crafting/include/craftmenu.inc`
+- `pkg/std/carpentry/carpentry.cfg`
+- `pkg/items/deed/config/itemdesc.cfg`
+
+Notable functional changes:
+- `Anti_Fast_Loot` (called by `container/canRemove` and `bookshelf/canRemove`, so also by the backpack) allowed 1 player lift per second. Now `FAST_LOOT_MAX_PER_SECOND` = 3 per clock second, as `antiloot.inc` does for corpses. `#Looting` on the mobile changes from a number to `{ clock second, count }`. `#FastLooting` still bypasses the limit. Script moves were already exempt. ZH2.5 has no limit on containers, only on corpses.
+- `CraftMenu_ShowCategoryGump` always opened on category 1, page 1, so Back from the detail gump lost the player's place. Picking a recipe now stores its category and page in `craftmenu_last_cat` / `craftmenu_last_page` (script globals, so a new crafting session starts at the top), and the next call opens there. The client always opens a gump on page 1, so `CraftMenu_GumpPage` swaps that page's number with the first page's. No caller changed.
+- `carpentry.cfg` 0x2D4A (Decorative Acorn): Category `Ingot: Large Statues` -> `Log: Miscellaneous Items`. It was the only recipe left there after the statues moved to Tinkering, and it is made from logs.
+- Deed 0xDEED00C (Rose Rug): `BuildCFG` `:deed:built/rose` -> `:deed:built/roseRug`. The old file never existed. A script checked every deed's `BuildCFG`: the only other one missing was 0xDEED048 (section 8).
+
+Expected impact:
+- Normal sorting in a bag is no longer refused; lifting more than 3 items within one second still is.
+- Back keeps the player's place in all eight crafts on the shared menu.
+- Existing and new Rose Rug deeds can be placed.
+
+### 8. Ratkin and Elementals defence profiles
+
+The defence profile the gazers got in section 6, applied to 50 Ratkin and 63 Elementals on 2026-12-14.
+
+Files involved:
+- `config/npcdesc.cfg`, `config/equip.cfg`
+
+Notable functional changes:
+- Each template has an `AR` key, a `MagicResistance` and six `*Protection` CProps, nearly all dice rolled per spawn. `PhysicalProtection` is gone. No script change: every AI these templates use already runs `RollTemplateCProps` (`ai/setup/modsetup.inc`), and `NpcTemplateArMod` covers temporary AR.
+- The values follow what the monster is, not its tier. Caps: AR 250 (bosses 500), protection 100 on normal monsters, Magic Resistance 150.
+- Elementals: the own element rolls 100 to 130 on normal monsters, 100 to 150 on lesser bosses and 100 to 200 on bosses and super bosses; the part above 100 heals. The other five stop at 95, so the own element is the highest on every possible roll. Own element outside Fire, Water, Air and Earth: Necro for the poison family, shadows, Black Wisp and Umbral Flicker; Holy for the Wisp and the Holy, Mountain and Radiant Wisps; Fire for the Infernal and Inferno Wisps; Air for the Pixie; Earth for the Dryad.
+- Same rule for the Ratkin and Gazers that are built around one element. Necro: `ratmage`, `ratmanwarlock`, `ratmansorcerer` and their elder versions, `ratmanplagueherald`, `hornedrat`, `hornedratascended`, `theratking`, `gazerlarva`. Water: `kappa`, `kapparat`, `frostgazer`. Earth: `greengazer`, `gazerlarge`. Air: `seeker`, `seekerthrall`, `eyetyrant`. Fire: `massivegazer`.
+- Every card has an element that averages below 50. No normal monster blocks both 20% or more of weapon damage and 40% or more of its weakest element.
+- Gear: the `ArmorNN` lines are removed from 79 sets; shields (for Parry) and `RatKingShroud` stay. New sets `hornedrat` and `kapparat`, because `balron1` and `rat` are shared with other monsters.
+- Unchanged: the evil shrines, `goldenwisp`, the shrine lords, all summons, `vortex` and `humuc`.
+
+Expected impact:
+- Own-element spells never damage elementals and heal them by a rolled share of the damage.
+- Casters have to find the weak element; ratkin now resist some magic, where they resisted none.
+
+---
+
+### 9. Anniversary Painting
+
+Files involved:
+- `pkg/items/anniversaryPainting/` (new package: `pkg.cfg`, `config/itemdesc.cfg`, `use.src`)
+- `pkg/items/deed/built/anniversaryPainting.cfg` and `largeAnniversaryPainting.cfg` (new), `pkg/items/deed/config/itemdesc.cfg`
+- `pkg/items/deed/commands/player/redeed.src`, `pkg/items/deed/deed/use.src`
+- `pkg/std/bulkorders/rewards.cfg`
+
+Notable functional changes:
+- Deed 0xDEED048 (`15thAnniversaryPainting`, unfinished here and in ModernDistro: blank `BuildCFG`, not handed out anywhere) is now `AnniversaryPaintingDeed`, with `BuildCFG :deed:built/anniversaryPainting`, `VanityCost 10` and `VanityCategory Misc`. No crafting recipe.
+- `rewards.cfg`: `AnniversaryPainting`, 360 points (10 tokens x 36).
+- The deed places 0xAED9 (south) or 0xAEDA (east). `use.src` shows the 20 pictures for that facing and sets `painting.graphic`; the objtype never changes, so the facing is kept. Permission comes from `DecoFindHouse` and `DecoItemAllowed` in `:interiordecorator:decoratorpanel`, checked before the menu opens and again on every click. The script detaches, reserves the painting, and the items set `RequiresAttention 0`.
+- The four-piece painting in the same art (0xAEF7-0xAEFE) has its own deed, 0xDEED1EA `LargeAnniversaryPaintingDeed`, at the same token and point price. It is an ordinary multi-piece deed with no use script.
+- `.redeed` stores the chosen picture on the deed as `PaintingPicture` (the south graphic) and `deed/use.src` puts it back for the facing chosen. Release on the house sign makes a plain deed, so the picture is lost there.
+
+Expected impact:
+- A new token and Bulk Order point sink that players can restyle in place.
+
+---
+
+### 10. Calls that left out the realm (old britannia map)
+
+A script checked all 2,929 calls to engine functions whose realm defaults to `britannia`, the unused old map. These are the ones that could affect play.
+
+Files involved:
+- `pkg/systems/playervendor/playermerchant.src`
+- `scripts/misc/logoff.src`
+- `scripts/include/housing.inc`
+- `pkg/multis/staticHousing/sign/control.src`
+- `pkg/multis/staticHousing/sign/destroy.src`
+- `pkg/multis/staticHousing/commands/gm/removeStaticDeed.src`
+- `pkg/multis/boat/multi/listener.src`
+- `pkg/systems/combat/dualplanaronhit.src`
+- `pkg/systems/combat/earthFuryOnHit.src`
+- `pkg/systems/combat/earthFuryScript.src`
+- `pkg/systems/combat/waterFuryOnHit.src`
+- `pkg/systems/combat/waterFuryScript.src`
+- `pkg/opt/GMItems/warfork_usescript.src`
+- `scripts/include/npccastspells.inc`
+
+Notable functional changes:
+- `playermerchant.src` `Follow`: the catch-up teleport (owner more than 20 tiles away) passes `mmaster.realm`.
+- `logoff.src`: a player who leaves during a PvP arena duel goes to 754,1479,-28 ilshenar, the exit `pvp.src` uses; was 5507,1653 britannia.
+- `housing.inc` `GetHouseMobiles`: passes `hsign.realm`. It always came back empty, so `reveal` in static houses found nobody and the demolish paths never reached their vendor code.
+- That vendor code killed the NPC, which wipes its stock through `zapstorageareas` in `death.src`. New `CloseVendorsInHouse(hsign)` sends each vendor (human, elf, gargoyle) the `pm_force_fire` event instead, so it runs `HandleMerchantClosure` and pays the owner's bank or escrow. Used by `demolish`, `destroy.src` and `removeStaticDeed.src`.
+- Static house `reveal` skips anyone with a cmdlevel.
+- Realm added to `PlayStationaryEffect` in `dualplanaronhit` (9 calls), Earth and Water Fury (hit and on-hit), and `SpecialGustOfAir`. In `warfork_usescript.src` the realm sat in the explode slot, so the call failed.
+- `listener.src`: sea creature height read from the boat's realm.
+- The carpet deed (`carpet.inc`) had the same fault and is fixed with the house deed fixes.
+- Left alone: staff `.home`, the champion reject pads, the serpent pillars, and scripts nothing uses (`chaoseffects.inc`, `timedmoongate.src`, `mainloopraider.inc`, `loot.inc`, `creature_spellcast.inc`, `pvp2vs2.src`, `deathvortex.src`, the disabled trash barrel command).
+
+Expected impact:
+- Following vendors, arena leavers and static house vendors no longer disappear to a map nobody can reach.
+
+---
+
+### 11. NPC vendor stock compared with ZH2.5
+
+Files involved:
+- `config/mrcspawn.cfg`
+- `pkg/items/lighting/config/itemdesc.cfg`
+- `pkg/opt/decoratefacets/decorations/britannia_alt/spawnpoints.cfg`
+- `pkg/opt/decoratefacets/decorations/tokuno/spawnpoints.cfg`
+- `pkg/opt/spawnpoint/spawnpointmanager.src`
+- `config/npcdesc.cfg` (a comment on the `barber` template)
+- `pkg/std/tinkering/itemdesc.cfg`
+
+Notable functional changes:
+- `mrcspawn.cfg` came from ModernDistro on 2025-12-29 and held 74 item names that don't exist here. `SpawnItem` skips those without an error. 21 now point at the real item (`NorseHelm` -> `NoseHelm`, `LesserHeal` -> `LightHealPotion` and so on); the rest are removed: 33 gem names, 9 `decweap`, `statue1-5`, `bust`, `TinkersToolKit`, `wedgeOfCheese`, `CocoaPulp`, `board`. `sledgehammer` is removed too.
+- `Leather` listed `LeatherSleeves` twice; the second is now `StuddedSleeves`.
+- New product groups: `IronOnly`, `Seeds`, `BakerTools`, `KeysAndDice`, `TravelTools`, `CarpenterBasics`, `TinkerWoodTools`, `ScribeTools`, `BlankBooks`, `TableDrinks`. Goods for a single vendor go there when its existing group is shared. New merchant type `SpellbookSalesman`.
+- `Blacksmith` drops `Armor`, `Ingots` and `Bandages` for `IronOnly`. It still buys armor from players. `Bandages` (buy and sell) moves to `Provisioner` and `Innkeeper`.
+- `ShortCandle`, `FatCandle` and `CandleLit` get the ZH2.5 prices; they had none.
+- Sledge Hammer (0x0fb4, tinker-made) gets `Script :blacksmithy:make_blacksmith_items`, the Smithy's Hammer script. It was decoration with no use.
+- Barber retired: 6 spawn points removed from the `decoratefacets` files, and `RemoveRetiredPoints` in `spawnpointmanager.src` removes the points and barbers already in a world at startup. The template stays, because the engine refuses to load a world that holds an NPC without one.
+- Not brought back, by choice: town maps, decorative weapons, the miner's weapons, raw meats at the inn.
+
+Expected impact:
+- Farming, cooking and other basics can be bought again. A vendor already in the world refreshes at its next hourly restock.
+
+### 12. Slayer weapons stop piercing, Bane ores
+
+Files involved:
+- `pkg/systems/combat/slayerscript.src`
+- `pkg/systems/combat/include/hitscriptinc.inc`
+- `pkg/systems/crafting/include/craftingfunctions.inc`
+- `pkg/packethooks/megacliloc/itemdata.src`
+- `pkg/std/blacksmithy/blacksmithy.cfg`
+
+Notable functional changes:
+- `slayerscript.src` no longer passes `piercing = 1` to `RecalcDmg`. That flag skipped `GetShieldAbsorption`, `ArAbsorptionCalc` and `CheckEquipmentDamage` on every hit, whatever the target's `Type`, in PvP too. The script now does the same as `mainhit`. The multiplier itself is unchanged (`GetSlayMultiplier` in `RecalcPhysicalDmg`: x2, x1.5 for `Human` against players).
+- It applies to every item with that hit script: loot slayers, ores with a `SlayType` (`ApplyMaterialProperties` sets the script), and the fixed items 0x7581, 0x7586, 0xda14 and 0xda16. `piercingscript` and `voidscript` still pierce.
+- New ore key `Bane <element>` in `blacksmithy.cfg`: Ice Rock Fire, Orichalcum Water, Black Dwarf Air, Peachblue Earth, Silver Rock Necro, Dark Pagan Holy. `ApplyMaterialProperties` copies it to the weapon as CProp `Bane`; armour ignores it.
+- New `GetBaneMultiplier( weapon, defender )` in `hitscriptinc.inc`: x1.5 (`BANE_MULTIPLIER`) when the defender is an NPC with `<element>Protection` of 100 or more, its own element under the defence-profile rule. `RecalcPhysicalDmg` uses the higher of the slayer and Bane multipliers, so they never stack. Astral weapons don't use it.
+- Tooltip line "Bane of <element> creatures: 1.5x damage".
+
+Expected impact:
+- Slayers lose what the target's armour blocks: 20% at AR 80, 30% at AR 180, 45% at AR 400.
+- On 2026-12-15, 306 of 1,550 NPC templates had 100 or more protection in at least one element: Necro 124, Fire 90, Earth 84, Water 53, Air 52, Holy 21.
+
+### 13. Broodkin rework, part one
+
+Files involved:
+- `config/npcdesc.cfg`
+- `config/equip.cfg`
+- `config/nlootgroup.cfg`
+- `config/corpses.cfg`
+- `config/names.cfg`
+- `config/animxlate.cfg`
+- `pkg/systems/combat/config/itemdesc.cfg`
+- `pkg/systems/combat/config/swingactions.cfg`
+- `pkg/systems/combat/config/hitscriptdesc.cfg`
+- `pkg/systems/combat/config/onhitscriptdesc.cfg`
+- `pkg/opt/spawnpoint/config/groups.cfg`
+- `pkg/opt/areaspawner/config/areagroups.cfg`
+- `pkg/opt/areaspawner/include/areaspawner.inc`
+- `pkg/std/snooping/stealme.cfg`
+- `pkg/std/snooping/snooping.src`
+- `pkg/std/treasuremap/guardians.cfg`
+- `pkg/std/tracking/tracking.src`
+- `pkg/std/blacksmithy/blacksmithy.cfg`
+- `pkg/opt/rituals/rituals/racialTheurgy.src`
+- `pkg/packethooks/megacliloc/itemdata.src`
+- `pkg/systems/combat/include/hitscriptinc.inc`
+- `pkg/systems/combat/raceresistonhit.src`
+- `scripts/ai/main/killpcsloop.inc`
+- `scripts/ai/main/dumbkillpcsloop.inc`
+- `scripts/ai/combat/healercombatevent.inc`
+- `scripts/ai/combat/spidercombatevent.inc`
+- `scripts/ai/combat/npcabilities.inc`
+- `scripts/ai/setup/modsetup.inc`
+- `scripts/include/randname.inc`
+- `scripts/include/randname_util.inc`
+- `scripts/include/starteqp.inc`
+- `scripts/misc/death.src`
+- `pkg/systems/combat/coilhit.src` (new)
+- `scripts/ai/main/feud.inc` (new)
+- `scripts/ai/setup/nameoption.inc` (new)
+- `scripts/misc/deathswarm.src` (new)
+
+Notable functional changes:
+- `sTerathan` and `sOphidian` are one type, `sBroodkin`: 17 slayer types become 16. `CurrentSlayType` (`hitscriptinc.inc`) maps the old words on existing weapons (`SlayType`) and armour (`ProtectedType`). Enchantments 25 and 26 both give Broodkin, so it drops as often as the two did together. The `WhoKnows` slayer rolls 1 of 16.
+- `npcdesc.cfg`: 109 Broodkin templates in four families (48 rebuilt, `insect_lord` as `insectlord`, 60 new) plus 4 retired ones. 18 moved in from other types. The retired `mosquitos`, `terathaneldermatriarch`, `red_solen_queen` and `insect_lord` are in no group; they stay because the engine refuses to load a world that holds an NPC without a template.
+- 80 new NPC weapons, 0x3887F to 0x388CE; 15 older ones rebuilt under their old objtypes. Loot groups 900 to 1000, one per monster that drops loot.
+- Area and spawnpoint groups 900-908 Terathan, 910-918 Ophidian, 920-928 Red Solen, 930-938 Naga, 940-948 Black Solen. The old groups 1000-1004 (area) and 63, 64, 76, 207, 208 (spawnpoint) are gone or switched off. The moved monsters left spawnpoint groups 204, 214 and 215 and area groups 600, 601, 804 and 1702; the mixed dungeon groups 67, 70, 75 and 111 to 113 keep theirs.
+- Treasure guardian `creature36` is the Terathan Matriarch. `creature39`, the Solen Destroyer, is a tier 7 monster now, no longer a boss.
+- New CProp `Feud` and `ai/main/feud.inc`: `redsolen` against `blacksolen`, `terathan` against `ophidian`. `killpcsloop.inc` and `dumbkillpcsloop.inc` attack a rival that comes into range when no player or pet is in sight. `get_help` no longer calls rivals, or bystanders into a feud. Healers skip rivals.
+- `death.src`: a corpse with `Feud`, no player on its `Hitlist` and a rival as killer gets `noloot` and no paragon chest. CProp `DeathSwarm` (10 gazers) starts `misc/deathswarm`.
+- `NameOption` lines (`ai/setup/nameoption.inc`): one is picked per NPC at its first start. `names.cfg` list 13 holds snake names for six snakeman and naga bodies.
+- CProp `ThrallTemplate`: `Thralls` can call a template other than `seekerthrall`.
+- New hit script `coilhit`: `ChanceOfEffect` % of hits hold the target for 2 seconds for 1.5 times damage; Free Action blocks it.
+- Swing entries for bodies 728, 1293, 1644 and 1645.
+
+Expected impact:
+- The abilities, the envoys and the standing follow in theme 13.
+
+### 14. Broodkin abilities, envoys, quests and standing
+
+Files involved:
+- `config/npcdesc.cfg`
+- `config/command_synopses.cfg`
+- `scripts/ai/combat/npcabilities.inc`
+- `scripts/ai/combat/fight.inc`
+- `scripts/ai/main/feud.inc`
+- `scripts/ai/titlemaster1.src`
+- `scripts/include/damages.inc`
+- `scripts/misc/death.src`
+- `scripts/misc/chrdeath.src`
+- `pkg/opt/quests/config/quests.cfg`
+- `pkg/opt/quests/include/queststate.inc`
+- `pkg/opt/quests/include/questnpcgump.inc`
+- `pkg/opt/areaspawner/include/areaspawner.inc`
+- `pkg/opt/broodkin/pkg.cfg` (new)
+- `pkg/opt/broodkin/itemdesc.cfg` (new)
+- `pkg/opt/broodkin/egg.src` (new)
+- `pkg/opt/broodkin/eggsmash.src` (new)
+- `pkg/opt/broodkin/web.src` (new)
+- `pkg/opt/broodkin/webcut.src` (new)
+- `pkg/opt/broodkin/cavein.src` (new)
+- `pkg/opt/broodkin/rift.src` (new)
+- `pkg/opt/broodkin/brooddeath.src` (new)
+- `pkg/opt/quests/neststudy.src` (new)
+- `pkg/opt/quests/config/itemdesc.cfg` (new)
+- `pkg/opt/quests/questlogs/BroodkinQuests.md` (new)
+- `pkg/opt/quests/include/questmapgump.inc`
+- `pkg/opt/quests/include/questdebuggump.inc`
+- `pkg/opt/quests/include/questjournal.inc`
+- `pkg/opt/quests/textcmd/gm/questmap.src`
+- `pkg/opt/quests/textcmd/test/queststate.src`
+- `pkg/opt/quests/textcmd/gm/questkill.src` (new)
+- `pkg/opt/quests/textcmd/gm/setstanding.src` (new)
+- `pkg/opt/quests/ai/broodkinenvoy.src` (new)
+- `pkg/opt/quests/textcmd/player/standing.src` (new)
+- `pkg/opt/quests/include/queststanding.inc` (new)
+- `pkg/opt/quests/include/questtemplatekill.inc` (new)
+- `scripts/ai/combat/broodabilities.inc` (new)
+- `scripts/include/brooddamage.inc` (new)
+
+Notable functional changes:
+- CProp `Tricks` on a template is a comma separated list of abilities. `ai/combat/broodabilities.inc` runs them from the ticks in `npcabilities.inc`; its header documents all 34. 51 templates carry one or more, 28 of them only `panics` (Solen run from the Hivebreaker).
+- `ApplyTheDamage` calls `BroodDamageDealt` for NPC attackers and `BroodDamageTaken` for defenders with CProp `BroodHook` (`include/brooddamage.inc`): immunity and half damage while helpers live, the Knight-Errant's 40% share, the damage tally, Judgement and Balance.
+- New package `broodkin`: Solen eggs (0x4000D2), the Matriarch's web (0x4000D3), cracked ground (0x4000D4), the rift and cave-in scripts, and `brooddeath`, which `death.src` starts for every Broodkin corpse and `chrdeath.src` for a player. None of those three items are saved.
+- Standing: dictionary CProp `FeudStanding` on the player, one number per side (`quests`, `include/queststanding.inc`). `FeudFriend` in `feud.inc` makes `Fight()` return for a player at 700 or more. The hit list starts a two-minute grudge for the whole side. Ability targets skip friends as well.
+- Kill credit: 1, or 5 from tier 5 and 50 from tier 8. Monsters called up by another one (`LeaderSerial`) count for quests only.
+- Everything about the quests and the standing is in the `quests` package; `broodkin` holds the fight abilities. `questlogs/BroodkinQuests.md` describes it.
+- Quest package: `StandingSide`, `MinStanding`, `StandingReward`, `BringItem` / `BringAmount` / `BringText`, and the objective kinds `KillTemplate` and `Event`. Quests 200 to 207 and 210 to 217.
+- Staff helpers: `.questmap` and `.queststate` have pages (48 quests ran off the screen), open at a given quest id and know `BringItem`, `MinStanding` and the new `PlaceObjtype`; `.queststate` shows the four standings. New `.questkill` and `.setstanding`. The quest journal shows items to bring and has pages: 3 active or 17 finished quests each.
+- Four envoy templates (`envoyredsolen`, `envoyblacksolen`, `ophidiandelphi`, `naturalist`) with one AI, `:quests:ai/broodkinenvoy`. Staff place them, and the Terathan nests (0x4000D6, `.create terathannest`) for quest 213.
+- Champion titles are kept in CProp `FeudTitles` and offered by the Skill Title Master.
+- 36 ratman templates have `NameOption` titles. A paragon's tag and a name set in the area spawner are kept.
+
+Expected impact:
+- Nothing to find in the world until staff place the four envoys and at least three nests.
+
+### 15. Review fixes
+
+Files involved:
+- `config/equip.cfg`
+- `pkg/items/containers/commands/player/flip.src`
+- `pkg/items/deed/commands/player/redeed.src`
+- `pkg/items/deed/deed/use.src`
+- `pkg/items/deed/include/carpet.inc`
+- `pkg/multis/customhousing/include/house.inc`
+- `pkg/multis/customhousing/include/housefixtures.inc`
+- `pkg/multis/customhousing/scripts/customhousedeed.src`
+- `pkg/multis/house/banwatch.src`
+- `pkg/multis/house/include/multihouse_settings.inc`
+- `pkg/multis/house/include/transferconsent.inc` (new)
+- `pkg/multis/house/multiDeed/changeOwner.src`
+- `pkg/multis/house/multiDeed/use.src`
+- `pkg/multis/house/multiSign/control.src`
+- `pkg/multis/house/multiSign/use.src`
+- `pkg/multis/staticHousing/commands/gm/removeStaticDeed.src`
+- `pkg/multis/staticHousing/commands/gm/staticDeed.src`
+- `pkg/multis/staticHousing/include/housepanel.inc`
+- `pkg/multis/staticHousing/include/housereset.inc`
+- `pkg/multis/staticHousing/lockunlock.src`
+- `pkg/multis/staticHousing/sign/control.src`
+- `pkg/multis/staticHousing/sign/destroy.src`
+- `pkg/multis/staticHousing/sign/use.src`
+- `pkg/opt/GMItems/warfork_usescript.src`
+- `pkg/opt/MagicWands/magicwands.src`
+- `pkg/opt/broodkin/brooddeath.src`
+- `pkg/opt/broodkin/cavein.src`
+- `pkg/opt/broodkin/egg.src`
+- `pkg/opt/broodkin/eggsmash.src`
+- `pkg/opt/broodkin/rift.src`
+- `pkg/opt/broodkin/webcut.src`
+- `pkg/opt/earth/bookofearth.src`
+- `pkg/opt/holybook/holybook.src`
+- `pkg/opt/necro/codexdamnorum.src`
+- `pkg/opt/quests/config/quests.cfg`
+- `pkg/opt/quests/include/queststanding.inc`
+- `pkg/opt/songbook/songbook.src`
+- `pkg/opt/songbook/songscroll.src`
+- `pkg/opt/spawnpoint/spawnpointmanager.src`
+- `pkg/std/spells/scroll.src`
+- `pkg/std/treasuremap/guardians.cfg`
+- `pkg/systems/playervendor/include/escrow.inc`
+- `scripts/ai/combat/broodabilities.inc`
+- `scripts/ai/combat/spellcombatevent.inc`
+- `scripts/ai/setup/nameoption.inc`
+- `scripts/include/brooddamage.inc`
+- `scripts/include/furnituredeed.inc` (new)
+- `scripts/include/housesigngump.inc`
+- `scripts/include/housing.inc`
+- `scripts/misc/customhousecommit.src`
+- `scripts/misc/death.src`
+
+Notable functional changes:
+- The whole patch was reviewed. Every fix, with what it did before and why, is in `ainotes/code-review-fixlog-20261215.md`; the exact changes are in the `.diff` next to it.
+- `include/furnituredeed` `FurnitureToDeed( who, item, empty_it )` replaces six copies of "furniture back into its deed". Use it for any new release path.
+- `:house:transferconsent` `NewOwnerAccepts( oldowner, newowner, sign )`: the sign transfer of classic and custom houses asks the new owner first, for 60 seconds. A house deed in a trade is not asked about.
+- `:house:multihouse_settings` `IsActiveGuildHouseMulti( house )`: refuses a transfer of a guild house.
+- `STH_ReturnToMarket( sign, why, last_try := 0 )` runs for one script at a time (`#EmptyingBy`) and leaves `Emptying` set while something can't be packed; `sign/control.src` tries again.
+- Rule for new scripts: `who.weapon` is never empty. Somebody unarmed returns the one `fists` object the whole server shares. Read gear with `GetEquipmentByLayer` before writing to it.
+
+Expected impact:
+- No config or data migration. `TurnBase`, `BroodDug` (NPC) and `BroodFast` (weapon) are new saved CProps.
+
+### 16. Custom houses
+
+Notable functional changes:
+- `include/housefixtures` sets up doors (`LockID`, locked) and the teleporter tiles 0x181D-0x1828 (`DestX` and so on, `teleporterwalk.src`). The engine calls the `CloseCustomHouse` hook on close and disconnect but not on a commit, so `customhousecommit.src` calls it too.
+- Billing starts from the tiles of the foundation (`customhouse_baseparts`), counted from the house itself. The refund leaves them out.
+- `include/housedesign`: the design tool, the house sign and the decorating panel exclude each other. `CustomizingHouse` on the player survives a crash; `logon.src` moves them out of the house.
+- `designhooks.src` + `uopacket.cfg` hook four subcommands of packet 0xD7. Add (0x06), whole staircase (0x0D, a multi id) and Roof (0x13) refuse anything that is not in `config/designpieces.cfg`; Add also keeps floor tiles (`config/designfloors.cfg`) off the border; Erase (0x05) works on the steps row.
+- `designpieces.cfg` (2,638 pieces, 431 roofs and 74 staircases) and `designfloors.cfg` are made from the client's own lists. Make them again when the client's `walls`, `doors`, `floors`, `misc`, `stairs`, `teleprts` or `roof` lists change, or new pieces are refused.
+- Size menus, types and prices come from one list in `customhousedeed.src`. Tile set flags now include Time of Legends.
+
+Expected impact:
+- A changed client can no longer build with arbitrary pictures. Scripts see custom house tiles as scenery, so a fake tree or forge could be used.
+
+### 17. Building rules and bans
+
+Notable functional changes:
+- `:house:placement` `GetHousePlacementBlock( who, housetype, where )` is the one check for classic and custom deeds. The old farmland and road checks compared `Hex()` text with numbers and never blocked.
+- `banwatch.src`, started by `runalways.src`, checks banned players every 3 seconds, only for signs with a ban list. `walkOn.src` finds the sign through the multi and works for every house type. Ban tiles are no longer made; old ones are removed when their sign loads. Keep their itemdesc entries: a saved item without one stops the server from loading.
+- `include/housevendors`: all three player vendor templates are recognised.
+
+### 18. Static houses and escrow
+
+Notable functional changes:
+- `.staticdeed` is rebuilt on a house finder (`include/housefinder.inc`, `housepanel.inc`, `config/housetiles.cfg`): one click finds all levels of a building. `.housefinder` shows the same without saving.
+- `include/housereset.inc`: `STH_ReturnToMarket` empties a house into escrow and puts it up for sale. Used by giving up, decay, `.removestaticdeed` and the destroy script. Transfer deeds are gone.
+- `STH_RecountLimits` works out the free lockdowns and secures from what is really fixed in place.
+- Escrow functions are shared (`:playervendor:include/escrow`) by vendors, hirelings and houses. House packages expire after a year (`escrowsweep.src`). A storage root item is filed under its name: never rename one.
+
+### 19. Monster test bed
+
+Notable functional changes:
+- The first full run through it found three small faults, fixed: `mainhit.src` and `Resisted` (`spelldata.inc`) printed a script error when the attacker had died in the middle of a swing or a spell (no damage before or after), and the Solen egg was called "an Solen egg".
+- New package `testbed` and player command `.testbed`. Staff: `.testbed build <family>`, `remove <family>`, `respawn`, `list`. Families are the label prefixes in `areagroups.cfg`, plus `broodkin`, `solen` and `gazers`.
+- It uses the empty `britannia` map: squares of 226 x 226 tiles with 49 tiles of void between them, 24 pens and a center to a square. The map files are not changed. Everything placed carries CProp `TestBed`.
+- `keeper.src` runs every 3 seconds, only in squares with a player: a monster outside its pen goes back in, and gate names show up close by.
+- `areas.cfg` has 99 new areas on `britannia` ("Test Bed Main Center", "Test Bed 1", "Test Bed 1 Center" and so on) and `regions.cfg` the same as regions of type City, so no houses. `golocs_by_id.cfg` is generated from both.
+- A package's `start.src` runs to its end before anybody can log in. A loop in it stops the whole server from starting; launch a separate script from it.
+
+Expected impact:
+- **Staff have to do two things:** build the families, and set the rules with `.areas britannia`. Suggested: the main center and the "Center" areas Safe, No Looting and No Marking; the numbered squares No PK, No Looting and No Marking. Never make a numbered square Safe: monsters don't fight back in a safe area.
+- To close it for players, mark "Test Bed Main Center" Forbidden.
+
+---
+
 ## Validation Notes
 
 - Diff range: `git diff --name-status 84ec44e 829fd77` for the house limit (1 file); the four notes documents added in `655d6cd`; `git diff --numstat` of the working tree before each of the two later commits (11 files, then 9).
@@ -292,7 +824,41 @@ Expected impact:
 - The house limit changed no scripts. For `988d1b8`, `interiordecorator.src` and `flip.src` compiled with `scripts\ecompile.exe -b -r`: 0 errors, 0 warnings. For the panel commit, a forced full compile (`scripts\ecompile.exe -b -r -f`, 1436 scripts) gave 0 errors and 4 warnings, all the known `townsfolk.inc` `HALT_THRESHOLD` warning, reported once for each of the 4 scripts that include it. The `RotateTo` audit was a script that read every `itemdesc.cfg` and followed each chain. The server reads the setting from the config file; restart it (or unload the cached config) before testing.
 - Spell and skill fixes: `scripts\ecompile.exe -b -r` compiled 418 scripts, then 468 after the two-class and Fright changes, each time with 0 errors and 0 warnings.
 - Gazers and review fixes: a forced full compile (`scripts\ecompile.exe -A -b -f -w`) gave 0 errors and only the 4 known `HALT_THRESHOLD` warnings.
-- Not tested in game. Checks owed:
+- Ratkin and Elementals: config only. A script read `npcdesc.cfg` and `equip.cfg` back against the previous commit: only the 113 Ratkin and Elementals templates and the 8 gazers changed.
+- Container rate, crafting menu fixes, Anniversary Painting, wrong-map fixes and the spawn point clean-up: a forced full compile on 2026-12-15 (`scripts\ecompile.exe -A -b -f -w`, 1425 scripts) gave 0 errors and only the 4 known `HALT_THRESHOLD` warnings. A script resolved every `mrcspawn.cfg` name against the itemdesc files: all exist.
+- Slayer, Bane and Broodkin changes: a forced full compile on 2026-12-15 (`scripts\ecompile.exe -A -b -f -w`, 1442 scripts) gave 0 errors and only the 4 known `HALT_THRESHOLD` warnings. A script also checked every gear set, weapon, loot group and spawn name the new templates use, and looked for name clashes in the 468 scripts that include one of the new files. Every quest target, quest giver and ability word was matched against the templates.
+- Review fixes: a forced full compile on 2026-12-15 (1442 scripts) gave 0 errors and only the 4 known `HALT_THRESHOLD` warnings. Config files were checked block by block with scripts.
+- Not tested in game, unless it says so. Checks owed:
+  - Test bed: run in a copy of the server with an empty world and a test client on 2026-12-15. Building ratkin, gazers and broodkin, travel, pads, gates, line of sight over the fence both ways, a fight, dying, an escaped monster going back, the 10 minute timer, `respawn`, removing, and a save and restart all worked. 22 monsters with abilities (21 bosses and specials of the Broodkin and the Eye Tyrant Matriarch) were each fought for about half a minute without a script error left. Still owed in the real client: how it looks, and shooting over the fence.
+  - Custom house design check: run in the same server copy on 2026-12-15 with a test client. A wall, a floor, a staircase and a roof piece went in; a forge, a tree, a floor tile on the border, two foreign multis and a forge sent as a roof were refused, and the design kept none of them. Erase and commit worked.
+  - Custom house: place one piece from every menu of the design tool (walls, doors, floors, stairs, roofs, misc, teleporters). None may be refused.
+  - Furniture: release and `.redeed` a chest with things in it, a locked chest, a dyed carpet and an Anniversary Painting, in all three house types; `.redeed` with a full backpack (refused, nothing lost).
+  - Static house: lock down, release, secure and unsecure from the sign. Give a house up while somebody uses a chest in it (it stays closed and goes on sale later). Keep the sign window open on a second character meanwhile (it closes).
+  - Custom house: buy an 11x7 foundation, open the design tool and commit without a change (no charge). Add one tile (500 gold).
+  - Transfer a guild house (refused) and a normal one, from the sign (answer yes, answer no, and let the minute pass) and with the deed.
+  - Scrolls: double-click two attack scrolls quickly (the second is refused). A wand in an anti-magic area (charge kept, and the next book spell costs reagents).
+  - Quest 205: hand in 200 iron ore. Strike a fire egg with a water weapon (it bursts and hurts the queen).
+  - Broodkin: spawn area groups 920 and 940 near each other while hidden (the hives fight; a Solen killed by the rival drops nothing); appear (they come for you). Kill one a rival had wounded (it drops loot).
+  - Broodkin: spawn three Nagini (names differ) and five Solen Workers. Hit an Insect Lord with an old Terathan Slayer (double damage, tooltip says Broodkin).
+  - Broodkin abilities: each boss once. Solen queens: an egg hatches after 10 seconds, smash one first. Matriarch: cut a webbed friend out. Hierophant: no damage while a serpent lives. Justicar: half of the judged player's damage comes back. Broodlord: half damage while a broodling lives. Destroyer: comes back up after digging in, also when its target leaves.
+  - Wars: place the four envoys, say "quest" and "standing". Do one quest of each kind (kill, bring items, eggs, nests, the Avenger's arms) and check `.standing` on both sides. Use `.questkill` to skip the grind and `.setstanding redsolen 700`: that side ignores you, strike one and they all attack, two minutes later they stop.
+  - Broodkin: kill a Gazer (two swarms, gone after 20 seconds, no loot). Kill a Seeker Thrall (none).
+  - Broodkin: `.action 4` and `.action 5` on bodies 728, 1293, 1644 and 1645.
+  - Slayer weapon: hit an armoured monster of another type with it and with the same plain weapon (same damage now); hit the slain type (double).
+  - Bane: smith a Dark Pagan weapon (tooltip "Bane of holy creatures"), hit a monster with 100 or more holy protection and one without. Smith an Iron weapon (no Bane line) and Dark Pagan armour (no Bane).
+  - Ratkin and Elementals: hit a Fire Elemental with fire (no damage, it heals a little) and the Cinder Lord with fire (heals). Spawn five Ratman Cleavers and check with `.info` that armour and protections differ and are whole numbers.
+  - Containers: sort a backpack by hand at normal speed (no refusals); a fourth lift within a second is refused.
+  - Crafting menu: in Tailoring and Carpentry, open a recipe on page 2 or later of a late category and press Back (same category and page; the page arrows still go to the right pages).
+  - Vendors: open the farmer, alchemist, provisioner, innkeeper, blacksmith and spellbook seller. Buy one restored item from each.
+  - Sledge Hammer: double-click it near a forge and anvil (smithing menu opens), and away from them (refused).
+  - Barbers: after a restart the log says "Removed N retired barber spawnpoints." and the barbers are gone.
+  - Vendor: tell one to follow, get more than 20 tiles ahead (it appears beside you).
+  - Arena: log out mid-duel, log back in (Ilshenar, arena exit).
+  - Static house with a stocked vendor and gold in it: demolish the house (the stock and a cheque are in the owner's bank). Hide inside and say "reveal thyself" (revealed; hidden staff are not).
+  - Hit effects of Dual Planar, Earth Fury and Water Fury show on the ground.
+  - Rose Rug: place one facing South and one facing East.
+  - Anniversary Painting: buy the deed for 10 tokens and redeem one for 360 points. Hang one each way, change the picture several times, move it with the decorating panel, then `.redeed` it and hang it facing the other way (same picture). A visitor without permission is refused. The picture is still there after a restart.
+  - Large Anniversary Painting: hang one each way and check that the four pieces line up; move it with the decorating panel (all four move).
   - House limit: place a third house on one account (allowed), and the sign's house count reads "of 50".
   - Panel (`.decorate` and the interior decorator) in a deed, a custom and a static house: target a player, a door, a movable item and a house teleporter (all refused). Walk a lockdown to the wall and raise it to the top floor (refused one step short of leaving). Move a bed (both halves move). Turn a chest and a chair. Pick another item. Walk out of the house and press an arrow (panel stops). A friend with lockdown permission can decorate; one without cannot.
   - `.flip`: turn a movable chest, a scarecrow and an animal trophy; a locked-down item is refused with the decorator hint.

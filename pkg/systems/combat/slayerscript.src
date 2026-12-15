@@ -16,8 +16,9 @@ program slayerscript(attacker, defender, weapon, armor, basedamage, rawdamage)
 	endif
 
     //Slayer checks moved to RecalcPhysicalDmg called by RecalcDmg - No additional logic is required here
-    //This script does nothing special when compared to mainhit, EXCEPT is piercing
-	rawdamage := RecalcDmg(attacker, defender, weapon, armor, basedamage, 1); //NOTE: All slayer scripts items are piercing
+    // 2026-12-15: slayer weapons no longer skip armour and shields (balance; the last argument was piercing = 1, and it
+    // applied to every target, not only the slain type). Same as mainhit now; the script stays for the tooltip and old items.
+	rawdamage := RecalcDmg(attacker, defender, weapon, armor, basedamage);
 	DealDamage(attacker, defender, weapon, armor, basedamage, rawdamage);
 
 endprogram

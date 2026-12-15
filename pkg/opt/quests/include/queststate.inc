@@ -11,6 +11,7 @@ use cfgfile;
 use datafile;
 
 include "include/objtype";
+include ":quests:queststanding";	// 2026-12-15: the Broodkin wars
 
 const QUESTPKG_DATAFILE := ":quests:queststate";
 const QUESTPKG_STATE_PROP := "QuestState";
@@ -106,6 +107,35 @@ endfunction
 // A quest with neither field set always passes. Used to decide whether a giver OFFERS a
 // fresh (not yet started) quest -- an already-active or ready-to-turn-in quest ignores this,
 // so a skill dropping mid-quest can't strand a player partway through.
+// 2026-12-15: plain items a quest wants on turn-in (BringItem / BringAmount), loose in the pack or its bags. 1 when all there.
+function QP_HasBringItems(who, elem)
+
+	var bring_objtype := CInt(GetConfigString(elem, "BringItem"));
+	if(!bring_objtype)
+		return 1;
+	endif
+	var have := 0;
+	foreach thing in EnumerateItemsInContainer(who.backpack)
+		if(thing.objtype == bring_objtype)
+			have := have + thing.amount;
+		endif
+	endforeach
+
+	return have >= CInt(GetConfigString(elem, "BringAmount"));
+endfunction
+
+// 2026-12-15: the Broodkin wars: MinStanding with StandingSide (queststanding.inc). A quest without a
+// StandingSide always passes. An unfinished quest is never taken away when the standing drops.
+function QP_MeetsStandingGate(who, elem)
+
+	var standing_side := GetConfigString(elem, "StandingSide");
+	if(!standing_side)
+		return 1;
+	endif
+
+	return FeudStandingOf(who, standing_side) >= CInt(GetConfigString(elem, "MinStanding"));
+endfunction
+
 function QP_MeetsSkillGate(who, elem)
 
 	var skill_id := CInt(GetConfigString(elem, "SkillId"));
@@ -231,6 +261,11 @@ function QP_StartQuest(who, questid)
 	if(QP_IsQuestOnCooldown(who, questid))
 		//QP_Debug("[QuestPkg] QP_StartQuest: quest "+CStr(questid)+" still on cooldown for "+who.name+", ignoring");
 		SendSysMessage(who, "That's not ready again yet.", 3, 73);
+		return 0;
+	endif
+
+	if(!QP_MeetsStandingGate(who, elem))
+		SendSysMessage(who, "They don't trust you enough for that yet.", 3, 73);
 		return 0;
 	endif
 
@@ -454,7 +489,7 @@ function QP_IsQuestReadyToTurnIn(who, questid)
 		return 0;
 	endif
 
-	return 1;
+	return QP_HasBringItems(who, elem);	// 2026-12-15
 endfunction
 
 function QP_CompleteQuest(who, questid, byref elem_in := 0)
@@ -488,6 +523,12 @@ function QP_CompleteQuest(who, questid, byref elem_in := 0)
 		endif
 	endif
 
+	// 2026-12-15: plain items (BringItem) are checked here and taken below, once the rewards exist
+	if(!QP_HasBringItems(who, elem))
+		SendSysMessage(who, "You don't have everything that was asked for.", 3, 73);
+		return 0;
+	endif
+
 	// 2026-09-23: rewards used to be created with unchecked calls AFTER the quest was
 	// recorded complete and the trophy destroyed, so a full pack lost them for good.
 	// Create the rewards first (pack, else at the feet); only then complete the quest.
@@ -515,6 +556,18 @@ function QP_CompleteQuest(who, questid, byref elem_in := 0)
 		rewards.append(reward);
 	endif
 
+	// 2026-12-15: take the plain items; if the stacks changed since the check, nothing is handed out
+	var bring_objtype := CInt(GetConfigString(elem, "BringItem"));
+	if(bring_objtype)
+		if(!ConsumeSubstance(who.backpack, bring_objtype, CInt(GetConfigString(elem, "BringAmount"))))
+			foreach made in rewards
+				DestroyItem(made);
+			endforeach
+			SendSysMessage(who, "You don't have everything that was asked for.", 3, 73);
+			return 0;
+		endif
+	endif
+
 	//QP_Debug("[QuestPkg] QP_CompleteQuest: completing quest "+CStr(questid)+" for "+who.name);
 	qstate["Completed"] := 1;
 	qstate["LastCompleted"] := ReadGameClock();
@@ -530,6 +583,12 @@ function QP_CompleteQuest(who, questid, byref elem_in := 0)
 	var reward_text := GetConfigString(elem, "RewardText");
 	if(reward_text)
 		SendSysMessage(who, reward_text, 3, 73);
+	endif
+
+	// 2026-12-15: the Broodkin wars
+	var standing_side := GetConfigString(elem, "StandingSide");
+	if(standing_side)
+		FeudQuestStanding(who, standing_side, CInt(GetConfigString(elem, "StandingReward")));
 	endif
 
 	return 1;

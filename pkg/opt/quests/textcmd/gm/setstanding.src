@@ -1,0 +1,39 @@
+// Synopsis: GM test tool -- set a player's standing with one side of the Broodkin wars: .setstanding <redsolen|blacksolen|terathan|ophidian> <-1000 to 1000>
+// 2026-12-15. See include/queststanding.inc. Reaching 1000 gives the title as it does in play.
+use uo;
+use os;
+use basic;
+
+include ":quests:queststanding";
+include ":staff:include/staff";
+
+program setstanding(who, text)
+
+	text := SplitWords(CStr(text));
+	if(text.size() < 2)
+		SendSysMessage(who, "Usage: .setstanding <redsolen|blacksolen|terathan|ophidian> <-1000 to 1000>");
+		return 0;
+	endif
+	var side := Lower(text[1]);
+	if(!(side in FeudSides()))
+		SendSysMessage(who, "The side must be redsolen, blacksolen, terathan or ophidian.");
+		return 0;
+	endif
+	var wanted := CInt(text[2]);
+
+	SendSysMessage(who, "Target the player.");
+	var subject := Target(who);
+	if(!subject)
+		SendSysMessage(who, "Cancelled.");
+		return 0;
+	elseif(!subject.IsA(POLCLASS_MOBILE) || subject.IsA(POLCLASS_NPC))
+		SendSysMessage(who, "That isn't a player character.");
+		return 0;
+	endif
+
+	FeudMoveStanding(subject, side, wanted - FeudStandingOf(subject, side));
+	LogCommand(who, GetProcess(GetPid()).name, subject.name + "/" + subject.serial, "Standing " + side + " set to " + FeudStandingOf(subject, side));
+	SendSysMessage(who, subject.name+" now has a standing of "+CStr(FeudStandingOf(subject, side))+" with "+FeudSideName(side)+".", 3, 73);
+	return 1;
+
+endprogram

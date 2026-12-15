@@ -12,17 +12,9 @@ include "include/objtype";
 include "include/random";
 include ":playervendor:include/escrow";
 
-const ESCROW_STORAGE_NAME := "Merchant Escrow";
 const TEST_ID_PREFIX := "PMTEST-";
 const TEST_VENDOR_NAME := "[TEST] Player Merchant";
 const DEBUG_PM_ESCROW_TEST := 1;
-const ENTRY_ID_IDX := 1;
-const ENTRY_OWNERSERIAL_IDX := 2;
-const ENTRY_ESCROWNAME_IDX := 3;
-const ENTRY_VENDORNAME_IDX := 4;
-const ENTRY_VENDORSERIAL_IDX := 5;
-const ENTRY_CREATED_IDX := 6;
-const ENTRY_OWNERNAME_IDX := 7;
 
 function DebugMsg(who, msg)
 	if(DEBUG_PM_ESCROW_TEST)
@@ -250,7 +242,6 @@ function SeedEscrowTests(who, entry_count, packs_per_entry, items_per_pack)
 			continue;
 		endif
 
-		escrow_root.name := "Player Merchant Escrow - " + TEST_VENDOR_NAME;
 		SetObjProperty(escrow_root, "ownerserial", who.serial);
 		SetObjProperty(escrow_root, "vendorserial", 0);
 		SetObjProperty(escrow_root, "vendorname", TEST_VENDOR_NAME);

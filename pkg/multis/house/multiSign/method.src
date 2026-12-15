@@ -100,6 +100,15 @@ endfunction
 //
 // Returns: 1 if true and 0 if false.
 ///////////////////////////////////////////////////////////
+// How far below a floor still counts as inside. 2026-12-15: 5 for static houses, whose
+// upper floors can hang over a street; the lists of what is inside use the same.
+function FloorTolerance(sign)
+	if(IsStaticHouseSign(sign))
+		return 5;
+	endif
+	return 12;
+endfunction
+
 exported function IsLocationInsideHouse(sign, byref loc_or_x, y := error, z := error, realm := error)
 	// Accepts either a single location-like object (x/y/z/realm members,
 	// e.g. from TargetCoordinates()) or explicit x, y, z[, realm] numbers --
@@ -131,8 +140,9 @@ exported function IsLocationInsideHouse(sign, byref loc_or_x, y := error, z := e
 
 	var fotage := GetObjProperty (sign, "footage");
 	var chk := 0;
+	var slack := FloorTolerance(sign);
 	foreach thing in fotage
-		var minz := CInt(thing[3]) - 12;
+		var minz := CInt(thing[3]) - slack;
 		if ( (rlm == sign.realm) &&
 			(x >= thing[1] && x <= thing[4]) &&
 			(yloc >= thing[2] && yloc <= thing[5]) &&
@@ -162,8 +172,9 @@ endfunction
 ///////////////////////////////////////////////////////////
 exported function IsObjectInsideHouse(byref sign, byref object)
 	var fotage := GetObjProperty (sign, "footage");
+	var slack := FloorTolerance(sign);
 	foreach thing in fotage
-		var minz := CInt(thing[3]) - 12;
+		var minz := CInt(thing[3]) - slack;
 		if ( (object.realm == sign.realm) &&
 			(object.x >= thing[1] && object.x <= thing[4]) &&
 			(object.y >= thing[2] && object.y <= thing[5]) &&
@@ -414,59 +425,34 @@ endfunction
 
 //////////////////////////////////////////////////////////
 //
-// Updates numlockdowns by ldamount after a check to
-// make sure we are not at maxlockdowns.
-// Usage: sign.UpdateLockdowns(5) will add 5 lockdowns
-// to numlockdowns. If ldamount is not passed it will
-// add 1 to numlockdowns.
-// Returns 1 if successful or 0 if we are at
-// maxlockdowns and -1 if we are at 0 numlockdowns
-// and if adding ldamount will drop us below 0
-// numlockdowns. This could happen when we are removing
-// lockdowns, it shouldn't but it could.
+// UpdateLockdowns( sign, ldamount ), UpdateSecures( sign, secamount )
+//
+// Uses up that many free lockdowns or secures; a negative number gives them back.
+// Returns 1, or -1 when there aren't enough left (nothing changes then).
+//
+// Always pass the amount: the engine only finds a method with the exact number of
+// arguments, so a call without it did nothing. 2026-12-15: that, and refusing to
+// count down from the maximum, meant static houses had no limits at all.
 //
 //////////////////////////////////////////////////////////
-exported function UpdateLockdowns( sign, ldamount := 1 )
-	var numlockdowns := CInt( GetObjProperty( sign, "RemainingLockdowns" ));
-	var maxlockdowns := CInt( GetObjProperty( sign, "MaxLockdowns" ));
-	if(numlockdowns == maxlockdowns)
-		return 0;
-	// elseif((numlockdowns + ldamount) < 0) // Original operation - kept for debugging purposes
-	elseif((numlockdowns - ldamount) < 0)
-		return -1;
-	endif
-	// numlockdowns := numlockdowns + ldamount; // Original operation - kept for debugging purposes
-	numlockdowns := numlockdowns - ldamount;
-	SetObjProperty(sign, "RemainingLockdowns", numlockdowns);
-	return 1;
+exported function UpdateLockdowns( sign, ldamount )
+	return UseUpHouseSlots( sign, "RemainingLockdowns", "MaxLockdowns", CInt( ldamount ));
 endfunction
 
-//////////////////////////////////////////////////////
-//
-// Updates numsecures by secamount after a check to
-// make sure we are not at maxsecures.
-// Usage: sign.UpdateSecures(5) will add 5 secures
-// to numsecures. If secamount is not passed it will
-// add 1 to numsecures.
-// Returns 1 if successful or 0 if we are at
-// maxsecures and -1 if we are at 0 numsecures
-// and if adding secamount will drop us below 0
-// numsecures. This could happen when we are removing
-// secures, it shouldn't but it could.
-//
-//////////////////////////////////////////////////////
-exported function UpdateSecures( sign, secamount := 1 )
-	var numsecures := CInt( GetObjProperty( sign, "RemainingSecures" ));
-	var maxsecures := CInt( GetObjProperty( sign, "MaxSecures" ));
-	if(numsecures == maxsecures)
-		return 0;
-	// elseif((numsecures + secamount) < 0) // Original operation - kept for debugging purposes
-	elseif((numsecures - secamount) < 0) // Original operation - kept for debugging purposes
+exported function UpdateSecures( sign, secamount )
+	return UseUpHouseSlots( sign, "RemainingSecures", "MaxSecures", CInt( secamount ));
+endfunction
+
+function UseUpHouseSlots( sign, free_prop, max_prop, amount )
+	var free_slots := CInt( GetObjProperty( sign, free_prop )) - amount;
+	if( free_slots < 0 )
 		return -1;
 	endif
-	// numsecures := numsecures + secamount; // Original operation - kept for debugging purposes
-	numsecures := numsecures - secamount;
-	SetObjProperty(sign, "RemainingSecures", numsecures);
+	var max_slots := CInt( GetObjProperty( sign, max_prop ));
+	if( free_slots > max_slots )
+		free_slots := max_slots;
+	endif
+	SetObjProperty( sign, free_prop, free_slots );
 	return 1;
 endfunction
 
@@ -1044,6 +1030,7 @@ exported function AddBan( sign, byref mobile )
 
 	banlist[len(banlist) + 1] := mobile.serial;
 	SetObjProperty(sign, "banlist", banlist);
+	RegisterBanWatch(sign);
 	return 1;
 
 endfunction
@@ -1274,8 +1261,12 @@ exported function GetItemsInHouse(sign)
 		return {};
 	endif
 	var itemlist := {};
+	var slack := 0;
+	if(IsStaticHouseSign(sign))
+		slack := FloorTolerance(sign);
+	endif
 	foreach thing in fotage
-		var holder := ListObjectsInBox(thing[1], thing[2], thing[3], thing[4], thing[5], thing[6], sign.realm);
+		var holder := ListObjectsInBox(thing[1], thing[2], thing[3] - slack, thing[4], thing[5], thing[6], sign.realm);
 		foreach obj in holder
 			if(!obj.isa(POLCLASS_MOBILE))
 				itemlist.append(obj);
@@ -1485,61 +1476,55 @@ exported function HasHousePermission(sign, byref mobile, perm_key)
 	return 0;
 endfunction
 
-// Items that mark a ban tile -- if a candidate drop spot has one of these on
-// it, dropping a banned player there could immediately re-trigger a ban and
-// loop. Keep in sync with the bantile Item blocks in config/itemdesc.cfg.
-var BANTILE_OBJTYPES		:= { 0x18889, 0x260FC };
-Const BANTILE_DROP_SEARCH_RADIUS	:= 6;
+// 2026-12-14: the invisible ban tiles are gone. Puts this sign on the list that
+// :house:banwatch checks; called by AddBan and by every sign's control script at
+// load ("#" globals are never saved). Does nothing when nobody is banned.
+exported function RegisterBanWatch(sign)
+	var banned := GetObjProperty(sign, "banlist");
+	if(!banned)
+		return 0;
+	endif
+	if(!len(banned))
+		return 0;
+	endif
+	set_critical(1); // banwatch.src takes signs off the same list
+	var watched := GetGlobalProperty("#house_ban_signs");
+	if(!watched)
+		watched := {};
+	endif
+	if(!(sign.serial in watched))
+		watched.append(sign.serial);
+		SetGlobalProperty("#house_ban_signs", watched);
+	endif
+	set_critical(0);
+	return 1;
+endfunction
 
-// 2026-09-03: moved here from house/walkOn.src and staticHousing/bantile/
-// walkOn.src (which had byte-for-byte duplicate copies of this and its two
-// helpers) so BootBannedFromHouse() below -- and any future ban-enforcement
-// call site -- can reuse the same safe-drop-spot search instead of a third
-// copy. Both walkOn.src files now call sign.GetBanTileDropSpot() instead of
-// their own private version.
-exported function GetBanTileDropSpot(sign)
-	var footage := GetObjProperty(sign, "footage");
+Const BAN_DROP_SEARCH_RADIUS	:= 6;
 
-	var xmin;
-	var xmax;
-	var ymax;
-	foreach box in footage
-		if(!xmin || box[1] < xmin)
-			xmin := box[1];
-		endif
-		if(!xmax || box[4] > xmax)
-			xmax := box[4];
-		endif
-		if(!ymax || box[5] > ymax)
-			ymax := box[5];
-		endif
-	endforeach
-
-	if(xmax && ymax)
-		var sespot := FindBanTileDropNear(xmax + 1, ymax + 1, sign.realm);
-		if(sespot)
-			return sespot;
-		endif
+// Where a banned player is put: the nearest walkable spot outside the
+// south-east corner, then the south-west one. 2026-12-14: measured from the
+// whole house multi (porch and steps included), and never a spot on a house.
+// Somebody left standing on the porch would still count as inside, so stepping
+// back in would not be noticed.
+exported function GetBanDropSpot(sign)
+	var bounds := GetBanHouseBounds(sign);
+	if(!bounds)
+		return struct{ x := sign.x, y := sign.y, z := sign.z };
 	endif
 
-	// South-east corner had nothing walkable within the search radius --
-	// try the south-west corner with the same pattern before giving up.
-	if(xmin && ymax)
-		var swspot := FindBanTileDropNear(xmin - 1, ymax + 1, sign.realm);
-		if(swspot)
-			return swspot;
-		endif
+	var dropspot := FindBanDropNear(sign, bounds[3] + 1, bounds[4] + 1);
+	if(dropspot)
+		return dropspot;
+	endif
+	dropspot := FindBanDropNear(sign, bounds[1] - 1, bounds[4] + 1);
+	if(dropspot)
+		return dropspot;
 	endif
 
-	// Neither corner turned up a walkable, non-bantile spot -- fall back to
-	// the south-west corner's raw coordinates rather than the sign (which
-	// can sit inside the envelope or under another ban tile).
-	var fallbackx := sign.x;
-	var fallbacky := sign.y;
-	if(xmin && ymax)
-		fallbackx := xmin - 1;
-		fallbacky := ymax + 1;
-	endif
+	// Nothing walkable near either corner -- use the south-west corner itself.
+	var fallbackx := bounds[1] - 1;
+	var fallbacky := bounds[4] + 1;
 	var fallback := GetStandingHeight(fallbackx, fallbacky, -128, sign.realm);
 	if(fallback.errortext)
 		return struct{ x := fallbackx, y := fallbacky, z := sign.z };
@@ -1547,13 +1532,50 @@ exported function GetBanTileDropSpot(sign)
 	return struct{ x := fallbackx, y := fallbacky, z := fallback.z };
 endfunction
 
-function FindBanTileDropNear(dropx, dropy, realm)
+// {west, north, east, south} of the house: the multi when there is one (plus the
+// front-steps row), otherwise the footage boxes.
+function GetBanHouseBounds(sign)
+	var house := SystemFindObjectBySerial(CInt(GetObjProperty(sign, "houseserial")));
+	if(house.IsA(POLCLASS_MULTI))
+		var dims := GetMultiDimensions(house.multiid);
+		if(dims)
+			return {house.x + dims.xmin, house.y + dims.ymin, house.x + dims.xmax, house.y + dims.ymax + 1};
+		endif
+	endif
+
+	var bounds := 0;
+	var boxes := GetObjProperty(sign, "footage");
+	foreach box in boxes
+		if(!bounds)
+			bounds := {box[1], box[2], box[4], box[5]};
+		else
+			if(box[1] < bounds[1])
+				bounds[1] := box[1];
+			endif
+			if(box[2] < bounds[2])
+				bounds[2] := box[2];
+			endif
+			if(box[4] > bounds[3])
+				bounds[3] := box[4];
+			endif
+			if(box[5] > bounds[4])
+				bounds[4] := box[5];
+			endif
+		endif
+	endforeach
+	return bounds;
+endfunction
+
+function FindBanDropNear(sign, dropx, dropy)
 	var radius := 0;
-	while(radius <= BANTILE_DROP_SEARCH_RADIUS)
-		var best;
+	while(radius <= BAN_DROP_SEARCH_RADIUS)
+		var best := 0;
 		var bestdist := -1;
-		foreach spot in GetStandingCoordinates(dropx, dropy, radius, -128, 127, realm)
-			if(IsBanTileSpot(spot.x, spot.y, spot.z, realm))
+		foreach spot in GetStandingCoordinates(dropx, dropy, radius, -128, 127, sign.realm)
+			if(GetStandingHeight(spot.x, spot.y, spot.z, sign.realm).multi)
+				continue;
+			endif
+			if(IsLocationInsideHouse(sign, spot))
 				continue;
 			endif
 			var dist := Abs(spot.x - dropx) + Abs(spot.y - dropy);
@@ -1570,22 +1592,13 @@ function FindBanTileDropNear(dropx, dropy, realm)
 	return 0;
 endfunction
 
-function IsBanTileSpot(x, y, z, realm)
-	foreach thing in ListItemsAtLocation(x, y, z, realm)
-		if(thing.objtype in BANTILE_OBJTYPES)
-			return 1;
-		endif
-	endforeach
-	return 0;
-endfunction
-
 // 2026-09-03: used by ban-enforcement call sites outside the bantile walk-on
 // trigger (secure containers, lockdown/release, ...) -- anywhere a banned
 // player manages to interact with something gated by HasHousePermission()
-// despite being physically inside the house, this boots them the same way
-// stepping on a bantile would.
+// despite being physically inside the house. 2026-12-14: also what walkOn.src
+// (stepping into a deed or custom house) and banwatch.src call.
 exported function BootBannedFromHouse(sign, byref mobile)
-	var dropspot := GetBanTileDropSpot(sign);
+	var dropspot := GetBanDropSpot(sign);
 	MoveObjectToLocation( mobile, dropspot.x, dropspot.y, dropspot.z, sign.realm, MOVEOBJECT_FORCELOCATION );
 	SendSysMessageCL(mobile, 501340, color := 33); // You have been banned from this house.
 endfunction

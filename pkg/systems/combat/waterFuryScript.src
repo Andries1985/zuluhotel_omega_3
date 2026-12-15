@@ -54,7 +54,7 @@ program waterFuryScript(attacker, defender, weapon, armor, basedamage, rawdamage
         endif
 
         PlaySoundEffect( targ , SFX_SPELL_ICE_STRIKE1);
-        PlayStationaryEffect( targ.x , targ.y , targ.z , 0x3789, speed:=30, loop:=30);
+        PlayStationaryEffect( targ.x , targ.y , targ.z , 0x3789, speed:=30, loop:=30, realm:=targ.realm ); // 2026-12-14: realm added, was invisible
         PlaySoundEffect( targ , SFX_SPELL_ICE_STRIKE2);
         ApplyElementalDamage( attacker , targ , 1 , spelldmg , DMGID_WATER );
 

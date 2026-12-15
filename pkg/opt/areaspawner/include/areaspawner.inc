@@ -994,8 +994,8 @@ endfunction
 // with that one function - nowhere else.
 function AreaSpawnerSlayTypes()
 	return array{
-		"Slime", "Ratkin", "Plant", "Animal", "Beholder", "Orc", "Terathan",
-		"Ophidian", "Animated", "Gargoyle", "Troll", "Giantkin", "Elemental",
+		"Slime", "Ratkin", "Plant", "Animal", "Beholder", "Orc", "Broodkin",	// 2026-12-15: Broodkin = Terathan + Ophidian
+		"Animated", "Gargoyle", "Troll", "Giantkin", "Elemental",
 		"Undead", "Daemon", "Dragonkin", "Human",
 		"Townsfolk"	// 2026-10-25: town NPC templates' Type since the ZH2.5 1.1.5 port (no slayer matches it)
 	};
@@ -1110,6 +1110,7 @@ function TryPlaceAreaSpawnerCustomNpc(realm, box, template, overrides, allow_wat
 	if( overrides )
 		if( overrides.name )
 			critter.name := overrides.name;
+			SetObjProperty(critter, "NameOptionDone", 1);	// 2026-12-15: no random title over a name staff chose (nameoption.inc)
 		endif
 		if( overrides.str )
 			SetBaseStrength(critter, Cint(overrides.str));

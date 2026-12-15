@@ -20,6 +20,19 @@ program flip (who)
         return;
     endif
 
+    // 2026-12-15 (review): only what you carry, or what lies within 3 tiles; it turned things in other people's
+    // packs and on the far side of the screen.
+    var holder := targetfurniture;
+    while (holder.container)
+        holder := holder.container;
+    endwhile
+    if (holder.serial != who.serial)
+        if (holder.serial != targetfurniture.serial || Distance(who, targetfurniture) > 3)
+            SendSysMessage(who, "You can only turn things you carry or that lie next to you.");
+            return;
+        endif
+    endif
+
     var desc_info := GetItemDescInfo(targetfurniture.graphic);
     var rotate_to := CInt(desc_info.RotateTo);
     if (!rotate_to)

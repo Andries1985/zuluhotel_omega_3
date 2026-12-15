@@ -207,10 +207,20 @@ program itemdata(parms)
 				endif
 				case(hitscript_name)
 					"slayerscript":
+						// 2026-12-15: the old words Terathan and Ophidian count as Broodkin (hitscriptinc.inc CurrentSlayType); a
+						// weapon with both shows one line
+						var slay_shown := "";
 						foreach	creature in SplitWords(GetObjProperty( xObject , "SlayType" ))
-							prop.clilocid := 1070722; ; // Nothing
-							prop.values := array {"Double damage vs "+creature};
-							allprops.append(prop);
+							var slay_word := creature;
+							if(slay_word == "Terathan" or slay_word == "Ophidian")
+								slay_word := "Broodkin";
+							endif
+							if(slay_word != slay_shown)
+								slay_shown := slay_word;
+								prop.clilocid := 1070722; ; // Nothing
+								prop.values := array {"Double damage vs "+slay_word};
+								allprops.append(prop);
+							endif
 						endforeach
 					"piercingscript":
 						prop.clilocid := 1070722; ; // Nothing
@@ -249,6 +259,14 @@ program itemdata(parms)
 						prop.values := array {"Extra damage to summons"};
 						allprops.append(prop);
 				endcase
+
+				// 2026-12-15: crafted Bane weapons (blacksmithy.cfg "Bane", hitscriptinc.inc GetBaneMultiplier)
+				var weapon_bane := GetObjProperty(xObject, "Bane");
+				if(weapon_bane)
+					prop.clilocid := 1070722; // Nothing
+					prop.values := array {"Bane of "+lower(CStr(weapon_bane))+" creatures: 1.5x damage"};
+					allprops.append(prop);
+				endif
 
 				var ElementalDamage := GetObjProperty(xObject, "ElementalDamage");
 				if(ElementalDamage)

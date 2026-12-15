@@ -11,6 +11,7 @@ use os;
 // general boot-time dispatch point for anything similar added later.
 
 Start_Script(":customhousing:decaywatcher");
+Start_Script(":house:banwatch"); // 2026-12-14: replaces the ban tiles
 
 while (1)
     Sleep(600);

@@ -34,6 +34,11 @@ program WarforkofAstralStorms(who,fork)
 		SendSysMessage(who, "You must select a mobile.");
 		fork.color := GetObjProperty(fork, "EnchantColor");
 		return 0;
+	// 2026-12-15 (review): it struck players in safe and no-PK areas, the dead and staff.
+	elseif (what.dead or what.cmdlevel > who.cmdlevel or WarforkBlocked( who, what ))
+		SendSysMessage(who, "You can't attack that here.");
+		fork.color := GetObjProperty(fork, "EnchantColor");
+		return 0;
 	elseif (!CheckLineOfSight( who, what ))
 		SendSysMessage(who, "You can't see that.");
 		fork.color := GetObjProperty(fork, "EnchantColor");
@@ -51,6 +56,21 @@ program WarforkofAstralStorms(who,fork)
 
 endprogram
 
+// The rule for blows between players: hitscriptinc.inc IsPvPBlockedByArea.
+function WarforkBlocked( who, what )
+
+	if( who.cmdlevel or what.isa(POLCLASS_NPC) or what.serial == who.serial )
+		return 0;
+	endif
+	foreach area_prop in ( array{ "NOPKAREA", "InSafeArea" } )
+		if( GetObjProperty( who, area_prop ) or GetObjProperty( what, area_prop ) )
+			return 1;
+		endif
+	endforeach
+	return 0;
+
+endfunction
+
 function EleFury(who, targ)
 
 	var spelldmg := CalcSpellDamage( who, targ , 3 );
@@ -65,7 +85,7 @@ function EleFury(who, targ)
 
 	spelldmg := spelldmg + CalcSpellDamage( who , targ , 3 );
 	PlaySoundEffect( targ , SFX_SPELL_ICE_STRIKE1);
-	PlayStationaryEffect( targ.x , targ.y , targ.z , 0x3789, 30, 30, targ.realm);
+	PlayStationaryEffect( targ.x , targ.y , targ.z , 0x3789, 30, 30, 0, targ.realm); // 2026-12-14: the realm sat in the explode slot
 	PlaySoundEffect( targ , SFX_SPELL_ICE_STRIKE2);
 
 	spelldmg := Resisted( who , targ , 8 , spelldmg );

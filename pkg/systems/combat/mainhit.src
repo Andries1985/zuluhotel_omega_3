@@ -12,6 +12,11 @@ program mainhit(attacker, defender, weapon, armor, basedamage, rawdamage)
 			rawdamage	:= attacker[6];
 			attacker 	:= attacker[1];
 		endif
+
+		// 2026-12-15: a monster that died in the middle of its swing is gone by now.
+		if( !attacker || !defender )
+			return;
+		endif
 		
 	    rawdamage := RecalcDmg( attacker , defender , weapon , armor , basedamage );
 

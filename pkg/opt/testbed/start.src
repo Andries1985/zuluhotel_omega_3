@@ -1,0 +1,9 @@
+// start.src -- the server runs this to its end before it lets anybody in, so the keeper gets a script of its own (2026-12-15).
+use os;
+
+program testbed_start()
+
+	Start_Script( ":testbed:keeper" );
+	return 1;
+
+endprogram

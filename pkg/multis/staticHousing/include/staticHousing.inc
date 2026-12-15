@@ -26,7 +26,7 @@ function IsLocationWithinStaticHouseSign(sign, x, y, z)
 	foreach thing in footage
 		if((x >= thing[1] && x <= thing[4]) &&
 		   (y >= thing[2] && y <= thing[5]) &&
-		   (z >= thing[3] && z <= thing[6]))
+		   (z >= thing[3] - 5 && z <= thing[6])) // 2026-12-15: 5 lower, as in IsLocationInsideHouse
 			return 1;
 		endif
 	endforeach
@@ -85,7 +85,7 @@ function IsItemInsideHouse(byref owner, sign, item)
 		if ( (item.realm == sign.realm) &&
 			(item.x >= thing[1] && item.x <= thing[4]) &&
 			(item.y >= thing[2] && item.y <= thing[5]) &&
-			(item.z >= thing[3] && item.z <= thing[6]) )
+			(item.z >= thing[3] - 5 && item.z <= thing[6]) )
 			chk := 1;
 			break;
 		endif

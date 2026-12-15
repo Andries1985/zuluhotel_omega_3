@@ -30,6 +30,7 @@ include "include/paragonread";	// 2026-12-11: ParagonDamageMultiplier (a paragon
 include ":karmafame:karmafame";
 //include "include/mobileutil";
 include "include/astralfights";
+include "include/brooddamage";	// 2026-12-15: BroodDamageTaken / BroodDamageDealt (the Broodkin bosses)
 //include ":combat:shilcombat";
 //include "include/areas";
 //include "include/classes";
@@ -170,6 +171,21 @@ function ApplyTheDamage( who, by_who, dmg, attack_type := DMGID_PHYSICAL, pvp_cu
 		//endif
 	endif
 	
+	// 2026-12-15: the Broodkin bosses' damage rules (include/brooddamage.inc)
+	if( by_who )
+		if( by_who.isA(POLCLASS_NPC) )
+			dmg := BroodDamageDealt( by_who, dmg );
+		endif
+	endif
+	if( who.isA(POLCLASS_NPC) )
+		if( GetObjProperty( who, "BroodHook" ) )
+			dmg := BroodDamageTaken( who, by_who, dmg, attack_type );
+		endif
+	endif
+	if( dmg <= 0 )
+		return 0;
+	endif
+
 	// 2026-12-09: CProp SlainOnlyBy (the Tainted shrines): a DMGID_* mask; a lethal blow of any other type leaves
 	// the NPC at 1 HP (staff .kill calls mobile.kill() and is not affected)
 	if( who.isA(POLCLASS_NPC) )

@@ -30,6 +30,10 @@ program change_owner(who, deed)
 		SendSysMessage(who, "Error: Could not find the house for this deed. Page a GM.", color := 33);
 		return 0;
 	endif
+	if(IsActiveGuildHouseMulti(home))	// 2026-12-15 (review)
+		SendSysMessage(who, "This is a guild house. The guild has to choose another house first.", color := 33);
+		return 0;
+	endif
 	// Begin sign CProps (sign resolved above, before the cap check)
 	var old_owner_serial := GetObjProperty(sign, "ownerserial");
 	var old_owner := SystemFindObjectBySerial(old_owner_serial, SYSFIND_SEARCH_OFFLINE_MOBILES);

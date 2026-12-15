@@ -1,0 +1,139 @@
+// keeper.src -- the keeper of the test bed (2026-12-15), started by start.src. Every 3 seconds, and only in squares with a player in them:
+//   - a monster outside its pen (it dug, teleported or was called up by another one) goes back inside
+//   - the name of a moongate shows above it when you are close
+
+use uo;
+use os;
+use basic;
+
+include ":testbed:testbed";
+
+const TB_ROUND_SECONDS := 3;
+
+program testbed_keeper()
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var tk_round := 0;
+	while( 1 )
+		Sleep( TB_ROUND_SECONDS );
+		tk_round := tk_round + 1;
+		var tk_visited := dictionary;
+		foreach tk_player in EnumerateOnlineCharacters()
+			if( tk_player.realm == TB_REALM )
+				var tk_key := TB_SquareOf( tk_player );
+				if( tk_key != "" )
+					var tk_here := array{};
+					if( tk_visited.exists( tk_key ) )
+						tk_here := tk_visited[tk_key];
+					endif
+					tk_here.append( tk_player );
+					tk_visited[tk_key] := tk_here;
+				endif
+			endif
+		endforeach
+		foreach tk_key in ( tk_visited.keys() )
+			TB_KeepSquare( tk_key );
+			if( tk_round % 2 )
+				var tk_players := tk_visited[tk_key];
+				foreach tk_player in tk_players
+					TB_ShowLabels( tk_player );
+				endforeach
+			endif
+			SleepMS( 5 );
+		endforeach
+	endwhile
+
+endprogram
+
+function TB_ShowLabels( tk_player )
+
+	foreach tk_gate in ListItemsNearLocationOfType( tk_player.x, tk_player.y, tk_player.z, 3, TB_GATE, tk_player.realm )
+		PrintTextAbovePrivate( tk_gate, tk_gate.name, tk_player );
+	endforeach
+
+endfunction
+
+function TB_KeepSquare( tk_key )
+
+	var tk_corner := TB_CornerOf( tk_key );
+	foreach tk_mob in ListMobilesInBox( tk_corner.x, tk_corner.y, -128, tk_corner.x + TB_SIZE - 1, tk_corner.y + TB_SIZE - 1, 127, TB_REALM )
+		if( TB_IsPenMonster( tk_mob ) )
+			TB_KeepInside( tk_mob, tk_key );
+		endif
+	endforeach
+
+endfunction
+
+// Not a player, a pet, a hireling or one of the people in the center.
+function TB_IsPenMonster( tk_mob )
+
+	if( !tk_mob.isA( POLCLASS_NPC ) )
+		return 0;
+	endif
+	if( tk_mob.dead or tk_mob.hidden )
+		return 0;	// hidden: still at its spawner's staging spot, or under the ground
+	endif
+	if( GetObjProperty( tk_mob, "master" ) or tk_mob.script == "tamed" )
+		return 0;
+	endif
+	var tk_point := SystemFindObjectBySerial( CInt( GetObjProperty( tk_mob, "SpawnPoint" ) ) );
+	if( tk_point )
+		if( GetObjProperty( tk_point, "TestBed" ) == "service" )
+			return 0;
+		endif
+	endif
+	return 1;
+
+endfunction
+
+function TB_KeepInside( tk_mob, tk_key )
+
+	var tk_home := TB_HomeOf( tk_mob );
+	if( !tk_home )
+		// nobody's: it belongs to the pen it stands nearest to
+		var tk_corner := TB_CornerOf( tk_key );
+		var tk_col := CInt( ( tk_mob.x - tk_corner.x ) / TB_CELL );
+		var tk_row := CInt( ( tk_mob.y - tk_corner.y ) / TB_CELL );
+		if( tk_col > 4 )
+			tk_col := 4;
+		endif
+		if( tk_row > 4 )
+			tk_row := 4;
+		endif
+		if( tk_col == 2 and tk_row == 2 )
+			SetObjProperty( tk_mob, "guardkill", 1 );	// loose in the center: gone, without loot
+			tk_mob.kill();
+			return 0;
+		endif
+		tk_home := TB_CellMiddle( tk_key, tk_col, tk_row );
+	endif
+	if( tk_mob.x >= tk_home.x - TB_PEN_LOW and tk_mob.x <= tk_home.x + TB_PEN_HIGH )
+		if( tk_mob.y >= tk_home.y - TB_PEN_LOW and tk_mob.y <= tk_home.y + TB_PEN_HIGH )
+			return 0;
+		endif
+	endif
+	MoveObjectToLocation( tk_mob, tk_home.x, tk_home.y, 0, TB_REALM, MOVEOBJECT_FORCELOCATION );
+	return 1;
+
+endfunction
+
+// The middle of the pen this monster came from, through the one that called it up if need be: struct{ x, y } or 0.
+function TB_HomeOf( tk_mob )
+
+	var tk_point := SystemFindObjectBySerial( CInt( GetObjProperty( tk_mob, "SpawnPoint" ) ) );
+	if( !tk_point )
+		var tk_leader := SystemFindObjectBySerial( CInt( GetObjProperty( tk_mob, "LeaderSerial" ) ) );
+		if( !tk_leader )
+			return 0;
+		endif
+		tk_point := SystemFindObjectBySerial( CInt( GetObjProperty( tk_leader, "SpawnPoint" ) ) );
+		if( !tk_point )
+			return 0;
+		endif
+	endif
+	if( GetObjProperty( tk_point, "TestBed" ) != "pen" )
+		return 0;
+	endif
+	return struct{ "x" := tk_point.x, "y" := tk_point.y };
+
+endfunction

@@ -1,0 +1,13 @@
+// web.src -- control script of the Terathan Matriarch's web (2026-12-15): gone after 8 seconds, like the hold itself.
+
+use uo;
+use os;
+
+program web( web_item )
+
+	Sleep( 8 );
+	if( web_item.serial )
+		DestroyItem( web_item );
+	endif
+
+endprogram

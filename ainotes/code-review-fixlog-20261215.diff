@@ -1,0 +1,2248 @@
+--- a/.claude/skills/escript-gotchas/SKILL.md
++++ b/.claude/skills/escript-gotchas/SKILL.md
+@@ -168,3 +168,11 @@
+ - **Engine behavior questions** (damage caps, vitals scaling, module function semantics) go to the `engine\` clone's `pol-core/pol/module/*.cpp`, not this repo's scripts.
+ - **POL3.0** = this repo. **POL2.5** = separate shard, don't assume a fix here applies there or vice versa without checking.
+ 
++**31. `who.weapon` is never empty; unarmed means the one shared fists object.** The engine (`uoscrobj.cpp` MBR_WEAPON, `charactr.cpp` ctor) returns `gamestate.wrestling_weapon`, a single item for the whole server. `if( who.weapon )` is always true, and a CProp or `speed_mod` written to it changes every unarmed player and NPC until the restart. Before writing to a weapon, or to test for bare hands, read `GetEquipmentByLayer( who, 1 )` and `( who, 2 )` (found 2026-12-15 in egg.src, eggsmash.src, broodabilities.inc).
++
++**32. `text["WORD"]` gives only the first letter of the match.** Fine as a yes/no test, but `CInt( text["WATER"] )` is 0. Use `Find( text, "WATER", 1 )` (`use basic;`, 1-based, 0 = not found) for a number (eggsmash.src, 2026-12-15).
++
++**33. `Run_Script_To_Completion` can't ask for anything.** `Target()`, gumps and `Sleep` need a pause, which the engine refuses there: `Target()` returns an error at once, so the script thinks the player cancelled. Ask in the caller, or use `Run_Script`, which waits. The static house sign's lock and secure buttons had never worked because of this (2026-12-15).
++
++**34. `Start_Script` starts the child only after the caller pauses.** Destroying the item you hand it in the same breath leaves the child with a dead reference. Wait for `GetProcess( proc.pid )` to end first (spawnpointmanager.src, 2026-12-15). `GetProcess( 0 )` is the calling script itself, so check `proc.errortext` before.
++
+--- a/.claude/subagent-briefing.md
++++ b/.claude/subagent-briefing.md
+@@ -50,6 +50,7 @@
+ - Packet hooks and logon scripts (2026-10-01): a `ReceiveFunction` hook returning 0 lets the core run its own handler anyway; return 1 to stop it (to refuse a login: send 0x82, `DisconnectClient`, `return 1`). `scripts/misc/logon.ecl` runs before every package's `logon.ecl`, each to completion with no interleaving and with `Sleep` doing nothing, so login checks need no locks or "in progress" markers, and anything that must run before a character is announced goes at the top of `scripts/misc/logon.src`. A mobile ref is true only while the character is logged in; `DFFindElement(..., DF_NO_CREATE)` returns 0 (not an error) for a missing element.
+ - Login policy (2026-10-01) lives in `pkg/systems/accounts/include/accounts.inc`; the rules are per DiscordID: staff exempt, at most `MaxDiscordsOnline` characters online, all from one IP, no other DiscordID on that IP unless every DiscordID there has an account in the same household. `ACCT_AdmitCharacter( who )` is the gate, called first thing in `scripts/misc/logon.src` and `reconnect.src`, and it judges only from characters that are online right now. Households are per ACCOUNT (the `HouseholdId` account property, owner's decision); the household record's `Members` list is rebuilt from the accounts by `ACCT_SyncHouseholdMembers()`, never edited by hand. Don't refuse a login and then log the character out instantly: that hands players an instant logout.
+ - NPC stats (2026-09-30): the `BaseStrmod`/`BaseIntmod`/`BaseDexmod` CProps are gone, folded into each template's STR/INT/DEX; every template also sets `RunSpeed` (the engine's step pacing, otherwise taken from base DEX at spawn). Max HP/Mana/Stam come from the template's HITS/MANA/STAM fields, changed per instance with `SetNpcVitalOverride` (`:attributes:npcvitals`), never by raising Str/Int/Dex. Stat limits: base 6000, temp mod ±3000 — `SetAttributeTemporaryMod` REJECTS an out-of-range value (mod left unchanged), it does not clamp. The engine does not save temp mods to the world file (only base/cap/lock), so a mod set on an NPC is gone after a restart.
++- Engine traps (2026-12-15, skill gotchas 31-34): `who.weapon` of an unarmed mobile is ONE fists object shared by the server, so use `GetEquipmentByLayer`; `text["WORD"]` returns one letter, use `Find`; no `Target()`/gump/`Sleep` inside `Run_Script_To_Completion`; a `Start_Script` child only starts after the caller pauses.
+ 
+ ## Reporting back
+ - Report findings and `file:line` citations, not full file dumps.
+--- a/config/equip.cfg
++++ b/config/equip.cfg
+@@ -2403,7 +2403,7 @@
+ 	Equip	0x76a8
+ 	Equip	0x76a9
+ 	Equip	0x76aa
+-	Equip	0x76av
++	Equip	0x76ab
+ 	Equip	0x76ac
+ }
+ 
+--- a/pkg/items/containers/commands/player/flip.src
++++ b/pkg/items/containers/commands/player/flip.src
+@@ -20,6 +20,19 @@
+         return;
+     endif
+ 
++    // 2026-12-15 (review): only what you carry, or what lies within 3 tiles; it turned things in other people's
++    // packs and on the far side of the screen.
++    var holder := targetfurniture;
++    while (holder.container)
++        holder := holder.container;
++    endwhile
++    if (holder.serial != who.serial)
++        if (holder.serial != targetfurniture.serial || Distance(who, targetfurniture) > 3)
++            SendSysMessage(who, "You can only turn things you carry or that lie next to you.");
++            return;
++        endif
++    endif
++
+     var desc_info := GetItemDescInfo(targetfurniture.graphic);
+     var rotate_to := CInt(desc_info.RotateTo);
+     if (!rotate_to)
+--- a/pkg/items/deed/commands/player/redeed.src
++++ b/pkg/items/deed/commands/player/redeed.src
+@@ -8,6 +8,7 @@
+ 
+ include ":containers:storageAreas";
+ include ":house:utility";
++include "include/furnituredeed";
+ include "include/housetravel";	// FindHouseAtSpot
+ 
+ program textcmd_redeed( mobile )
+@@ -47,6 +48,11 @@
+ 	endif
+ 
+ 
++	if( GetObjProperty( house, "Emptying" ))	// 2026-12-15 (review)
++		SendSysMessage( mobile, "This house is being emptied.", color := 33 );
++		return 0;
++	endif
++
+ 	var targ := Target( mobile );
+ 	if( !targ )
+                 SendSysMessage( mobile, "Cancelled." );
+@@ -76,8 +82,11 @@
+ 			SendSysMessage( mobile, "You need to be the owner or co-owner to do that!" );
+ 			return 0;
+ 		else
++			if( !CreateItemInBackpack( mobile, 0x7009 ))	// 2026-12-15 (review): first the deed, then the barrel
++				SendSysMessage( mobile, "Your backpack is full." );
++				return 0;
++			endif
+ 			DestroyItem( targ );
+-			CreateItemInBackpack( mobile, 0x7009 );
+ 			return 1;
+ 		endif
+ 	endif
+@@ -118,36 +127,6 @@
+ 		return 0;
+ 	endif
+  
+-	//var exceptional_type := GetObjProperty( targ, "ExceptionalType" ),
+-	var exceptional := GetObjProperty( targ, "IsExceptional" ),
+-		itemname := GetObjProperty( targ, "BaseName" ),
+-		deedname := GetObjProperty( targ, "DeedName" ),
+-		color := GetObjProperty( targ, "DeedColor" ),
+-		CraftedBy := GetObjProperty( targ , "CraftedBy"),
+-		CraftedWith := GetObjProperty( targ , "CraftedWith"),
+-		ided := GetObjProperty( targ , "IDed" );
+-
+-	// 2026-12-14: an Anniversary Painting's chosen picture goes onto the deed, kept as
+-	// the south graphic (east is one higher). deed/use.src puts it back on the wall.
+-	var painting_picture := 0;
+-	if( targ.objtype == 0xAED9 )
+-		painting_picture := targ.graphic;
+-	elseif( targ.objtype == 0xAEDA )
+-		painting_picture := targ.graphic - 1;
+-	endif
+-
+-	// foreach item in created
+-	// 	if( item.IsA( POLCLASS_CONTAINER ))
+-	// 		var content := EnumerateItemsInContainer( item );
+-	// 		foreach thing in content
+-	// 			MoveItemToContainer( thing, mobile.backpack );
+-	// 			SleepMS(5);
+-	// 		endforeach
+-	// 	endif
+-	// 	DestroyItem( item );
+-	// 	SleepMS(5);
+-	// endforeach
+-
+ 	// 2026-12-14: a deeded item used one lockdown, on its last piece. It is given
+ 	// back below, but only if that piece really is locked down.
+ 	var refund_sign := 0;
+@@ -161,106 +140,40 @@
+ 		endif
+ 	endif
+ 
++	// 2026-12-15 (review): the deed is made first. The furniture used to be destroyed before that, so a full
++	// backpack lost it, and everything in it that did not fit or carried another lock was destroyed too.
++	var LockIDs := {};
+ 	foreach item in created
+-		if( item.isA( POLCLASS_CONTAINER ) )
+-			var content := EnumerateItemsInContainer( item );
+-			var LockIDs := {}, id;
+-			if( len( content ) )
+-				SendSysmessage( mobile , "All the items from the " + item.desc + " as been moved in your pack." );
+-			endif
+-			
+-			id := GetObjProperty(item, "LockID");
+-			if(id)
+-				LockIDs.append(id);
+-			endif
+-			foreach thing in EnumerateItemsInContainer(mobile.backpack)
+-				id := GetObjProperty(thing, "LockID");
+-				if(id)
+-					if(id in LockIDs)
+-						DestroyItem(thing);
+-					endif
+-				endif
+-			endforeach
+-			var bankbox	:= CP_GetStorageContainerForMobile( mobile, bank_region, CP_NOCREATE );
+-			if(bankbox)
+-				foreach thing in EnumerateItemsInContainer(bankbox)
+-					id := GetObjProperty(thing, "LockID");
+-					if(id)
+-						if(id in LockIDs)
+-							DestroyItem(thing);
+-						endif
+-					endif
+-				endforeach
+-			endif
+-			foreach thing in content
+-				id := GetObjProperty(thing, "LockID");
+-				if(id)
+-					if(id in LockIDs)
+-						//Print("In Redeed Function: Destroying Locked Thing " + thing.desc );
+-						DestroyItem(thing);
+-						SleepMS(5);
+-					endif
+-				else
+-					thing.movable := 1;			
+-					//Print("In Redeed Function: Moved Thing to Backpack " + thing.desc );
+-					var result := MoveItemToContainer( thing , mobile.backpack, -1, -1, 2 );
+-					//Print("MoveItemToContainer Result: " + result );
+-					SleepMS(5);
+-				endif
+-				
+-			endforeach
++		var id := GetObjProperty( item, "LockID" );
++		if( id && !( id in LockIDs ))
++			LockIDs.append( id );
+ 		endif
+-
+-		item.movable := 1;
+-		MoveItemToContainer(item, mobile.backpack);
+-		DestroyItem( item );
+-		SleepMS(5);
+ 	endforeach
+ 
++	if( !FurnitureToDeed( mobile, targ, 1 ))
++		return 0;
++	endif
+ 	if( refund_sign )
+ 		refund_sign.AddLockdown();
+ 	endif
+-	
+ 
+-	
+-	var the_deed := CreateItemInBackpack( mobile, deed_objtype );
+-	if( the_deed.errortext )
+-			SendSysMessage( mobile, "Error couldn't create deed in your backpack -->"+the_deed.errortext );
+-			return 0;
++	// The keys of a locked chest go with it.
++	if( LockIDs.size() )
++		var keyplaces := { mobile.backpack };
++		var bankbox	:= CP_GetStorageContainerForMobile( mobile, bank_region, CP_NOCREATE );
++		if( bankbox )
++			keyplaces.append( bankbox );
++		endif
++		foreach keyplace in keyplaces
++			var keylist := EnumerateItemsInContainer( keyplace );
++			foreach thing in keylist
++				if( thing.IsKey() && ( GetObjProperty( thing, "LockID" ) in LockIDs ))
++					DestroyItem( thing );
++				endif
++			endforeach
++		endforeach
+ 	endif
+ 
+-	the_deed.color := color;
+-	if( painting_picture )
+-		SetObjProperty( the_deed, "PaintingPicture", painting_picture );
+-	endif
+- 
+-    //if( exceptional_type )
+-	if( exceptional )
+-		//SetObjProperty( the_deed, "ExceptionalType", exceptional_type );
+-		SetObjProperty( the_deed, "IsExceptional", exceptional );
+-		if (CraftedBy)
+-			SetObjProperty( the_deed , "CraftedBy" , CraftedBy);
+-		endif
+-	endif
+-	if( CraftedWith )
+-		SetObjProperty( the_deed , "CraftedWith" , CraftedWith);
+-	endif
+- 
+-	if( itemname )
+-			SetObjProperty( the_deed, "BaseName", itemname );
+-	endif
+-
+-	if( deedname )
+-			SetObjProperty( the_deed, "DeedName", deedname );
+-	endif
+-
+-	if( ided )
+-			SetObjProperty( the_deed , "IDed" , ided );
+-	endif
+-	
+-	if( GetObjProperty( the_deed , "DeedName" ) )	// 2026-12-04: a deed with no stored name keeps its own
+-		SetName( the_deed , GetObjProperty( the_deed , "DeedName" ) );
+-	endif
+ 	SendSysMessage( mobile, "You successfully place the deed in your backpack." );
+ 	
+ 	return 1;
+--- a/pkg/items/deed/deed/use.src
++++ b/pkg/items/deed/deed/use.src
+@@ -146,6 +146,10 @@
+ function DeedHasLockdown ( who, sign )
+ 	if ( !sign )
+ 		return 1;
++	endif
++	if ( GetObjProperty( sign, "Emptying" ) )	// 2026-12-15 (review)
++		SendSysMessage( who, "This house is being emptied.", color := 33 );
++		return 0;
+ 	endif
+ 	if ( GetLockdownsLeft( sign ) > 0 )
+ 		return 1;
+@@ -226,13 +230,14 @@
+ 		foreach item in ( component )
+ 			broken := SplitWords ( item );
+ 			the_item := CreateItemAtLocation( targ.x + CInt(broken[2]), targ.y + CInt(broken[3]), CInt(zed), CInt(broken[1]), 1, targ.realm );
+-			the_item.movable := 0;
+-			if ( RetainColor )
+-				the_item.color := deed.color;
+-			endif
+ 			if ( !the_item )
+ 				failed := 1;
+ 				break;
++			endif
++			the_item.movable := 0;
++			the_item.saveonexit := 0;	// 2026-12-15 (review): until the player says yes; a restart in between left both the furniture and the deed
++			if ( RetainColor )
++				the_item.color := deed.color;
+ 			endif
+ 			if ( painting_picture )
+ 				if ( the_item.objtype == 0xAED9 )
+@@ -245,15 +250,13 @@
+ 			created.Append ( the_item );
+ 			the_serials.Append ( the_item.serial );
+ 		endforeach
+-	elseif ( failed == 1 )
+-		foreach thing in created
+-			if ( thing.serial in the_serials )
+-				DestroyItem ( thing );
+-				SleepMS ( 5 );
+-			endif
+-		endforeach
+-		DestroyItem ( the_item );
+-	return 0;
++		// 2026-12-15 (review): this stood in an "elseif" that could never be reached, so the deed was used up
++		// for furniture with a piece missing.
++		if ( failed )
++			destroy_parts ( created );
++			SendSysMessageCL ( who, 1156219, color := 33 ); // You cannot place this there!
++			return 0;
++		endif
+ 	elseif ( outside == 1 )
+ 		SendSysMessageCL ( who, 500275, color := 33 ); // You can only build this in a house.
+ 		return 0;
+@@ -265,9 +268,15 @@
+ 		return 0;
+ 	endif
+ 
+-	if(PlacedWell(who))
++	var keep_it := PlacedWell(who);
++	if ( keep_it )
++		// 2026-12-15 (review): asked again; a co-owner could use up the last lockdown while the question was open.
++		keep_it := DeedHasLockdown ( who, sign );
++	endif
++	if ( keep_it )
+ 		var created_size := CInt ( created.Size() );
+ 		foreach part in created
++			part.saveonexit := 1;
+ 			if ( part.IsKey() )
+ 				continue;
+ 			endif
+--- a/pkg/items/deed/include/carpet.inc
++++ b/pkg/items/deed/include/carpet.inc
+@@ -4,6 +4,10 @@
+ // unused old one). Returns 1 when placed, so the caller keeps the deed otherwise.
+ function CreateCarpet(who, x1, y1, x2, y2, carpet_z, carpet_color, carpet_type, carpet_deed, sign, carpet_tiles)
+ 
++	if(GetObjProperty(sign, "Emptying"))	// 2026-12-15 (review)
++		SendSysMessage(who, "This house is being emptied.", color := 33);
++		return 0;
++	endif
+ 	// 2026-12-15: static houses too; they have no house multi, so a carpet was free there.
+ 	if(who.multi || sign.IsStaticHouseSign())
+ 		var lockdowns := GetObjProperty(sign, "RemainingLockdowns");
+--- a/pkg/multis/customhousing/include/house.inc
++++ b/pkg/multis/customhousing/include/house.inc
+@@ -7,8 +7,10 @@
+ include "housefriends";
+ include "include/objtype";
+ include ":house:multihouse_settings";
++include ":house:transferconsent";
+ include "include/omegacache_utils";
+ include "include/housevendors";
++include "include/furnituredeed";
+ include ":guilds:include/guildconstants";
+ include ":guilds:items/guildstone/companions";
+ include ":houseExtras:settings";
+@@ -651,6 +653,7 @@
+ 					item.usescript := oldscript;
+ 					EraseObjProperty (item, "secured");
+ 					EraseObjProperty (item, "oldscript");
++					EraseObjProperty (item, "houseserial");
+ 				elseif (IsLockedToCustomSign (sign, item))
+ 					item.movable := 1;
+ 					item.decayat := ReadGameClock() + 1;
+@@ -722,8 +725,31 @@
+ 		return;
+ 	endif
+ 
+-	if (who and who.acctname)
+-		UnregisterAccountHouseSign (sign, who.acctname);
++	if (IsActiveGuildHouseMulti (SystemFindObjectBySerial (ResolveCustomHouseSerial (sign))))	// 2026-12-15 (review)
++		SendSysMessage (who, "This is a guild house. The guild has to choose another house first.", color := 33);
++		return;
++	endif
++
++	// 2026-12-15: the new owner has to agree. Limit and guild house are asked again: a minute may have passed.
++	if (!NewOwnerAccepts (who, newowner, sign))
++		return;
++	endif
++	if (IsActiveGuildHouseMulti (SystemFindObjectBySerial (ResolveCustomHouseSerial (sign))))
++		return;
++	endif
++	if ((newowner.cmdlevel == 0) and !sign.IsOwner (newowner) and !IsAccountUnderHouseCap (newowner.acctname))
++		SendSysMessage (who, "That person already owns the maximum number of houses allowed on their account!");
++		return;
++	endif
++
++	// 2026-12-15 (review): the account on the sign; it was the one of whoever used the sign, so a transfer by
++	// staff left the house counting for its old owner.
++	var former_acct := GetObjProperty (sign, "owneracct");
++	if (!former_acct)
++		former_acct := who.acctname;
++	endif
++	if (former_acct)
++		UnregisterAccountHouseSign (sign, former_acct);
+ 	endif
+ 	EraseObjProperty (sign, "housefriends");
+ 	// 2026-09-22: the shared-core lists survived a transfer, so the old owner's
+@@ -938,23 +964,10 @@
+ 	// piece of it, like on the classic and static signs.
+ 	var deed_objtype := CInt (GetObjProperty (item, "DeedObjType"));
+ 	if (deed_objtype)
+-		var deed := CreateItemInBackpack (owner, deed_objtype);
+-		if (!deed)
+-			SendSysMessage (owner, "Your backpack is full.", color := 33);
++		// 2026-12-15 (review): one shared function; this copy destroyed what was stored inside and
++		// forgot the maker, quality, name and picture.
++		if (!FurnitureToDeed (owner, item, 0))
+ 			return;
+-		endif
+-		deed.color := CInt (GetObjProperty (item, "DeedColor"));
+-		var part_serials := GetObjProperty (item, "OtherItems");
+-		if (part_serials)
+-			foreach part_serial in part_serials
+-				var part := SystemFindObjectBySerial (part_serial);
+-				if (part)
+-					DestroyItem (part);
+-				endif
+-			endforeach
+-		endif
+-		if (item)
+-			DestroyItem (item);
+ 		endif
+ 		SendSysMessage (owner, "The deed has been placed in your backpack.", color := 66);
+ 	else
+--- a/pkg/multis/customhousing/include/housefixtures.inc
++++ b/pkg/multis/customhousing/include/housefixtures.inc
+@@ -6,6 +6,7 @@
+ // left the doors unlocked and the teleporters unlinked.)
+ use uo;
+ use os;
++use cfgfile;
+ 
+ include "include/housedesign";
+ 
+@@ -92,11 +93,18 @@
+ 
+ // Tiles that came with the foundation, which the deed already paid for. They are
+ // part of house.house_parts, so billing has to start from them.
++// 2026-12-15 (review): counted in config/multis.cfg, as the engine does. The formula that was
++// here was right for only 14 of the 104 foundations (up to 5 tiles off, 500 gold each).
+ function CustomHouse_FoundationParts (house)
+-	var dims := GetMultiDimensions (house.multiid);
+-	if (!dims)
++	var multis_cfg := ReadConfigFile ("::multis");
++	if (!multis_cfg)
+ 		return 0;
+ 	endif
+-	return (3 + dims.xmax - dims.xmin) * (1 + dims.ymax - dims.ymin) - 3;
++	var foundation := FindConfigElem (multis_cfg, CInt (house.multiid));
++	if (!foundation)
++		return 0;
++	endif
++	var tiles := GetConfigStringArray (foundation, "static");
++	return tiles.size();
+ endfunction
+ 
+--- a/pkg/multis/customhousing/scripts/customhousedeed.src
++++ b/pkg/multis/customhousing/scripts/customhousedeed.src
+@@ -100,6 +100,13 @@
+ 			DestroyItem(created.bankkey);
+ 			DestroyMulti(created.house);
+ 			return;
++		// 2026-12-15 (review): asked again; somebody could hand over a house in the meantime.
++		elseif (!IsAccountUnderHouseCap (character.acctname))
++			SendSysMessage (character, "You already own the maximum number of houses allowed on this account.", color := 33);
++			DestroyItem(created.packkey);
++			DestroyItem(created.bankkey);
++			DestroyMulti(created.house);
++			return;
+ 		elseif (!character.spendgold (extracharges))
+ 			SendSysMessage (character, "You don't have enough money");
+ 			DestroyItem(created.packkey);
+@@ -124,7 +131,12 @@
+ 		created.house.setcustom(1);
+ 		// 2026-12-14: the price just paid covers the foundation's own tiles. They
+ 		// count as paid, or the first commit would bill them a second time.
+-		var baseparts := CustomHouse_FoundationParts (created.house);
++		// 2026-12-15 (review): the real number, straight from the new design.
++		var first_tiles := created.house.house_parts;
++		var baseparts := CInt (first_tiles.size());
++		if (!baseparts)
++			baseparts := CustomHouse_FoundationParts (created.house);
++		endif
+ 		SetObjProperty (created.house, "customhouse_paidparts", baseparts);
+ 		SetObjProperty (created.house, "customhouse_baseparts", baseparts);
+ 		sign :=CreateItemAtLocation( where.x+dims.xmin, where.y+dims.ymax+1, where.z+7, 0xFFF4, 1, where.realm );
+--- a/pkg/multis/house/banwatch.src
++++ b/pkg/multis/house/banwatch.src
+@@ -52,6 +52,17 @@
+ function ForgetBanSign(sign_serial)
+ 	// Critical: AddBan may be adding a sign to the same list.
+ 	set_critical(1);
++	// 2026-12-15 (review): a ban added since the check must not lose its sign.
++	var hsign := SystemFindObjectBySerial(CInt(sign_serial));
++	if (hsign)
++		var banned := GetObjProperty(hsign, "banlist");
++		if (banned)
++			if (len(banned))
++				set_critical(0);
++				return;
++			endif
++		endif
++	endif
+ 	var watched := GetGlobalProperty("#house_ban_signs");
+ 	if (watched)
+ 		var idx := sign_serial in watched;
+--- a/pkg/multis/house/include/multihouse_settings.inc
++++ b/pkg/multis/house/include/multihouse_settings.inc
+@@ -1,6 +1,7 @@
+ use cfgfile;
+ use os;
+ use uo;
++use guilds;
+ 
+ UnloadConfigFile( ":house:settings" );
+ var	housing_cfg := ReadConfigFile(":house:settings");
+@@ -143,3 +144,18 @@
+ endfunction
+ 
+ 
++// 2026-12-15 (review): 1 when a guild has this house (the multi) as its guild house. Such a house can't change
++// owner: the guild master keeps access to everything in it, so the seller could empty the buyer's chests.
++function IsActiveGuildHouseMulti( house )
++	var gh_id := GetObjProperty( house, "GuildHouse" );
++	if( !gh_id )
++		return 0;
++	endif
++	foreach gh_guild in ( ListGuilds() )
++		if( CInt( gh_guild.guildid ) == CInt( gh_id ) && CInt( gh_guild.getprop( "GuildHouse" ) ) == CInt( house.serial ) )
++			return 1;
++		endif
++	endforeach
++	return 0;
++endfunction
++
+--- a/pkg/multis/house/include/transferconsent.inc
++++ b/pkg/multis/house/include/transferconsent.inc
+@@ -1 +1,34 @@
++// transferconsent.inc -- the new owner of a house has to agree (2026-12-15). Handing one over used to go through at once, so
++// anybody could fill another player's house limit with houses they did not want.
++// Used by the classic sign (multiSign/use.src) and the custom sign (customhousing include/house.inc). A house deed in a trade
++// needs no question: the new owner uses it themselves.
+ 
++use uo;
++use os;
++
++include ":mdgumps:yesNo";
++
++const TRANSFER_ANSWER_SECONDS := 60;
++
++// 1 when the player said yes. The caller checks owner, limit and guild house again afterwards: a minute may have passed.
++function NewOwnerAccepts( oldowner, newowner, sign )
++
++	if( newowner.isA( POLCLASS_NPC ) )
++		return 0;
++	endif
++	var tc_owner := CInt( GetObjProperty( sign, "ownerserial" ) );
++	SendSysMessage( oldowner, "Waiting for " + newowner.name + " to accept the house...", color := 88 );
++	var tc_yes := YesNo( newowner, oldowner.name + " wants to give you the house at " + sign.x + ", " + sign.y + ". It counts for your house limit. Do you accept it?", delay := TRANSFER_ANSWER_SECONDS );
++	if( !tc_yes )
++		SendSysMessage( oldowner, newowner.name + " did not accept the house.", color := 33 );
++		return 0;
++	endif
++	if( CInt( GetObjProperty( sign, "ownerserial" ) ) != tc_owner )
++		SendSysMessage( oldowner, "That house has a new owner already.", color := 33 );
++		SendSysMessage( newowner, "That house has a new owner already.", color := 33 );
++		return 0;
++	endif
++	return 1;
++
++endfunction
++
+--- a/pkg/multis/house/multiDeed/changeOwner.src
++++ b/pkg/multis/house/multiDeed/changeOwner.src
+@@ -28,6 +28,10 @@
+ 	endif
+ 	if(!home)
+ 		SendSysMessage(who, "Error: Could not find the house for this deed. Page a GM.", color := 33);
++		return 0;
++	endif
++	if(IsActiveGuildHouseMulti(home))	// 2026-12-15 (review)
++		SendSysMessage(who, "This is a guild house. The guild has to choose another house first.", color := 33);
+ 		return 0;
+ 	endif
+ 	// Begin sign CProps (sign resolved above, before the cap check)
+--- a/pkg/multis/house/multiDeed/use.src
++++ b/pkg/multis/house/multiDeed/use.src
+@@ -66,6 +66,12 @@
+   var blocked_reason := GetHousePlacementBlock(who, housetype, where);
+   if(blocked_reason)
+     SendSysMessage(who, blocked_reason, color := 33);
++    return;
++  endif
++
++  // 2026-12-15 (review): asked again; somebody could hand over a house while the target cursor was open.
++  if((who.cmdlevel == 0) and !IsAccountUnderHouseCap(who.acctname))
++    SendSysMessage(who, "You already own the maximum number of houses allowed on this account.", color := 33);
+     return;
+   endif
+ 
+--- a/pkg/multis/house/multiSign/control.src
++++ b/pkg/multis/house/multiSign/control.src
+@@ -12,6 +12,7 @@
+ include "include/sysevent";
+ include "include/objtype";
+ include "include/housing";
++include "include/furnituredeed";
+ include "include/omegacache_utils";
+ include ":guilds:include/guildconstants";
+ include ":guilds:items/guildstone/companions";
+@@ -247,16 +248,10 @@
+ 			2:	if(GetObjProperty(itemt, "lockeddown") && (itemt.movable == 0))
+ 					// This must remain first in the list for deeded items.
+ 					if(DeedObjType)
+-						itemt := CreateItemInBackpack(event.source, CInt(DeedObjType));
+-						if(!itemt)
+-							SendSysMessageCL(event.source, 1045150, {}, 3, 33);	// "There is not enough room in your backpack for the deed."
++						// 2026-12-15 (review): shared; this copy destroyed what was stored inside.
++						if(!FurnitureToDeed(event.source, itemt, 0))
+ 							return;
+ 						endif
+-						itemt.color := CInt(DeedColor);
+-						foreach part in OtherItems
+-							itemt := SystemFindObjectBySerial(part);
+-							DestroyItem(itemt);
+-						endforeach
+ 						house_sign.AddLockdown();
+ 						return;
+ 					endif
+@@ -273,6 +268,7 @@
+ 						EraseObjProperty(itemt, "boxserial");
+ 					endif
+ 					EraseObjProperty(itemt, "signserial");
++					EraseObjProperty(itemt, "houseserial");
+ 					itemt.movable := 1;
+ 					EraseObjProperty(itemt, "lockeddown");
+ 					SetObjProperty(house_sign, "RemainingLockdowns", GetObjProperty(house_sign, "RemainingLockdowns") + 1);
+@@ -287,6 +283,7 @@
+ 					itemt.usescript := oldscript;
+ 					SetObjProperty(house_sign, "RemainingSecures", GetObjProperty(house_sign, "RemainingSecures") + 1);
+ 					EraseObjProperty(itemt, "signserial");
++					EraseObjProperty(itemt, "houseserial");
+ 					EraseObjProperty(itemt, "oldscript");
+ 					itemt.movable := 1;
+ 					SendSysMessageCL(event.source, 501657, color := 33); // (no longer locked down)
+@@ -388,6 +385,7 @@
+ 			SendSysMessage(event.source, "The container is locked down and your house has been credited one secure container.", color := 66);
+ 		else
+ 			itemt.movable := 1;
++			EraseObjProperty(itemt, "houseserial");
+ 			SendSysMessage(event.source, "The container is no longer locked down and your house has been credited one secure container.");
+ 		endif
+ 	else
+--- a/pkg/multis/house/multiSign/use.src
++++ b/pkg/multis/house/multiSign/use.src
+@@ -8,7 +8,9 @@
+ include ":containers:storageAreas";
+ include ":houseExtras:settings";
+ include ":house:multihouse_settings";
++include ":house:transferconsent";
+ include "include/housing";
++include "include/furnituredeed";
+ include "include/housesigngump";
+ include "include/housedesign";
+ include "include/omegacache_utils";
+@@ -391,8 +393,8 @@
+ 			11: ListBan(sign, who);                                       //list bans
+ 			12: DeleteBan(sign, who);                                     //remove a ban
+ 			13:	if((oserial == who.serial) or (who.cmdlevel > 2))          //transfer ownership
++					SendSysMessage(who, "Transfer the house to whom?");
+ 					var targetow := Target(who);
+-					SendSysMessage(who, "Transfer the house to whom?");
+ 					if(ChangeHouseOwner(who, targetow, sign, bank_region) == 1)
+ 						SendSysMessage(who, "House transfer was successful.", color := 66);
+ 					else
+@@ -724,6 +726,13 @@
+ 	if(!newowner || !newowner.acctname)
+ 		return 0;
+ 	endif
++	// 2026-12-15 (review): also refused for a guild house, and the house itself gets the new owner below. Only the sign
++	// did, so the seller still counted as the owner for the guild system.
++	var moved_house := SystemFindObjectBySerial(CInt(GetObjProperty(sign, "houseserial")));
++	if(IsActiveGuildHouseMulti(moved_house))
++		SendSysMessage(oldowner, "This is a guild house. The guild has to choose another house first.", color := 33);
++		return 0;
++	endif
+ 	if(oldownerserial == newowner.serial)
+ 		return 0;
+ 	// 2026-10-09: the cap is skipped when the house already belongs to this account (a transfer to an alt leaves the count unchanged).
+@@ -731,6 +740,17 @@
+ 		SendSysMessage(newowner, "You already own the maximum number of houses allowed on this account.", color := 33);
+ 		return 0;
+ 	else
++		// 2026-12-15: the new owner has to agree. Limit and guild house are asked again: a minute may have passed.
++		if(!NewOwnerAccepts(oldowner, newowner, sign))
++			return 0;
++		endif
++		if(IsActiveGuildHouseMulti(moved_house))
++			return 0;
++		endif
++		if((newowner.cmdlevel == 0) and !sign.IsOwner(newowner) and !IsAccountUnderHouseCap(newowner.acctname))
++			SendSysMessage(newowner, "You already own the maximum number of houses allowed on this account.", color := 33);
++			return 0;
++		endif
+ 		var chk;
+ 		var builtdeed := GetObjProperty(sign, "builtdeed");
+ 		if(builtdeed)
+@@ -766,6 +786,10 @@
+ 		endif
+ 		SetObjProperty(sign,    "ownerserial", newowner.serial);
+ 		SetObjProperty(sign,    "owneracct",   newowner.acctname);
++		if(moved_house)
++			SetObjProperty(moved_house, "ownerserial", newowner.serial);
++			SetObjProperty(moved_house, "owneracct", newowner.acctname);
++		endif
+ 		RegisterAccountHouseSign(sign, newowner.acctname);
+ 		EraseObjProperty(sign, "coowners");
+ 		EraseObjProperty(sign, "friendlist");
+@@ -1913,18 +1937,10 @@
+ 		2:
+ 			if(GetObjProperty(itemt, "lockeddown") && (itemt.movable == 0))
+ 				if(DeedObjType)
+-					var deed := CreateItemInBackpack(who, CInt(DeedObjType));
+-					if(!deed)
+-						SendSysMessageCL(who, 1045150, {}, 3, 33);
++					// 2026-12-15 (review): shared; this copy destroyed what was stored inside.
++					if(!FurnitureToDeed(who, itemt, 0))
+ 						return;
+ 					endif
+-					deed.color := CInt(DeedColor);
+-					foreach part in OtherItems
+-						var partitem := SystemFindObjectBySerial(part);
+-						if(partitem)
+-							DestroyItem(partitem);
+-						endif
+-					endforeach
+ 					sign.AddLockdown();
+ 					return;
+ 				endif
+@@ -1940,6 +1956,7 @@
+ 					EraseObjProperty(itemt, "boxserial");
+ 				endif
+ 				EraseObjProperty(itemt, "signserial");
++				EraseObjProperty(itemt, "houseserial");
+ 				itemt.movable := 1;
+ 				EraseObjProperty(itemt, "lockeddown");
+ 				SetObjProperty(sign, "RemainingLockdowns", GetObjProperty(sign, "RemainingLockdowns") + 1);
+@@ -1953,6 +1970,7 @@
+ 				itemt.usescript := oldscript2;
+ 				SetObjProperty(sign, "RemainingSecures", GetObjProperty(sign, "RemainingSecures") + 1);
+ 				EraseObjProperty(itemt, "signserial");
++				EraseObjProperty(itemt, "houseserial");
+ 				EraseObjProperty(itemt, "oldscript");
+ 				itemt.movable := 1;
+ 				SendSysMessageCL(who, 501657, color := 66);
+--- a/pkg/multis/staticHousing/commands/gm/removeStaticDeed.src
++++ b/pkg/multis/staticHousing/commands/gm/removeStaticDeed.src
+@@ -35,6 +35,10 @@
+ 
+ 	var signserial := target_item.serial;
+ 	var package_count := PurgeStaticHouseEntry(target_item);
++	if(package_count < 0)
++		SendSysMessage(who, "Not removed yet: something in it is being used or is being packed right now. Try again in a few minutes.", color := 33);
++		return 0;
++	endif
+ 	SHDebug("Static house entry purged by " + who.name + ": sign=" + signserial + " packages=" + package_count);
+ 	SendSysMessage(who, "The static house is removed. " + package_count + " package(s) went to the owner's escrow.", color := 66);
+ 	return 1;
+@@ -46,6 +50,10 @@
+ 	var package_count := 0;
+ 	if(GetObjProperty(sign, "owneracct") && !GetObjProperty(sign, "NewHouse"))
+ 		var result := STH_ReturnToMarket(sign, "Your house was removed by staff");
++		// 2026-12-15 (review): the sign stays until everything is packed.
++		if(result.failed || result.busy)
++			return -1;
++		endif
+ 		package_count := result.packages;
+ 	endif
+ 
+--- a/pkg/multis/staticHousing/commands/gm/staticDeed.src
++++ b/pkg/multis/staticHousing/commands/gm/staticDeed.src
+@@ -56,6 +56,11 @@
+ 		return 0;
+ 	endif
+ 
++	if (!SignReachesHouse(spot, boxes))
++		SendSysMessage(who, "Some of the house is more than 32 tiles from there, and nothing in it would find its sign. Hang it nearer the middle, or make the house smaller. Nothing was made.", color := 33);
++		return 0;
++	endif
++
+ 	// Somebody else may have set up the house next door in the meantime.
+ 	if (HF_RemoveOverlap(levels, realm))
+ 		SendSysMessage(who, "Part of this now belongs to another static house. Start again. Nothing was made.", color := 33);
+@@ -71,6 +76,17 @@
+ 	SendSysMessage(who, "Its doors stay unlocked until somebody buys it.", color := 66);
+ 	return 1;
+ endprogram
++
++// 2026-12-15 (review): everything that asks "which house is this?" (lockdowns, deeds, .house, .decorate) looks for a
++// sign within 32 tiles (scripts/include/housing.inc, staticHousing.inc).
++function SignReachesHouse(spot, boxes)
++	foreach box in boxes
++		if (spot.x - box[1] > 32 || box[4] - spot.x > 32 || spot.y - box[2] > 32 || box[5] - spot.y > 32)
++			return 0;
++		endif
++	endforeach
++	return 1;
++endfunction
+ 
+ function PricePerTile(who)
+ 	var elem := HP_Settings();
+--- a/pkg/multis/staticHousing/include/housepanel.inc
++++ b/pkg/multis/staticHousing/include/housepanel.inc
+@@ -72,8 +72,9 @@
+ 			break;
+ 		endif
+ 		note := "";
+-		if (who.realm != realm && pressed != HP_BTN_DONE)
+-			// A house is on one map.
++		if (who.realm != realm)
++			// A house is on one map. 2026-12-15 (review): also on Done, or the sign and the limits were worked
++			// out on the new map with the old map's floor.
+ 			houses := {};
+ 			realm := who.realm;
+ 			note := "You changed maps, so this starts again.";
+--- a/pkg/multis/staticHousing/include/housereset.inc
++++ b/pkg/multis/staticHousing/include/housereset.inc
+@@ -19,12 +19,14 @@
+ include ":house:multihouse_settings";
+ include ":houseExtras:settings";
+ include ":playervendor:include/escrow";
++include "include/housesigngump";
+ include ":guilds:include/guildconstants";
+ include ":guilds:items/guildstone/companions";
+ 
+ const STH_PACK_MAX_ITEMS	:= 100;
+ const STH_PACK_MAX_WEIGHT	:= 40000;
+ const STH_EMPTY_PASSES		:= 3;
++const STH_EMPTY_SECONDS		:= 1800;	// how long it keeps trying while something can't be packed
+ 
+ const STH_HOUSE_TELEPORTER	:= 0x15000;
+ const STH_TELEPORTER_KIT	:= 0x11EB7;
+@@ -126,7 +128,18 @@
+ endfunction
+ 
+ // Locked down, secured or placed by another house: two houses may share a wall.
++// 2026-12-15 (review): not a loose item, nor one fixed by this house. Releasing an item used to leave its old
++// "houseserial" behind, so goods that once stood in another house were not packed.
+ function STH_BelongsElsewhere(sign, thing)
++	if (thing.movable)
++		return 0;
++	endif
++	var fixed_by := array{"lockeddown", "secured", "signserial", "displaycontainer"};
++	foreach mark_name in fixed_by
++		if (CInt(GetObjProperty(thing, mark_name)) == sign.serial)
++			return 0;
++		endif
++	endforeach
+ 	var links := array{"houseserial", "signserial", "lockeddown", "secured"};
+ 	foreach link_name in links
+ 		var linked := CInt(GetObjProperty(thing, link_name));
+@@ -278,6 +291,12 @@
+ 	// A locked down container was swapped for a lookalike that can't be opened.
+ 	var old_objtype := CInt(GetObjProperty(thing, "olditem"));
+ 	if (old_objtype)
++		// 2026-12-15 (review): reserved first. One that is in use could not be destroyed afterwards, and
++		// the new one was a second copy.
++		if (!ReserveItem(thing))
++			job.failed := job.failed + 1;
++			return;
++		endif
+ 		var original := STH_PackNew(job, old_objtype);
+ 		if (original)
+ 			original.name := thing.name;
+@@ -287,6 +306,8 @@
+ 				SetObjProperty(original, "LockID", GetObjProperty(thing, "LockID"));
+ 			endif
+ 			DestroyItem(thing);
++		else
++			ReleaseItem(thing);
+ 		endif
+ 		return;
+ 	endif
+@@ -298,7 +319,12 @@
+ // Takes every house mark off an item, so it is an ordinary one again.
+ function STH_Unfix(thing)
+ 	if (GetObjProperty(thing, "secure") || GetObjProperty(thing, "secured"))
+-		thing.usescript := CStr(GetObjProperty(thing, "oldscript"));
++		// 2026-12-15 (review): CStr() of a missing one gave the error's text as the script name.
++		var old_script := GetObjProperty(thing, "oldscript");
++		if (!old_script)
++			old_script := "";
++		endif
++		thing.usescript := CStr(old_script);
+ 	endif
+ 	if (GetObjProperty(thing, "displaycontainer"))
+ 		var shown := EnumerateItemsInContainer(thing);
+@@ -331,6 +357,17 @@
+ 		parts.append(thing);
+ 	endif
+ 
++	// 2026-12-15 (review): the same here, or the deed was a second copy of furniture somebody was using.
++	var held := {};
++	foreach part in parts
++		if (!ReserveItem(part))
++			job.failed := job.failed + 1;
++			STH_LetGo(held);
++			return;
++		endif
++		held.append(part);
++	endforeach
++
+ 	var left_inside := 0;
+ 	foreach part in parts
+ 		if (part.IsA(POLCLASS_CONTAINER))
+@@ -338,14 +375,21 @@
+ 		endif
+ 	endforeach
+ 	if (left_inside)
++		STH_LetGo(held);
+ 		return; // never destroy a chest that still holds something
+ 	endif
+ 
+ 	var deed := STH_PackNew(job, deed_objtype);
+ 	if (!deed)
++		STH_LetGo(held);
+ 		return;
+ 	endif
+-	deed.color := CInt(GetObjProperty(thing, "DeedColor"));
++	var deed_color := GetObjProperty(thing, "DeedColor");
++	if (deed_color != error)
++		deed.color := CInt(deed_color);
++	elseif (thing.IsCarpet())
++		deed.color := thing.color; // 2026-12-15 (review): a dyed carpet lost its colour
++	endif
+ 	var kept_props := array{"BaseName", "DeedName", "CraftedBy", "CraftedWith", "IsExceptional", "IDed"};
+ 	foreach prop_name in kept_props
+ 		var prop_value := GetObjProperty(thing, prop_name);
+@@ -366,6 +410,12 @@
+ 	foreach part in parts
+ 		part.movable := 1;
+ 		DestroyItem(part);
++	endforeach
++endfunction
++
++function STH_LetGo(held)
++	foreach part in held
++		ReleaseItem(part);
+ 	endforeach
+ endfunction
+ 
+@@ -508,7 +558,8 @@
+ 	var gone := array{
+ 		"owneracct", "ownerserial", "ownername", "signname", "friendlist", "coowners", "banlist",
+ 		"perm_lockdown", "perm_secure", "perm_eject", "perm_ban", "perm_teleporter",
+-		"numhteles", "numomegacache", "maxnumomegacache", "barrelserial", "Vendors", "Emptying"
++		"numhteles", "numomegacache", "maxnumomegacache", "barrelserial", "Vendors", "Emptying",
++		"EmptyingSince", "EmptyPackages", "#EmptyingBy", "nodecay"
+ 	};
+ 	foreach prop_name in gone
+ 		EraseObjProperty(sign, prop_name);
+@@ -557,8 +608,32 @@
+ 
+ // Empties the house, puts it up for sale and lets the owner know. "why" starts the
+ // message, e.g. "You gave up your house". Returns what STH_EmptyHouse does.
+-function STH_ReturnToMarket(sign, why)
++// 2026-12-15 (review): one script at a time, and the house stays closed ("Emptying") while something in it can't be
++// packed: the doors used to open with those things lying loose. sign/control.src tries again every two minutes, for
++// half an hour at most. last_try 1: the sign is being destroyed, so there is no later.
++function STH_ReturnToMarket(sign, why, last_try := 0)
++	var my_pid := GetPid();
++	set_critical(1);
++	var worker := GetObjProperty(sign, "#EmptyingBy");
++	if (worker)
++		if (CInt(worker[1]) && CInt(worker[1]) != my_pid)
++			var worker_proc := GetProcess(CInt(worker[1]));
++			if (worker_proc)
++				if (worker_proc.name == worker[2])
++					set_critical(0);
++					return struct{"packages" := 0, "items" := 0, "failed" := 0, "busy" := 1};
++				endif
++			endif
++		endif
++	endif
++	SetObjProperty(sign, "#EmptyingBy", array{my_pid, GetProcess(my_pid).name});
+ 	SetObjProperty(sign, "Emptying", why);
++	if (!GetObjProperty(sign, "EmptyingSince"))
++		SetObjProperty(sign, "EmptyingSince", ReadGameClock());
++	endif
++	set_critical(0);
++
++	HouseSign_CloseOthers(sign, 0, "This house is being emptied, so its sign was closed.");
+ 
+ 	// Vendors pay out by themselves; give them a moment to leave.
+ 	if (CloseVendorsInHouse(sign))
+@@ -566,13 +641,23 @@
+ 	endif
+ 
+ 	var result := STH_EmptyHouse(sign);
++	result.+busy := 0;
++	var package_count := CInt(GetObjProperty(sign, "EmptyPackages")) + result.packages;
++	if (result.failed && !last_try)
++		if (ReadGameClock() - CInt(GetObjProperty(sign, "EmptyingSince")) < STH_EMPTY_SECONDS)
++			SetObjProperty(sign, "EmptyPackages", package_count);
++			EraseObjProperty(sign, "#EmptyingBy");
++			return result;
++		endif
++	endif
++
+ 	var where := GetObjProperty(sign, "signname");
+ 	if (!where)
+ 		where := "A house";
+ 	endif
+ 	var notice := CStr(why) + " (" + CStr(where) + " at " + sign.x + ", " + sign.y + ").";
+-	if (result.packages)
+-		notice := notice + " Everything inside is in escrow, in " + result.packages + " package(s). Use .escrow to collect it within one year.";
++	if (package_count)
++		notice := notice + " Everything inside is in escrow, in " + package_count + " package(s). Use .escrow to collect it within one year.";
+ 	endif
+ 	STH_NotifyOwner(sign, notice);
+ 	STH_ResetForSale(sign);
+--- a/pkg/multis/staticHousing/lockunlock.src
++++ b/pkg/multis/staticHousing/lockunlock.src
+@@ -5,6 +5,7 @@
+ 
+ include "include/utility";
+ include "include/housing";
++include "include/furnituredeed";
+ include ":statichousing:include/staticHousing";
+ 
+ function SHDebug(msg)
+@@ -76,6 +77,11 @@
+ 		return;
+ 	endif
+ 
++	if (GetObjProperty(house_sign, "Emptying"))	// 2026-12-15 (review)
++		SendSysMessage(character, "This house is being emptied.", color := 33);
++		return;
++	endif
++
+ 	var lockdownoption := parms[4];
+ 	if (!lockdownoption)
+ 		lockdownoption := HOUSE_LOCKDOWN_ITEM;
+@@ -261,7 +267,10 @@
+ 			return;
+ 		endif
+ 		//leftover old house items
+-		if (GetObjProperty (item, "lockeddown") == sign.serial)
++		// 2026-12-15 (review): "I wish to lock this down" writes 1 and the sign in "houseserial"; those could
++		// not be released from the menu.
++		var lock_mark := GetObjProperty (item, "lockeddown");
++		if (lock_mark == sign.serial || (lock_mark == 1 && CInt(GetObjProperty (item, "houseserial")) == sign.serial))
+ 			if (!IsADeedItem (character, item))
+ 				ReleaseLockedDownItem (character, item);
+ 				EraseObjProperty (item, "lockeddown");
+@@ -373,6 +382,8 @@
+ 				EraseObjProperty(item, "boxserial");
+ 				sign.UpdateSecures(-1);
+ 				SHDebug("Item unsecured by owner/co-owner. item=" + item.serial + " sign=" + sign.serial);
++			elseif (!item)
++				sign.UpdateSecures(-1);	// 2026-12-15 (review): it became its deed, so the secure is free again
+ 			endif
+ 		else
+ 			if (systemfindobjectbyserial(secureserial))
+@@ -623,34 +634,8 @@
+ 	// writes the capitalized "DeedObjType"/"DeedColor"/"OtherItems" -- this
+ 	// lookup never matched anything set by that system. Fixed to match.
+ 	if (GetObjProperty (it, "DeedObjType") )
+-		var deedobjtype := GetObjProperty (it, "DeedObjType");
+-		var deedcolor := GetObjProperty (it, "DeedColor");
+-		var thedeed := CreateItemInBackpack (me, deedobjtype, 1);
+-		if (!thedeed)
+-			PrintTextAbovePrivate (me, "*Your backpack is full!*", me, 0x3, 0x21);
+-			return 1;
+-		endif
+-		if (deedcolor)
+-			thedeed.color := deedcolor;
+-		endif
+-
+-		foreach serial in GetObjProperty (it, "OtherItems")
+-			var item := SystemFindObjectBySerial (serial);
+-			if (item.isa(POLCLASS_CONTAINER))
+-				foreach anitem in EnumerateItemsInContainer(item, ENUMERATE_ROOT_ONLY)
+-					MoveObjectToLocation( anitem, item.x, item.y, item.z, item.realm, flags := MOVEOBJECT_FORCELOCATION );
+-				endforeach
+-			endif
+-			DestroyItem (item);
+-		endforeach
+-		if (it)
+-			if (it.isa(POLCLASS_CONTAINER))
+-				foreach anitem in EnumerateItemsInContainer(it, ENUMERATE_ROOT_ONLY)
+-					MoveObjectToLocation( anitem, it.x, it.y, it.z, it.realm, flags := MOVEOBJECT_FORCELOCATION );
+-				endforeach
+-			endif
+-			DestroyItem (it);
+-		endif
++		// 2026-12-15 (review): shared; this copy forgot the maker, quality, name and picture.
++		FurnitureToDeed (me, it, 0);
+ 		return 1;
+ 	endif
+ 
+--- a/pkg/multis/staticHousing/sign/control.src
++++ b/pkg/multis/staticHousing/sign/control.src
+@@ -8,6 +8,7 @@
+ include "include/sysevent";
+ include "include/canAccess";
+ include "include/housing";
++include "include/furnituredeed";
+ include ":statichousing:include/settings";
+ include ":house:multihouse_settings";
+ include "include/omegacache_utils";
+@@ -81,7 +82,14 @@
+ 		endif
+ 		// 2026-12-15: a house that is for sale has nobody to keep it up and can't decay;
+ 		// it used to "decay" again every two minutes.
+-		if(GetObjProperty(sign, "NewHouse") || GetObjProperty(sign, "Emptying"))
++		if(GetObjProperty(sign, "NewHouse"))
++			cleareventque();
++			continue;
++		endif
++		// 2026-12-15 (review): something could not be packed, or the script doing it was stopped. Try again; it
++		// returns at once while another script is still busy with it.
++		if(GetObjProperty(sign, "Emptying"))
++			STH_ReturnToMarket(sign, GetObjProperty(sign, "Emptying"));
+ 			cleareventque();
+ 			continue;
+ 		endif
+@@ -313,16 +321,10 @@
+ 		2:	if(GetObjProperty(item, "lockeddown") && (!item.movable))
+ 				// This must remain first in the list for deeded items.
+ 				if(DeedObjType)
+-					var itemd := CreateItemInBackpack(event.source, CInt(DeedObjType));
+-					if(!itemd)
+-						SendSysMessageCL(event.source, 1045150, {}, 3, 33);	// "There is not enough room in your backpack for the deed."
++					// 2026-12-15 (review): shared; this copy destroyed what was stored inside.
++					if(!FurnitureToDeed(who, item, 0))
+ 						return;
+ 					endif
+-					itemd.color := CInt(DeedColor);
+-					foreach part in OtherItems
+-						thing := SystemFindObjectBySerial(part);
+-						DestroyItem(thing);
+-					endforeach
+ 					sign.AddLockdown();
+ 					return;
+ 				endif
+@@ -343,7 +345,7 @@
+ 					ReleaseItem(item);
+ 					SendSysMessage(who, "That was also secured. It is now released and unsecured.");
+ 				endif */
+-				//EraseObjProperty(item, "houseserial");
++				EraseObjProperty(item, "houseserial");
+ 				item.movable := 1;
+ 				EraseObjProperty(item, "lockeddown");
+ 				if(GetObjProperty(sign, "RemainingLockdowns") < GetObjProperty(sign, "MaxLockdowns") )
+@@ -546,6 +548,7 @@
+ 			SendSysMessage(event.source, "The item is locked down and your house has been credited one secure container.", 1, 66);
+ 		else
+ 			item.movable := 1;
++			EraseObjProperty(item, "houseserial");
+ 			SendSysMessage(event.source, "The item has been unsecured but", 1, 33);
+ 			SendSysMessage(event.source, "is no longer locked down because you have no more lockdowns available.", 1, 33);
+ 			SendSysMessage(event.source, "However, your house has been credited one secure container.", 1, 66);
+--- a/pkg/multis/staticHousing/sign/destroy.src
++++ b/pkg/multis/staticHousing/sign/destroy.src
+@@ -11,7 +11,11 @@
+ program StaticHouseDestruction(sgn)
+ 	sign := sgn;
+ 	if(GetObjProperty(sign, "owneracct") && !GetObjProperty(sign, "NewHouse"))
+-		STH_ReturnToMarket(sign, "Your house was removed by staff");
++		var result := STH_ReturnToMarket(sign, "Your house was removed by staff", 1);
++		if(result.busy)
++			// Another script was packing it. What it packed is in escrow; it can't tell the owner without the sign.
++			STH_NotifyOwner(sign, "Your house was removed by staff. What was packed is in escrow: use .escrow.");
++		endif
+ 	endif
+ 	STH_FreeDoors(sign);
+ 	return 1;
+--- a/pkg/multis/staticHousing/sign/use.src
++++ b/pkg/multis/staticHousing/sign/use.src
+@@ -342,8 +342,20 @@
+ 		// 2026-12-15: both set at once. A house that stood for sale for long has an old
+ 		// decay time, and the control script may look at it during the pause below.
+ 		SetObjProperty(sign, "owneracct", who.acctname);
++		// 2026-12-15 (review): everything that makes it this player's house is done here, at once. Most of it came
++		// after the pause below, so a buyer who logged out in it had a house that did not count for the limit.
++		RegisterAccountHouseSign(sign, who.acctname);
++		SetObjProperty(sign, "lastownerserial", 0);
++		SetObjProperty(sign, "lastownername", "Eric N. Swanson"); // No previous owner so "Hail to the eScript and POL creator!"
++		SetObjProperty(sign, "signserial", sign.serial);
++		SetObjProperty(sign, "ownername", who.name);
++		SetObjProperty(sign, "RemainingLockdowns", GetObjProperty(sign, "MaxLockdowns"));
++		SetObjProperty(sign, "RemainingSecures", GetObjProperty(sign, "MaxSecures"));
++		EraseObjProperty(sign, "friendlist");
++		EraseObjProperty(sign, "coowners");
++		EraseObjProperty(sign, "banlist");
++		EraseObjProperty(sign, "signname");
+ 		sign.RefreshHouse();
+-		set_critical( 0 );
+ 
+ 		var LockID := CInt(GetObjProperty( sign, "LockID" ));
+ 		SetObjProperty( packkey, "LockID", LockID );
+@@ -356,29 +368,13 @@
+ 					SetObjProperty(exteriordoor, "LockID", LockID);
+ 				endif
+ 		endforeach
++		EnsureBaseResaleTemplate(sign);
++		STH_UpdateSignName(sign);
++		set_critical( 0 );
++
+ 		SendSysMessage(who, "Congratulations! You are the new owner of this house.", 1, 66);
+-		Sleep(3);
+-		EraseObjProperty(sign, "NewHouse");
+-		SetObjProperty(sign, "lastownerserial", 0);
+-		SetObjProperty(sign, "lastownername", "Eric N. Swanson"); // No previous owner so "Hail to the eScript and POL creator!"
+-		SetObjProperty(sign, "ownerserial", who.serial);
+-		SetObjProperty(sign, "signserial", sign.serial);
+-		SetObjProperty(sign, "owneracct", who.acctname);
+-		RegisterAccountHouseSign(sign, who.acctname);
+-		SetObjProperty(sign, "RemainingLockdowns", GetObjProperty(sign, "MaxLockdowns"));
+-		SetObjProperty(sign, "RemainingSecures", GetObjProperty(sign, "MaxSecures"));
+-		EnsureBaseResaleTemplate(sign);
+-
+-		EraseObjProperty(sign, "friendlist");
+-		EraseObjProperty(sign, "coowners");
+-		EraseObjProperty(sign, "banlist");
+-		EraseObjProperty(sign, "signname");
+-
+ 		SendSysMessage( who, "You have taken ownership of the house.", 1, 66);
+ 		gumpmessage(who, "A key has been placed in your backpack, and a spare key in your bank box.");
+-		SetObjProperty( sign, "ownername", who.name );
+-		sign.RefreshHouse();
+-		STH_UpdateSignName(sign);
+ 		return 1;
+     endif
+ 
+@@ -449,6 +445,19 @@
+ 		can_help
+ 	);
+ 	SHDebug("Sign gump result=" + result[0] + " who=" + who.name + " sign=" + sign.serial + " can_manage=" + can_manage + " friend=" + is_friend + " coowner=" + is_coowner);
++
++	// 2026-12-15 (review): the window may have been open for hours. Who may do what is asked again, or somebody
++	// from before could change the locks of a house that was sold since.
++	if(GetObjProperty(sign, "Emptying") || GetObjProperty(sign, "NewHouse") || GetObjProperty(sign, "owneracct") != acct)
++		SendSysMessage(who, "This house has changed hands. Use the sign again.", color := 33);
++		return 0;
++	endif
++	is_friend := sign.IsAFriend(who);
++	can_manage := 0;
++	if((who.acctname == acct) || sign.IsACoOwner(who) || (who.cmdlevel > 2))
++		can_manage := 1;
++	endif
++	can_help := HasAnyManagementPermission(sign, who);
+ 
+ 	if(is_friend)
+ 		case(result[0])
+@@ -915,8 +924,26 @@
+ 	var parms := array{};
+ 	parms[1] := sign;
+ 	parms[2] := who;
++	// 2026-12-15 (review): the target is asked for here. A script run to completion can't show a cursor, so all
++	// four buttons only ever answered "Canceled.".
++	case(option)
++		HOUSE_LOCKDOWN_ITEM:	SendSysMessage(who, "Target the item you wish to lock down.", color := 88);
++		HOUSE_RELEASE_ITEM:	SendSysMessage(who, "Target the item you wish to release.", color := 88);
++		HOUSE_SECURE_CONTAINER:	SendSysMessage(who, "Target the container you wish to secure.", color := 88);
++		HOUSE_RELEASE_CONTAINER:	SendSysMessage(who, "Target the secure container you wish to release.", color := 88);
++	endcase
++	var chosen_item := Target(who, TGTOPT_NOCHECK_LOS);
++	if(!chosen_item)
++		SendSysMessageCL(who, 1042023, color := 33); // Cancelled.
++		return;
++	endif
++	if(!chosen_item.isA(POLCLASS_ITEM))
++		SendSysMessage(who, "You can't do that.", color := 33);
++		return;
++	endif
++	parms[3] := chosen_item;
+ 	parms[4] := option;
+-	run_script_to_completion(":statichousing:lockunlock", parms);
++	Run_Script(":statichousing:lockunlock", parms);
+ endfunction
+ 
+ function HandleHouseManagementAction(sign, who, action)
+@@ -1101,10 +1128,14 @@
+ 
+ 	EnsureBaseResaleTemplate(sign);
+ 	SendSysMessage(who, "Packing up the house. This can take a moment.", color := 88);
++	// 2026-12-15 (review): opening any other house sign stops the sign script noted here. Packing has to
++	// run to its end, or the house stays half emptied until the next restart.
++	EraseObjProperty(who, "#HouseSignGump");
+ 	var result := STH_ReturnToMarket(sign, "Your house was given up");
+-	SendSysMessage(who, "The house is back up for sale. " + result.packages + " package(s) went to escrow.", color := 66);
+-	if(result.failed)
+-		SendSysMessage(who, result.failed + " item(s) were in use and are still in the house. Pick them up yourself.", color := 33);
++	if(GetObjProperty(sign, "Emptying"))
++		SendSysMessage(who, result.packages + " package(s) went to escrow. " + result.failed + " item(s) are being used and are still in the house; it goes up for sale when they are packed too.", color := 33);
++	else
++		SendSysMessage(who, "The house is back up for sale. " + result.packages + " package(s) went to escrow.", color := 66);
+ 	endif
+ 	SHDebug("Relinquish complete for sign " + sign.serial + ". items=" + result.items + " packages=" + result.packages);
+ 	return 1;
+--- a/pkg/opt/GMItems/warfork_usescript.src
++++ b/pkg/opt/GMItems/warfork_usescript.src
+@@ -34,6 +34,11 @@
+ 		SendSysMessage(who, "You must select a mobile.");
+ 		fork.color := GetObjProperty(fork, "EnchantColor");
+ 		return 0;
++	// 2026-12-15 (review): it struck players in safe and no-PK areas, the dead and staff.
++	elseif (what.dead or what.cmdlevel > who.cmdlevel or WarforkBlocked( who, what ))
++		SendSysMessage(who, "You can't attack that here.");
++		fork.color := GetObjProperty(fork, "EnchantColor");
++		return 0;
+ 	elseif (!CheckLineOfSight( who, what ))
+ 		SendSysMessage(who, "You can't see that.");
+ 		fork.color := GetObjProperty(fork, "EnchantColor");
+@@ -50,6 +55,21 @@
+ 	fork.color := GetObjProperty(fork, "EnchantColor");
+ 
+ endprogram
++
++// The rule for blows between players: hitscriptinc.inc IsPvPBlockedByArea.
++function WarforkBlocked( who, what )
++
++	if( who.cmdlevel or what.isa(POLCLASS_NPC) or what.serial == who.serial )
++		return 0;
++	endif
++	foreach area_prop in ( array{ "NOPKAREA", "InSafeArea" } )
++		if( GetObjProperty( who, area_prop ) or GetObjProperty( what, area_prop ) )
++			return 1;
++		endif
++	endforeach
++	return 0;
++
++endfunction
+ 
+ function EleFury(who, targ)
+ 
+--- a/pkg/opt/MagicWands/magicwands.src
++++ b/pkg/opt/MagicWands/magicwands.src
+@@ -12,6 +12,7 @@
+ include "include/client";
+ include "include/attributes";
+ include "getspellid";
++include "include/spelldata";	// ScrollSpellReachedCast
+ 
+ program magicwands( who, item )
+ 
+@@ -65,7 +66,15 @@
+         	// circle limit for the next 30 s, so any character can use any wand.
+         	SetObjProperty( who, "CastingOpts", {"NOREGS", "NOMANA", "NOSKILL"} );
+         	SetObjProperty( who, "#WandCast", ReadGameClock() + 30 );
+-        	start_script( ":spells:"+scriptis(spellid) , who );
++        	var spell_process := start_script( ":spells:"+scriptis(spellid) , who );
++		// 2026-12-15 (review): a spell that refuses before TryToCast (an anti-magic area, Recall where it is
++		// forbidden) left the options behind, so the next spell from a book was free. The charge is given back.
++		if( !ScrollSpellReachedCast( who, spell_process ) )
++			EraseObjProperty( who, "CastingOpts" );
++			EraseObjProperty( who, "#WandCast" );
++			SetObjProperty( item, "charges", charges + 1 );
++			return;
++		endif
+         	
+ 		if (charges == 0)
+         		PrintTextAbovePrivate( item, "That is out of charges", who );
+--- a/pkg/opt/broodkin/brooddeath.src
++++ b/pkg/opt/broodkin/brooddeath.src
+@@ -38,8 +38,8 @@
+ 	if( br_template == "terathanmatriarch" )
+ 		foreach br_mob in ListMobilesNearLocation( br_x, br_y, br_z, 14, br_realm )
+ 			if( GetObjProperty( br_mob, "Feud" ) == "terathan" )
+-				SetObjProperty( br_mob, "#BroodHit", 80 );
+-				SetObjProperty( br_mob, "#BroodHitUntil", ReadGameClock() + 60 );
++				SetObjProperty( br_mob, "#HiveHit", 80 );
++				SetObjProperty( br_mob, "#HiveHitUntil", ReadGameClock() + 60 );
+ 				PrintTextAbove( br_mob, "*reels*" );
+ 			endif
+ 		endforeach
+--- a/pkg/opt/broodkin/cavein.src
++++ b/pkg/opt/broodkin/cavein.src
+@@ -7,10 +7,14 @@
+ include "include/client";
+ include "include/damages";
+ include "include/random";
++include "ai/main/feud";		// FeudFriend, which asks about "me"
++
++var me := 0;
+ 
+ program cavein( parms )
+ 
+ 	var ci_by := parms[1];
++	me := parms[1];
+ 	var ci_spots := parms[2];
+ 	var ci_realm := parms[3];
+ 
+@@ -28,7 +32,7 @@
+ 		PlaySoundEffect( ci_mark, SFX_SPELL_EARTHQUAKE );
+ 		foreach ci_mob in ListMobilesNearLocation( ci_mark.x, ci_mark.y, ci_mark.z, 1, ci_realm )
+ 			if( !ci_mob.isA( POLCLASS_NPC ) )
+-				if( !ci_mob.dead and !ci_mob.cmdlevel )
++				if( !ci_mob.dead and !ci_mob.cmdlevel and !FeudFriend( ci_mob ) )
+ 					ApplyTheDamage( ci_mob, ci_by, RandomInt( 31 ) + 85, DMGID_NO_RESIST, 0 );
+ 				endif
+ 			endif
+--- a/pkg/opt/broodkin/egg.src
++++ b/pkg/opt/broodkin/egg.src
+@@ -45,10 +45,20 @@
+ 			endif
+ 			RestartScript( egg_young );
+ 			if( egg_element )
+-				Sleepms( 500 );	// its gear is put on when its AI starts
+-				if( egg_young.weapon )
+-					SetObjProperty( egg_young.weapon, "ElementalDamage", Upper( CStr( egg_element ) ) + ":100" );
+-				endif
++				// Its gear is put on when its AI starts. Never .weapon here: of somebody unarmed that is the one pair
++				// of fists the whole server shares.
++				var egg_try;
++				for( egg_try := 1; egg_try <= 10; egg_try := egg_try + 1 )
++					Sleepms( 250 );
++					var egg_bite := GetEquipmentByLayer( egg_young, 1 );
++					if( !egg_bite )
++						egg_bite := GetEquipmentByLayer( egg_young, 2 );
++					endif
++					if( egg_bite )
++						SetObjProperty( egg_bite, "ElementalDamage", Upper( CStr( egg_element ) ) + ":100" );
++						break;
++					endif
++				endfor
+ 			endif
+ 		endif
+ 	endfor
+--- a/pkg/opt/broodkin/eggsmash.src
++++ b/pkg/opt/broodkin/eggsmash.src
+@@ -4,6 +4,7 @@
+ 
+ use uo;
+ use os;
++use basic;
+ 
+ include "include/client";
+ include "include/damages";
+@@ -24,7 +25,15 @@
+ 	PlaySoundEffect( egg_item, 0x0133 );
+ 
+ 	var egg_need := 4;
+-	var egg_weapon := who.weapon;
++	var egg_weapon := GetEquipmentByLayer( who, 1 );	// not .weapon: that is never empty, it gives the shared fists
++	if( !egg_weapon )
++		egg_weapon := GetEquipmentByLayer( who, 2 );
++		if( egg_weapon )
++			if( !egg_weapon.isA( POLCLASS_WEAPON ) )
++				egg_weapon := 0;	// a shield
++			endif
++		endif
++	endif
+ 	if( egg_weapon )
+ 		egg_need := 3;
+ 		if( egg_weapon.attribute == ATTRIBUTEID_SWORDSMANSHIP or egg_weapon.attribute == ATTRIBUTEID_FENCING )
+@@ -36,11 +45,11 @@
+ 	var egg_element := CStr( GetObjProperty( egg_item, "EggElement" ) );
+ 	if( GetObjProperty( egg_item, "EggElement" ) and egg_weapon )
+ 		var egg_hurts := CStr( GetObjProperty( egg_weapon, "ElementalDamage" ) );
+-		case( egg_element )
+-			"Fire":		egg_burst := CInt( egg_hurts["WATER"] );
+-			"Water":	egg_burst := CInt( egg_hurts["FIRE"] );
+-			"Air":		egg_burst := CInt( egg_hurts["EARTH"] );
+-			"Earth":	egg_burst := CInt( egg_hurts["AIR"] );
++		case( egg_element )	// text["X"] gives only the first letter of a match, so Find
++			"Fire":		egg_burst := Find( egg_hurts, "WATER", 1 );
++			"Water":	egg_burst := Find( egg_hurts, "FIRE", 1 );
++			"Air":		egg_burst := Find( egg_hurts, "EARTH", 1 );
++			"Earth":	egg_burst := Find( egg_hurts, "AIR", 1 );
+ 		endcase
+ 	endif
+ 
+--- a/pkg/opt/broodkin/rift.src
++++ b/pkg/opt/broodkin/rift.src
+@@ -7,10 +7,14 @@
+ include "include/client";
+ include "include/damages";
+ include "include/random";
++include "ai/main/feud";		// FeudFriend, which asks about "me"
++
++var me := 0;
+ 
+ program rift( parms )
+ 
+ 	var rf_by := parms[1];
++	me := parms[1];
+ 	var rf_x := parms[2], rf_y := parms[3], rf_z := parms[4], rf_realm := parms[5];
+ 
+ 	var rf_mark := CreateItemAtLocation( rf_x, rf_y, rf_z, 0x4000D4, 1, rf_realm );
+@@ -48,7 +52,7 @@
+ 	var rf_found := array{};
+ 	foreach rf_mob in ListMobilesNearLocation( rf_x, rf_y, rf_z, rf_range, rf_realm )
+ 		if( !rf_mob.isA( POLCLASS_NPC ) )
+-			if( !rf_mob.dead and !rf_mob.cmdlevel )
++			if( !rf_mob.dead and !rf_mob.cmdlevel and !FeudFriend( rf_mob ) )
+ 				rf_found.append( rf_mob );
+ 			endif
+ 		endif
+--- a/pkg/opt/broodkin/webcut.src
++++ b/pkg/opt/broodkin/webcut.src
+@@ -25,7 +25,8 @@
+ 	PlaySoundEffect( web_item, 0x0248 );
+ 
+ 	var web_cut := 20;
+-	if( who.weapon )
++	var web_hand := GetEquipmentByLayer( who, 2 );	// not .weapon: that is never empty, it gives the shared fists
++	if( GetEquipmentByLayer( who, 1 ) or web_hand.isA( POLCLASS_WEAPON ) )
+ 		web_cut := 40 + RandomInt( 31 );
+ 	endif
+ 	var web_left := CInt( GetObjProperty( web_item, "WebHealth" ) ) - web_cut;
+--- a/pkg/opt/earth/bookofearth.src
++++ b/pkg/opt/earth/bookofearth.src
+@@ -104,15 +104,16 @@
+ 
+ 	var spell := GetScript( BASE_SPELLID+spellid );
+ 	
+-	if( GetObjProperty( book , "CastingOpts" ) )
+-		SetObjProperty( who , "CastingOpts" , GetObjProperty( book, "CastingOpts" ) );
+-	endif
+-	
+ 	if(!GetObjProperty(who, "#Casting"))
+ 		SetObjProperty( who , "#Casting" , 1 );
+ 	else
+ 		SendSysMessage(who,"You are already casting something!");
+ 		return;
++	endif
++
++	// 2026-12-15 (review): copied only when the cast goes on, and taken off after it
++	if( GetObjProperty( book , "CastingOpts" ) )
++		SetObjProperty( who , "CastingOpts" , GetObjProperty( book, "CastingOpts" ) );
+ 	endif
+ 	
+ 	// 2026-09-22: a spell script that cannot start (unknown id, script error)
+@@ -120,12 +121,14 @@
+ 	var spell_process := Start_Script( spell , who );
+ 	if( spell_process.errortext )
+ 		EraseObjProperty( who , "#Casting" );
++		EraseObjProperty( who , "CastingOpts" );
+ 		return 0;
+ 	endif
+ 		
+ 	while( GetObjProperty( who , "#Casting" ) )
+ 		Sleepms( 500 );
+ 	endwhile
++	EraseObjProperty( who , "CastingOpts" );
+ 
+ endprogram
+ 
+--- a/pkg/opt/holybook/holybook.src
++++ b/pkg/opt/holybook/holybook.src
+@@ -109,15 +109,16 @@
+ 
+ 	var spell := GetScript( BASE_SPELLID+spellid );
+ 	
+-	if( GetObjProperty( book , "CastingOpts" ) )
+-		SetObjProperty( who , "CastingOpts" , GetObjProperty( book, "CastingOpts" ) );
+-	endif
+-	
+ 	if(!GetObjProperty(who, "#Casting"))
+ 		SetObjProperty( who , "#Casting" , 1 );
+ 	else
+ 		SendSysMessage(who,"You are already casting something!");
+ 		return;
++	endif
++
++	// 2026-12-15 (review): copied only when the cast goes on, and taken off after it
++	if( GetObjProperty( book , "CastingOpts" ) )
++		SetObjProperty( who , "CastingOpts" , GetObjProperty( book, "CastingOpts" ) );
+ 	endif
+ 	
+ 	// 2026-09-22: a spell script that cannot start (unknown id, script error)
+@@ -125,12 +126,14 @@
+ 	var spell_process := Start_Script( spell , who );
+ 	if( spell_process.errortext )
+ 		EraseObjProperty( who , "#Casting" );
++		EraseObjProperty( who , "CastingOpts" );
+ 		return 0;
+ 	endif
+ 		
+ 	while( GetObjProperty( who , "#Casting" ) )
+ 		Sleepms( 500 );
+ 	endwhile
++	EraseObjProperty( who , "CastingOpts" );
+ 
+ endprogram
+ 
+--- a/pkg/opt/necro/codexdamnorum.src
++++ b/pkg/opt/necro/codexdamnorum.src
+@@ -164,15 +164,16 @@
+ 
+ 	var spell := GetScript( CastMe );
+ 	
+-	if( GetObjProperty( tome , "CastingOpts" ) )
+-		SetObjProperty( who , "CastingOpts" , GetObjProperty( tome , "CastingOpts" ) );
+-	endif
+-	
+ 	if(!GetObjProperty(who, "#Casting"))
+ 		SetObjProperty( who , "#Casting" , 1 );
+ 	else
+ 		SendSysMessage(who,"You are already casting something!");
+ 		return;
++	endif
++
++	// 2026-12-15 (review): copied only when the cast goes on, and taken off after it
++	if( GetObjProperty( tome , "CastingOpts" ) )
++		SetObjProperty( who , "CastingOpts" , GetObjProperty( tome , "CastingOpts" ) );
+ 	endif
+ 	
+ 	
+@@ -181,12 +182,14 @@
+ 	var spell_process := Start_Script( spell , who );
+ 	if( spell_process.errortext )
+ 		EraseObjProperty( who , "#Casting" );
++		EraseObjProperty( who , "CastingOpts" );
+ 		return 0;
+ 	endif
+ 		
+ 	while( GetObjProperty( who , "#Casting" ) )
+ 		Sleepms( 250 );
+ 	endwhile
++	EraseObjProperty( who , "CastingOpts" );
+ 
+ endprogram
+ 
+--- a/pkg/opt/quests/config/quests.cfg
++++ b/pkg/opt/quests/config/quests.cfg
+@@ -910,7 +910,7 @@
+ 	MinStanding	-300
+ 	StandingReward	40
+ 
+-	BringItem	0x19B9
++	BringItem	0x6009
+ 	BringAmount	200
+ 	BringText	iron ore
+ 
+--- a/pkg/opt/quests/include/queststanding.inc
++++ b/pkg/opt/quests/include/queststanding.inc
+@@ -107,7 +107,7 @@
+ 	if( fs_new >= FEUD_STANDING_FRIEND )
+ 		if( CInt( fs_all[fs_rival] ) > FEUD_STANDING_KILLS )
+ 			fs_all[fs_rival] := FEUD_STANDING_KILLS;
+-			SendSysMessage( fs_who, "You have lost the friendship of " + FeudSideName( fs_rival ) + ".", 3, 37 );
++			SendSysMessage( fs_who, "To " + FeudSideName( fs_rival ) + " you are only a stranger now: you chose their enemy.", 3, 37 );
+ 		endif
+ 	endif
+ 	SetObjProperty( fs_who, "FeudStanding", fs_all );
+--- a/pkg/opt/songbook/songbook.src
++++ b/pkg/opt/songbook/songbook.src
+@@ -101,15 +101,16 @@
+ 
+ 	var spell := GetScript( BASE_SPELLID+spellid );
+ 	
+-	if( GetObjProperty( book , "CastingOpts" ) )
+-		SetObjProperty( who , "CastingOpts" , GetObjProperty( book, "CastingOpts" ) );
+-	endif
+-	
+ 	if(!GetObjProperty(who, "#Casting"))
+ 		SetObjProperty( who , "#Casting" , 1 );
+ 	else
+ 		SendSysMessage(who,"You are already casting something!");
+ 		return;
++	endif
++
++	// 2026-12-15 (review): copied only when the cast goes on, and taken off after it
++	if( GetObjProperty( book , "CastingOpts" ) )
++		SetObjProperty( who , "CastingOpts" , GetObjProperty( book, "CastingOpts" ) );
+ 	endif
+ 	
+ 	// 2026-09-22: a spell script that cannot start (unknown id, script error)
+@@ -117,12 +118,14 @@
+ 	var spell_process := Start_Script( spell , who );
+ 	if( spell_process.errortext )
+ 		EraseObjProperty( who , "#Casting" );
++		EraseObjProperty( who , "CastingOpts" );
+ 		return 0;
+ 	endif
+ 		
+ 	while( GetObjProperty( who , "#Casting" ) )
+ 		Sleepms( 500 );
+ 	endwhile
++	EraseObjProperty( who , "CastingOpts" );
+ 
+ endprogram
+ 
+--- a/pkg/opt/songbook/songscroll.src
++++ b/pkg/opt/songbook/songscroll.src
+@@ -21,11 +21,6 @@
+ 	if (scroll.amount)
+ 		var SpellID := GetObjProperty(scroll, "SpellID");
+ 		SpellID := Cint(SpellID);
+-		SubtractAmount(scroll, 1);
+-
+-		// Do a skill check to not even try to cast if we can't
+-		SetObjProperty(who, CASTINGOPT_PROP_NAME, {CASTINGOPT_NO_REAGENTS, CASTINGOPT_SCROLL_SKILL_GAIN, CASTINGOPT_USE_SCROLL});
+-		
+ 		var spell := GetScript( SpellID );
+ 
+ 		if(!GetObjProperty(who, "#Casting"))
+@@ -34,7 +29,11 @@
+ 			SendSysMessage(who,"You are already casting something!");
+ 			return;
+ 		endif
+-		
++
++		// 2026-12-15 (review): only now. The refusal above used to eat the scroll and make the next spell free.
++		SubtractAmount(scroll, 1);
++		SetObjProperty(who, CASTINGOPT_PROP_NAME, {CASTINGOPT_NO_REAGENTS, CASTINGOPT_SCROLL_SKILL_GAIN, CASTINGOPT_USE_SCROLL});
++
+ 		// 2026-09-22: a spell script that cannot start would leave #Casting set
+ 		// and this loop spinning until relog.
+ 		var spell_process := Start_Script( spell , who );
+--- a/pkg/opt/spawnpoint/spawnpointmanager.src
++++ b/pkg/opt/spawnpoint/spawnpointmanager.src
+@@ -128,7 +128,7 @@
+ 		var pt_data := GetObjProperty( point, PROPID_SPAWNPOINT_SETTING );
+ 		if( pt_data )
+ 			if( pt_data[1] == "NPC" and Lower( CStr( pt_data[2] ) ) == "barber" )
+-				DeleteSpawnPoint( point );
++				DeleteSpawnPoint( point, 1 );
+ 				removed := removed + 1;
+ 			endif
+ 		endif
+@@ -141,11 +141,20 @@
+ endfunction
+ 
+ 
+-function DeleteSpawnPoint( byref point )
++// 2026-12-15 (review): waits for the despawner. It starts only after this script pauses, and by then the point was
++// gone, so what it had spawned stayed in the world for good. always_despawn: also when the point is not set to.
++function DeleteSpawnPoint( byref point, always_despawn := 0 )
+ 
+ 	if( point )
+-		if( GetObjProperty( point, PROPID_SPAWNPOINT_SETTING )[9] )
+-			DespawnAll(point);
++		if( always_despawn or GetObjProperty( point, PROPID_SPAWNPOINT_SETTING )[9] )
++			var despawn_proc := DespawnAll(point);
++			var despawn_wait := 0;
++			if( !despawn_proc.errortext )
++				while( GetProcess( CInt( despawn_proc.pid ) ) and despawn_wait < 500 )
++					SleepMS( 10 );
++					despawn_wait := despawn_wait + 1;
++				endwhile
++			endif
+ 		endif
+ 	
+ 		SetObjProperty( point, PROPID_SPAWNPOINT_CAN_BE_DESTROYED, 1 );
+--- a/pkg/std/spells/scroll.src
++++ b/pkg/std/spells/scroll.src
+@@ -40,6 +40,7 @@
+ 	var elem	 := FindConfigElem( conf, spellid );
+ 	var circ	 := GetConfigInt( elem, "Circle" );
+ 	conf	 	 := ReadConfigFile( ":*:circles" );
++	var spelldelay := Cint( conf[circ].Delay );
+ 	var value	 := Cint( conf[circ].PointValue );
+ 	var manacost	 := Cint( conf[circ].Mana );
+ 	var difficulty := Cint( conf[circ].Difficulty );
+@@ -67,7 +68,8 @@
+ 
+ 	// 2026-12-14: the scroll is used up only when the spell reached TryToCast; a spell that refused
+ 	// before it (a Paladin forbidden spell, Recall in a no-recall area...) keeps the scroll.
+-	if( ScrollSpellReachedCast( who, spell_process ) )
++	var reached_cast := ScrollSpellReachedCast( who, spell_process );
++	if( reached_cast )
+ 		SubtractAmount(scroll, 1);
+ 	endif
+ 
+@@ -75,5 +77,11 @@
+ 	// was reagent-free.
+ 	EraseObjProperty( who, CASTINGOPT_PROP_NAME );
+ 
++	// 2026-12-15 (review): while this script runs, the engine refuses to use another item. Without the wait a player
++	// could start several scrolls at once and have them all land together.
++	if( reached_cast )
++		SleepMS( spelldelay );
++	endif
++
+ endprogram
+ 
+--- a/pkg/std/treasuremap/guardians.cfg
++++ b/pkg/std/treasuremap/guardians.cfg
+@@ -60,6 +60,7 @@
+ }
+ 
+ // This is a random boss for lvl 5 maps
++// 2026-12-15 (review): the Solen hivemind and the Naga Queen are super bosses now (group 6), the Destroyer is no boss any more
+ Group 5
+ {
+    total 1
+@@ -101,11 +102,11 @@
+    creature35 wraithlord
+    creature36 terathanmatriarch
+    creature37 terathanbroodlord
+-   creature38 solenhivemind
+-   creature39 solendestroyer
++   creature38 solenqueen
++   creature39 blacksolenqueen
+    creature40 darknightcreeper
+    creature41 chimera
+-   creature42 nagaqueen
++   creature42 nagaempress
+    creature43 greaterbonedaemon
+ 
+ }
+@@ -115,7 +116,7 @@
+ {
+    total 1
+    // 2026-12-09: hyperion + buran both became worldpillar; the duplicate was dropped
+-   num 25
++   num 27
+    creature1 spiderlord
+    creature2 archangel
+    creature3 nemesis
+@@ -141,5 +142,7 @@
+    creature23 ladymelisande
+    creature24 monstrousgrizzle
+    creature25 darkfather
++   creature26 solenhivemind
++   creature27 nagaqueen
+ }
+ 
+--- a/pkg/systems/playervendor/include/escrow.inc
++++ b/pkg/systems/playervendor/include/escrow.inc
+@@ -262,6 +262,11 @@
+ 		return entry[ENTRY_ESCROWNAME_IDX];
+ 	endif
+ 	foreach escrow_root in area
++		// 2026-12-15 (review): not the newer ones ("listed_under"). They are always found by name, and a second click
++		// on a collected package matched the next package of the same vendor.
++		if(GetObjProperty(escrow_root, "listed_under"))
++			continue;
++		endif
+ 		if(CInt(GetObjProperty(escrow_root, "ownerserial")) == CInt(entry[ENTRY_OWNERSERIAL_IDX]))
+ 			if(CInt(GetObjProperty(escrow_root, "vendorserial")) == CInt(entry[ENTRY_VENDORSERIAL_IDX]))
+ 				var apart := CInt(GetObjProperty(escrow_root, "created")) - CInt(entry[ENTRY_CREATED_IDX]);
+--- a/scripts/ai/combat/broodabilities.inc
++++ b/scripts/ai/combat/broodabilities.inc
+@@ -66,12 +66,15 @@
+ var brood_health := dictionary;		// withering: player serial -> health last time
+ var brood_ends   := dictionary;		// noholds: effect key -> when it ends now
+ var brood_turned := "";			// turning: the element it is now
+-var brood_base   := 0;			// turning: its own protections
+ var brood_fast   := 0;			// blooddance / zeal: done
+ 
+ function BroodLoad()
+ 
+ 	brood_list := array{};
++	if( GetObjProperty( me, "BroodDug" ) )	// the server stopped while it was under the ground
++		EraseObjProperty( me, "BroodDug" );
++		me.hidden := 0;
++	endif
+ 	var bk_text := GetObjProperty( me, "Tricks" );
+ 	if( !bk_text )
+ 		return 0;
+@@ -298,6 +301,7 @@
+ 		if( BroodHas( "zeal" ) )
+ 			BroodFaster( 33, "is seized by zeal" );
+ 			SetObjProperty( me, "#lastbreath", ReadGameClock() + 10 );	// the spell AI waits for this clock: no more casting
++			SetObjProperty( me, "#NoCasting", ReadGameClock() + 10 );	// nor healing itself (spellcombatevent.inc)
+ 		endif
+ 		if( BroodHas( "withering" ) )
+ 			BroodWithering();
+@@ -305,6 +309,8 @@
+ 		if( BroodHas( "noholds" ) )
+ 			BroodNoHolds();
+ 		endif
++	elseif( brood_health.size() )
++		brood_health := dictionary;	// withering starts afresh when she was healed above half
+ 	endif
+ 
+ 	if( !bk_opponent )
+@@ -506,11 +512,14 @@
+ 	if( bk_kind == brood_turned )
+ 		bk_kind := bk_kinds[ ( ( bk_kind in bk_kinds ) % 4 ) + 1 ];
+ 	endif
+-	if( !brood_base )
++	// its own protections, read once and saved: after a restart the changed ones would be taken for its own
++	var brood_base := GetObjProperty( me, "TurnBase" );
++	if( TypeOf( brood_base ) != "Dictionary" )
+ 		brood_base := dictionary;
+ 		foreach bk_word in bk_kinds
+ 			brood_base[bk_word] := CInt( GetObjProperty( me, bk_word + "Protection" ) );
+ 		endforeach
++		SetObjProperty( me, "TurnBase", brood_base );
+ 	endif
+ 	foreach bk_word in bk_kinds
+ 		SetObjProperty( me, bk_word + "Protection", brood_base[bk_word] );
+@@ -572,11 +581,12 @@
+ 	endif
+ 	BroodSay( "digs into the ground" );
+ 	PlaySoundEffect( me, SFX_SPELL_EARTHQUAKE );
++	SetObjProperty( me, "BroodDug", 1 );
+ 	me.hidden := 1;
+ 	Sleep( 2 );
+ 	var bk_x := me.x, bk_y := me.y, bk_z := me.z;
+ 	if( bk_target )
+-		if( !bk_target.dead and bk_target.realm == me.realm and Distance( me, bk_target ) <= 15 )
++		if( !bk_target.dead and bk_target.realm == me.realm and Distance( me, bk_target ) <= 15 and !IsInSafeArea( bk_target ) )
+ 			bk_x := bk_target.x;
+ 			bk_y := bk_target.y;
+ 			bk_z := bk_target.z;
+@@ -589,6 +599,7 @@
+ 	Sleep( 1 );
+ 	MoveObjectToLocation( me, bk_x, bk_y, bk_z, me.realm, MOVEOBJECT_FORCELOCATION );
+ 	me.hidden := 0;
++	EraseObjProperty( me, "BroodDug" );
+ 	if( bk_crack )
+ 		DestroyItem( bk_crack );
+ 	endif
+@@ -700,8 +711,8 @@
+ 	brood_next["hiveheart"] := bk_now + 5;
+ 	foreach bk_mob in ListMobilesNearLocation( me.x, me.y, me.z, 12, me.realm )
+ 		if( GetObjProperty( bk_mob, "Feud" ) == "terathan" and bk_mob.serial != me.serial )
+-			SetObjProperty( bk_mob, "#BroodHit", 115 );
+-			SetObjProperty( bk_mob, "#BroodHitUntil", bk_now + 10 );
++			SetObjProperty( bk_mob, "#HiveHit", 115 );	// apart from #BroodHit, which the Insect Lord earns
++			SetObjProperty( bk_mob, "#HiveHitUntil", bk_now + 10 );
+ 		endif
+ 	endforeach
+ 	return 1;
+@@ -1045,6 +1056,7 @@
+ 
+ 	if( ReadGameClock() < CInt( GetObjProperty( me, "#ColdUntil" ) ) )
+ 		SetObjProperty( me, "#lastbreath", ReadGameClock() + 2 );	// the spell AI waits for this clock
++		SetObjProperty( me, "#NoCasting", ReadGameClock() + 2 );
+ 		return 1;
+ 	endif
+ 	if( CInt( GetObjProperty( me, "#BroodCold" ) ) < 1000 )
+@@ -1066,15 +1078,19 @@
+ 	if( brood_fast )
+ 		return 0;
+ 	endif
+-	var bk_weapon := me.weapon;
++	// not me.weapon: of somebody unarmed that is the one pair of fists the whole server shares
++	var bk_weapon := GetEquipmentByLayer( me, 1 );
+ 	if( !bk_weapon )
++		bk_weapon := GetEquipmentByLayer( me, 2 );
++	endif
++	if( !bk_weapon )
+ 		return 0;
+ 	endif
+ 	brood_fast := 1;
+-	if( GetObjProperty( bk_weapon, "#BroodFast" ) )
+-		return 0;	// done before an AI restart
+-	endif
+-	SetObjProperty( bk_weapon, "#BroodFast", 1 );
++	if( GetObjProperty( bk_weapon, "BroodFast" ) )
++		return 0;	// done before an AI or server restart (the speed bonus is saved with the weapon, so this is too)
++	endif
++	SetObjProperty( bk_weapon, "BroodFast", 1 );
+ 	bk_weapon.speed_mod := CInt( bk_weapon.speed_mod ) + CInt( CInt( bk_weapon.speed ) * bk_percent / 100 );
+ 	BroodSay( bk_text );
+ 	return 1;
+--- a/scripts/ai/combat/spellcombatevent.inc
++++ b/scripts/ai/combat/spellcombatevent.inc
+@@ -8,7 +8,8 @@
+ 
+ 	case (ev.type)
+         	SYSEVENT_DAMAGED:
+-			if ( ( GetHP(me) < (GetMaxHP(me)/2)) and !(GetObjProperty( me , "Type" ) == "Undead" ) )
++			// 2026-12-15: "#NoCasting" = the clock until which a Broodkin ability keeps it from casting (broodabilities.inc)
++			if ( ( GetHP(me) < (GetMaxHP(me)/2)) and !(GetObjProperty( me , "Type" ) == "Undead" ) and ReadGameClock() >= CInt( GetObjProperty( me , "#NoCasting" ) ) )
+ 				CastSpell(me,me,"gheal");
+ 				Sleepms(500);
+ 				if( me.poisoned )
+--- a/scripts/ai/setup/nameoption.inc
++++ b/scripts/ai/setup/nameoption.inc
+@@ -16,6 +16,9 @@
+ 	endif
+ 	if( GetObjProperty( no_who, "customnpc" ) )
+ 		return 0;	// named by staff in the area spawner
++	endif
++	if( GetObjProperty( no_who, "master" ) )
++		return 0;	// somebody's pet keeps its name
+ 	endif
+ 	var no_cfg := ReadConfigFile( "::npcdesc" );
+ 	var no_elem := FindConfigElem( no_cfg, no_who.npctemplate );
+--- a/scripts/include/brooddamage.inc
++++ b/scripts/include/brooddamage.inc
+@@ -13,6 +13,7 @@
+ 	var bd_take := GetObjProperty( bd_who, "#BroodTake" );
+ 	if( bd_take != error )
+ 		if( CInt( bd_take ) <= 0 )
++			BroodGrudge( bd_who, bd_by );
+ 			PrintTextAbove( bd_who, "*cannot be hurt*" );
+ 			return 0;
+ 		endif
+@@ -80,6 +81,7 @@
+ 	// the Great Hierophant's balance: this player did too much alone, so this hit heals him
+ 	if( CInt( GetObjProperty( bd_who, "#BroodHealFrom" ) ) == bd_player.serial )
+ 		EraseObjProperty( bd_who, "#BroodHealFrom" );
++		BroodGrudge( bd_who, bd_by );
+ 		HealDamage( bd_who, bd_dmg );
+ 		PrintTextAbove( bd_who, "*the blow heals him: share the work*" );
+ 		return 0;
+@@ -99,16 +101,44 @@
+ 
+ endfunction
+ 
+-// An NPC attacker with #BroodHit does that percentage of its damage until #BroodHitUntil (the Matriarch's hive, the Insect Lord).
++// A blow that does no damage never reaches the hit list, which is how a side notices that a friend turned on it
++// (ai/main/feud.inc FeudFriend, 2 minutes). Noted here instead.
++function BroodGrudge( bd_who, bd_by )
++
++	var bd_side := GetObjProperty( bd_who, "Feud" );
++	if( !bd_side or !bd_by )
++		return 0;
++	endif
++	var bd_player := bd_by;
++	if( bd_player.isA( POLCLASS_NPC ) )
++		bd_player := FindMaster( bd_by );
++	endif
++	if( !bd_player )
++		return 0;
++	endif
++	SetObjProperty( bd_player, "#FeudGrudge" + bd_side, ReadGameClock() + 120 );
++	return 1;
++
++endfunction
++
++// An NPC attacker with #BroodHit (the Insect Lord) or #HiveHit (the Matriarch's hive) does that percentage of its damage until
++// #BroodHitUntil or #HiveHitUntil; both count when it has both.
+ function BroodDamageDealt( bd_by, bd_dmg )
+ 
+-	var bd_hit := GetObjProperty( bd_by, "#BroodHit" );
++	bd_dmg := BroodDamageShare( bd_by, bd_dmg, "#BroodHit" );
++	return BroodDamageShare( bd_by, bd_dmg, "#HiveHit" );
++
++endfunction
++
++function BroodDamageShare( bd_by, bd_dmg, bd_prop )
++
++	var bd_hit := GetObjProperty( bd_by, bd_prop );
+ 	if( !bd_hit )
+ 		return bd_dmg;
+ 	endif
+-	if( ReadGameClock() > CInt( GetObjProperty( bd_by, "#BroodHitUntil" ) ) )
+-		EraseObjProperty( bd_by, "#BroodHit" );
+-		EraseObjProperty( bd_by, "#BroodHitUntil" );
++	if( ReadGameClock() > CInt( GetObjProperty( bd_by, bd_prop + "Until" ) ) )
++		EraseObjProperty( bd_by, bd_prop );
++		EraseObjProperty( bd_by, bd_prop + "Until" );
+ 		return bd_dmg;
+ 	endif
+ 	return CInt( bd_dmg * CInt( bd_hit ) / 100 );
+--- a/scripts/include/furnituredeed.inc
++++ b/scripts/include/furnituredeed.inc
+@@ -1 +1,136 @@
++// furnituredeed.inc -- turns furniture that was placed from a deed back into that deed (2026-12-15, patch review).
++// Used by .redeed and by "release" on the classic, custom and static house signs. Each of them had its own copy, which
++// destroyed whatever was stored inside and forgot the maker, quality, name and picture.
+ 
++use uo;
++use os;
++
++// who gets the deed. fd_empty 1: what is stored inside goes into their backpack (.redeed, owners only); 0: refused while
++// something is stored inside. Returns the deed, or 0 after telling them why; then nothing has been destroyed.
++// The caller gives the lockdown back.
++function FurnitureToDeed( who, fd_item, fd_empty )
++
++	var fd_deed_objtype := CInt( GetObjProperty( fd_item, "DeedObjType" ) );
++	if( !fd_deed_objtype )
++		SendSysMessage( who, "There is no deed for that!", color := 33 );
++		return 0;
++	endif
++
++	var fd_parts := array{};
++	var fd_seen := array{};
++	var fd_serials := GetObjProperty( fd_item, "OtherItems" );
++	if( TypeOf( fd_serials ) == "Array" )
++		foreach fd_serial in fd_serials
++			var fd_found := SystemFindObjectBySerial( CInt( fd_serial ) );
++			if( fd_found and !( CInt( fd_serial ) in fd_seen ) )
++				fd_seen.append( CInt( fd_serial ) );
++				fd_parts.append( fd_found );
++			endif
++		endforeach
++	endif
++	if( !( fd_item.serial in fd_seen ) )
++		fd_parts.append( fd_item );
++	endif
++
++	// Somebody else is using a part: it could not be removed, and the deed would be a second copy of it.
++	var fd_held := array{};
++	foreach fd_part in fd_parts
++		if( !ReserveItem( fd_part ) )
++			SendSysMessage( who, "Somebody is using that right now.", color := 33 );
++			FurnitureLetGo( fd_held );
++			return 0;
++		endif
++		fd_held.append( fd_part );
++	endforeach
++
++	foreach fd_part in fd_parts
++		if( fd_part.isA( POLCLASS_CONTAINER ) )
++			if( !FurnitureEmpty( who, fd_part, fd_empty ) )
++				FurnitureLetGo( fd_held );
++				return 0;
++			endif
++		endif
++	endforeach
++
++	// From the deed to the last part in one go: a script stopped halfway would leave both.
++	set_critical( 1 );
++	var fd_deed := CreateItemInBackpack( who, fd_deed_objtype );
++	if( !fd_deed )
++		set_critical( 0 );
++		SendSysMessage( who, "There is not enough room in your backpack for the deed.", color := 33 );
++		FurnitureLetGo( fd_held );
++		return 0;
++	endif
++
++	var fd_color := GetObjProperty( fd_item, "DeedColor" );
++	if( fd_color != error )
++		fd_deed.color := CInt( fd_color );
++	elseif( fd_item.IsCarpet() )
++		fd_deed.color := fd_item.color;	// a carpet only shows the colour of its deed
++	endif
++	foreach fd_prop in ( array{ "BaseName", "DeedName", "CraftedBy", "CraftedWith", "IsExceptional", "IDed" } )
++		var fd_value := GetObjProperty( fd_item, fd_prop );
++		if( fd_value )
++			SetObjProperty( fd_deed, fd_prop, fd_value );
++		endif
++	endforeach
++	if( GetObjProperty( fd_deed, "DeedName" ) )
++		SetName( fd_deed, CStr( GetObjProperty( fd_deed, "DeedName" ) ) );
++	endif
++	// An Anniversary Painting keeps its picture as the south graphic; east is one higher.
++	if( fd_item.objtype == 0xAED9 )
++		SetObjProperty( fd_deed, "PaintingPicture", fd_item.graphic );
++	elseif( fd_item.objtype == 0xAEDA )
++		SetObjProperty( fd_deed, "PaintingPicture", fd_item.graphic - 1 );
++	endif
++
++	foreach fd_part in fd_parts
++		fd_part.movable := 1;
++		DestroyItem( fd_part );
++	endforeach
++	set_critical( 0 );
++	return fd_deed;
++
++endfunction
++
++// 1 when nothing is left inside but keys to the thing itself, which go with it.
++function FurnitureEmpty( who, fd_box, fd_empty )
++
++	var fd_lock := GetObjProperty( fd_box, "LockID" );
++	var fd_contents := EnumerateItemsInContainer( fd_box, ENUMERATE_ROOT_ONLY + ENUMERATE_IGNORE_LOCKED );
++	var fd_moved := 0;
++	foreach fd_thing in fd_contents
++		var fd_own_key := 0;
++		if( fd_lock and fd_thing.IsKey() )
++			if( GetObjProperty( fd_thing, "LockID" ) == fd_lock )
++				fd_own_key := 1;
++			endif
++		endif
++		if( !fd_own_key )
++			if( !fd_empty )
++				SendSysMessage( who, "There is something inside. Empty it first.", color := 33 );
++				return 0;
++			endif
++			fd_thing.movable := 1;
++			if( !MoveItemToContainer( fd_thing, who.backpack, -1, -1, 2 ) )
++				SendSysMessage( who, "Your backpack can't hold everything that is inside. Empty it first.", color := 33 );
++				return 0;
++			endif
++			fd_moved := 1;
++		endif
++	endforeach
++	if( fd_moved )
++		SendSysMessage( who, "Everything that was inside is now in your backpack.", color := 66 );
++	endif
++	return 1;
++
++endfunction
++
++function FurnitureLetGo( fd_held )
++
++	foreach fd_part in fd_held
++		ReleaseItem( fd_part );
++	endforeach
++
++endfunction
++
+--- a/scripts/include/housesigngump.inc
++++ b/scripts/include/housesigngump.inc
+@@ -24,8 +24,9 @@
+ endfunction
+ 
+ // 2026-12-14: closes this house's sign gump for everybody else online, for when
+-// the design tool opens.
+-function HouseSign_CloseOthers(sign, who)
++// the design tool opens. 2026-12-15 (review): also when a static house goes back on sale ("why" is the message):
++// a window left open from before could still change the locks of the next owner's house.
++function HouseSign_CloseOthers(sign, who, why := "This house is being customized, so its sign was closed.")
+ 	foreach viewer in (EnumerateOnlineCharacters())
+ 		if (viewer.serial != who.serial)
+ 			var opened := GetObjProperty(viewer, "#HouseSignGump");
+@@ -36,7 +37,7 @@
+ 						if (viewer_proc.name == opened[2])
+ 							CloseGump(viewer, viewer_proc.pid);
+ 							viewer_proc.kill();
+-							SendSysMessage(viewer, "This house is being customized, so its sign was closed.", color := 33);
++							SendSysMessage(viewer, why, color := 33);
+ 						endif
+ 					endif
+ 				endif
+--- a/scripts/include/housing.inc
++++ b/scripts/include/housing.inc
+@@ -128,6 +128,7 @@
+ 		DestroyItem (item);
+ 	else
+ 		item.movable := 1;
++		EraseObjProperty (item, "houseserial");	// 2026-12-15 (review): it is in nobody's house any more
+ 		PrinttextAbovePrivate (item, "(no longer locked down)", owner, 0x3, 0x21);
+ 		ReleaseItem (item);
+ 
+--- a/scripts/misc/customhousecommit.src
++++ b/scripts/misc/customhousecommit.src
+@@ -44,6 +44,11 @@
+ 		SendSysMessage (who, "You are charged " + cost + " gold for the new construction.");
+ 	endif
+ 
++	// 2026-12-15 (review): nobody pays for what staff build, so it doesn't count for the refund either.
++	if (delta > 0 and who.cmdlevel)
++		SetObjProperty (house, "customhouse_baseparts", CInt (GetObjProperty (house, "customhouse_baseparts")) + delta);
++	endif
++
+ 	SetObjProperty (house, "customhouse_paidparts", newcount);
+ 	house.acceptcommit (who, 1);
+ 
+--- a/scripts/misc/death.src
++++ b/scripts/misc/death.src
+@@ -61,7 +61,8 @@
+         var npctemplate := GetObjProperty(corpse,"npctemplate");
+ 
+ 	// 2026-12-15: a Broodkin died: the abilities of those near it (:broodkin:brooddeath). Before anything can end this script.
+-	if( GetObjProperty( corpse, "Type" ) == "Broodkin" )
++	// Not for one a spawner took away or that left with its leader ("guardkill").
++	if( GetObjProperty( corpse, "Type" ) == "Broodkin" and !GetObjProperty( corpse, "guardkill" ) )
+ 		var brood_side := GetObjProperty( corpse, "Feud" );
+ 		if( !brood_side )
+ 			brood_side := "";

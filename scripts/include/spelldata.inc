@@ -1002,6 +1002,8 @@ endfunction
 
 function Resisted( caster , cast_on , circle , dmg )
 
+	// 2026-12-15: a spell that hits in waves can outlive its NPC caster. That always did no damage, but printed an error.
+	if( !caster || !cast_on ) return 0; endif
 	if( cast_on.dead ) return 0; endif
 	if( caster.dead ) return 0; endif
 

@@ -6,7 +6,7 @@ include ":quests:questdebuggump";
 include ":adminpanel:include/panelpick";
 include ":staff:include/staff";
 
-program queststate(who, unused text)
+program queststate(who, text)	// 2026-12-15: ".queststate 200" opens at quest 200
 
 	SendSysMessage(who, "Target the character to inspect.");
 	var subject := AP_TargetOrPick(who); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
@@ -19,7 +19,7 @@ program queststate(who, unused text)
 	endif
 
 	LogCommand(who, GetProcess(GetPid()).name, subject.name + "/" + subject.serial, "Opened quest state"); // 2026-12-10: was not logged
-	ShowQuestDebugGump(who, subject);
+	ShowQuestDebugGump(who, subject, CInt(text));
 
 	return 1;
 endprogram

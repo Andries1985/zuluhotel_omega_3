@@ -21,11 +21,6 @@ program use_scroll( who , scroll )
 	if (scroll.amount)
 		var SpellID := GetObjProperty(scroll, "SpellID");
 		SpellID := Cint(SpellID);
-		SubtractAmount(scroll, 1);
-
-		// Do a skill check to not even try to cast if we can't
-		SetObjProperty(who, CASTINGOPT_PROP_NAME, {CASTINGOPT_NO_REAGENTS, CASTINGOPT_SCROLL_SKILL_GAIN, CASTINGOPT_USE_SCROLL});
-		
 		var spell := GetScript( SpellID );
 
 		if(!GetObjProperty(who, "#Casting"))
@@ -34,7 +29,11 @@ program use_scroll( who , scroll )
 			SendSysMessage(who,"You are already casting something!");
 			return;
 		endif
-		
+
+		// 2026-12-15 (review): only now. The refusal above used to eat the scroll and make the next spell free.
+		SubtractAmount(scroll, 1);
+		SetObjProperty(who, CASTINGOPT_PROP_NAME, {CASTINGOPT_NO_REAGENTS, CASTINGOPT_SCROLL_SKILL_GAIN, CASTINGOPT_USE_SCROLL});
+
 		// 2026-09-22: a spell script that cannot start would leave #Casting set
 		// and this loop spinning until relog.
 		var spell_process := Start_Script( spell , who );

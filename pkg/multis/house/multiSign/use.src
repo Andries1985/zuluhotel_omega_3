@@ -8,8 +8,11 @@ include ":mdgumps:confirmationSizable";
 include ":containers:storageAreas";
 include ":houseExtras:settings";
 include ":house:multihouse_settings";
+include ":house:transferconsent";
 include "include/housing";
+include "include/furnituredeed";
 include "include/housesigngump";
+include "include/housedesign";
 include "include/omegacache_utils";
 include ":omegacache:slotgump";
 include ":mdgumps:gumps";
@@ -278,8 +281,11 @@ function ShowPagedNameListGump(who, title, names)
 endfunction
 
 program Mulit_House_sign(who, sign)
+	if(HouseDesign_SignRefused(who)) // 2026-12-14: not while the player has the design tool open
+		return 0;
+	endif
 	// 2026-12-13: detach so the gump doesn't block item use; closes an older copy.
-	HouseSign_TakeOverGump(who);
+	HouseSign_TakeOverGump(who, sign);
 	var hserial := GetObjProperty(sign, "houseserial");
 	if(!hserial)
 		if(sign.multi)
@@ -387,8 +393,8 @@ program Mulit_House_sign(who, sign)
 			11: ListBan(sign, who);                                       //list bans
 			12: DeleteBan(sign, who);                                     //remove a ban
 			13:	if((oserial == who.serial) or (who.cmdlevel > 2))          //transfer ownership
-					var targetow := Target(who);
 					SendSysMessage(who, "Transfer the house to whom?");
+					var targetow := Target(who);
 					if(ChangeHouseOwner(who, targetow, sign, bank_region) == 1)
 						SendSysMessage(who, "House transfer was successful.", color := 66);
 					else
@@ -720,6 +726,13 @@ function ChangeHouseOwner(oldowner, newowner, sign, bank_region)
 	if(!newowner || !newowner.acctname)
 		return 0;
 	endif
+	// 2026-12-15 (review): also refused for a guild house, and the house itself gets the new owner below. Only the sign
+	// did, so the seller still counted as the owner for the guild system.
+	var moved_house := SystemFindObjectBySerial(CInt(GetObjProperty(sign, "houseserial")));
+	if(IsActiveGuildHouseMulti(moved_house))
+		SendSysMessage(oldowner, "This is a guild house. The guild has to choose another house first.", color := 33);
+		return 0;
+	endif
 	if(oldownerserial == newowner.serial)
 		return 0;
 	// 2026-10-09: the cap is skipped when the house already belongs to this account (a transfer to an alt leaves the count unchanged).
@@ -727,6 +740,17 @@ function ChangeHouseOwner(oldowner, newowner, sign, bank_region)
 		SendSysMessage(newowner, "You already own the maximum number of houses allowed on this account.", color := 33);
 		return 0;
 	else
+		// 2026-12-15: the new owner has to agree. Limit and guild house are asked again: a minute may have passed.
+		if(!NewOwnerAccepts(oldowner, newowner, sign))
+			return 0;
+		endif
+		if(IsActiveGuildHouseMulti(moved_house))
+			return 0;
+		endif
+		if((newowner.cmdlevel == 0) and !sign.IsOwner(newowner) and !IsAccountUnderHouseCap(newowner.acctname))
+			SendSysMessage(newowner, "You already own the maximum number of houses allowed on this account.", color := 33);
+			return 0;
+		endif
 		var chk;
 		var builtdeed := GetObjProperty(sign, "builtdeed");
 		if(builtdeed)
@@ -762,6 +786,10 @@ function ChangeHouseOwner(oldowner, newowner, sign, bank_region)
 		endif
 		SetObjProperty(sign,    "ownerserial", newowner.serial);
 		SetObjProperty(sign,    "owneracct",   newowner.acctname);
+		if(moved_house)
+			SetObjProperty(moved_house, "ownerserial", newowner.serial);
+			SetObjProperty(moved_house, "owneracct", newowner.acctname);
+		endif
 		RegisterAccountHouseSign(sign, newowner.acctname);
 		EraseObjProperty(sign, "coowners");
 		EraseObjProperty(sign, "friendlist");
@@ -780,14 +808,8 @@ endfunction
 function DeclarePrivPub(who, house, sign)
 	var public := GetObjProperty(sign, "Public");
 	if(public == 1)
-		var check := 0;
-		foreach mob in (sign.mobiles)
-			if(mob.npctemplate == "playervendor")
-				check := 1;
-				break;
-			endif
-		endforeach
-		if(check == 1)
+		// 2026-12-14: was sign.mobiles, which a sign doesn't have, so it never refused.
+		if(ListHasPlayerVendor(house.mobiles))
 			SendSysMessage(who, "You cannot declare this house private while there are vendors inside.", color := 33);
 			return;
 		endif
@@ -857,7 +879,7 @@ function Eject(hsign, who)
 		SendSysMessage(who, "You cannot eject staff!", color := 33);
 		return;
 	endif
-	if(targetchr.npctemplate == "playervendor")
+	if(IsPlayerVendorNpc(targetchr))
 		SendSysMessage(who, "You cannot eject player vendors.", color := 33);
 		return;
 	endif
@@ -913,7 +935,6 @@ function demolish(house, sign, who, bank_region)
 	var lists := GetObjProperty(sign, "footage");
 	var itemlist := {};
 	var holder;
-	var has_vendor := 0;
 	var builtdeed_error := 0;
 	foreach thing in lists
 		holder := ListObjectsInBox(thing[1], thing[2], thing[3], thing[4], thing[5],thing[6], house.realm);
@@ -927,13 +948,7 @@ function demolish(house, sign, who, bank_region)
 	// (e.g. left behind by an old data inconsistency). It's destroyed inline
 	// in the release loop below (GUILDSTONE_OBJTYPE branch) instead of
 	// forcing the owner to hunt it down and remove it by hand first.
-	foreach npc in (house.mobiles)
-		if(npc.npctemplate == "playervendor")
-			has_vendor := 1;
-			break;
-		endif
-	endforeach
-	if(has_vendor)
+	if(ListHasPlayerVendor(house.mobiles)) // 2026-12-14: elf and gargoyle vendors count too
 		SendSysMessage(who, "You cannot redeed a house with vendors in it.", color := 33);
 		return;
 	endif
@@ -1922,18 +1937,10 @@ function HandleLockdownRelease(sign, house, who, mode)
 		2:
 			if(GetObjProperty(itemt, "lockeddown") && (itemt.movable == 0))
 				if(DeedObjType)
-					var deed := CreateItemInBackpack(who, CInt(DeedObjType));
-					if(!deed)
-						SendSysMessageCL(who, 1045150, {}, 3, 33);
+					// 2026-12-15 (review): shared; this copy destroyed what was stored inside.
+					if(!FurnitureToDeed(who, itemt, 0))
 						return;
 					endif
-					deed.color := CInt(DeedColor);
-					foreach part in OtherItems
-						var partitem := SystemFindObjectBySerial(part);
-						if(partitem)
-							DestroyItem(partitem);
-						endif
-					endforeach
 					sign.AddLockdown();
 					return;
 				endif
@@ -1949,6 +1956,7 @@ function HandleLockdownRelease(sign, house, who, mode)
 					EraseObjProperty(itemt, "boxserial");
 				endif
 				EraseObjProperty(itemt, "signserial");
+				EraseObjProperty(itemt, "houseserial");
 				itemt.movable := 1;
 				EraseObjProperty(itemt, "lockeddown");
 				SetObjProperty(sign, "RemainingLockdowns", GetObjProperty(sign, "RemainingLockdowns") + 1);
@@ -1962,6 +1970,7 @@ function HandleLockdownRelease(sign, house, who, mode)
 				itemt.usescript := oldscript2;
 				SetObjProperty(sign, "RemainingSecures", GetObjProperty(sign, "RemainingSecures") + 1);
 				EraseObjProperty(itemt, "signserial");
+				EraseObjProperty(itemt, "houseserial");
 				EraseObjProperty(itemt, "oldscript");
 				itemt.movable := 1;
 				SendSysMessageCL(who, 501657, color := 66);

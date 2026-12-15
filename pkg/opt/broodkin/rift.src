@@ -1,0 +1,73 @@
+// rift.src -- the Insect Lord's rift (2026-12-15): for 3 seconds everyone within 5 tiles is pulled one step a second towards the
+// middle, then it bursts on the middle tiles. parms: array{ caster, x, y, z, realm }
+
+use uo;
+use os;
+
+include "include/client";
+include "include/damages";
+include "include/random";
+include "ai/main/feud";		// FeudFriend, which asks about "me"
+
+var me := 0;
+
+program rift( parms )
+
+	var rf_by := parms[1];
+	me := parms[1];
+	var rf_x := parms[2], rf_y := parms[3], rf_z := parms[4], rf_realm := parms[5];
+
+	var rf_mark := CreateItemAtLocation( rf_x, rf_y, rf_z, 0x4000D4, 1, rf_realm );
+	if( !rf_mark )
+		return 0;
+	endif
+	rf_mark.color := 1557;
+	PrintTextAbove( rf_mark, "*a rift opens*" );
+
+	var rf_n;
+	for( rf_n := 1; rf_n <= 3; rf_n := rf_n + 1 )
+		PlayStationaryEffect( rf_x, rf_y, rf_z, 0x3728, 10, 10, 0, rf_realm );
+		Sleep( 1 );
+		foreach rf_mob in RiftPlayers( rf_x, rf_y, rf_z, 5, rf_realm )
+			var rf_dx := RiftSign( rf_x - rf_mob.x );
+			var rf_dy := RiftSign( rf_y - rf_mob.y );
+			if( rf_dx or rf_dy )
+				MoveObjectToLocation( rf_mob, rf_mob.x + rf_dx, rf_mob.y + rf_dy, rf_mob.z, rf_realm );
+			endif
+		endforeach
+	endfor
+
+	PlayStationaryEffect( rf_x, rf_y, rf_z, FX_SPELL_EXPLOSION, 10, 10, 0, rf_realm );
+	PlaySoundEffect( rf_mark, SFX_SPELL_EXPLOSION );
+	foreach rf_mob in RiftPlayers( rf_x, rf_y, rf_z, 1, rf_realm )
+		ApplyTheDamage( rf_mob, rf_by, RandomInt( 41 ) + 110, DMGID_NO_RESIST, 0 );
+	endforeach
+	DestroyItem( rf_mark );
+	return 1;
+
+endprogram
+
+function RiftPlayers( rf_x, rf_y, rf_z, rf_range, rf_realm )
+
+	var rf_found := array{};
+	foreach rf_mob in ListMobilesNearLocation( rf_x, rf_y, rf_z, rf_range, rf_realm )
+		if( !rf_mob.isA( POLCLASS_NPC ) )
+			if( !rf_mob.dead and !rf_mob.cmdlevel and !FeudFriend( rf_mob ) )
+				rf_found.append( rf_mob );
+			endif
+		endif
+	endforeach
+	return rf_found;
+
+endfunction
+
+function RiftSign( rf_value )
+
+	if( rf_value > 0 )
+		return 1;
+	elseif( rf_value < 0 )
+		return -1;
+	endif
+	return 0;
+
+endfunction

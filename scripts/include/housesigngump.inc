@@ -7,7 +7,7 @@
 use uo;
 use os;
 
-function HouseSign_TakeOverGump(who)
+function HouseSign_TakeOverGump(who, sign := 0)
 	Detach();
 	var prev := GetObjProperty(who, "#HouseSignGump");
 	if (prev)
@@ -20,5 +20,28 @@ function HouseSign_TakeOverGump(who)
 			endif
 		endif
 	endif
-	SetObjProperty(who, "#HouseSignGump", array{GetPid(), GetProcess(GetPid()).name});
+	SetObjProperty(who, "#HouseSignGump", array{GetPid(), GetProcess(GetPid()).name, CInt(sign.serial)});
+endfunction
+
+// 2026-12-14: closes this house's sign gump for everybody else online, for when
+// the design tool opens. 2026-12-15 (review): also when a static house goes back on sale ("why" is the message):
+// a window left open from before could still change the locks of the next owner's house.
+function HouseSign_CloseOthers(sign, who, why := "This house is being customized, so its sign was closed.")
+	foreach viewer in (EnumerateOnlineCharacters())
+		if (viewer.serial != who.serial)
+			var opened := GetObjProperty(viewer, "#HouseSignGump");
+			if (opened)
+				if (CInt(opened[3]) == sign.serial)
+					var viewer_proc := GetProcess(CInt(opened[1]));
+					if (viewer_proc)
+						if (viewer_proc.name == opened[2])
+							CloseGump(viewer, viewer_proc.pid);
+							viewer_proc.kill();
+							SendSysMessage(viewer, why, color := 33);
+						endif
+					endif
+				endif
+			endif
+		endif
+	endforeach
 endfunction

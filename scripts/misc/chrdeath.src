@@ -73,6 +73,7 @@ program chrdeath(corpse,ghost)
 	SetObjProperty( ghost, "deathx", dx);
 	SetObjProperty( ghost, "deathy", dy);
 	SetObjProperty( ghost, "deathz", dz);
+	Start_Script( ":broodkin:brooddeath", array{ dx, dy, dz, corpse.realm, "", "", 0, 0, 0 } );	// 2026-12-15: the Insect Lord notices a player's death
 
 	var killer_serial := GetObjProperty(ghost, "KilledBySerial");
 	if(killer_serial == error)

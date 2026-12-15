@@ -1,0 +1,96 @@
+// brooddeath.src -- started by scripts/misc/death.src for every dead Broodkin and by chrdeath.src for a dead player (2026-12-15).
+// parms: array{ x, y, z, realm, template ("" for a player), side (CProp Feud or ""), swallowed, killer serial, helper }
+//   - the killer gains and loses standing and the kill counts for the envoys' quests (:quests:questtemplatekill)
+//   - a red Solen queen within 8 tiles (Tricks deathfeeds) feeds on a dead Solen: 4% of her health
+//   - an Anlorvaglem within 8 tiles (voidspread) raises a dead Terathan as an Anlorzen after 4 seconds, two at most
+//   - the Insect Lord (chooses) remembers that a player died near him
+//   - when the Terathan Matriarch dies, her hive does 20% less damage for a minute
+// A player's corpse feeds the queen from broodabilities.inc.
+
+use uo;
+use os;
+use basic;
+use vitals;
+
+include "include/attributes";
+include ":quests:questtemplatekill";
+
+program brooddeath( parms )
+
+	var br_x := parms[1], br_y := parms[2], br_z := parms[3], br_realm := parms[4];
+	var br_template := CStr( parms[5] );
+	var br_side := CStr( parms[6] );
+
+	if( br_template == "" )
+		foreach br_mob in ListMobilesNearLocation( br_x, br_y, br_z, 20, br_realm )
+			if( BroodHasTrick( br_mob, "chooses" ) )
+				SetObjProperty( br_mob, "#PlayerDied", 1 );
+			endif
+		endforeach
+		return 1;
+	endif
+	if( parms[7] )
+		return 0;	// swallowed or melted together, not killed
+	endif
+
+	QP_CreditFeudKill( parms[8], br_template, br_side, parms[9] );
+
+	if( br_template == "terathanmatriarch" )
+		foreach br_mob in ListMobilesNearLocation( br_x, br_y, br_z, 14, br_realm )
+			if( GetObjProperty( br_mob, "Feud" ) == "terathan" )
+				SetObjProperty( br_mob, "#HiveHit", 80 );
+				SetObjProperty( br_mob, "#HiveHitUntil", ReadGameClock() + 60 );
+				PrintTextAbove( br_mob, "*reels*" );
+			endif
+		endforeach
+	endif
+
+	var br_raiser := 0;
+	foreach br_mob in ListMobilesNearLocation( br_x, br_y, br_z, 8, br_realm )
+		if( !br_mob.dead )
+			if( BroodHasTrick( br_mob, "deathfeeds" ) and ( br_side == "redsolen" or br_side == "blacksolen" ) )
+				HealDamage( br_mob, CInt( GetMaxHp( br_mob ) * 4 / 100 ) );
+				PrintTextAbove( br_mob, "*" + br_mob.name + " feeds on the dead*" );
+			endif
+			if( BroodHasTrick( br_mob, "voidspread" ) and br_side == "terathan" and br_template != "anlorzen" )
+				br_raiser := br_mob;
+			endif
+		endif
+	endforeach
+	if( !br_raiser )
+		return 1;
+	endif
+	if( CInt( GetObjProperty( br_raiser, "VoidSpread" ) ) >= 2 )
+		return 1;
+	endif
+	SetObjProperty( br_raiser, "VoidSpread", CInt( GetObjProperty( br_raiser, "VoidSpread" ) ) + 1 );
+	Sleep( 4 );
+	if( !br_raiser )
+		return 1;
+	endif
+	if( br_raiser.dead )
+		return 1;
+	endif
+	var br_risen := CreateNpcFromTemplate( "anlorzen", br_x, br_y, br_z, 0, br_realm );
+	if( br_risen )
+		SetObjProperty( br_risen, "LeaderSerial", br_raiser.serial );
+		SetObjProperty( br_risen, "noloot", 1 );
+		RestartScript( br_risen );
+		PrintTextAbove( br_risen, "*the void fills the dead shell*" );
+	endif
+	return 1;
+
+endprogram
+
+function BroodHasTrick( br_who, br_word )
+
+	var br_text := GetObjProperty( br_who, "Tricks" );
+	if( !br_text )
+		return 0;
+	endif
+	if( br_word in SplitWords( CStr( br_text ), "," ) )
+		return 1;
+	endif
+	return 0;
+
+endfunction

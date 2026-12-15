@@ -1,0 +1,44 @@
+// Synopsis: GM test tool -- count N kills of a monster template, or N events, for your own quests without fighting
+// 2026-12-15 (the Broodkin wars). Like .questcatch for the fishing quests. Events are the words of ObjEvent<n> in quests.cfg:
+// egg_redsolen, egg_blacksolen, terathannest. It moves quest objectives only, never the standing (see .setstanding).
+use uo;
+use os;
+use basic;
+use basicio;
+
+include ":quests:questtemplatekill";
+
+program questkill(who, text)
+
+	text := SplitWords(CStr(text));
+	if(text.size() < 1)
+		SendSysMessage(who, "Usage: .questkill <template or event> [times], e.g. .questkill blacksolenavenger 10");
+		return 0;
+	endif
+
+	var word := Lower(text[1]);
+	var times := 1;
+	if(text.size() >= 2)
+		times := CInt(text[2]);
+	endif
+	if(times < 1)
+		times := 1;
+	elseif(times > 100)
+		times := 100;
+	endif
+
+	var counted := 0;
+	var i;
+	for(i := 1; i <= times; i := i + 1)
+		counted := counted + QP_ProcessTemplateKill(who, word) + QP_ProcessEvent(who, word);
+	endfor
+
+	Print("[QuestPkg] .questkill: "+who.name+" simulated "+CStr(times)+"x "+word+", "+CStr(counted)+" counted");
+	if(counted)
+		SendSysMessage(who, CStr(counted)+" counted for your quests.", 3, 73);
+	else
+		SendSysMessage(who, "None of your active quests wants \""+word+"\".", 3, 73);
+	endif
+	return 1;
+
+endprogram

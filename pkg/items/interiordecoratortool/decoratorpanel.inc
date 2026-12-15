@@ -14,10 +14,11 @@ use os;
 include ":mdgumps:gumps";
 include "include/housing";
 include ":itemutils:itemdesc";
+include "include/housedesign";
 
 const DECO_STAFF_LEVEL := 2;
 const DECO_UP_LIMIT    := 20; // highest an item can go above the player's z
-const DECO_DOWN_LIMIT  := 5;  // lowest below the player's z
+const DECO_FLOOR_Z     := 7;  // a custom house's ground floor above its foundation
 
 const DECO_BTN_NORTH      := 1;
 const DECO_BTN_NORTH_EAST := 2;
@@ -33,6 +34,13 @@ const DECO_BTN_TURN       := 11;
 const DECO_BTN_PICK       := 12;
 
 function DecoratorPanel(who)
+	// 2026-12-14: the design tool uses the same target cursor; one at a time.
+	if (who.house_editing)
+		SendSysMessage(who, "Close the house design tool first.", color := 33);
+		return 0;
+	endif
+	HouseDesign_MarkDecorating(who);
+
 	var is_staff := (who.cmdlevel >= DECO_STAFF_LEVEL);
 	var hsign := DecoFindHouse(who, is_staff);
 	if (!hsign && !is_staff)
@@ -195,9 +203,20 @@ function DecoMove(who, check_sign, item, dx, dy, dz)
 		SendSysMessage(who, "You can't raise that any higher.", color := 33);
 		return 0;
 	endif
-	if (dz < 0 && (item.z + dz) < (who.z - DECO_DOWN_LIMIT))
-		SendSysMessage(who, "You can't lower that any further.", color := 33);
-		return 0;
+	// 2026-12-14: not below the floor you stand on (was 5 lower), and in a custom
+	// house never below its ground floor, also when you stand on the front steps.
+	if (dz < 0)
+		var lowest := who.z;
+		var house := SystemFindObjectBySerial(CInt(GetObjProperty(check_sign, "houseserial")));
+		if (house.custom)
+			if (lowest < house.z + DECO_FLOOR_Z)
+				lowest := house.z + DECO_FLOOR_Z;
+			endif
+		endif
+		if ((item.z + dz) < lowest)
+			SendSysMessage(who, "You can't lower that any further.", color := 33);
+			return 0;
+		endif
 	endif
 
 	var parts := DecoGetParts(item);

@@ -1,0 +1,60 @@
+// neststudy.src -- double click on a Terathan nest (2026-12-15) for the Naturalist's quest 213: 20 seconds beside it without
+// moving and without losing health. Each nest counts once per quest. Staff place the nests: .create terathannest
+
+use uo;
+use os;
+use basic;
+
+include "include/client";
+include "include/attributes";
+include ":quests:questtemplatekill";
+
+const NEST_SECONDS := 20;
+const NEST_QUEST   := 213;
+
+program neststudy( who, nest )
+
+	if( who.dead )
+		return 0;
+	endif
+	if( Distance( who, nest ) > 2 )
+		SendSysMessage( who, "You are too far away." );
+		return 0;
+	endif
+	if( !QP_IsQuestActive( who, NEST_QUEST ) )
+		SendSysMessage( who, "A nest full of silk and shed skin. Somebody might pay to know more about it." );
+		return 0;
+	endif
+	var ns_done := QP_GetQuestFlag( who, NEST_QUEST, "Nests" );
+	if( TypeOf( ns_done ) != "Array" )
+		ns_done := array{};
+	endif
+	if( nest.serial in ns_done )
+		SendSysMessage( who, "You have already studied this nest." );
+		return 0;
+	endif
+
+	SendSysMessage( who, "You begin to study the nest. Keep still, and don't let anything disturb you.", 3, 73 );
+	var ns_x := who.x;
+	var ns_y := who.y;
+	var ns_health := GetHp( who );
+	var ns_n;
+	for( ns_n := 1; ns_n <= NEST_SECONDS; ns_n := ns_n + 1 )
+		Sleep( 1 );
+		if( who.dead or who.x != ns_x or who.y != ns_y )
+			SendSysMessage( who, "You lose your place in your notes.", 3, 37 );
+			return 0;
+		endif
+		if( GetHp( who ) < ns_health )
+			SendSysMessage( who, "Something disturbs you, and your notes are ruined.", 3, 37 );
+			return 0;
+		endif
+		ns_health := GetHp( who );
+	endfor
+	ns_done.append( nest.serial );
+	QP_SetQuestFlag( who, NEST_QUEST, "Nests", ns_done );
+	SendSysMessage( who, "You have learned what this nest can teach you.", 3, 73 );
+	QP_ProcessEvent( who, "terathannest" );
+	return 1;
+
+endprogram

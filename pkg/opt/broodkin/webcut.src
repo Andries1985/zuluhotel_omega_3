@@ -1,0 +1,74 @@
+// webcut.src -- double click on the Matriarch's web (2026-12-15): someone else cuts the victim out. The web has 150 health; a
+// swing takes 40 to 70 of it, bare hands 20. CProps: WebVictim (serial), WebHealth.
+
+use uo;
+use os;
+
+include "include/client";
+include "include/dotempmods";
+include "include/random";
+
+program webcut( who, web_item )
+
+	if( who.dead )
+		return 0;
+	endif
+	if( CInt( GetObjProperty( web_item, "WebVictim" ) ) == who.serial )
+		SendSysMessage( who, "You can't move your arms. Someone else has to cut you out!" );
+		return 0;
+	endif
+	if( Distance( who, web_item ) > 1 )
+		SendSysMessage( who, "You can't reach it." );
+		return 0;
+	endif
+	PerformAction( who, 0x0B );	// a one-handed swing
+	PlaySoundEffect( web_item, 0x0248 );
+
+	var web_cut := 20;
+	var web_hand := GetEquipmentByLayer( who, 2 );	// not .weapon: that is never empty, it gives the shared fists
+	if( GetEquipmentByLayer( who, 1 ) or web_hand.isA( POLCLASS_WEAPON ) )
+		web_cut := 40 + RandomInt( 31 );
+	endif
+	var web_left := CInt( GetObjProperty( web_item, "WebHealth" ) ) - web_cut;
+	if( web_left > 0 )
+		SetObjProperty( web_item, "WebHealth", web_left );
+		PrintTextAbove( web_item, "*strands snap*" );
+		Sleepms( 750 );
+		return 1;
+	endif
+
+	var web_victim := SystemFindObjectBySerial( CInt( GetObjProperty( web_item, "WebVictim" ) ) );
+	PrintTextAbove( web_item, "*the web falls away*" );
+	DestroyItem( web_item );
+	if( web_victim )
+		WebFree( web_victim );
+	endif
+	Sleepms( 500 );
+	return 1;
+
+endprogram
+
+// Ends the hold now: the "p" entry of the timed effects (include/dotempmods.inc) is undone and taken off the list.
+function WebFree( web_who )
+
+	Set_Critical( 1 );
+	var web_mods := GetObjProperty( web_who, "#mods" );
+	if( TypeOf( web_mods ) == "Array" )
+		var web_keep := array{};
+		foreach web_mod in web_mods
+			if( web_mod[1] == "p" )
+				UndoTheMod( web_who, "p", web_mod[2] );
+			else
+				web_keep.append( web_mod );
+			endif
+		endforeach
+		if( web_keep.size() )
+			SetObjProperty( web_who, "#mods", web_keep );
+		else
+			EraseObjProperty( web_who, "#mods" );
+		endif
+	endif
+	Set_Critical( 0 );
+	PrintTextAbovePrivate( web_who, "You are free!", web_who );
+
+endfunction

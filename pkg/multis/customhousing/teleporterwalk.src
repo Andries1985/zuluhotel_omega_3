@@ -1,0 +1,32 @@
+// teleporterwalk.src -- walk-on script of the teleporter tiles (0x181D-0x1828)
+// a player can place with the house design tool. The same art is also a crafted
+// alchemical symbol; only a tile linked by CustomHouse_SetupFixtures
+// (include/housefixtures.inc) carries a destination, so the crafted ones do
+// nothing. 2026-12-14: new, the tiles were never hooked up to anything.
+use uo;
+use os;
+
+program custom_house_teleporter (who, tile)
+	if (who.IsA (POLCLASS_NPC))
+		if (!(who.script in array {"tamed", "employed"}))
+			return;
+		endif
+	endif
+
+	var dest_realm := GetObjProperty (tile, "DestRealm");
+	var dest_x := GetObjProperty (tile, "DestX");
+	if (!dest_realm or !dest_x)
+		return;
+	endif
+
+	// Arriving on the other tile starts its script too; the marker stops a
+	// bounce straight back. Same marker as the house teleporter kit.
+	if (GetObjProperty (who, "#justtelepported"))
+		return;
+	endif
+	SetObjProperty (who, "#justtelepported", 1);
+	PlayObjectCenteredEffect (tile, 0x3728, 10, 10);
+	MoveObjectToLocation (who, CInt (dest_x), CInt (GetObjProperty (tile, "DestY")), CInt (GetObjProperty (tile, "DestZ")), dest_realm, MOVEOBJECT_FORCELOCATION);
+	sleep (1);
+	EraseObjProperty (who, "#justtelepported");
+endprogram

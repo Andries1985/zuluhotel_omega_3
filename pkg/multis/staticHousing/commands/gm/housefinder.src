@@ -1,0 +1,14 @@
+// Synopsis: Show what counts as one static house when you click inside it. Nothing is saved
+//
+// Click a floor and the whole house lights up, one level at a time. Click more houses
+// to compare them, each in its own colour. The same menu runs in .staticdeed.
+use uo;
+use os;
+
+include ":statichousing:housepanel";
+
+program textcmd_housefinder(who)
+	var elem := HP_Settings();
+	HP_Run(who, 1, CInt(elem.DefaultPricePerSquare));
+	SendSysMessage(who, "House finder closed.", color := 88);
+endprogram

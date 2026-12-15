@@ -1,0 +1,356 @@
+// Synopsis: Go to the NPC test bed. .testbed <monster> goes to its pen, .testbed leave goes to Shandalaar. Staff: build, remove, respawn, list
+//
+// 2026-12-15. Players:
+//   .testbed                  the main center, beside the moongates
+//   .testbed <monster>        outside the pen of the first monster whose name or template holds these words
+//   .testbed leave            to Shandalaar
+// Administrators and developers also:
+//   .testbed build <family>   ratkin, gazers, broodkin, slime, elemental, ... (the labels of areagroups.cfg)
+//   .testbed remove <family>  or remove all
+//   .testbed respawn          a fresh monster in the pen you stand at
+//   .testbed list             what is built, and the name of each square in .areas britannia
+// To close it for players, mark "Test Bed Main Center" forbidden in .areas britannia.
+
+use uo;
+use os;
+use basic;
+
+include ":testbed:testbed";
+include ":testbed:testbedbuild";
+include "include/attributes";
+include "include/areas";
+include "include/constants/propids";
+
+const TB_STAFF := 4;
+
+program textcmd_testbed( who, text )
+
+	var tc_text := "";
+	if( text )
+		tc_text := Lower( CStr( text ) );
+	endif
+	var tc_words := SplitWords( tc_text );
+	if( !tc_words.size() )
+		return TC_GoToCenter( who );
+	endif
+
+	if( who.cmdlevel >= TB_STAFF )
+		set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+		var tc_second := "";
+		if( tc_words.size() > 1 )
+			tc_second := tc_words[2];
+		endif
+		case( tc_words[1] )
+			"build":	return TC_Build( who, tc_second );
+			"remove":	return TC_Remove( who, tc_second );
+			"respawn":	return TC_Respawn( who );
+			"list":		return TC_List( who );
+		endcase
+	endif
+
+	if( tc_words[1] == "leave" )
+		return TC_Leave( who );
+	endif
+	return TC_GoToMonster( who, tc_text );
+
+endprogram
+
+// ---------------------------------------------------------------------------------------------------- travel
+
+// May this player be moved now? Says why not. Outside the test bed they stand still for 5 seconds first, so the command is no
+// way out of a fight.
+function TC_MayTravel( who )
+
+	if( who.cmdlevel )
+		return 1;
+	endif
+	var tc_lobby := TB_CellMiddle( TB_LOBBY, 2, 2 );
+	var tc_map := TB_REALM;
+	if( HasPolicy( GetAreaPolicyMaskAtLocation( tc_lobby.x, tc_lobby.y, tc_map ), AREA_POLICY_FORBIDDEN ) )
+		SendSysMessage( who, "The test bed is closed.", color := 33 );
+		return 0;
+	endif
+	if( TB_SquareOf( who ) != "" )
+		return 1;	// here already, also as a ghost: the healer is in the center
+	endif
+	if( who.dead )
+		SendSysMessage( who, "You can't do that while you are dead.", color := 33 );
+		return 0;
+	endif
+	var tc_acct := who.acct;
+	if( CInt( tc_acct.GetProp( PROPID_ACCOUNT_RELEASE_TIME ) ) )
+		SendSysMessage( who, "You can't leave jail that way.", color := 33 );
+		return 0;
+	endif
+	if( GetObjProperty( who, "pvping" ) or GetObjProperty( who, "bmPlayer" ) or GetObjProperty( who, "cwarring" ) or who.house_editing )
+		SendSysMessage( who, "Finish what you are doing first.", color := 33 );
+		return 0;
+	endif
+
+	SendSysMessage( who, "Stand still for " + TB_STILL_SECONDS + " seconds...", color := 88 );
+	var tc_x := who.x, tc_y := who.y, tc_health := GetHP( who );
+	var tc_n;
+	for( tc_n := 1; tc_n <= TB_STILL_SECONDS; tc_n := tc_n + 1 )
+		Sleep( 1 );
+		if( !who or who.dead )
+			return 0;
+		endif
+		if( who.x != tc_x or who.y != tc_y )
+			SendSysMessage( who, "You moved, so you stay here.", color := 33 );
+			return 0;
+		endif
+		if( GetHP( who ) < tc_health )
+			SendSysMessage( who, "You were hurt, so you stay here.", color := 33 );
+			return 0;
+		endif
+		tc_health := GetHP( who );
+	endfor
+	return 1;
+
+endfunction
+
+function TC_GoToCenter( who )
+
+	var tc_all := TB_Squares();
+	if( !tc_all.exists( TB_LOBBY ) )
+		SendSysMessage( who, "The test bed has not been built yet.", color := 33 );
+		if( who.cmdlevel >= TB_STAFF )
+			SendSysMessage( who, "Build a family first, for example .testbed build ratkin", color := 88 );
+		endif
+		return 0;
+	endif
+	if( !TC_MayTravel( who ) )
+		return 0;
+	endif
+	if( !TB_SendToCenter( who, TB_LOBBY ) )
+		return 0;
+	endif
+	PlaySoundEffect( who, 0x1FE );
+	SendSysMessage( who, "Welcome to the test bed. The moongates lead to the monsters.", color := 66 );
+	SendSysMessage( who, ".testbed <monster> goes straight to a pen, .testbed leave goes to Shandalaar.", color := 88 );
+	return 1;
+
+endfunction
+
+function TC_Leave( who )
+
+	if( TB_SquareOf( who ) == "" )
+		SendSysMessage( who, "You are not in the test bed.", color := 33 );
+		return 0;
+	endif
+	if( who.dead )
+		SendSysMessage( who, "You can't do that while you are dead.", color := 33 );
+		return 0;
+	endif
+	return TB_SendOut( who );
+
+endfunction
+
+function TC_GoToMonster( who, tc_text )
+
+	var tc_found := 0, tc_found_key := "", tc_exact := 0;
+	var tc_others := array{};
+	var tc_all := TB_Squares();
+	foreach tc_key in ( tc_all.keys() )
+		var tc_square := tc_all[tc_key];
+		var tc_pens := tc_square.pens;
+		foreach tc_pen in tc_pens
+			var tc_name := Lower( tc_pen.name );
+			var tc_template := Lower( tc_pen.template );
+			var tc_hit := 0;
+			if( tc_name == tc_text or tc_template == tc_text )
+				tc_hit := 2;
+			elseif( Find( tc_name, tc_text, 1 ) or Find( tc_template, tc_text, 1 ) )
+				tc_hit := 1;
+			endif
+			if( tc_hit )
+				if( !tc_found or ( tc_hit == 2 and !tc_exact ) )
+					// the exact name beats everything found so far
+					if( tc_found )
+						tc_others.append( tc_found.name );
+					endif
+					tc_found := tc_pen;
+					tc_found_key := tc_key;
+					if( tc_hit == 2 )
+						tc_exact := 1;
+					endif
+				else
+					tc_others.append( tc_pen.name );
+				endif
+			endif
+		endforeach
+	endforeach
+	if( !tc_found )
+		SendSysMessage( who, "No pen in the test bed holds \"" + tc_text + "\".", color := 33 );
+		return 0;
+	endif
+	if( !TC_MayTravel( who ) )
+		return 0;
+	endif
+	var tc_spot := TB_PenSpot( tc_found_key, tc_found );
+	if( !TB_MoveWithPets( who, tc_spot.x, tc_spot.y, 0, TB_REALM ) )
+		return 0;
+	endif
+	PlaySoundEffect( who, 0x1FE );
+	SendSysMessage( who, "This is the pen of: " + tc_found.name + ".", color := 66 );
+	if( tc_others.size() )
+		var tc_line := "";
+		foreach tc_other in tc_others
+			if( _tc_other_iter <= 8 )
+				if( tc_line != "" )
+					tc_line := tc_line + ", ";
+				endif
+				tc_line := tc_line + tc_other;
+			endif
+		endforeach
+		SendSysMessage( who, "Also found: " + tc_line, color := 88 );
+	endif
+	return 1;
+
+endfunction
+
+// ---------------------------------------------------------------------------------------------------- staff
+
+// 1 when nobody else is building or removing. "#": gone after a restart, so a cut-short build never locks it for good.
+function TC_Claim( who )
+
+	if( GetGlobalProperty( "#TestBedBusy" ) )
+		SendSysMessage( who, "The test bed is being changed right now. Try again in a minute.", color := 33 );
+		return 0;
+	endif
+	SetGlobalProperty( "#TestBedBusy", 1 );
+	return 1;
+
+endfunction
+
+function TC_Build( who, tc_word )
+
+	var tc_sections := array{};
+	if( tc_word != "" )
+		tc_sections := TB_SectionsFor( tc_word );
+	endif
+	if( !tc_sections.size() )
+		var tc_line := "broodkin";
+		foreach tc_section in ( TB_AllSections() )
+			tc_line := tc_line + ", " + Lower( tc_section );
+		endforeach
+		SendSysMessage( who, "Usage: .testbed build <family>. Families: " + tc_line, color := 33 );
+		return 0;
+	endif
+
+	// no section twice (solen and broodkin overlap)
+	var tc_all := TB_Squares();
+	foreach tc_key in ( tc_all.keys() )
+		var tc_square := tc_all[tc_key];
+		foreach tc_section in tc_sections
+			var tc_name := TB_SectionName( tc_section );
+			if( tc_square.label == tc_name or tc_square.label == tc_name + " 1" )
+				SendSysMessage( who, tc_name + " is built already. Use .testbed remove " + tc_square.family + " first.", color := 33 );
+				return 0;
+			endif
+		endforeach
+	endforeach
+
+	if( !TC_Claim( who ) )
+		return 0;
+	endif
+	var tc_family := TC_FamilyName( tc_word, tc_sections );
+	var tc_title := tc_family;
+	if( tc_sections.size() == 1 )
+		tc_title := TB_SectionName( tc_sections[1] );
+	endif
+	SendSysMessage( who, "Building " + tc_title + "...", color := 88 );
+	var tc_done := TB_BuildFamily( tc_family, tc_sections );
+	EraseGlobalProperty( "#TestBedBusy" );
+	SendSysMessage( who, tc_title + ": " + tc_done.monsters + " monster(s) in " + tc_done.squares + " square(s).", color := 66 );
+	if( tc_done.missing )
+		SendSysMessage( who, "No free square left for " + tc_done.missing + " monster(s).", color := 33 );
+	endif
+	return 1;
+
+endfunction
+
+// One name for a family, whatever word was used for it: "gazer" and "gazers" are both "beholder".
+function TC_FamilyName( tc_word, tc_sections )
+
+	if( tc_sections.size() > 1 )
+		return tc_word;
+	endif
+	return Lower( tc_sections[1] );
+
+endfunction
+
+function TC_Remove( who, tc_word )
+
+	if( tc_word == "" )
+		SendSysMessage( who, "Usage: .testbed remove <family>, or .testbed remove all", color := 33 );
+		return 0;
+	endif
+	if( !TC_Claim( who ) )
+		return 0;
+	endif
+	SendSysMessage( who, "Removing...", color := 88 );
+	var tc_count := 0;
+	if( tc_word == "all" )
+		var tc_all := TB_Squares();
+		foreach tc_key in ( tc_all.keys() )
+			if( tc_key != TB_LOBBY )
+				TB_ClearSquare( tc_key );
+				tc_count := tc_count + 1;
+			endif
+		endforeach
+		TB_ClearSquare( TB_LOBBY );
+	else
+		var tc_family := tc_word;
+		var tc_sections := TB_SectionsFor( tc_word );
+		if( tc_sections.size() )
+			tc_family := TC_FamilyName( tc_word, tc_sections );
+		endif
+		if( tc_family != "lobby" )
+			tc_count := TB_RemoveFamily( tc_family );
+		endif
+	endif
+	EraseGlobalProperty( "#TestBedBusy" );
+	SendSysMessage( who, tc_count + " square(s) removed.", color := 66 );
+	return tc_count;
+
+endfunction
+
+function TC_Respawn( who )
+
+	var tc_pen := TB_PenAround( who );
+	if( !tc_pen )
+		SendSysMessage( who, "Stand at a pen of the test bed first.", color := 33 );
+		return 0;
+	endif
+	if( !TB_RespawnPen( tc_pen ) )
+		SendSysMessage( who, "The spawnpoint of this pen is gone. Remove the family and build it again.", color := 33 );
+		return 0;
+	endif
+	SendSysMessage( who, "A fresh " + tc_pen.name + " is on its way.", color := 66 );
+	return 1;
+
+endfunction
+
+function TC_List( who )
+
+	var tc_all := TB_Squares();
+	var tc_keys := tc_all.keys();
+	if( !tc_keys.size() )
+		SendSysMessage( who, "Nothing is built yet.", color := 33 );
+		return 0;
+	endif
+	var tc_order := TB_SquareOrder();
+	foreach tc_key in tc_keys
+		var tc_spot := TB_CellMiddle( tc_key, 2, 2 );
+		var tc_square := tc_all[tc_key];
+		var tc_pens := tc_square.pens;
+		var tc_area := "Test Bed Main Center";
+		if( tc_key != TB_LOBBY )
+			tc_area := "Test Bed " + ( tc_key in tc_order );
+		endif
+		SendSysMessage( who, tc_area + ": " + tc_square.label + " (" + tc_square.family + "): " + tc_pens.size() + " pens, center at " + tc_spot.x + " " + tc_spot.y, color := 88 );
+	endforeach
+	return 1;
+
+endfunction

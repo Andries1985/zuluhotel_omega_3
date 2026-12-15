@@ -26,7 +26,7 @@
 // 2026-12-14 (Beholders rework):
 //   GazeEvery iN      the paralysing gaze (include/gazergaze.inc): once every N seconds at a player within 8 tiles
 //                     in sight, paralysed GazeMin to GazeMax seconds; Free Action does not block it
-//   Thralls iN        the first time it fights, calls N seekerthrall beside it; they carry LeaderSerial and go
+//   Thralls iN        the first time it fights, calls N seekerthrall (or CProp ThrallTemplate, 2026-12-15) beside it; they carry LeaderSerial and go
 //                     when it is gone
 //   Eyes i1           the Matriarch: its gaze is one of its eyes (include/gazereyes.inc, through its spell casts),
 //                     so the timed gaze here is skipped
@@ -49,6 +49,7 @@ include "include/acidwear";
 include ":attributes:npcvitals";	// SetNpcVitalOverride (Devours)
 include ":plaguebeast:include/plaguelord";	// PlagueLordTick (PlaguePuzzle)
 include "include/gazergaze";		// 2026-12-14: GazerGaze (GazeEvery)
+include "ai/combat/broodabilities";	// 2026-12-15: CProp Tricks, the Broodkin abilities
 
 const NPCABIL_SPIT_ROLL      := 25;
 const NPCABIL_SPIT_RANGE     := 2;
@@ -87,6 +88,7 @@ function NpcAbil()
 	npcabil_flags.+thralls   := CInt( GetObjProperty( me, "Thralls" ) );
 	npcabil_flags.+eyes      := CInt( GetObjProperty( me, "Eyes" ) );
 	npcabil_flags.+reflect   := CInt( GetObjProperty( me, "ReflectEvery" ) );
+	npcabil_flags.+brood     := BroodLoad();	// 2026-12-15: how many Tricks it has
 	npcabil_flags.+any       := 0;
 	if( npcabil_flags.spit or npcabil_flags.ranged or npcabil_flags.fleesfire or npcabil_flags.swallows or npcabil_flags.devours )
 		npcabil_flags.any := 1;
@@ -94,7 +96,7 @@ function NpcAbil()
 	if( npcabil_flags.pools or npcabil_flags.sheds or npcabil_flags.copies or npcabil_flags.leader or npcabil_flags.puzzle )
 		npcabil_flags.any := 1;
 	endif
-	if( npcabil_flags.gaze or npcabil_flags.thralls or npcabil_flags.reflect )
+	if( npcabil_flags.gaze or npcabil_flags.thralls or npcabil_flags.reflect or npcabil_flags.brood )
 		npcabil_flags.any := 1;
 	endif
 	// a tamed pet keeps its stats and weapon, not its AI tricks
@@ -131,6 +133,9 @@ function NpcAbilityCombatTick( na_opponent )
 	endif
 	if( na.reflect )
 		NpcAbilReflect( na );
+	endif
+	if( na.brood )
+		BroodCombatTick( na_opponent );	// 2026-12-15
 	endif
 	if( !na_opponent )
 		return 1;
@@ -217,6 +222,9 @@ function NpcAbilityIdleTick()
 	endif
 	if( na.swallows )
 		NpcAbilSwallow();
+	endif
+	if( na.brood )
+		BroodIdleTick();	// 2026-12-15
 	endif
 	return 1;
 
@@ -518,11 +526,18 @@ function NpcAbilThralls( na )
 		return 0;
 	endif
 	SetObjProperty( me, "ThrallsCalled", 1 );
-	PrintTextAbove( me, "*" + me.name + " calls its thralls!*" );
+	// 2026-12-15: CProp ThrallTemplate = another template to call (the Snakeman Chieftain's guards, the Naga Lord's)
+	var na_template := CStr( GetObjProperty( me, "ThrallTemplate" ) );
+	var na_call := " calls its guards!*";
+	if( !GetObjProperty( me, "ThrallTemplate" ) )
+		na_template := "seekerthrall";
+		na_call := " calls its thralls!*";
+	endif
+	PrintTextAbove( me, "*" + me.name + na_call );
 	var na_made := 0;
 	var na_n;
 	for( na_n := 1; na_n <= na.thralls; na_n := na_n + 1 )
-		var na_thrall := CreateNpcFromTemplate( "seekerthrall", me.x + RandomInt( 3 ) - 1, me.y + RandomInt( 3 ) - 1, me.z, 0, me.realm );
+		var na_thrall := CreateNpcFromTemplate( na_template, me.x + RandomInt( 3 ) - 1, me.y + RandomInt( 3 ) - 1, me.z, 0, me.realm );
 		if( na_thrall )
 			SetObjProperty( na_thrall, "LeaderSerial", me.serial );
 			RestartScript( na_thrall );	// its AI reads its ability CProps once, at start: let it see LeaderSerial

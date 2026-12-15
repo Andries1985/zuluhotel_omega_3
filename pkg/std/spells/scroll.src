@@ -40,6 +40,7 @@ program use_scroll( who, scroll )
 	var elem	 := FindConfigElem( conf, spellid );
 	var circ	 := GetConfigInt( elem, "Circle" );
 	conf	 	 := ReadConfigFile( ":*:circles" );
+	var spelldelay := Cint( conf[circ].Delay );
 	var value	 := Cint( conf[circ].PointValue );
 	var manacost	 := Cint( conf[circ].Mana );
 	var difficulty := Cint( conf[circ].Difficulty );
@@ -67,12 +68,19 @@ program use_scroll( who, scroll )
 
 	// 2026-12-14: the scroll is used up only when the spell reached TryToCast; a spell that refused
 	// before it (a Paladin forbidden spell, Recall in a no-recall area...) keeps the scroll.
-	if( ScrollSpellReachedCast( who, spell_process ) )
+	var reached_cast := ScrollSpellReachedCast( who, spell_process );
+	if( reached_cast )
 		SubtractAmount(scroll, 1);
 	endif
 
 	// 2026-12-12: a spell that refuses before TryToCast never consumed these, and the next book cast
 	// was reagent-free.
 	EraseObjProperty( who, CASTINGOPT_PROP_NAME );
+
+	// 2026-12-15 (review): while this script runs, the engine refuses to use another item. Without the wait a player
+	// could start several scrolls at once and have them all land together.
+	if( reached_cast )
+		SleepMS( spelldelay );
+	endif
 
 endprogram

@@ -1,0 +1,67 @@
+// egg.src -- control script of a Solen egg (2026-12-15). Ten seconds after it was laid two hatchlings break out; with an
+// element they bite with it and are healed by it. CProps: EggQueen (serial), EggElement (Fire, Water, Air, Earth) or none.
+
+use uo;
+use os;
+use basic;
+
+const EGG_SECONDS := 10;
+
+program egg( egg_item )
+
+	Sleep( EGG_SECONDS );
+	if( !egg_item.serial )
+		return 0;	// smashed
+	endif
+	var egg_queen := SystemFindObjectBySerial( CInt( GetObjProperty( egg_item, "EggQueen" ) ) );
+	var egg_x := egg_item.x, egg_y := egg_item.y, egg_z := egg_item.z, egg_realm := egg_item.realm;
+	var egg_element := GetObjProperty( egg_item, "EggElement" );
+	var egg_color := egg_item.color;
+	if( !egg_queen )
+		DestroyItem( egg_item );
+		return 0;	// nobody left to hatch for
+	endif
+	if( egg_queen.dead )
+		DestroyItem( egg_item );
+		return 0;
+	endif
+
+	var egg_template := "solenhatchling";
+	if( GetObjProperty( egg_queen, "Feud" ) == "blacksolen" )
+		egg_template := "blacksolenhatchling";
+	endif
+	PrintTextAbove( egg_item, "*the egg hatches!*" );
+	DestroyItem( egg_item );
+
+	var egg_n;
+	for( egg_n := 1; egg_n <= 2; egg_n := egg_n + 1 )
+		var egg_young := CreateNpcFromTemplate( egg_template, egg_x, egg_y, egg_z, 0, egg_realm );
+		if( egg_young )
+			SetObjProperty( egg_young, "LeaderSerial", egg_queen.serial );
+			SetObjProperty( egg_young, "noloot", 1 );
+			if( egg_element )
+				SetObjProperty( egg_young, CStr( egg_element ) + "Protection", 130 );
+				egg_young.color := egg_color;
+			endif
+			RestartScript( egg_young );
+			if( egg_element )
+				// Its gear is put on when its AI starts. Never .weapon here: of somebody unarmed that is the one pair
+				// of fists the whole server shares.
+				var egg_try;
+				for( egg_try := 1; egg_try <= 10; egg_try := egg_try + 1 )
+					Sleepms( 250 );
+					var egg_bite := GetEquipmentByLayer( egg_young, 1 );
+					if( !egg_bite )
+						egg_bite := GetEquipmentByLayer( egg_young, 2 );
+					endif
+					if( egg_bite )
+						SetObjProperty( egg_bite, "ElementalDamage", Upper( CStr( egg_element ) ) + ":100" );
+						break;
+					endif
+				endfor
+			endif
+		endif
+	endfor
+	return 1;
+
+endprogram

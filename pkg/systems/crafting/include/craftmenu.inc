@@ -1355,6 +1355,25 @@ function CraftMenu_DrawSidebarBank( byref gump, categories, bank, bank_count, ba
 endfunction
 
 
+// 2026-12-14: where the last recipe was picked, so Back from its detail gump
+// reopens that category and page instead of the first one. Script globals, so a
+// fresh crafting session still starts at the top.
+var craftmenu_last_cat := "";
+var craftmenu_last_page := 0; // 0-based
+
+
+// Gump page number for a 0-based selections page. The client always opens a gump
+// on page 1, so the page to show first swaps numbers with the real first page.
+function CraftMenu_GumpPage( p, open_page )
+	if( p == open_page )
+		return 1;
+	elseif( p == 0 )
+		return open_page + 1;
+	endif
+	return p + 1;
+endfunction
+
+
 // Category + selection gump. Returns the chosen Element's objtype (key into
 // cfg), the .value of whichever extra_options entry was clicked, or 0 on
 // cancel. extra_options is an array of struct{label, value} rendered in the
@@ -1505,6 +1524,12 @@ function CraftMenu_ShowCategoryGump( character, cfg, title, skill_id, appear_at,
 	endif
 
 	var current_cat_idx := 1; // 1-based index into categories/cat_keys/etc.
+	var open_page := 0; // 0-based page of that category to show first
+	if( cat_index.Exists(craftmenu_last_cat) )
+		current_cat_idx := cat_index[craftmenu_last_cat];
+		// The list can be shorter now if materials were used up.
+		open_page := Min( craftmenu_last_page, cat_page_counts[current_cat_idx] - 1 );
+	endif
 
 	while( 1 )
 
@@ -1565,7 +1590,7 @@ function CraftMenu_ShowCategoryGump( character, cfg, title, skill_id, appear_at,
 
 		var p;
 		for( p := 0; p < pageCount; p := p + 1 )
-			GFPage( gump, p + 1 );
+			GFPage( gump, CraftMenu_GumpPage(p, open_page) );
 
 			CraftMenu_DrawSidebarBank( gump, categories, bank, bank_count, CRAFTMENU_SIDEBAR_BANK_SIZE );
 
@@ -1634,10 +1659,10 @@ function CraftMenu_ShowCategoryGump( character, cfg, title, skill_id, appear_at,
 			// (1..pageCount) since this send only ever contains one
 			// category's pages now.
 			if( p > 0 )
-				GFAddButton( gump, 220, 280, 4014, 4016, GF_PAGE_BTN, p );
+				GFAddButton( gump, 220, 280, 4014, 4016, GF_PAGE_BTN, CraftMenu_GumpPage(p - 1, open_page) );
 			endif
 			if( p < pageCount - 1 )
-				GFAddButton( gump, 605, 280, 4005, 4007, GF_PAGE_BTN, p + 2 );
+				GFAddButton( gump, 605, 280, 4005, 4007, GF_PAGE_BTN, CraftMenu_GumpPage(p + 1, open_page) );
 			endif
 		endfor
 
@@ -1652,11 +1677,19 @@ function CraftMenu_ShowCategoryGump( character, cfg, title, skill_id, appear_at,
 		var btn := CInt(result[0]);
 		if( btn >= CRAFTMENU_BTN_CATEGORY_BASE and btn < CRAFTMENU_BTN_CATEGORY_BASE + total_categories )
 			current_cat_idx := (btn - CRAFTMENU_BTN_CATEGORY_BASE) + 1;
+			open_page := 0;
 		elseif( btn == CRAFTMENU_BTN_AUTOLOOP )
 			CraftMenu_ConfigureAutoloop( character );
 			// Stay on the same category/bank -- configuring autoloop isn't a
 			// pick, just a settings tweak mid-browse.
 		else
+			foreach picked_key in keys
+				if( CInt(picked_key) == btn )
+					craftmenu_last_cat := categories[current_cat_idx];
+					craftmenu_last_page := CInt( (_picked_key_iter - 1) / CRAFTMENU_CATEGORY_PAGE_SIZE );
+					break;
+				endif
+			endforeach
 			return btn;
 		endif
 

@@ -13,6 +13,9 @@ program raceresistonhit(parms)
 	var basedamage := parms[5];
 	var rawdamage	:= parms[6];
 	var slaytype := GetObjProperty( armor , "ProtectedType" );
+	if( slaytype )	// 2026-12-15: old Terathan / Ophidian armour counts as Broodkin
+		slaytype := CurrentSlayType( slaytype );
+	endif
 	var type := GetObjProperty( attacker , "Type" );
 	var cursed := GetObjProperty( armor , "Cursed");
 

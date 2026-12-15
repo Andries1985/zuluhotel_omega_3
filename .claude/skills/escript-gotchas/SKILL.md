@@ -167,3 +167,13 @@ Why it matters: the usual "create it, `Sleep(n)`, destroy it" pattern has no cle
 - **Local shallow clones** at `D:\Zuluhotel2\_reference-repos\` — `engine\` (polserver/polserver), `pol25\` (zuluhotel_omega_2.5), `polmd\` (ModernDistro). Grep/Read/Glob these directly instead of WebFetch/WebSearch for engine-source questions or POL2.5/POLMD porting comparisons — much faster, works offline. They're stale snapshots from clone time; `git pull` (or `fetch --depth 1` + `reset --hard origin/<branch>`) inside the relevant subfolder first if the task needs current upstream state.
 - **Engine behavior questions** (damage caps, vitals scaling, module function semantics) go to the `engine\` clone's `pol-core/pol/module/*.cpp`, not this repo's scripts.
 - **POL3.0** = this repo. **POL2.5** = separate shard, don't assume a fix here applies there or vice versa without checking.
+
+**31. `who.weapon` is never empty; unarmed means the one shared fists object.** The engine (`uoscrobj.cpp` MBR_WEAPON, `charactr.cpp` ctor) returns `gamestate.wrestling_weapon`, a single item for the whole server. `if( who.weapon )` is always true, and a CProp or `speed_mod` written to it changes every unarmed player and NPC until the restart. Before writing to a weapon, or to test for bare hands, read `GetEquipmentByLayer( who, 1 )` and `( who, 2 )` (found 2026-12-15 in egg.src, eggsmash.src, broodabilities.inc).
+
+**32. `text["WORD"]` gives only the first letter of the match.** Fine as a yes/no test, but `CInt( text["WATER"] )` is 0. Use `Find( text, "WATER", 1 )` (`use basic;`, 1-based, 0 = not found) for a number (eggsmash.src, 2026-12-15).
+
+**33. `Run_Script_To_Completion` can't ask for anything.** `Target()`, gumps and `Sleep` need a pause, which the engine refuses there: `Target()` returns an error at once, so the script thinks the player cancelled. Ask in the caller, or use `Run_Script`, which waits. The static house sign's lock and secure buttons had never worked because of this (2026-12-15).
+
+**34. `Start_Script` starts the child only after the caller pauses.** Destroying the item you hand it in the same breath leaves the child with a dead reference. Wait for `GetProcess( proc.pid )` to end first (spawnpointmanager.src, 2026-12-15). `GetProcess( 0 )` is the calling script itself, so check `proc.errortext` before.
+
+**35. A package's `start.src` must end.** The engine runs it to completion while the server starts; a `while( 1 )` or a long `Sleep` in it means nobody can ever log in, with no error shown. Let `start.src` only `Start_Script` a second script that holds the loop (pkg/opt/testbed start.src and keeper.src, 2026-12-15).

@@ -1,12 +1,12 @@
-// Synopsis: GM tool -- list every quest with its approximate world location and a Go button to teleport straight there, for setting up quest content
+// Synopsis: GM tool -- list every quest with its approximate world location and a Go button to teleport straight there, for setting up quest content. ".questmap 200" opens at quest 200
 use uo;
 use os;
 
 include ":quests:questmapgump";
 
-program questmap(who, unused text)
+program questmap(who, text)
 
-	ShowQuestMapGump(who);
+	ShowQuestMapGump(who, CInt(text));	// 2026-12-15: opens at that quest
 
 	return 1;
 endprogram

@@ -1,11 +1,11 @@
-// Synopsis: Removes a static house entry and all related linked objects.
+// Synopsis: Removes a static house. The owner's things go to escrow first
 use uo;
 use os;
-use vitals;
 
 include "include/housing";
 include ":mdgumps:yesNo";
 include ":statichousing:include/staticHousing";
+include ":statichousing:housereset";
 
 function SHDebug(msg)
 	if(STH_IsDebugEnabled())
@@ -27,178 +27,44 @@ program textcmd_removestaticdeed(who)
 		return 0;
 	endif
 
-	if(!YesNo(who, "Delete this static house entry and all related data? This cannot be undone."))
+	if(!YesNo(who, "Remove this static house? The building stays, but it is no longer a house. An owner's things go to escrow. This cannot be undone."))
 		SHDebug("Command cancelled by " + who.name);
 		SendSysMessage(who, "Cancelled.", color := 33);
 		return 0;
 	endif
 
 	var signserial := target_item.serial;
-	var removed := PurgeStaticHouseEntry(target_item);
-	SHDebug("Static house entry purged by " + who.name + ": sign=" + signserial + " removed=" + removed);
-	SendSysMessage(who, "Static house entry deleted.", color := 66);
-	SendSysMessage(who, CStr(removed) + " linked object(s) removed.", color := 66);
+	var package_count := PurgeStaticHouseEntry(target_item);
+	if(package_count < 0)
+		SendSysMessage(who, "Not removed yet: something in it is being used or is being packed right now. Try again in a few minutes.", color := 33);
+		return 0;
+	endif
+	SHDebug("Static house entry purged by " + who.name + ": sign=" + signserial + " packages=" + package_count);
+	SendSysMessage(who, "The static house is removed. " + package_count + " package(s) went to the owner's escrow.", color := 66);
 	return 1;
 endprogram
 
+// 2026-12-15: rewritten. It used to delete everything inside the house, the town's own
+// furniture and things of a house next door included. Returns the escrow packages made.
 function PurgeStaticHouseEntry(sign)
-	var removed := 0;
-	var signserial := CInt(sign.serial);
-	var itemlist := sign.GetItemsInHouse();
-	foreach thing in itemlist
-		if(!thing)
-			continue;
-		elseif(thing.serial == sign.serial)
-			continue;
-		elseif(thing.IsDoor())
-			continue;
-		elseif(thing.IsStaticHouseSign())
-			continue;
+	var package_count := 0;
+	if(GetObjProperty(sign, "owneracct") && !GetObjProperty(sign, "NewHouse"))
+		var result := STH_ReturnToMarket(sign, "Your house was removed by staff");
+		// 2026-12-15 (review): the sign stays until everything is packed.
+		if(result.failed || result.busy)
+			return -1;
 		endif
-		DestroyItem(thing);
-		removed := removed + 1;
-		sleepms(1);
-	endforeach
-
-	// Fallback sweep in case sign.GetItemsInHouse() missed anything.
-	var footage := GetObjProperty(sign, "footage");
-	if(footage)
-		foreach box in footage
-			foreach thing in ListObjectsInBox(box[1], box[2], box[3], box[4], box[5], box[6], sign.realm)
-				if(!thing)
-					continue;
-				elseif(thing.serial == signserial)
-					continue;
-				elseif(thing.IsDoor())
-					continue;
-				elseif(thing.IsStaticHouseSign())
-					continue;
-				endif
-				if(DestroyItem(thing))
-					removed := removed + 1;
-				endif
-				sleepms(1);
-			endforeach
-		endforeach
+		package_count := result.packages;
 	endif
 
-	foreach mobile in GetHouseMobiles(sign)
-		if(mobile && mobile.npctemplate == "playervendor")
-			RevokePrivilege(mobile, "invul");
-			mobile.kill(); // 2026-12-12: was ApplyRawDamage(hp+n), a no-op above 65535 hp
-			removed := removed + 1;
+	// The post it hangs on.
+	var posts := ListObjectsInBox(sign.x, sign.y, sign.z - 10, sign.x, sign.y, sign.z + 10, sign.realm);
+	foreach thing in posts
+		if(thing.objtype == 0x0b98 || thing.objtype == 0x0b99)
+			DestroyItem(thing);
 		endif
 	endforeach
 
-	var builtdeed := SystemFindObjectBySerial(CInt(GetObjProperty(sign, "builtdeed")));
-	if(builtdeed)
-		DestroyItem(builtdeed);
-		removed := removed + 1;
-	endif
-
-	foreach thing in GetObjProperty(sign, "bantiles")
-		var tile := SystemFindObjectBySerial(CInt(thing));
-		if(tile)
-			DestroyItem(tile);
-			removed := removed + 1;
-		endif
-	endforeach
-
-	// Also remove any lingering static ban tiles linked by signserial, even if not tracked in cprop.
-	if(footage)
-		foreach box in footage
-			foreach tile in ListObjectsInBox(box[1], box[2], box[3], box[4], box[5], box[6], sign.realm)
-				if(!tile)
-					continue;
-				endif
-				if(tile.objtype == 0x260FC && CInt(GetObjProperty(tile, "signserial")) == signserial)
-					if(DestroyItem(tile))
-						removed := removed + 1;
-					endif
-				endif
-			endforeach
-		endforeach
-	endif
-
-	// Perimeter sweep: catches sign-linked ban tiles placed just outside footprint (e.g. on steps).
-	if(footage)
-		var minx := 999999;
-		var miny := 999999;
-		var minz := 999999;
-		var maxx := -999999;
-		var maxy := -999999;
-		var maxz := -999999;
-		foreach fbox in footage
-			if(fbox[1] < minx)
-				minx := fbox[1];
-			endif
-			if(fbox[2] < miny)
-				miny := fbox[2];
-			endif
-			if(fbox[3] < minz)
-				minz := fbox[3];
-			endif
-			if(fbox[4] > maxx)
-				maxx := fbox[4];
-			endif
-			if(fbox[5] > maxy)
-				maxy := fbox[5];
-			endif
-			if(fbox[6] > maxz)
-				maxz := fbox[6];
-			endif
-		endforeach
-
-		var margin := 5;
-		foreach tile in ListObjectsInBox(minx - margin, miny - margin, minz - 20, maxx + margin, maxy + margin, maxz + 20, sign.realm)
-			if(!tile)
-				continue;
-			endif
-			if(tile.objtype == 0x260FC && CInt(GetObjProperty(tile, "signserial")) == signserial)
-				if(DestroyItem(tile))
-					removed := removed + 1;
-				endif
-			endif
-		endforeach
-	else
-		// Safety net when footprint is missing.
-		foreach tile in ListObjectsInBox(sign.x - 40, sign.y - 40, sign.z - 30, sign.x + 40, sign.y + 40, sign.z + 30, sign.realm)
-			if(!tile)
-				continue;
-			endif
-			if(tile.objtype == 0x260FC && CInt(GetObjProperty(tile, "signserial")) == signserial)
-				if(DestroyItem(tile))
-					removed := removed + 1;
-				endif
-			endif
-		endforeach
-	endif
-
-	foreach thing in GetObjProperty(sign, "components")
-		var comp := SystemFindObjectBySerial(CInt(thing));
-		if(comp)
-			EraseObjProperty(comp, "LockID");
-			comp.locked := 0;
-		endif
-	endforeach
-
-	foreach thing in GetObjProperty(sign, "exteriordoors")
-		var door := SystemFindObjectBySerial(CInt(thing));
-		if(door)
-			EraseObjProperty(door, "signserial");
-			EraseObjProperty(door, "LockID");
-			door.locked := 0;
-		endif
-	endforeach
-
-	var box := ListObjectsInBox(sign.x - 1, sign.y - 1, sign.z - 10, sign.x + 1, sign.y + 1, sign.z + 10, sign.realm);
-	foreach obj in box
-		if(obj && (obj.objtype == 0x0b98 || obj.objtype == 0x0b99))
-			DestroyItem(obj);
-			removed := removed + 1;
-		endif
-	endforeach
-
-	DestroyItem(sign);
-	return removed + 1;
+	DestroyItem(sign); // sign/destroy.src frees the doors
+	return package_count;
 endfunction

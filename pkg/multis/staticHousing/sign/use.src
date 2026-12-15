@@ -10,6 +10,7 @@ include ":currency:currency";
 include ":mdgumps:yesNo";
 include "include/housing";
 include "include/housesigngump";
+include "include/housedesign";
 include ":mdgumps:confirmationSizable";
 include "../include/settings";
 include "../include/gumpMessage";
@@ -18,6 +19,7 @@ include ":mdgumps:gumps_ex";
 include ":house:multihouse_settings";
 include "include/omegacache_utils";
 include ":houseExtras:settings";
+include "../include/housereset";
 
 const KEYSTART := 0x100e;
 const KEYEND := 0x1013;
@@ -101,7 +103,9 @@ function GetTeleporterCountDisplay(sign)
 	return CStr(used);
 endfunction
 
-function ShowHouseSignGump(who, sign, owner_name, decay_display, lockdowns, secures, can_manage)
+// can_manage: owner, co-owner or staff. can_help: a friend (or guild member) who was
+// given at least one permission, and gets House Management for just that.
+function ShowHouseSignGump(who, sign, owner_name, decay_display, lockdowns, secures, can_manage, can_help)
 	var gump := GFCreateGump(0, 0, 412, 300);
 	GFDisposable(gump, 0);
 	// Plaque (gump art 1764, 205x49) sits above the panel and is centered on
@@ -152,12 +156,14 @@ function ShowHouseSignGump(who, sign, owner_name, decay_display, lockdowns, secu
 	GFAddButton( gump, 125,95,2714,2715, GF_CLOSE_BTN,15);
 	GFTextLine( gump, 155, 118, 2302, "Change house locks");
 	GFAddButton( gump, 125,118,2714,2715, GF_CLOSE_BTN,16);
-	GFTextLine( gump, 155, 141, 2302, "Relinquish house back for sale");
+	GFTextLine( gump, 155, 141, 2302, "Give up this house");
 	GFAddButton( gump, 125,141,2714,2715, GF_CLOSE_BTN,20);
 	GFTextLine( gump, 155, 164, 2302, "Change the house name");
 	GFAddButton( gump, 125,164,2714,2715, GF_CLOSE_BTN,1);
 
-	if(!can_manage)
+	if(can_help && !can_manage)
+		GFTextLine( gump, 125, 190, 33, "You can only use House management here.");
+	elseif(!can_manage)
 		GFTextLine( gump, 125, 190, 33, "You can view info, but cannot manage this house.");
 	endif
 
@@ -249,17 +255,25 @@ sign := sgn;
     sign := who[2];
     who := who[1];
   endif
+	if(HouseDesign_SignRefused(who)) // 2026-12-14: not while the player has the design tool open
+		return 0;
+	endif
 	SHDebug("Sign use by " + who.name + " sign=" + sign.serial + " newhouse=" + CInt(GetObjProperty(sign, "NewHouse")));
+
+	// Its contents are being moved to escrow; a few seconds at most.
+	if(GetObjProperty(sign, "Emptying"))
+		SendSysMessage(who, "This house is being emptied. Try again in a moment.", color := 33);
+		return 0;
+	endif
 
 // Added to support pre-deeded houses
     // This is when the house is 'new', the sign showing 'For Sale'.
     if(GetObjProperty(sign, "NewHouse"))
 		var price := sign.GetHousePrice();
 		var bankbox := CP_GetStorageContainerForMobile( who, CP_BANK_AREA, CP_CREATE );
-		var signserial := CInt(sign.serial);
 
 		var extdoors :={};
-		if (!YesNo(who, "Do you want to buy this house?"))
+		if (!YesNo(who, "Do you want to buy this house for " + CStr(CInt(price)) + " gold? It can't be transferred later, only given up."))
 			SendSysMessage(who, "Canceled.");
 			return 0;
 		endif
@@ -283,24 +297,13 @@ sign := sgn;
 		endif
 
 		set_critical( 1 );
-		var created := CreateBuiltDeed(who, sign, bankbox);
-
-		if (!created)
-			set_critical( 0 );
-			SendSysMessage( who, "ERROR: Unable to create built deed!", color := 33 );
-			SendSysMessage(who, "Your bank box might be too full. Try removing some items from it.", 1, 33);
-			SendSysMessage(who, "Then come back and try buying this house again.", 1, 33);
-			Print(created.errortext);
-		  return 0;
-		endif
-
+		// 2026-12-15: no transfer deed any more; static houses can't be transferred.
 		var packkey := CreateItemInBackpack( who, UOBJ_GOLD_KEY );
 
 		if (!packkey)
 			set_critical( 0 );
 			SendSysMessage( who, "Your backpack is too full! Cannot create the key.", 1, 33);
 			SendSysMessage(who, "Aborting. You must make room before buying this house.", 1, 33);
-			DestroyItem(created);
 			return 0;
 		endif
 
@@ -310,7 +313,6 @@ sign := sgn;
 			set_critical( 0 );
 			SendSysMessage( who, "Your bankbox is too full! Cannot create the extra key!", 1, 33);
 			SendSysMessage(who, "Aborting. You must make room before buying this house.", 1, 33);
-			DestroyItem(created);
 			DestroyItem( packkey );
 			return 0;
 		endif
@@ -328,7 +330,6 @@ sign := sgn;
 			if(!SpendCoin(who, price, bankbox, UOBJ_GOLD_COIN))
 				set_critical( 0 );
 				SendSysMessage(who, "You don't have enough in the bank to buy it either. Sorry.", 1, 33);
-				DestroyItem(created);
 				DestroyItem(packkey);
 				DestroyItem(bankkey);
 				return 0;
@@ -338,57 +339,42 @@ sign := sgn;
 		// Paid: the house is sold from this point on (see the re-check above).
 		EraseObjProperty(sign, "NewHouse");
 		SetObjProperty(sign, "ownerserial", who.serial);
-		set_critical( 0 );
+		// 2026-12-15: both set at once. A house that stood for sale for long has an old
+		// decay time, and the control script may look at it during the pause below.
+		SetObjProperty(sign, "owneracct", who.acctname);
+		// 2026-12-15 (review): everything that makes it this player's house is done here, at once. Most of it came
+		// after the pause below, so a buyer who logged out in it had a house that did not count for the limit.
+		RegisterAccountHouseSign(sign, who.acctname);
+		SetObjProperty(sign, "lastownerserial", 0);
+		SetObjProperty(sign, "lastownername", "Eric N. Swanson"); // No previous owner so "Hail to the eScript and POL creator!"
+		SetObjProperty(sign, "signserial", sign.serial);
+		SetObjProperty(sign, "ownername", who.name);
+		SetObjProperty(sign, "RemainingLockdowns", GetObjProperty(sign, "MaxLockdowns"));
+		SetObjProperty(sign, "RemainingSecures", GetObjProperty(sign, "MaxSecures"));
+		EraseObjProperty(sign, "friendlist");
+		EraseObjProperty(sign, "coowners");
+		EraseObjProperty(sign, "banlist");
+		EraseObjProperty(sign, "signname");
+		sign.RefreshHouse();
 
 		var LockID := CInt(GetObjProperty( sign, "LockID" ));
 		SetObjProperty( packkey, "LockID", LockID );
 		SetObjProperty( bankkey, "LockID", LockID );
 		extdoors := GetObjProperty(sign, "exteriordoors");
-		var bantiles := {};
 		foreach item in extdoors
 				exteriordoor := SystemFindObjectBySerial(CInt(item));
 				if(exteriordoor.IsA(POLCLASS_DOOR))
 					exteriordoor.locked := 1;
-					var tile :=CreateItemAtLocation(exteriordoor.x, exteriordoor.y, exteriordoor.z, 0x260FC, 1, exteriordoor.realm);
-					SetObjProperty(tile,"signserial", signserial);
-					tile.invisible := 1;
-					tile.movable := 0;
-					bantiles.append(tile.serial);
 					SetObjProperty(exteriordoor, "LockID", LockID);
 				endif
 		endforeach
-		SetObjProperty(sign, "bantiles", bantiles);
-		SendSysMessage(who, "Congratulations! You are the new owner of this house.", 1, 66);
-		Sleep(3);
-		EraseObjProperty(sign, "NewHouse");
-		///////////////////////////////////////////////////////
-		// Need to make sure relevant sign CProps are assigned to the sign and builtdeed  created == builtdeed
-		///////////////////////////////////////////////////////
-		SetObjProperty(sign, "lastownerserial", 0);
-		SetObjProperty(sign, "lastownername", "Eric N. Swanson"); // No previous owner so "Hail to the eScript and POL creator!"
-		SetObjProperty(sign, "ownerserial", who.serial);
-		SetObjProperty(sign, "builtdeed", created.serial);
-		SetObjProperty(sign, "signserial", sign.serial);
-		SetObjProperty(sign, "owneracct", who.acctname);
-		RegisterAccountHouseSign(sign, who.acctname);
-		SetObjProperty(sign, "RemainingLockdowns", GetObjProperty(sign, "MaxLockdowns"));
-		SetObjProperty(sign, "RemainingSecures", GetObjProperty(sign, "MaxSecures"));
-		SetObjProperty( created, "footage", GetObjProperty(sign, "footage"));
-		SetObjProperty( created, "MaxLockdowns", GetObjProperty(sign, "MaxLockdowns"));
-		SetObjProperty( created, "MaxSecures", GetObjProperty(sign, "MaxSecures"));
-		SetObjProperty( created, "Price", GetObjProperty(sign, "Price"));
-		SetObjProperty( created, "exteriordoors", GetObjProperty(sign, "exteriordoors"));
 		EnsureBaseResaleTemplate(sign);
+		STH_UpdateSignName(sign);
+		set_critical( 0 );
 
-		EraseObjProperty(sign, "friendlist");
-		EraseObjProperty(sign, "coowners");
-		EraseObjProperty(sign, "banlist");
-
+		SendSysMessage(who, "Congratulations! You are the new owner of this house.", 1, 66);
 		SendSysMessage( who, "You have taken ownership of the house.", 1, 66);
-		gumpmessage(who, "A key has been placed in your backpack. The deed is in your bank box along with a spare key.");
-		Sign.name := "A house sign";
-		SetObjProperty( sign, "ownername", who.name );
-		sign.RefreshHouse();
+		gumpmessage(who, "A key has been placed in your backpack, and a spare key in your bank box.");
 		return 1;
     endif
 
@@ -400,7 +386,7 @@ sign := sgn;
 	EnsureBaseResaleTemplate(sign);
 	NormalizeLegacySecuresForSign(sign);
 	// 2026-12-13: was a bare Detach(); also closes an older copy of the gump.
-	HouseSign_TakeOverGump(who);
+	HouseSign_TakeOverGump(who, sign);
 
 	// End new house purchase stuff.
 	sign := sgn;
@@ -444,6 +430,10 @@ sign := sgn;
 		can_manage := 1;
 	endif
 
+	// 2026-12-15: friends could be given permissions, but only managers could open the
+	// menu that uses them.
+	var can_help := HasAnyManagementPermission(sign, who);
+
 	var result := ShowHouseSignGump(
 		who,
 		sign,
@@ -451,9 +441,23 @@ sign := sgn;
 		GetHouseDecayDisplay(sign),
 		CInt(sign.GetLockdowns()),
 		CInt(sign.GetSecures()),
-		can_manage
+		can_manage,
+		can_help
 	);
 	SHDebug("Sign gump result=" + result[0] + " who=" + who.name + " sign=" + sign.serial + " can_manage=" + can_manage + " friend=" + is_friend + " coowner=" + is_coowner);
+
+	// 2026-12-15 (review): the window may have been open for hours. Who may do what is asked again, or somebody
+	// from before could change the locks of a house that was sold since.
+	if(GetObjProperty(sign, "Emptying") || GetObjProperty(sign, "NewHouse") || GetObjProperty(sign, "owneracct") != acct)
+		SendSysMessage(who, "This house has changed hands. Use the sign again.", color := 33);
+		return 0;
+	endif
+	is_friend := sign.IsAFriend(who);
+	can_manage := 0;
+	if((who.acctname == acct) || sign.IsACoOwner(who) || (who.cmdlevel > 2))
+		can_manage := 1;
+	endif
+	can_help := HasAnyManagementPermission(sign, who);
 
 	if(is_friend)
 		case(result[0])
@@ -461,6 +465,10 @@ sign := sgn;
 			5: ListFriend(sign, who);
 			11: ListBan(sign, who);
 		endcase
+	endif
+
+	if(can_help && !can_manage && result[0] == 15)
+		OpenHouseManagementGump(sign, who);
 	endif
 
 	if(can_manage)
@@ -474,8 +482,8 @@ sign := sgn;
 				elseif((len(newname) > 20))
 					SendSysMessage(who, "House sign names may not be longer than 20 characters.", color := 33);
 				else
-					SetName(sign, newname);
 					SetObjProperty(sign, "signname", newname);
+					STH_UpdateSignName(sign);
 				endif
 			2: SHDebug("Action list coowners by " + who.name + " sign=" + sign.serial); ListCoowner(sign, who);
 			3: SHDebug("Action add coowner by " + who.name + " sign=" + sign.serial); AddCoowner(sign, who);
@@ -860,27 +868,52 @@ function ShowHousePermissionOverview(sign, who)
 	endforeach
 endfunction
 
+// True when this person may do at least one thing in House Management.
+function HasAnyManagementPermission(sign, who)
+	var perm_keys := array{"lockdown", "secure", "eject", "ban"};
+	foreach perm_key in perm_keys
+		if(sign.HasHousePermission(who, perm_key))
+			return 1;
+		endif
+	endforeach
+	return 0;
+endfunction
+
+// Shows only what this person may do (2026-12-15).
 function OpenHouseManagementGump(sign, who)
+	var options := {};
+	if(sign.HasHousePermission(who, "lockdown"))
+		options.append(array{220, "Lock item down"});
+		options.append(array{221, "Release item"});
+	endif
+	if(sign.HasHousePermission(who, "secure"))
+		options.append(array{222, "Secure container"});
+		options.append(array{223, "Release secure container"});
+	endif
+	if(sign.HasHousePermission(who, "eject"))
+		options.append(array{224, "Eject target"});
+	endif
+	if(sign.HasHousePermission(who, "ban"))
+		options.append(array{225, "Ban target"});
+	endif
+	if(sign.IsFullHouseManager(who))
+		options.append(array{227, "Change house locks"});
+		options.append(array{228, "Remove Omega Cache Container"});
+	endif
+	if(!options.size())
+		return;
+	endif
+
 	var gump := GFCreateGump(0, 0, 400, 260);
 	GFDisposable(gump, 0);
 	GFResizePic( gump, 100, 100, 40288, 400, 260);
 	GFTextLine( gump, 155, 120, 995, "House Management");
-	GFAddButton( gump, 130,150,2714,2715, GF_CLOSE_BTN,220);
-	GFTextLine( gump, 165, 150, 0, "Lock item down");
-	GFAddButton( gump, 130,172,2714,2715, GF_CLOSE_BTN,221);
-	GFTextLine( gump, 165, 172, 0, "Release item");
-	GFAddButton( gump, 130,194,2714,2715, GF_CLOSE_BTN,222);
-	GFTextLine( gump, 165, 194, 0, "Secure container");
-	GFAddButton( gump, 130,216,2714,2715, GF_CLOSE_BTN,223);
-	GFTextLine( gump, 165, 216, 0, "Delete secure container");
-	GFAddButton( gump, 130,238,2714,2715, GF_CLOSE_BTN,224);
-	GFTextLine( gump, 165, 238, 0, "Eject target");
-	GFAddButton( gump, 130,260,2714,2715, GF_CLOSE_BTN,225);
-	GFTextLine( gump, 165, 260, 0, "Ban target");
-	GFAddButton( gump, 130,282,2714,2715, GF_CLOSE_BTN,227);
-	GFTextLine( gump, 165, 282, 0, "Change house locks");
-	GFAddButton( gump, 130,304,2714,2715, GF_CLOSE_BTN,228);
-	GFTextLine( gump, 165, 304, 0, "Remove Omega Cache Container");
+	var row_y := 150;
+	foreach option in options
+		GFAddButton( gump, 130, row_y, 2714, 2715, GF_CLOSE_BTN, option[1]);
+		GFTextLine( gump, 165, row_y, 0, option[2]);
+		row_y := row_y + 22;
+	endforeach
 	var res := GFSendGump(who, gump);
 	if(res)
 		HandleHouseManagementAction(sign, who, res[0]);
@@ -891,8 +924,26 @@ function HandleLockUnlockOption(sign, who, option)
 	var parms := array{};
 	parms[1] := sign;
 	parms[2] := who;
+	// 2026-12-15 (review): the target is asked for here. A script run to completion can't show a cursor, so all
+	// four buttons only ever answered "Canceled.".
+	case(option)
+		HOUSE_LOCKDOWN_ITEM:	SendSysMessage(who, "Target the item you wish to lock down.", color := 88);
+		HOUSE_RELEASE_ITEM:	SendSysMessage(who, "Target the item you wish to release.", color := 88);
+		HOUSE_SECURE_CONTAINER:	SendSysMessage(who, "Target the container you wish to secure.", color := 88);
+		HOUSE_RELEASE_CONTAINER:	SendSysMessage(who, "Target the secure container you wish to release.", color := 88);
+	endcase
+	var chosen_item := Target(who, TGTOPT_NOCHECK_LOS);
+	if(!chosen_item)
+		SendSysMessageCL(who, 1042023, color := 33); // Cancelled.
+		return;
+	endif
+	if(!chosen_item.isA(POLCLASS_ITEM))
+		SendSysMessage(who, "You can't do that.", color := 33);
+		return;
+	endif
+	parms[3] := chosen_item;
 	parms[4] := option;
-	run_script_to_completion(":statichousing:lockunlock", parms);
+	Run_Script(":statichousing:lockunlock", parms);
 endfunction
 
 function HandleHouseManagementAction(sign, who, action)
@@ -1046,132 +1097,59 @@ function NormalizeLegacySecuresForSign(sign)
 	endif
 endfunction
 
-function RemoveInteriorDecorations(sign)
-	var removed := 0;
-	var itemlist := sign.GetItemsInHouse();
-	foreach thing in itemlist
-		if(!thing)
-			continue;
-		elseif(thing.serial == sign.serial)
-			continue;
-		elseif(thing.IsDoor())
-			continue;
-		elseif(thing.IsStaticHouseSign())
-			continue;
-		elseif(thing.objtype == 0x0b98 || thing.objtype == 0x0b99)
-			continue;
-		endif
-
-		DestroyItem(thing);
-		removed := removed + 1;
-		sleepms(1);
-	endforeach
-
-	return removed;
-endfunction
-
-// Finds the canonical house serial Omega Cache items were placed under for
-// this sign, by locating an actual placed cache container (if any) within
-// its footage and reading its own "houseserial" back. staticHousing signs
-// don't track a house-multi serial themselves (see FindOmegaCacheHouseSign
-// in omegacache.inc for why), so this is the only reliable way to find the
-// right DataFile without guessing at a "current standing location" multi
-// that might not match the serial the cache was actually placed under.
-function FindStaticOmegaCacheSerial(sign)
-	foreach box in GetObjProperty(sign, "footage")
-		foreach thing in ListObjectsInBox(box[1], box[2], box[3], box[4], box[5], box[6], sign.realm)
-			if(thing.objtype == OMEGACACHE_OBJTYPE)
-				return CInt(GetObjProperty(thing, "houseserial"));
-			endif
-		endforeach
-	endforeach
-	return 0;
-endfunction
-
+// 2026-12-15: rewritten. It ignored player vendors and guild houses, deleted
+// everything inside (a neighbour's things too) and locked the doors. Now the contents
+// go to escrow and the house opens up for buyers; see include/housereset.inc.
 function RelinquishHouse(sign, who)
 	SHDebug("Relinquish requested by " + who.name + " sign=" + sign.serial);
 	// 2026-10-09: any character on the owner's account may relinquish.
 	if(!sign.IsOwner(who) && who.cmdlevel < 3)
-		SendSysMessage(who, "Only the owner can relinquish this house.", color := 33);
+		SendSysMessage(who, "Only the owner can give up this house.", color := 33);
 		return 0;
 	endif
-
-	var omegacache_serial := FindStaticOmegaCacheSerial(sign);
-	if(omegacache_serial and !IsOmegaCacheEmpty(omegacache_serial))
-		if(!YesNo(who, "Your Omega Cache still contains stored items, which will be permanently lost. Relinquish anyway?"))
-			SendSysMessageCL(who, 1042023, color := 33); // Cancelled.
-			return 0;
-		endif
-		ForceEmptyOmegaCache(omegacache_serial);
+	if(!CanGiveUpHouse(sign, who))
+		return 0;
 	endif
-
-	if(!YesNo(who, "Relinquish this house back for sale? All interior decorations will be deleted."))
+	if(!YesNo(who, "Give up this house? It goes back up for sale and you get no gold for it. Everything inside goes to your escrow for one year."))
 		SendSysMessageCL(who, 1042023, color := 33); // Cancelled.
+		return 0;
+	endif
+	// Checked again: the question may have been open for a while.
+	if(GetObjProperty(sign, "Emptying") || GetObjProperty(sign, "NewHouse"))
+		SendSysMessage(who, "This house has already been given up.", color := 33);
+		return 0;
+	endif
+	if(!sign.IsOwner(who) && who.cmdlevel < 3)
+		return 0;
+	endif
+	if(!CanGiveUpHouse(sign, who))
 		return 0;
 	endif
 
 	EnsureBaseResaleTemplate(sign);
-
-	SetObjProperty(sign, "lastownername", GetObjProperty(sign, "ownername"));
-	SetObjProperty(sign, "lastownerserial", GetObjProperty(sign, "ownerserial"));
-
-	var removed := RemoveInteriorDecorations(sign);
-
-	// Already confirmed empty above, and the cache container itself was
-	// just destroyed by RemoveInteriorDecorations -- drop the DataFile too
-	// instead of leaving it orphaned for a house the sign no longer tracks.
-	if(omegacache_serial)
-		DeleteOmegaCacheStore(omegacache_serial);
+	SendSysMessage(who, "Packing up the house. This can take a moment.", color := 88);
+	// 2026-12-15 (review): opening any other house sign stops the sign script noted here. Packing has to
+	// run to its end, or the house stays half emptied until the next restart.
+	EraseObjProperty(who, "#HouseSignGump");
+	var result := STH_ReturnToMarket(sign, "Your house was given up");
+	if(GetObjProperty(sign, "Emptying"))
+		SendSysMessage(who, result.packages + " package(s) went to escrow. " + result.failed + " item(s) are being used and are still in the house; it goes up for sale when they are packed too.", color := 33);
+	else
+		SendSysMessage(who, "The house is back up for sale. " + result.packages + " package(s) went to escrow.", color := 66);
 	endif
+	SHDebug("Relinquish complete for sign " + sign.serial + ". items=" + result.items + " packages=" + result.packages);
+	return 1;
+endfunction
 
-	var builtdeed := SystemFindObjectBySerial(CInt(GetObjProperty(sign, "builtdeed")));
-	if(builtdeed)
-		DestroyItem(builtdeed);
+function CanGiveUpHouse(sign, who)
+	if(ListHasPlayerVendor(GetHouseMobiles(sign)))
+		SendSysMessage(who, "There is a player vendor in this house. Dismiss it first.", color := 33);
+		return 0;
 	endif
-	EraseObjProperty(sign, "builtdeed");
-
-	var relinquished_acct := GetObjProperty(sign, "owneracct");
-	if(relinquished_acct)
-		UnregisterAccountHouseSign(sign, relinquished_acct);
+	if(STH_HasGuildstone(sign) || STH_IsActiveGuildHouse(sign))
+		SendSysMessage(who, "This is a guild house. Move the guild to another house first.", color := 33);
+		return 0;
 	endif
-	EraseObjProperty(sign, "owneracct");
-	EraseObjProperty(sign, "ownerserial");
-	EraseObjProperty(sign, "ownername");
-	EraseObjProperty(sign, "friendlist");
-	EraseObjProperty(sign, "coowners");
-	EraseObjProperty(sign, "banlist");
-	SetObjProperty(sign, "NewHouse", 1);
-
-	SetObjProperty(sign, "footage", GetObjProperty(sign, "BaseFootage"));
-	SetObjProperty(sign, "MaxLockdowns", CInt(GetObjProperty(sign, "BaseMaxLockdowns")));
-	SetObjProperty(sign, "MaxSecures", CInt(GetObjProperty(sign, "BaseMaxSecures")));
-	SetObjProperty(sign, "Price", CInt(GetObjProperty(sign, "BasePrice")));
-	SetObjProperty(sign, "RemainingLockdowns", CInt(GetObjProperty(sign, "MaxLockdowns")));
-	SetObjProperty(sign, "RemainingSecures", CInt(GetObjProperty(sign, "MaxSecures")));
-
-	var lockid := AllocateLockId();
-	SetObjProperty(sign, "LockID", lockid);
-	foreach thing in GetObjProperty(sign, "exteriordoors")
-		var door := SystemFindObjectBySerial(CInt(thing));
-		if(door)
-			door.locked := 1;
-			SetObjProperty(door, "LockID", lockid);
-		endif
-	endforeach
-
-	foreach thing in GetObjProperty(sign, "components")
-		var comp := SystemFindObjectBySerial(CInt(thing));
-		if(comp)
-			SetObjProperty(comp, "LockID", lockid);
-		endif
-	endforeach
-
-	sign.name := "For Sale " + CStr(GetObjProperty(sign, "Price")) + " Gold." + " Lockdowns: " + CStr(GetObjProperty(sign, "MaxLockdowns")) + " Secures: " + CStr(GetObjProperty(sign, "MaxSecures"));
-	sign.RefreshHouse();
-
-	SendSysMessage(who, "House relinquished and reset for sale.", color := 66);
-	SendSysMessage(who, CStr(removed) + " interior decoration item(s) were deleted.", color := 66);
-	SHDebug("Relinquish complete for sign " + sign.serial + ". Removed decorations=" + removed);
 	return 1;
 endfunction
 
@@ -1193,7 +1171,7 @@ function Eject(who)
 		SendSysMessage(who, "You may only eject mobiles.", 3, 40);
 	elseif(targ.cmdlevel)
 		SendSysMessage(who, "You cannot eject staff!", 3, 40);
-	elseif(targ.npctemplate == "playervendor")
+	elseif(IsPlayerVendorNpc(targ))
 		SendSysMessage(who, "You cannot eject player vendors.", 3, 40);
 	elseif(sign.IsCoOwnerOrOwner(targ))
 		SendSysMessage(who, "You cannot eject the owner or a co-owner of the house.", 3, 40);
@@ -1302,18 +1280,6 @@ function ChangeLocks(sign, byref who)
 	else
 		SendSysMessage(who, "That is not a key!", 3, 40);
 	endif
-endfunction
-
-function CreateBuiltDeed( who, sign, bankbox)
-    var builtdeed := CreateItemInContainer( bankbox, 0x28888 );
-    if (!builtdeed)
-      PrintTextAbovePrivate( who, "Your bank box is too full!", who );
-      return 0; // not built
-    endif
-    SetName(builtdeed, "a static house at " + sign.x + ", " + sign.y + ", " + sign.z + ", " + sign.realm + "." );
-    SetObjProperty(sign,"builtdeed", builtdeed.serial);
-    SetObjProperty(builtdeed, "Price", GetObjProperty(sign, "Price"));
-    return builtdeed;
 endfunction
 
 function ChangeInteriorLocks( who, house )
@@ -1436,8 +1402,13 @@ function addenemy( sign, who )
 		sign.RemoveCoOwner(targetchr);
 	endif
 	SendSysMessageCL(who, 1042839, CAscZ(targetchr.name), color := 66); // ~1_PLAYER_NAME~ has been banned from this house.
-	SendSysMessageCL(targetchr, 501340, color := 33); // You have been banned from this house.
-	MoveObjectToLocation(targetchr, sign.x, sign.y, sign.z, sign.realm, MOVEOBJECT_FORCELOCATION);
+	// 2026-12-15: only moved when inside. It pulled people in from the street, and a
+	// sign can hang over the house's own doorstep.
+	if(sign.IsObjectInsideHouse(targetchr))
+		sign.BootBannedFromHouse(targetchr);
+	else
+		SendSysMessageCL(targetchr, 501340, color := 33); // You have been banned from this house.
+	endif
 
 endfunction
 

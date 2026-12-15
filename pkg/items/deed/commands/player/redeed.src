@@ -8,6 +8,7 @@ use os;
 
 include ":containers:storageAreas";
 include ":house:utility";
+include "include/furnituredeed";
 include "include/housetravel";	// FindHouseAtSpot
 
 program textcmd_redeed( mobile )
@@ -47,6 +48,11 @@ program textcmd_redeed( mobile )
 	endif
 
 
+	if( GetObjProperty( house, "Emptying" ))	// 2026-12-15 (review)
+		SendSysMessage( mobile, "This house is being emptied.", color := 33 );
+		return 0;
+	endif
+
 	var targ := Target( mobile );
 	if( !targ )
                 SendSysMessage( mobile, "Cancelled." );
@@ -76,8 +82,11 @@ program textcmd_redeed( mobile )
 			SendSysMessage( mobile, "You need to be the owner or co-owner to do that!" );
 			return 0;
 		else
+			if( !CreateItemInBackpack( mobile, 0x7009 ))	// 2026-12-15 (review): first the deed, then the barrel
+				SendSysMessage( mobile, "Your backpack is full." );
+				return 0;
+			endif
 			DestroyItem( targ );
-			CreateItemInBackpack( mobile, 0x7009 );
 			return 1;
 		endif
 	endif
@@ -118,120 +127,53 @@ program textcmd_redeed( mobile )
 		return 0;
 	endif
  
-	//var exceptional_type := GetObjProperty( targ, "ExceptionalType" ),
-	var exceptional := GetObjProperty( targ, "IsExceptional" ),
-		itemname := GetObjProperty( targ, "BaseName" ),
-		deedname := GetObjProperty( targ, "DeedName" ),
-		color := GetObjProperty( targ, "DeedColor" ),
-		CraftedBy := GetObjProperty( targ , "CraftedBy"),
-		CraftedWith := GetObjProperty( targ , "CraftedWith"),
-		ided := GetObjProperty( targ , "IDed" );
+	// 2026-12-14: a deeded item used one lockdown, on its last piece. It is given
+	// back below, but only if that piece really is locked down.
+	var refund_sign := 0;
+	var last_part := SystemFindObjectBySerial( the_serials[Len( the_serials )] );
+	if( last_part )
+		if( !last_part.movable && GetObjProperty( last_part, "lockeddown" ) )
+			refund_sign := GetHouseSignFromObject( house );
+			if( !refund_sign )
+				refund_sign := SystemFindObjectBySerial( CInt( GetObjProperty( last_part, "signserial" )));
+			endif
+		endif
+	endif
 
-	// foreach item in created
-	// 	if( item.IsA( POLCLASS_CONTAINER ))
-	// 		var content := EnumerateItemsInContainer( item );
-	// 		foreach thing in content
-	// 			MoveItemToContainer( thing, mobile.backpack );
-	// 			SleepMS(5);
-	// 		endforeach
-	// 	endif
-	// 	DestroyItem( item );
-	// 	SleepMS(5);
-	// endforeach
-
+	// 2026-12-15 (review): the deed is made first. The furniture used to be destroyed before that, so a full
+	// backpack lost it, and everything in it that did not fit or carried another lock was destroyed too.
+	var LockIDs := {};
 	foreach item in created
-		if( item.isA( POLCLASS_CONTAINER ) )
-			var content := EnumerateItemsInContainer( item );
-			var LockIDs := {}, id;
-			if( len( content ) )
-				SendSysmessage( mobile , "All the items from the " + item.desc + " as been moved in your pack." );
-			endif
-			
-			id := GetObjProperty(item, "LockID");
-			if(id)
-				LockIDs.append(id);
-			endif
-			foreach thing in EnumerateItemsInContainer(mobile.backpack)
-				id := GetObjProperty(thing, "LockID");
-				if(id)
-					if(id in LockIDs)
-						DestroyItem(thing);
-					endif
-				endif
-			endforeach
-			var bankbox	:= CP_GetStorageContainerForMobile( mobile, bank_region, CP_NOCREATE );
-			if(bankbox)
-				foreach thing in EnumerateItemsInContainer(bankbox)
-					id := GetObjProperty(thing, "LockID");
-					if(id)
-						if(id in LockIDs)
-							DestroyItem(thing);
-						endif
-					endif
-				endforeach
-			endif
-			foreach thing in content
-				id := GetObjProperty(thing, "LockID");
-				if(id)
-					if(id in LockIDs)
-						//Print("In Redeed Function: Destroying Locked Thing " + thing.desc );
-						DestroyItem(thing);
-						SleepMS(5);
-					endif
-				else
-					thing.movable := 1;			
-					//Print("In Redeed Function: Moved Thing to Backpack " + thing.desc );
-					var result := MoveItemToContainer( thing , mobile.backpack, -1, -1, 2 );
-					//Print("MoveItemToContainer Result: " + result );
-					SleepMS(5);
-				endif
-				
-			endforeach
+		var id := GetObjProperty( item, "LockID" );
+		if( id && !( id in LockIDs ))
+			LockIDs.append( id );
 		endif
-
-		item.movable := 1;
-		MoveItemToContainer(item, mobile.backpack);
-		DestroyItem( item );
-		SleepMS(5);
 	endforeach
-	
 
-	
-	var the_deed := CreateItemInBackpack( mobile, deed_objtype );
-	if( the_deed.errortext )
-			SendSysMessage( mobile, "Error couldn't create deed in your backpack -->"+the_deed.errortext );
-			return 0;
+	if( !FurnitureToDeed( mobile, targ, 1 ))
+		return 0;
+	endif
+	if( refund_sign )
+		refund_sign.AddLockdown();
 	endif
 
-	the_deed.color := color;
- 
-    //if( exceptional_type )
-	if( exceptional )
-		//SetObjProperty( the_deed, "ExceptionalType", exceptional_type );
-		SetObjProperty( the_deed, "IsExceptional", exceptional );
-		if (CraftedBy)
-			SetObjProperty( the_deed , "CraftedBy" , CraftedBy);
+	// The keys of a locked chest go with it.
+	if( LockIDs.size() )
+		var keyplaces := { mobile.backpack };
+		var bankbox	:= CP_GetStorageContainerForMobile( mobile, bank_region, CP_NOCREATE );
+		if( bankbox )
+			keyplaces.append( bankbox );
 		endif
-	endif
-	if( CraftedWith )
-		SetObjProperty( the_deed , "CraftedWith" , CraftedWith);
-	endif
- 
-	if( itemname )
-			SetObjProperty( the_deed, "BaseName", itemname );
-	endif
-
-	if( deedname )
-			SetObjProperty( the_deed, "DeedName", deedname );
+		foreach keyplace in keyplaces
+			var keylist := EnumerateItemsInContainer( keyplace );
+			foreach thing in keylist
+				if( thing.IsKey() && ( GetObjProperty( thing, "LockID" ) in LockIDs ))
+					DestroyItem( thing );
+				endif
+			endforeach
+		endforeach
 	endif
 
-	if( ided )
-			SetObjProperty( the_deed , "IDed" , ided );
-	endif
-	
-	if( GetObjProperty( the_deed , "DeedName" ) )	// 2026-12-04: a deed with no stored name keeps its own
-		SetName( the_deed , GetObjProperty( the_deed , "DeedName" ) );
-	endif
 	SendSysMessage( mobile, "You successfully place the deed in your backpack." );
 	
 	return 1;

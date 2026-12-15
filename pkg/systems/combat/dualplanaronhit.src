@@ -86,15 +86,16 @@ program dualplanaronhit( parms )
 			if (fxduration < 1)
 				fxduration := 1;
 			endif
-			PlayStationaryEffect(targ.x, targ.y, targ.z, 0x17bd, fxduration);
-			PlayStationaryEffect(targ.x-1, targ.y, targ.z, 0x17ca, fxduration);
-			PlayStationaryEffect(targ.x+1, targ.y, targ.z, 0x17cc, fxduration);
-			PlayStationaryEffect(targ.x, targ.y+1, targ.z, 0x17c9, fxduration);
-			PlayStationaryEffect(targ.x, targ.y-1, targ.z, 0x17cb, fxduration);
-			PlayStationaryEffect(targ.x-1, targ.y+1, targ.z, 0x17c8, fxduration);
-			PlayStationaryEffect(targ.x-1, targ.y-1, targ.z, 0x17c5, fxduration);
-			PlayStationaryEffect(targ.x+1, targ.y-1, targ.z, 0x17c6, fxduration);
-			PlayStationaryEffect(targ.x+1, targ.y+1, targ.z, 0x17c7, fxduration);
+			// 2026-12-14: realm added to all nine; they played on the unused old map.
+			PlayStationaryEffect(targ.x, targ.y, targ.z, 0x17bd, fxduration, realm:=targ.realm);
+			PlayStationaryEffect(targ.x-1, targ.y, targ.z, 0x17ca, fxduration, realm:=targ.realm);
+			PlayStationaryEffect(targ.x+1, targ.y, targ.z, 0x17cc, fxduration, realm:=targ.realm);
+			PlayStationaryEffect(targ.x, targ.y+1, targ.z, 0x17c9, fxduration, realm:=targ.realm);
+			PlayStationaryEffect(targ.x, targ.y-1, targ.z, 0x17cb, fxduration, realm:=targ.realm);
+			PlayStationaryEffect(targ.x-1, targ.y+1, targ.z, 0x17c8, fxduration, realm:=targ.realm);
+			PlayStationaryEffect(targ.x-1, targ.y-1, targ.z, 0x17c5, fxduration, realm:=targ.realm);
+			PlayStationaryEffect(targ.x+1, targ.y-1, targ.z, 0x17c6, fxduration, realm:=targ.realm);
+			PlayStationaryEffect(targ.x+1, targ.y+1, targ.z, 0x17c7, fxduration, realm:=targ.realm);
 		else
 			SendSysMessage(defender, targ.name + " is protected from paralyzing effects!");
 			SendSysMessage(targ,  "You are protected from paralyzing effects!");

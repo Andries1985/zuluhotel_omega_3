@@ -31,6 +31,8 @@ program p_customhouse_decaywatcher()
 				var decay := GetObjProperty (sign, "decay");
 				if (decay and ReadGameClock() > CInt (decay))
 					DemolishAbandonedCustomHouse (sign);
+				else
+					UpdateCustomHouseSignName (sign);
 				endif
 			endforeach
 		endif

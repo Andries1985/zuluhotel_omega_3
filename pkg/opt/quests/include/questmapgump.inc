@@ -12,6 +12,9 @@
 // a fresh one anywhere and it shows back up -- nothing to edit here or in
 // quests.cfg either way.
 //
+// 2026-12-15: six quests a page (48 quests ran far off the screen), ".questmap 200" opens at quest 200, a giver who isn't placed
+// shows the command that places them, and a quest with PlaceObjtype (quests.cfg, e.g. the Terathan nests) has a second button.
+//
 // See pkg/opt/quests/textcmd/gm/questmap.src.
 use uo;
 use os;
@@ -25,7 +28,11 @@ include ":quests:questspawncheck";
 
 const QM_BTN_CLOSE := 0;
 const QM_BTN_REFRESH := 1;
+const QM_BTN_PREV := 2;
+const QM_BTN_NEXT := 3;
 const QM_GO_OFFSET := 1000;
+const QM_PLACE_OFFSET := 5000;	// the second button: an object of the quest (PlaceObjtype)
+const QM_PER_PAGE := 6;
 
 // Realms() returns each realm as a struct keyed by mapid, not name -- same
 // hand-rolled mapid->name table already duplicated in
@@ -106,27 +113,57 @@ function QM_ScanLiveGivers()
 	return result;
 endfunction
 
-function ShowQuestMapGump(gm)
+function ShowQuestMapGump(gm, first_id := 0)
 
+	var page := 1;
+	if(CInt(first_id))
+		var found := 0;
+		var all_ids := GetConfigIntKeys(QP_GetQuestsCfg());
+		all_ids.sort();
+		foreach questid in all_ids
+			found := found + 1;
+			if(CInt(questid) >= CInt(first_id))
+				page := CInt((found - 1) / QM_PER_PAGE) + 1;
+				break;
+			endif
+		endforeach
+	endif
+
+	var rescan := 1, altar_objtypes, giver_locations;
 	while(1)
-		SendSysMessage(gm, "Scanning the world for quest content...", 3, 73);
-
-		var altar_objtypes := DiscoverQuestAltarObjtypes();
-		var giver_locations := QM_ScanLiveGivers();
+		if(rescan)
+			rescan := 0;
+			SendSysMessage(gm, "Scanning the world for quest content...", 3, 73);
+			altar_objtypes := DiscoverQuestAltarObjtypes();
+			giver_locations := QM_ScanLiveGivers();
+		endif
 
 		var cfg := QP_GetQuestsCfg();
 		var ids := GetConfigIntKeys(cfg);
+		ids.sort();	// 2026-12-15: the pages need them in order
 
 		var gump := GFCreateGump();
 		GFPage(gump, 0);
 		QuestPkg_DrawOsiFrame(gump);
-		GFTextLine(gump, 130, 48, 1152, "Quest Locations");
+		var pages := CInt((ids.size() + QM_PER_PAGE - 1) / QM_PER_PAGE);
+		if(pages < 1)
+			pages := 1;
+		endif
+		if(page > pages)
+			page := pages;
+		endif
+		GFTextLine(gump, 130, 48, 1152, "Quest Locations  "+CStr(page)+"/"+CStr(pages));
 
 		var y := 90;
 		var goable := dictionary;
 		var loc_cache := dictionary;
 
+		var shown := 0;
 		foreach questid in ids
+			shown := shown + 1;
+			if(shown <= (page - 1) * QM_PER_PAGE || shown > page * QM_PER_PAGE)
+				continue;
+			endif
 			var elem := QP_GetQuestElem(questid, cfg);
 			if(elem.errortext)
 				continue;
@@ -136,8 +173,14 @@ function ShowQuestMapGump(gm)
 			y := y + 18;
 
 			var loc_text := GetConfigString(elem, "ObjText1");
+			if(!loc_text && CInt(GetConfigString(elem, "BringItem")))
+				loc_text := "Bring "+CStr(CInt(GetConfigString(elem, "BringAmount")))+" "+GetConfigString(elem, "BringText");
+			endif
 			if(!loc_text)
 				loc_text := "(no location hint)";
+			endif
+			if(GetConfigString(elem, "StandingSide"))
+				loc_text := loc_text+"  [standing "+CStr(CInt(GetConfigString(elem, "MinStanding")))+"]";
 			endif
 			GFTextLine(gump, 115, y, 88, loc_text);
 			y := y + 18;
@@ -161,14 +204,49 @@ function ShowQuestMapGump(gm)
 				GFAddButton(gump, 115, y, 4005, 4007, GF_CLOSE_BTN, retval);
 				GFTextLine(gump, 150, y+2, 33, "Go");
 				goable[retval] := CInt(questid);
-				loc_cache[CInt(questid)] := loc;
+				loc_cache[retval] := loc;
 			else
-				GFTextLine(gump, 115, y, 33, "(not placed yet)");
+				var place_hint := "(not placed yet)";
+				var giver_template := GetConfigString(elem, "Giver");
+				if(giver_template)
+					if(QuestGiverTagForTemplate(giver_template))
+						place_hint := "(not placed yet: .createnpc "+giver_template+")";
+					endif
+				endif
+				GFTextLine(gump, 115, y, 33, place_hint);
+			endif
+
+			// an object of the quest itself, e.g. the Terathan nests: to the first one, or how to place it
+			var place_objtype := CInt(GetConfigString(elem, "PlaceObjtype"));
+			if(place_objtype)
+				var place_name := CStr(GetItemDescriptor(place_objtype).Name);
+				var place_loc := QM_FindLiveAltarLocation(array{place_objtype});
+				if(place_loc)
+					var place_retval := QM_PLACE_OFFSET + CInt(questid);
+					GFAddButton(gump, 215, y, 4005, 4007, GF_CLOSE_BTN, place_retval);
+					GFTextLine(gump, 250, y+2, 33, place_name);
+					goable[place_retval] := CInt(questid);
+					loc_cache[place_retval] := place_loc;
+				else
+					var place_y := y + 14;	// under the giver's own hint
+					if(loc)
+						place_y := y + 2;
+					endif
+					GFTextLine(gump, 215, place_y, 33, "none yet: .create "+place_name);
+				endif
 			endif
 
 			y := y + 25;
 		endforeach
 
+		if(page > 1)
+			GFAddButton(gump, 95, 457, 4014, 4016, GF_CLOSE_BTN, QM_BTN_PREV);
+			GFTextLine(gump, 130, 459, 999, "Previous");
+		endif
+		if(page < pages)
+			GFAddButton(gump, 310, 457, 4005, 4007, GF_CLOSE_BTN, QM_BTN_NEXT);
+			GFTextLine(gump, 345, 459, 999, "Next");
+		endif
 		GFAddButton(gump, 200, 70, 4005, 4007, GF_CLOSE_BTN, QM_BTN_REFRESH);
 		GFTextLine(gump, 225, 72, 999, "Refresh");
 		GFAddButton(gump, 310, 70, 12012, 12014, GF_CLOSE_BTN, QM_BTN_CLOSE);
@@ -179,12 +257,19 @@ function ShowQuestMapGump(gm)
 		endif
 
 		if(data[0] == QM_BTN_REFRESH)
+			rescan := 1;
+			continue;
+		elseif(data[0] == QM_BTN_PREV)
+			page := page - 1;
+			continue;
+		elseif(data[0] == QM_BTN_NEXT)
+			page := page + 1;
 			continue;
 		endif
 
 		var go_questid := goable[data[0]];
 		if(go_questid)
-			var loc := loc_cache[go_questid];
+			var loc := loc_cache[data[0]];
 			var elem := QP_GetQuestElem(go_questid, cfg);
 			MoveObjectToLocation(gm, CInt(loc.x), CInt(loc.y), CInt(loc.z), loc.realm, MOVEOBJECT_FORCELOCATION);
 			SendSysMessage(gm, "Teleported to: "+GetConfigString(elem, "Name"), 3, 73);
