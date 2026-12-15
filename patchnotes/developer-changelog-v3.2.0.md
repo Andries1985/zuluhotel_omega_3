@@ -8,7 +8,7 @@ Date: 2026-12-12
 
 ## Scope Summary
 
-- Total files changed: 240 (66 added, 174 modified, 0 deleted, 0 renamed), the four patch-note documents included.
+- Total files changed: 242 (66 added, 176 modified, 0 deleted, 0 renamed), the four patch-note documents included.
   - Code commit `9f35a3f`: 1 file, +2 / -1 (`git show --shortstat 9f35a3f`).
   - Interior decorator / RotateTo commit `988d1b8`: 11 code and config files, +432 / -1084, plus the four notes documents.
   - House sign / decorating panel commit `211391f`: 9 code and config files (3 added), +359 / -682, plus the four notes documents.
@@ -187,6 +187,8 @@ Legend: A = added, M = modified, D = deleted, R = renamed.
 | A | `scripts/misc/deathswarm.src` |
 | M | `scripts/ai/combat/fight.inc` |
 | M | `scripts/ai/titlemaster1.src` |
+| M | `scripts/ai/daves_healer.src` |
+| M | `scripts/include/anchors.inc` |
 | M | `scripts/include/damages.inc` |
 | M | `scripts/misc/chrdeath.src` |
 | M | `pkg/opt/quests/config/quests.cfg` |
@@ -810,6 +812,7 @@ Notable functional changes:
 - `keeper.src` runs every 3 seconds, only in squares with a player: a monster outside its pen goes back in, and gate names show up close by.
 - `areas.cfg` has 99 new areas on `britannia` ("Test Bed Main Center", "Test Bed 1", "Test Bed 1 Center" and so on) and `regions.cfg` the same as regions of type City, so no houses. `golocs_by_id.cfg` is generated from both.
 - A package's `start.src` runs to its end before anybody can log in. A loop in it stops the whole server from starting; launch a separate script from it.
+- Healers everywhere, not only in the test bed: `daves_healer.src` anchored at the spot it stood on when its script started, so every restart moved its post. `AnchorToSpawnpoint( me, leash, leash_psub )` (`include/anchors`) anchors at the spawnpoint (CProp `Anchor`) and puts a strayed healer back; the leash is 5 tiles. Merchants and animal trainers went back to their spawnpoint already.
 
 Expected impact:
 - **Staff have to do two things:** build the families, and set the rules with `.areas britannia`. Suggested: the main center and the "Center" areas Safe, No Looting and No Marking; the numbered squares No PK, No Looting and No Marking. Never make a numbered square Safe: monsters don't fight back in a safe area.

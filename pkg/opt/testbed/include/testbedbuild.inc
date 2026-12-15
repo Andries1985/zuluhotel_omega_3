@@ -210,7 +210,7 @@ function TB_PlaceServices( tb_mx, tb_my )
 
 	var tb_people := array{ "healer", "Banker", "mage", "alchemist", "bowyer", "provisioner", "AnimalTrainer" };
 	foreach tb_person in tb_people
-		TB_PlaceSpawnpoint( tb_person, tb_mx + ( _tb_person_iter - 4 ) * 4, tb_my + 13, "service", 0, 1, 1 );
+		TB_PlaceSpawnpoint( tb_person, tb_mx + ( _tb_person_iter - 4 ) * 4, tb_my + 13, "service", 0, 5, 1 );
 	endforeach
 
 endfunction

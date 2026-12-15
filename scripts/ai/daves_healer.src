@@ -60,7 +60,10 @@ program HealerAI()
 	endif
 
 	drop_anchor(me);
-	SetAnchor( me.x, me.y, 5, 20 );
+	// 2026-12-15: 5 tiles around its spawnpoint. 80: past those 5 a step further away nearly always fails.
+	if( !AnchorToSpawnpoint( me, 5, 80 ) )
+		SetAnchor( me.x, me.y, 5, 80 );
+	endif
 	var next_wander := ReadGameClock() + 10;
 
     EnableEvents( SYSEVENT_ENGAGED + SYSEVENT_DISENGAGED + SYSEVENT_DAMAGED );

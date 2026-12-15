@@ -309,6 +309,7 @@ NPC vendors were missing a lot of goods. Their shops now match the live shard mu
 - **Others:** leather boots at the cobbler, tanner and provisioner, studded sleeves at the tanner, jester and wizard hats at the tailor, gold necklaces at the jeweler, pen and ink at the mapmaker, and trash can deeds at the architect.
 - **Sledge hammers** now work like a Smithy's Hammer: double-click one near a forge and an anvil to open the smithing menu. Tinkers can make them.
 - **Barbers** are gone. Use `.hairshop` for hair, beards and colours.
+- **Healers** stay at their post. They used to end up a little further away after every restart.
 
 ---
 
