@@ -1,0 +1,17 @@
+// Synopsis: Show how the Red Hive, the Black Hive, the Terathans and the Ophidians think of you
+// 2026-12-15 (Broodkin rework part three). See pkg/opt/quests/include/queststanding.inc.
+
+use uo;
+use os;
+
+include ":quests:queststanding";
+
+program standing( who )
+
+	SendSysMessage( who, "Your standing in the wars:", 0, 73 );
+	foreach st_side in ( FeudSides() )
+		var st_value := FeudStandingOf( who, st_side );
+		SendSysMessage( who, FeudSideName( st_side ) + ": " + st_value + " (" + FeudStandingWord( st_value ) + ")", 3, 73 );
+	endforeach
+
+endprogram

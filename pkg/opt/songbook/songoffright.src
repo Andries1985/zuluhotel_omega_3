@@ -8,6 +8,7 @@ include "include/bard";
 include "include/eventid";
 include "include/checkcity";
 include "include/dotempmods";
+include "include/npcdifficulty";	// 2026-12-14: GetNpcDifficultyOverride, as Peacemaking
 
 const SPELL_EFFECT_TYPE_MOVING 	:= MOVING_SPELL_PARALYZE;
 const SPELL_EFFECT_ID		:= FX_SPELL_PARALYZE;
@@ -58,10 +59,11 @@ program cast_songoffright( parms )
 	var peace := GetAttribute(player, ATTRIBUTEID_PEACEMAKING);
 	var mus := GetAttribute(player, ATTRIBUTEID_MUSICIANSHIP);
 	var spec := 0;
-	if (GetObjProperty(player, "IsBard"))
-		spec := GetObjProperty(player, "IsBard");
-	elseif (GetObjProperty(player, "IsBladesinger"))
-		spec := GetObjProperty(player, "IsBladesinger");
+	// 2026-12-14: the higher of the Bard and Bladesinger levels (it took the Bard level whenever there was
+	// one, so a level 4 Bladesinger who also counted as a level 1 Bard sang at level 1)
+	spec := CInt(GetObjProperty(player, "IsBard"));
+	if (CInt(GetObjProperty(player, "IsBladesinger")) > spec)
+		spec := CInt(GetObjProperty(player, "IsBladesinger"));
 	endif
 	var ps;
 	var drain := 10 + (circle*2)-(spec+5);
@@ -135,8 +137,21 @@ program cast_songoffright( parms )
 				endif
 				var elem := FindConfigElem( configfile, cast_near.npctemplate );
 				if((cast_near.script != ":songbook:frightai") && (elem.Privs != "invul"))
-					if(!GetObjProperty(cast_near, "Boss") && !GetObjProperty(cast_near, "SuperBoss"))
-						difficulty := Cint( elem.peacemake );	// 2026-09-30: Peacemaking rolls against the peacemake field now (was provoke)
+					// 2026-12-14: lesser bosses and paragons ("never flees", 3.1.9) are not frightened either
+					var fright_ok := 1;
+					if( GetObjProperty(cast_near, "Boss") || GetObjProperty(cast_near, "SuperBoss") || GetObjProperty(cast_near, "LesserBoss") || ParagonInfo(cast_near) )
+						fright_ok := 0;
+					endif
+					difficulty := Cint( elem.peacemake );	// 2026-09-30: Peacemaking rolls against the peacemake field now (was provoke)
+					// 2026-12-14: an instance "peacemake" value beats the template field and 0 means immune, as in
+					// peacemaking.src (it read the template only)
+					var custom := GetNpcDifficultyOverride( cast_near, "peacemake" );
+					if( custom == 0 )
+						fright_ok := 0;
+					elseif( custom > 0 )
+						difficulty := custom;
+					endif
+					if( fright_ok )
 						// 2026-10-03: a template with no peacemake field gave difficulty 0, which ShilCheckSkill treats as an
 						// automatic success. Default 100 and cap 150, like peacemaking.src and taunt.src.
 						if( !difficulty )

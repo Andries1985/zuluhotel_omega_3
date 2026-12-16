@@ -1,0 +1,57 @@
+// Synopsis: Drop a chest at your feet with every clothing and armour piece that still has to be tried on, sorted by set into named and coloured bags
+// 2026-12-15: for checking in game that the new pieces (pkg/opt/alryc/config/itemdesc.cfg) and the ones ported from live
+// look right when worn. The bags are in pkg/opt/alryc/config/testclothing.cfg.
+use uo;
+use os;
+use cfgfile;
+
+include ":staff:include/staff";
+
+const CLOTHING_TEST_CHEST := 0xE40;
+const CLOTHING_TEST_BAG   := 0x9B2;
+
+program testclothing(who)
+
+	var cfg := ReadConfigFile(":alryc:testclothing");
+	if (!cfg)
+		SendSysMessage(who, "testclothing.cfg could not be loaded.");
+		return 0;
+	endif
+
+	var chest := CreateItemAtLocation(who.x, who.y, who.z, CLOTHING_TEST_CHEST, 1, who.realm);
+	if (!chest)
+		SendSysMessage(who, "Couldn't create the chest: " + chest.errortext);
+		return 0;
+	endif
+	chest.name := "Clothing Test Chest";
+
+	var set_number := 1;
+	var piece_count := 0;
+	var elem := FindConfigElem(cfg, set_number);
+	while (elem)
+		var pieces := GetConfigIntArray(elem, "Items");
+		var set_bag := CreateItemInContainer(chest, CLOTHING_TEST_BAG, 1);
+		if (set_bag)
+			set_bag.name := GetConfigString(elem, "Name") + " (" + len(pieces) + ")";
+			set_bag.color := GetConfigInt(elem, "Hue");
+			foreach piece_type in pieces
+				var piece := CreateItemInContainer(set_bag, piece_type, 1);
+				if (piece)
+					piece_count += 1;
+				else
+					SendSysMessage(who, "Couldn't create " + Hex(piece_type) + ": " + piece.errortext);
+				endif
+			endforeach
+		else
+			SendSysMessage(who, "Couldn't create bag " + set_number + ": " + set_bag.errortext);
+		endif
+
+		set_number += 1;
+		elem := FindConfigElem(cfg, set_number);
+	endwhile
+
+	SendSysMessage(who, "Clothing test chest at your feet: " + piece_count + " pieces in " + (set_number - 1) + " bags.");
+	LogCommand(who, GetProcess(GetPid()).name);
+	return 1;
+
+endprogram

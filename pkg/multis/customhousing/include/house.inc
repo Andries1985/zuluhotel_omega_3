@@ -7,7 +7,10 @@ use guilds;
 include "housefriends";
 include "include/objtype";
 include ":house:multihouse_settings";
+include ":house:transferconsent";
 include "include/omegacache_utils";
+include "include/housevendors";
+include "include/furnituredeed";
 include ":guilds:include/guildconstants";
 include ":guilds:items/guildstone/companions";
 include ":houseExtras:settings";
@@ -110,6 +113,42 @@ endfunction
 
 
 ///////////////////
+//  2026-12-14: the sign's name is the house name plus its state, in the same
+//  words as the classic signs ("My House, [this house is like new]"). Called at
+//  load, on a rename and by decaywatcher.src.
+///////////////////
+
+function UpdateCustomHouseSignName (sign)
+	var newname := GetObjProperty (sign, "signname");
+	if (!newname)
+		newname := GetObjProperty (sign, "housename");
+	endif
+	if (!newname)
+		newname := "a house";
+	endif
+
+	var left := CInt (GetObjProperty (sign, "decay")) - ReadGameClock();
+	var house_state := "in danger of collapsing";
+	if (left > 861000)
+		house_state := "like new";
+	elseif (left > 604800)
+		house_state := "slightly worn";
+	elseif (left > 259200)
+		house_state := "fairly worn";
+	elseif (left > 86400)
+		house_state := "greatly worn";
+	endif
+
+	var fullname := newname + ", [this house is " + house_state + "]";
+	if (sign.name != fullname)
+		sign.name := fullname;
+	endif
+endfunction
+
+
+
+
+///////////////////
 //  2026-08-10: decay-timeout teardown for an abandoned custom house, called
 //  by decaywatcher.src. Modeled directly on house's own timeout-demolish
 //  (pkg/multis/house/multiSign/control.src, function demolish) -- terminal/
@@ -128,6 +167,16 @@ function DemolishAbandonedCustomHouse (sign)
 		DestroyItem (sign);
 		return;
 	endif
+
+	// 2026-12-14: the engine refuses to remove a house while it is being
+	// customized; wait for the next sweep instead of losing only the sign.
+	if (house.house_editing)
+		return;
+	endif
+
+	// 2026-12-14: vendors close properly and pay the owner out; they used to be
+	// left standing where the house was.
+	CloseVendorList (house.mobiles);
 
 	// Looked up here (rather than where it used to be read, further below)
 	// so DemolishTeleporter() below has a "who" to message -- it's fine if
@@ -584,7 +633,9 @@ endfunction
 // movable/usescript directly, no external script involved.
 function ReleaseAll (owner, sign)
 	var homeinfo := GetObjProperty (sign, "homeinfo");
-	foreach item in ListObjectsInBox (homeinfo[2], homeinfo[3], -128, homeinfo[4], homeinfo[5], +127, sign.realm)
+	// One tile wider on each side: the house area used to be that wide, so items
+	// locked down just outside the walls before 2026-12-14 are released too.
+	foreach item in ListObjectsInBox (homeinfo[2]-1, homeinfo[3]-1, -128, homeinfo[4]+1, homeinfo[5]+1, +127, sign.realm)
 		if (!item.movable and item.isa (POLCLASS_ITEM))
 			if (!IsGMLockedDownItem (owner, item))
 				if (GetObjProperty (item, "displaycontainer") == sign.serial)
@@ -602,7 +653,8 @@ function ReleaseAll (owner, sign)
 					item.usescript := oldscript;
 					EraseObjProperty (item, "secured");
 					EraseObjProperty (item, "oldscript");
-				elseif (GetObjProperty (item, "lockeddown") == sign.serial)
+					EraseObjProperty (item, "houseserial");
+				elseif (IsLockedToCustomSign (sign, item))
 					item.movable := 1;
 					item.decayat := ReadGameClock() + 1;
 					EraseObjProperty (item, "lockeddown");
@@ -673,8 +725,31 @@ function ChangeOwner (who, sign)
 		return;
 	endif
 
-	if (who and who.acctname)
-		UnregisterAccountHouseSign (sign, who.acctname);
+	if (IsActiveGuildHouseMulti (SystemFindObjectBySerial (ResolveCustomHouseSerial (sign))))	// 2026-12-15 (review)
+		SendSysMessage (who, "This is a guild house. The guild has to choose another house first.", color := 33);
+		return;
+	endif
+
+	// 2026-12-15: the new owner has to agree. Limit and guild house are asked again: a minute may have passed.
+	if (!NewOwnerAccepts (who, newowner, sign))
+		return;
+	endif
+	if (IsActiveGuildHouseMulti (SystemFindObjectBySerial (ResolveCustomHouseSerial (sign))))
+		return;
+	endif
+	if ((newowner.cmdlevel == 0) and !sign.IsOwner (newowner) and !IsAccountUnderHouseCap (newowner.acctname))
+		SendSysMessage (who, "That person already owns the maximum number of houses allowed on their account!");
+		return;
+	endif
+
+	// 2026-12-15 (review): the account on the sign; it was the one of whoever used the sign, so a transfer by
+	// staff left the house counting for its old owner.
+	var former_acct := GetObjProperty (sign, "owneracct");
+	if (!former_acct)
+		former_acct := who.acctname;
+	endif
+	if (former_acct)
+		UnregisterAccountHouseSign (sign, former_acct);
 	endif
 	EraseObjProperty (sign, "housefriends");
 	// 2026-09-22: the shared-core lists survived a transfer, so the old owner's
@@ -844,6 +919,26 @@ endfunction
 
 
 ///////////////////
+//  2026-12-14: is this item locked down to this sign? The sign's own lockdown
+//  writes the sign serial; the furniture deeds write 1 on every piece except the
+//  one that uses up the lockdown, plus the sign as "signserial".
+///////////////////
+
+function IsLockedToCustomSign (sign, item)
+	var lock_mark := GetObjProperty (item, "lockeddown");
+	if (!lock_mark or item.movable)
+		return 0;
+	endif
+	if (lock_mark == sign.serial)
+		return 1;
+	endif
+	if (CInt (GetObjProperty (item, "signserial")) == sign.serial)
+		return 1;
+	endif
+	return 0;
+endfunction
+
+///////////////////
 //  allows the character to release a previously locked-down item
 ///////////////////
 
@@ -860,13 +955,25 @@ function UnlockItem (sign, owner)
 		return;
 	endif
 
-	if (GetObjProperty (item, "lockeddown") != sign.serial)
+	if (!IsLockedToCustomSign (sign, item))
 		SendSysMessage (owner, "That is not locked down to this house.", color := 33);
 		return;
 	endif
 
-	EraseObjProperty (item, "lockeddown");
-	ReleaseLockedDownItem (owner, item);
+	// 2026-12-14: furniture placed from a deed goes back into its deed, every
+	// piece of it, like on the classic and static signs.
+	var deed_objtype := CInt (GetObjProperty (item, "DeedObjType"));
+	if (deed_objtype)
+		// 2026-12-15 (review): one shared function; this copy destroyed what was stored inside and
+		// forgot the maker, quality, name and picture.
+		if (!FurnitureToDeed (owner, item, 0))
+			return;
+		endif
+		SendSysMessage (owner, "The deed has been placed in your backpack.", color := 66);
+	else
+		EraseObjProperty (item, "lockeddown");
+		ReleaseLockedDownItem (owner, item);
+	endif
 	var remaining := GetObjProperty (sign, "RemainingLockdowns") + 1;
 	if (remaining > GetMaxLockdowns (sign))
 		remaining := GetMaxLockdowns (sign);

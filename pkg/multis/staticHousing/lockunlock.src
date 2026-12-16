@@ -5,6 +5,7 @@ use cfgfile;
 
 include "include/utility";
 include "include/housing";
+include "include/furnituredeed";
 include ":statichousing:include/staticHousing";
 
 function SHDebug(msg)
@@ -73,6 +74,11 @@ program lockunlockitem (parms)
 	var house_sign := parms[1];
 	var character := parms[2];
 	if (!house_sign or !character)
+		return;
+	endif
+
+	if (GetObjProperty(house_sign, "Emptying"))	// 2026-12-15 (review)
+		SendSysMessage(character, "This house is being emptied.", color := 33);
 		return;
 	endif
 
@@ -233,7 +239,7 @@ function HouseLockUnlockItem (sign, character, item)
 		if (!containerthingie)
 			item.movable := 0;
 			SetObjProperty (item, "lockeddown", sign.serial);
-			sign.UpdateLockdowns();
+			sign.UpdateLockdowns(1);
 			SHDebug("Item locked down item=" + item.serial + " sign=" + sign.serial + " remaining=" + sign.GetLockdowns());
 			PrintTextAbovePrivate( item, "That is lockeddown.", character, 0x3, 0x42 );
 		//we can lock down containers with no items in them, but to prevent the player from using them
@@ -249,20 +255,31 @@ function HouseLockUnlockItem (sign, character, item)
 			SetObjProperty (newitem, "olditem", item.objtype);
 			newitem.movable := 0;
 			SetObjProperty (newitem, "lockeddown", sign.serial);
-			sign.UpdateLockdowns();
+			sign.UpdateLockdowns(1);
 			SHDebug("Container visual locked down olditem=" + item.serial + " newitem=" + newitem.serial + " sign=" + sign.serial);
 			PrintTextAbovePrivate( item, "That is lockeddown.", character, 0x3, 0x42 );
 			DestroyItem (item);
 		endif
 	elseif (GetObjProperty (item, "lockeddown"))
+		// 2026-12-15: .redeed keeps the deed's colour, maker and quality.
+		if (GetObjProperty (item, "DeedObjType") && CInt(GetObjProperty(item, "signserial")) == sign.serial)
+			SendSysMessage(character, "That was placed from a deed. The owner can use .redeed on it.", color := 33);
+			return;
+		endif
 		//leftover old house items
-		if (GetObjProperty (item, "lockeddown") == sign.serial)
+		// 2026-12-15 (review): "I wish to lock this down" writes 1 and the sign in "houseserial"; those could
+		// not be released from the menu.
+		var lock_mark := GetObjProperty (item, "lockeddown");
+		if (lock_mark == sign.serial || (lock_mark == 1 && CInt(GetObjProperty (item, "houseserial")) == sign.serial))
 			if (!IsADeedItem (character, item))
 				ReleaseLockedDownItem (character, item);
 				EraseObjProperty (item, "lockeddown");
-				sign.UpdateLockdowns(-1);
-				SHDebug("Item released item=" + item.serial + " sign=" + sign.serial + " remaining=" + sign.GetLockdowns());
 			endif
+			// Still locked down when there was no room for its deed.
+			if (!GetObjProperty (item, "lockeddown"))
+				sign.UpdateLockdowns(-1);
+			endif
+			SHDebug("Item released item=" + item.serial + " sign=" + sign.serial + " remaining=" + sign.GetLockdowns());
 		else
 			SHDebug("Release denied different sign owner item=" + item.serial + " ownerSign=" + GetObjProperty(item, "lockeddown") + " actorSign=" + sign.serial);
 			SendSysMessage(character, "You cannot release that!");
@@ -317,6 +334,15 @@ function HouseSecureReleaseContainer (sign, character, item)
 	var maxsecures := CInt(sign.GetMaxSecures());
 
 	if (item.movable)
+		// 2026-12-15: anything at all could be secured.
+		if (!item.isA(POLCLASS_CONTAINER))
+			SendSysMessageCL(character, 501682, color := 33); // not a container
+			return;
+		endif
+		if (item.container)
+			SendSysMessage(character, "Put it down in your house first.", color := 33);
+			return;
+		endif
 		if (secures <= 0)
 			SHDebug("Secure denied: secures full. sign=" + sign.serial + " remaining=" + secures + " max=" + maxsecures);
 			SendSysMessage(character, "You have no more secure containers remaining!");
@@ -332,7 +358,7 @@ function HouseSecureReleaseContainer (sign, character, item)
 			SetObjProperty(item, "oldscript", item.script);
 			item.usescript := ":statichousing:securecontainer/staticSecureCont";
 		endif
-		sign.UpdateSecures();
+		sign.UpdateSecures(1);
 		SHDebug("Item secured. item=" + item.serial + " sign=" + sign.serial + " remaining=" + sign.GetSecures());
 		PrintTextAbovePrivate( item, "That is secure.", character, 0x3, 0x42 );
 	elseif (itemsecure)
@@ -356,6 +382,8 @@ function HouseSecureReleaseContainer (sign, character, item)
 				EraseObjProperty(item, "boxserial");
 				sign.UpdateSecures(-1);
 				SHDebug("Item unsecured by owner/co-owner. item=" + item.serial + " sign=" + sign.serial);
+			elseif (!item)
+				sign.UpdateSecures(-1);	// 2026-12-15 (review): it became its deed, so the secure is free again
 			endif
 		else
 			if (systemfindobjectbyserial(secureserial))
@@ -448,7 +476,7 @@ function HouseDisplayItem(sign, character, item)
 		endforeach
 		item.movable := 0;
 		SetObjProperty (item, "lockeddown", sign.serial);
-		sign.UpdateLockdowns();
+		sign.UpdateLockdowns(1);
 		SetObjProperty (item, "displaycontainer", sign.serial);
 		PrintTextAbovePrivate (item, "Ready to show off!", character, 0x3, 0x42);
 	else
@@ -606,34 +634,8 @@ function IsADeedItem (me, it)
 	// writes the capitalized "DeedObjType"/"DeedColor"/"OtherItems" -- this
 	// lookup never matched anything set by that system. Fixed to match.
 	if (GetObjProperty (it, "DeedObjType") )
-		var deedobjtype := GetObjProperty (it, "DeedObjType");
-		var deedcolor := GetObjProperty (it, "DeedColor");
-		var thedeed := CreateItemInBackpack (me, deedobjtype, 1);
-		if (!thedeed)
-			PrintTextAbovePrivate (me, "*Your backpack is full!*", me, 0x3, 0x21);
-			return 1;
-		endif
-		if (deedcolor)
-			thedeed.color := deedcolor;
-		endif
-
-		foreach serial in GetObjProperty (it, "OtherItems")
-			var item := SystemFindObjectBySerial (serial);
-			if (item.isa(POLCLASS_CONTAINER))
-				foreach anitem in EnumerateItemsInContainer(item, ENUMERATE_ROOT_ONLY)
-					MoveObjectToLocation( anitem, item.x, item.y, item.z, item.realm, flags := MOVEOBJECT_FORCELOCATION );
-				endforeach
-			endif
-			DestroyItem (item);
-		endforeach
-		if (it)
-			if (it.isa(POLCLASS_CONTAINER))
-				foreach anitem in EnumerateItemsInContainer(it, ENUMERATE_ROOT_ONLY)
-					MoveObjectToLocation( anitem, it.x, it.y, it.z, it.realm, flags := MOVEOBJECT_FORCELOCATION );
-				endforeach
-			endif
-			DestroyItem (it);
-		endif
+		// 2026-12-15 (review): shared; this copy forgot the maker, quality, name and picture.
+		FurnitureToDeed (me, it, 0);
 		return 1;
 	endif
 

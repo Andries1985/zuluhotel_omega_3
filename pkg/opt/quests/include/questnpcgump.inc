@@ -57,6 +57,8 @@ function ShowQuestGiverGump(npc, who)
 
 			if(QP_IsQuestCompleted(who, questid) && !CInt(GetConfigString(elem, "Repeatable")))
 				GFTextLine(gump, 95, y, 999, GetConfigString(elem, "Name")+" (completed)");
+			elseif(!QP_IsQuestActive(who, questid) && !QP_IsQuestReadyToTurnIn(who, questid) && !QP_MeetsStandingGate(who, elem))	// 2026-12-15
+				GFTextLine(gump, 95, y, 999, GetConfigString(elem, "Name")+" (requires "+CStr(CInt(GetConfigString(elem, "MinStanding")))+" standing)");
 			elseif(!QP_IsQuestActive(who, questid) && !QP_IsQuestReadyToTurnIn(who, questid) && !QP_MeetsSkillGate(who, elem))
 				GFTextLine(gump, 95, y, 999, GetConfigString(elem, "Name")+" (requires "+CStr(CInt(GetConfigString(elem, "MinSkill")))+" skill)");
 			elseif(!QP_IsQuestActive(who, questid) && !QP_IsQuestReadyToTurnIn(who, questid) && QP_IsQuestOnCooldown(who, questid))
@@ -190,6 +192,10 @@ function ShowQuestProgressGump(who, questid, byref cfg_file := 0)
 		y := y + 25;
 		i := i + 1;
 	endwhile
+	// 2026-12-15: plain items to bring along
+	if(CInt(GetConfigString(elem, "BringItem")))
+		GFTextLine(gump, 95, y, 999, "Bring "+CStr(CInt(GetConfigString(elem, "BringAmount")))+" "+GetConfigString(elem, "BringText"));
+	endif
 
 	GFAddButton(gump, 310, 70, 4017, 4019, GF_CLOSE_BTN, QNPC_BTN_CLOSE);
 

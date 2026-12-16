@@ -37,6 +37,7 @@ program SpawnPointManager()
 	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
 	
 	RegisterSpawnPoints();
+	RemoveRetiredPoints();
 	InitializeManagerSettings();
 	
 	set_priority(5);
@@ -116,11 +117,44 @@ function CreatePoint( byref point )
 endfunction
 
 
-function DeleteSpawnPoint( byref point )
+// 2026-12-14: the barber NPC is retired (.hairshop does hair and beards). Its spawn points
+// are gone from decoratefacets; this removes the ones already in the world, with their
+// barbers. The template stays in npcdesc.cfg until no shard has a barber saved: the server
+// will not start if it loads an NPC whose template is missing.
+function RemoveRetiredPoints()
+
+	var removed := 0;
+	foreach point in spawnpoints
+		var pt_data := GetObjProperty( point, PROPID_SPAWNPOINT_SETTING );
+		if( pt_data )
+			if( pt_data[1] == "NPC" and Lower( CStr( pt_data[2] ) ) == "barber" )
+				DeleteSpawnPoint( point, 1 );
+				removed := removed + 1;
+			endif
+		endif
+	endforeach
+	if( removed )
+		SysLog( "Removed " + removed + " retired barber spawnpoints." );
+	endif
+	return removed;
+
+endfunction
+
+
+// 2026-12-15 (review): waits for the despawner. It starts only after this script pauses, and by then the point was
+// gone, so what it had spawned stayed in the world for good. always_despawn: also when the point is not set to.
+function DeleteSpawnPoint( byref point, always_despawn := 0 )
 
 	if( point )
-		if( GetObjProperty( point, PROPID_SPAWNPOINT_SETTING )[9] )
-			DespawnAll(point);
+		if( always_despawn or GetObjProperty( point, PROPID_SPAWNPOINT_SETTING )[9] )
+			var despawn_proc := DespawnAll(point);
+			var despawn_wait := 0;
+			if( !despawn_proc.errortext )
+				while( GetProcess( CInt( despawn_proc.pid ) ) and despawn_wait < 500 )
+					SleepMS( 10 );
+					despawn_wait := despawn_wait + 1;
+				endwhile
+			endif
 		endif
 	
 		SetObjProperty( point, PROPID_SPAWNPOINT_CAN_BE_DESTROYED, 1 );

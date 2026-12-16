@@ -4,6 +4,7 @@ include "include/client";
 include "include/areas";
 include "include/attributes";
 include "include/npcboosts";
+include "ai/main/feud";	// 2026-12-15: CProp Feud, rival sides fight on sight
 include "ai/combat/npcabilities";	// 2026-12-11: NpcAbilityIdleTick (devour corpses, swallow items, lesser copies)
 
 function main_AI_loop()
@@ -86,6 +87,8 @@ function main_AI_loop()
 								else
 										Fight( ev.source );
 								endif
+							elseif( FeudMayAttack( ev.source, HALT_THRESHOLD ) )	// 2026-12-15: a rival came close
+								Fight( ev.source );
 						    endif
 					EVID_ALL_ATTACK_CMD:
 						    Fight( ev.source );
@@ -114,6 +117,8 @@ endfunction
 function look_around()
 	foreach critter in ListMobilesInLineOfSight( me, ParagonAggroRange( me, HALT_THRESHOLD ) )
 		if (!critter.npctemplate or critter.script == "tamed"|| GetObjProperty(critter, "NPCAttack"))
+			Fight( critter );
+		elseif( FeudMayAttack( critter, HALT_THRESHOLD ) )	// 2026-12-15
 			Fight( critter );
 		endif
 	endforeach
@@ -158,7 +163,9 @@ function get_help( opponent )
 	foreach critter in ListMobilesNearLocation( me.x, me.y, me.z, 4, me.realm )
 		if ( (critter.npctemplate) and (critter.script != "tamed" && !GetObjProperty(critter, "NPCAttack")) and (!critter.warmode) and
 		     (critter.serial != me.serial) )
-			SendEvent(critter, ev);
+			if( FeudWillHelp( critter, opponent ) )	// 2026-12-15: rivals are not called, nor bystanders into a feud
+				SendEvent(critter, ev);
+			endif
 		endif
 		inev := wait_for_event(0);
 		if (inev.type == EVID_ALL_ATTACK_CMD)

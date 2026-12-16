@@ -1,0 +1,46 @@
+// deathswarm.src -- 2026-12-15: started by death.src for a corpse with CProp DeathSwarm (the normal gazers). N insect swarms
+// burst out and attack; they drop nothing, are worth no karma or fame, cannot be snooped and are gone after 20 seconds.
+
+use uo;
+use os;
+use basic;
+
+const SWARM_TEMPLATE := "insectswarm";
+const SWARM_SECONDS  := 20;
+
+program deathswarm( parms )
+
+	var sw_x := parms[1];
+	var sw_y := parms[2];
+	var sw_z := parms[3];
+	var sw_realm := parms[4];
+	var sw_count := CInt( parms[5] );
+
+	var sw_list := array{};
+	var sw_n;
+	for( sw_n := 1; sw_n <= sw_count; sw_n := sw_n + 1 )
+		var sw_npc := CreateNpcFromTemplate( SWARM_TEMPLATE, sw_x, sw_y, sw_z, 0, sw_realm );
+		if( sw_npc )
+			sw_npc.saveonexit := 0;
+			SetObjProperty( sw_npc, "summoned", 1 );
+			SetObjProperty( sw_npc, "noloot", 1 );
+			SetObjProperty( sw_npc, "KillKarmaFame", array{ 0, 0 } );
+			sw_list.append( sw_npc );
+		endif
+	endfor
+	if( !sw_list.size() )
+		return;
+	endif
+	PrintTextAbove( sw_list[1], "*a swarm bursts out of the corpse!*" );
+
+	Sleep( SWARM_SECONDS );
+
+	foreach sw_mob in sw_list
+		if( sw_mob )
+			if( !sw_mob.dead )
+				sw_mob.kill();
+			endif
+		endif
+	endforeach
+
+endprogram

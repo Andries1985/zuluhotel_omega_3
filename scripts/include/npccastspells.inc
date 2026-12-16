@@ -116,7 +116,9 @@ function SpecialGustOfAir(caster, cast_on)
 				      cast_on.z,
 				      FX_SPELL_GUST_OF_AIR,
 				      SPEED_SPELL_GUST_OF_AIR,
-				      LOOP_SPELL_GUST_OF_AIR );
+				      LOOP_SPELL_GUST_OF_AIR,
+				      0,
+				      cast_on.realm ); // 2026-12-14: realm added, was invisible
 	
 	PlaySoundEffect( cast_on , SFX_SPELL_GUST_OF_AIR1 );
 	PlaySoundEffect( cast_on , SFX_SPELL_GUST_OF_AIR2 );

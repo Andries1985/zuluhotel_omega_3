@@ -79,6 +79,7 @@ function OmegaAttack(attacker, defender)
 			// weapon with no miss sound (Pickaxe, GhostWeapon, BatWeapon) fell
 			// through on a miss and landed the hit anyway. Matches the ranged
 			// branch above now.
+			GazerMissWear( attacker, defender );	// 2026-12-14: a miss against a gazer can wear the weapon
 			return;
 		endif
 	endif
@@ -144,6 +145,36 @@ function OmegaAttack(attacker, defender)
 	
 endfunction
 
+
+// 2026-12-14 (Beholders rework, Ultima Underworld II): a player's melee miss against any gazer (CProp Type "Beholder")
+// wears the weapon 1 in 10: 1 durability, never below 2. Wrestling, newbie and no-durability weapons are left alone.
+function GazerMissWear( gm_attacker, gm_defender )
+
+	if( gm_attacker.isA( POLCLASS_NPC ) )
+		return 0;
+	endif
+	if( GetObjProperty( gm_defender, "Type" ) != "Beholder" )	// npcdesc "CProp Type sBeholder": the s is the string marker
+		return 0;
+	endif
+	var gm_weapon := gm_attacker.weapon;
+	if( !gm_weapon )
+		return 0;
+	endif
+	if( gm_weapon.intrinsic or gm_weapon.newbie )
+		return 0;
+	endif
+	if( RandomInt( 10 ) )
+		return 0;
+	endif
+	if( CInt( gm_weapon.hp ) <= 2 )
+		return 0;
+	endif
+	gm_weapon.hp := gm_weapon.hp - 1;
+	IncRevision( gm_weapon );
+	SendSysMessage( gm_attacker, "The gazer's eye warps your " + gm_weapon.desc + " as it misses." );
+	return 1;
+
+endfunction
 
 function GetLowestClassSkillValue(who)
 	var classe := GetClass(who);

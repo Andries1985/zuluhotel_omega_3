@@ -3,13 +3,9 @@
 use uo;
 use os;
 
-Const CUSTOMHOUSE_PRICE_PER_TILE := 500;
+include ":customhousing:housefixtures";
 
 program CustomHouseCommitScript(who, house)
-	if (who.concealed)
-		who.concealed := 0;
-	endif
-
 	var newparts := house.house_parts;
 	if (!newparts)
 		newparts := array{};
@@ -18,16 +14,28 @@ program CustomHouseCommitScript(who, house)
 
 	var paidparts := 0;
 	if ("customhouse_paidparts" in GetObjPropertyNames (house))
-		paidparts := GetObjProperty (house, "customhouse_paidparts");
+		paidparts := CInt (GetObjProperty (house, "customhouse_paidparts"));
+		// 2026-12-14: the foundation's own tiles are in house_parts too, and the deed
+		// already paid for them. New houses start with them counted as paid
+		// (customhousedeed.src); this catches one placed before that and not
+		// committed yet. "customhouse_baseparts" keeps them out of the refund.
+		if (!GetObjProperty (house, "customhouse_baseparts"))
+			var baseparts := CustomHouse_FoundationParts (house);
+			if (paidparts < baseparts)
+				paidparts := baseparts;
+				SetObjProperty (house, "customhouse_baseparts", baseparts);
+			endif
+		endif
 	else
 		//house predates per-tile billing; grandfather its existing design in for
 		//free instead of retroactively billing everything already built
 		paidparts := newcount;
+		SetObjProperty (house, "customhouse_baseparts", newcount);
 	endif
 
 	var delta := newcount - paidparts;
 	if (delta > 0 and who.cmdlevel == 0)
-		var cost := delta * CUSTOMHOUSE_PRICE_PER_TILE;
+		var cost := delta * CUSTOMHOUSE_TILE_PRICE;
 		if (!who.spendgold (cost))
 			SendSysMessage (who, "You don't have enough gold to make these changes. It would cost " + cost + " gold.");
 			house.acceptcommit (who, 0);
@@ -36,6 +44,16 @@ program CustomHouseCommitScript(who, house)
 		SendSysMessage (who, "You are charged " + cost + " gold for the new construction.");
 	endif
 
+	// 2026-12-15 (review): nobody pays for what staff build, so it doesn't count for the refund either.
+	if (delta > 0 and who.cmdlevel)
+		SetObjProperty (house, "customhouse_baseparts", CInt (GetObjProperty (house, "customhouse_baseparts")) + delta);
+	endif
+
 	SetObjProperty (house, "customhouse_paidparts", newcount);
 	house.acceptcommit (who, 1);
+
+	// 2026-12-14: the engine doesn't call the CloseCustomHouse hook for a commit
+	// while this script exists, so the doors and teleporters are set up here.
+	CustomHouse_ReleaseEditor (who);
+	CustomHouse_SetupFixtures (house);
 endprogram

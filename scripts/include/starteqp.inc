@@ -3731,11 +3731,11 @@ function ApplySlayerHitscript( item )
 		n := 30;
 	elseif (power < 280)  // Troll
 		n := 29;
-	elseif (power < 305)  // Ophidian
+	elseif (power < 305)  // Broodkin (was Ophidian until 2026-12-15)
 		n := 26;
 	elseif (power < 330)  // Elemental
 		n := 31;
-	elseif (power < 355)  // Terathan
+	elseif (power < 355)  // Broodkin (was Terathan until 2026-12-15)
 		n := 25;
 	elseif (power < 400)  // Orc
 		n := 24;

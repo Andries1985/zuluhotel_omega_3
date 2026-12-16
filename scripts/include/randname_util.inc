@@ -10,6 +10,7 @@ Const LIZARD_IDX := 9;
 Const ORC_IDX := 10;
 Const OGRE_IDX := 11;
 Const RATMAN_IDX := 12;
+Const SNAKE_IDX := 13;	// 2026-12-15: snakemen and nagas
 
 Const OBJ_BIRD := 0x6;
 Const OBJ_DAEMON := 0x9;

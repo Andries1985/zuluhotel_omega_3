@@ -60,7 +60,7 @@ program Dragon_Skin(parms)
 
 	foreach person in (ListMobilesInLineOfSight( who, range )+who)
 		// ONLY guildies, party members or pets
-		if (!SmartSongBoost(who, person) || !CheckLineOfSight( who, person ))
+		if (!SmartSongBoost(who, person, 1) || !CheckLineOfSight( who, person ))	// 2026-12-14: guild mates too
 			continue;
 		endif
 

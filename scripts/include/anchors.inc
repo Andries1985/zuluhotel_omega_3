@@ -25,6 +25,26 @@ function drop_anchor(me)
 
 endfunction
 
+// 2026-12-15: ties an NPC to the spawnpoint it came from (CProp "Anchor", set by the spawnpoint), not to the spot it happens to
+// stand on: with that, every restart moved its post a little. Puts it back when it is further away than that already.
+// Returns 0 when it has no spawnpoint.
+function AnchorToSpawnpoint(me, leash, leash_psub)
+
+        var post := GetObjProperty(me, PROPID_MOBILE_ANCHOR);
+        if (TypeOf(post) != "Array")
+                return 0;
+        endif
+        if (post[6] && post[6] != me.realm)
+                return 0;
+        endif
+        if (CoordinateDistance(me.x, me.y, post[1], post[2]) > leash)
+                MoveObjectToLocation(me, post[1], post[2], post[5], me.realm, MOVEOBJECT_FORCELOCATION);
+        endif
+        SetAnchor(post[1], post[2], leash, leash_psub);
+        return 1;
+
+endfunction
+
 function InitTownBounds()
         var me := Self();
         UnloadConfigFile("regions");

@@ -1,0 +1,118 @@
+// Anniversary Painting: double-click a hung one to choose its picture.
+// 2026-12-14: 20 pictures from the client's "Anniversary Painting" art, each
+// with a south and an east version. Anyone allowed to decorate the house may
+// change it, as often as they like (same checks as the decorating panel). The
+// four-piece painting (0xAEF7-0xAEFE) has its own deed, 0xDEED1EA.
+use uo;
+use os;
+
+include ":interiordecorator:decoratorpanel";
+
+const ANNIV_OBJTYPE_EAST := 0xAEDA;
+
+const ANNIV_PER_ROW  := 10;
+const ANNIV_COL_W    := 62;
+const ANNIV_ROW_H    := 135;
+const ANNIV_LEFT     := 20;
+const ANNIV_TOP      := 45;
+const ANNIV_BTN_BASE := 100;
+
+program use_anniversarypainting( who, painting )
+
+	Detach();
+
+	if( !ReserveItem( painting ) )
+		SendSysMessage( who, "Someone else is changing that painting right now.", color := 33 );
+		return 0;
+	endif
+
+	var pictures := AnnivPictures( painting );
+
+	while( AnnivMayChange( who, painting ) )
+		var picked := AnnivSendGump( who, painting, pictures );
+		if( picked < 1 or picked > len( pictures ) )
+			return 1;
+		endif
+		// The player can walk off or lose access while the menu is open.
+		if( !AnnivMayChange( who, painting ) )
+			return 0;
+		endif
+		painting.graphic := pictures[picked];
+	endwhile
+
+	return 1;
+
+endprogram
+
+
+function AnnivMayChange( who, painting )
+
+	if( !who or !painting )
+		return 0;
+	endif
+
+	var is_staff := ( who.cmdlevel >= DECO_STAFF_LEVEL );
+	var hsign := DecoFindHouse( who, is_staff );
+	if( !hsign and !is_staff )
+		return 0;
+	endif
+	return DecoItemAllowed( who, hsign, painting, is_staff );
+
+endfunction
+
+
+// The 20 graphics for this painting's facing. The client art comes in pairs:
+// south, then east one higher.
+function AnnivPictures( painting )
+
+	var south := array{
+		0xAED9, 0xAEDB, 0xAEDD, 0xAEDF, 0xAEE1, 0xAEE3, 0xAEE5, 0xAEE7, 0xAEE9, 0xAEEB,
+		0xAEED, 0xAEEF, 0xAEF1, 0xAEF3, 0xAEF5, 0xAEFF, 0xAF01, 0xAF03, 0xAF06, 0xAF08
+	};
+	if( painting.objtype != ANNIV_OBJTYPE_EAST )
+		return south;
+	endif
+
+	var east := array{};
+	foreach tile in south
+		east.append( tile + 1 );
+	endforeach
+	return east;
+
+endfunction
+
+
+// Returns the number of the picture clicked, or 0 when closed.
+function AnnivSendGump( who, painting, pictures )
+
+	var row_count := CInt( ( len( pictures ) + ANNIV_PER_ROW - 1 ) / ANNIV_PER_ROW );
+	var width := ANNIV_LEFT * 2 + ANNIV_PER_ROW * ANNIV_COL_W;
+	var height := ANNIV_TOP + row_count * ANNIV_ROW_H + 10;
+
+	var gump := GFCreateGump( 50, 50, width, height );
+	GFPage( gump, 0 );
+	GFResizePic( gump, 0, 0, 5054, width, height );
+	GFPicTiled( gump, 10, 10, width - 20, 22, 2624 );
+	GFPicTiled( gump, 10, 37, width - 20, height - 47, 2624 );
+	GFAddAlphaRegion( gump, 10, 10, width - 20, height - 20 );
+	GFTextLine( gump, 20, 12, 1153, "Choose a painting" );
+
+	foreach tile in pictures
+		var slot := _tile_iter - 1;
+		var x := ANNIV_LEFT + ( slot % ANNIV_PER_ROW ) * ANNIV_COL_W;
+		var y := ANNIV_TOP + CInt( slot / ANNIV_PER_ROW ) * ANNIV_ROW_H;
+		GFTilePic( gump, x + 9, y, tile, 0 );
+		if( tile == painting.graphic )
+			GFTextLine( gump, x + 8, y + 104, 68, "on wall" );
+		else
+			GFAddButton( gump, x + 16, y + 104, 4005, 4007, GF_CLOSE_BTN, ANNIV_BTN_BASE + _tile_iter );
+		endif
+	endforeach
+
+	var answer := GFSendGump( who, gump );
+	if( !answer )
+		return 0;
+	endif
+	return CInt( answer[0] ) - ANNIV_BTN_BASE;
+
+endfunction

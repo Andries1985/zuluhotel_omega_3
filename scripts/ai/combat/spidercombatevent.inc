@@ -56,7 +56,7 @@ function send_web(opponent)
 		return;
 	endif
 
-	printtextabove(me, "The spider spits a web!");
+	printtextabove(me, "*" + me.name + " spits a web!*");	// 2026-12-15: was "The spider"; Terathan Web Spinners use it too
 
 	var x := opponent.x;
 	var y := opponent.y;

@@ -81,6 +81,7 @@ program cast_darkness( parms )
 		ApplyElementalDamage( caster , cast_on , circle , (dmg/1.5) / 2 , element );
 		ApplyElementalDamage( caster , cast_on , circle , (dmg/1.5) / 2 , element2 );
 		cast_on.setlightlevel( 30 , 60 );
+		NightSightGuardEnd( cast_on );	// 2026-12-14 (review): the night sight is gone, so is its blinding guard
 		EraseObjProperty( caster , "#Casting" );
 
 

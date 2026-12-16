@@ -4,6 +4,7 @@ include "include/npcboosts";
 include "ai/main/npcinfo";
 include "include/attributes";
 include "ai/main/lootblockers";
+include "ai/main/feud";	// 2026-12-15: FeudFriend
 include "ai/combat/npcabilities";	// 2026-12-11: CProp-driven abilities (acid spit, pools, devour ...), see the file
 
 function Fight( opponent )
@@ -26,6 +27,13 @@ function Fight( opponent )
 	if (opponent.npctemplate == "humuc")
         	setwarmode(0);
         	opponent := 0;
+		return;
+	endif
+
+	// 2026-12-15: a friend of my side in the Broodkin wars is left alone (feud.inc). Like the returns above: no post_combat()
+	if (FeudFriend( opponent ))
+		SetWarMode(0);
+		SetOpponent(0);
 		return;
 	endif
 

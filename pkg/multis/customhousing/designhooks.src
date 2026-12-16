@@ -1,0 +1,158 @@
+// designhooks.src -- looks at two design tool clicks (packet 0xD7) before the
+// engine does. uopacket.cfg beside this file hooks them up; the parent 0xD7
+// entry is in pkg/packethooks/combatBook/uopacket.cfg.
+//
+// 2026-12-14:
+//  - Add (0x06): no floor tiles on the wall-only border (north and west) or on
+//    the front-steps row (south). The client has no placement rule for floor
+//    tiles, so it let them land outside the house on those three sides.
+//  - Erase (0x05): the engine stores tiles on the front-steps row at height 0,
+//    but the client asks to erase them at the floor's height, so they could
+//    never be deleted (polserver issue #1006).
+// 2026-12-15:
+//  - Add (0x06), whole staircase (0x0D) and Roof (0x13): only pieces the design tool really offers (config/designpieces.cfg).
+// Returning 0 hands the packet, with our changes, to the engine.
+use uo;
+use os;
+use cfgfile;
+
+include "include/housedesign";
+
+const DESIGN_OFF_SUBCMD := 8;
+const DESIGN_OFF_TILE   := 12;
+const DESIGN_OFF_X      := 15;
+const DESIGN_OFF_Y      := 20;
+const DESIGN_OFF_Z      := 25;
+const DESIGN_CMD_SYNCH  := 0x0E;
+
+var design_floors := dictionary;
+var design_pieces := dictionary;
+var design_roofs  := dictionary;
+var design_stairs := dictionary;
+
+program install_design_hooks()
+	LoadDesignFloors();
+	LoadDesignPieces();
+	Print("Packet Hook -> Custom house design");
+	return 1;
+endprogram
+
+function LoadDesignFloors()
+	var floor_cfg := ReadConfigFile(":customhousing:designfloors");
+	var floor_elem := FindConfigElem(floor_cfg, "DesignFloors");
+	if (!floor_elem)
+		Print("designhooks: config/designfloors.cfg is missing, floor tiles are not checked.");
+		return 0;
+	endif
+	var graphics := GetConfigIntArray(floor_elem, "Floor");
+	foreach tile_graphic in graphics
+		design_floors[tile_graphic] := 1;
+	endforeach
+	return 1;
+endfunction
+
+function LoadDesignPieces()
+	var piece_cfg := ReadConfigFile(":customhousing:designpieces");
+	var piece_elem := FindConfigElem(piece_cfg, "DesignPieces");
+	if (!piece_elem)
+		Print("designhooks: config/designpieces.cfg is missing, pieces are not checked.");
+		return 0;
+	endif
+	foreach piece_graphic in (GetConfigIntArray(piece_elem, "Piece"))
+		design_pieces[piece_graphic] := 1;
+	endforeach
+	foreach roof_graphic in (GetConfigIntArray(piece_elem, "Roof"))
+		design_roofs[roof_graphic] := 1;
+	endforeach
+	foreach stairs_multi in (GetConfigIntArray(piece_elem, "Stairs"))
+		design_stairs[stairs_multi] := 1;
+	endforeach
+	return 1;
+endfunction
+
+// Takes a click back. The client already shows the piece; turning the click into a Synch makes the engine send the
+// real design, which removes it again.
+function DesignRefuse(who, byref packet, why)
+	SendSysMessage(who, why, color := 33);
+	packet.SetInt8(DESIGN_OFF_SUBCMD, DESIGN_CMD_SYNCH);
+	return 0;
+endfunction
+
+// x and y are offsets from the house centre; negative ones arrive unsigned on
+// some builds, so bring them back below zero.
+function DesignOffset(packet_value)
+	var offset := CInt(packet_value);
+	if (offset > 0x7FFF)
+		offset := (offset & 0xFFFF) - 0x10000;
+	endif
+	return offset;
+endfunction
+
+exported function HookDesignAdd(who, byref packet)
+	var house := HouseDesign_EditedHouse(who);
+	if (!house)
+		return 0;
+	endif
+	if (design_pieces.size() && !design_pieces.Exists(packet.GetInt16(DESIGN_OFF_TILE)))
+		return DesignRefuse(who, packet, "That is not a piece of the house design tool.");
+	endif
+	if (!design_floors.Exists(packet.GetInt16(DESIGN_OFF_TILE)))
+		return 0;
+	endif
+
+	var dims := GetMultiDimensions(house.multiid);
+	var x_off := DesignOffset(packet.GetInt32(DESIGN_OFF_X));
+	var y_off := DesignOffset(packet.GetInt32(DESIGN_OFF_Y));
+	if (x_off > dims.xmin && y_off > dims.ymin && y_off <= dims.ymax)
+		return 0;
+	endif
+
+	return DesignRefuse(who, packet, "Floor tiles can't go on the outer border. The north and west edges are for walls, the south row is for steps.");
+endfunction
+
+// A whole staircase comes as a multi id, not a tile. Any other multi would put in all its tiles at once.
+exported function HookDesignStairs(who, byref packet)
+	if (!HouseDesign_EditedHouse(who))
+		return 0;
+	endif
+	if (design_stairs.size() && !design_stairs.Exists(packet.GetInt16(DESIGN_OFF_TILE)))
+		return DesignRefuse(who, packet, "That is not a staircase of the house design tool.");
+	endif
+	return 0;
+endfunction
+
+exported function HookDesignRoof(who, byref packet)
+	if (!HouseDesign_EditedHouse(who))
+		return 0;
+	endif
+	if (design_roofs.size() && !design_roofs.Exists(packet.GetInt16(DESIGN_OFF_TILE)))
+		return DesignRefuse(who, packet, "That is not a roof piece of the house design tool.");
+	endif
+	return 0;
+endfunction
+
+exported function HookDesignErase(who, byref packet)
+	var house := HouseDesign_EditedHouse(who);
+	if (!house)
+		return 0;
+	endif
+	var dims := GetMultiDimensions(house.multiid);
+	var y_off := DesignOffset(packet.GetInt32(DESIGN_OFF_Y));
+	if (y_off != dims.ymax + 1)
+		return 0;
+	endif
+	if (!packet.GetInt32(DESIGN_OFF_Z))
+		return 0;
+	endif
+
+	var x_off := DesignOffset(packet.GetInt32(DESIGN_OFF_X));
+	var tile_graphic := packet.GetInt16(DESIGN_OFF_TILE);
+	var parts := house.house_parts;
+	foreach part in parts
+		if (part.yoffset == y_off && part.xoffset == x_off && part.graphic == tile_graphic && part.z == 0)
+			packet.SetInt32(DESIGN_OFF_Z, 0);
+			break;
+		endif
+	endforeach
+	return 0;
+endfunction

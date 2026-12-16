@@ -11,6 +11,11 @@ include ":quests:questpkg_gumpstyle";
 
 const QJ_BTN_CLOSE := 0;
 const QJ_BTN_STOPTRACK := 1;
+const QJ_BTN_PREV := 2;
+const QJ_BTN_NEXT := 3;
+// 2026-12-15: pages. The active quests come first, then the finished ones on pages of their own.
+const QJ_ACTIVE_PER_PAGE := 3;
+const QJ_DONE_PER_PAGE := 17;
 const QJ_TRACK_OFFSET := 1000;
 const QJ_ABANDON_OFFSET := 2000;
 
@@ -18,14 +23,28 @@ function ShowQuestJournal(who)
 
 	//QP_Debug("[QuestPkg] ShowQuestJournal: opening for "+who.name);
 
+	var page := 1;
 	while(1)
 		var active_ids := QP_GetActiveQuestIds(who);
 		var completed_ids := QP_GetCompletedQuestIds(who);
 
+		var active_pages := CInt((active_ids.size() + QJ_ACTIVE_PER_PAGE - 1) / QJ_ACTIVE_PER_PAGE);
+		var pages := active_pages + CInt((completed_ids.size() + QJ_DONE_PER_PAGE - 1) / QJ_DONE_PER_PAGE);
+		if(pages < 1)
+			pages := 1;
+		endif
+		if(page > pages)
+			page := pages;	// the last quest of a page was abandoned
+		endif
+
 		var gump := GFCreateGump();
 		GFPage(gump, 0);
 		QuestPkg_DrawOsiFrame(gump);
-		GFTextLine(gump, 130, 48, 1152, "Quest Journal");
+		if(pages > 1)
+			GFTextLine(gump, 130, 48, 1152, "Quest Journal  "+CStr(page)+"/"+CStr(pages));
+		else
+			GFTextLine(gump, 130, 48, 1152, "Quest Journal");
+		endif
 
 		var y := 90;
 
@@ -37,7 +56,12 @@ function ShowQuestJournal(who)
 		var trackable := dictionary;
 		var abandonable := dictionary;
 
+		var shown := 0;
 		foreach questid in active_ids
+			shown := shown + 1;
+			if(shown <= (page - 1) * QJ_ACTIVE_PER_PAGE || shown > page * QJ_ACTIVE_PER_PAGE)
+				continue;
+			endif
 			var elem := QP_GetQuestElem(questid);
 			if(elem.errortext)
 				continue;
@@ -63,6 +87,11 @@ function ShowQuestJournal(who)
 				i := i + 1;
 			endwhile
 
+			if(CInt(GetConfigString(elem, "BringItem")))	// 2026-12-15: plain items to bring along
+				GFTextLine(gump, 115, y, 999, "Bring "+CStr(CInt(GetConfigString(elem, "BringAmount")))+" "+GetConfigString(elem, "BringText")+" to "+GetConfigString(elem, "GiverName"));
+				y := y + 20;
+			endif
+
 			if(QP_IsQuestReadyToTurnIn(who, questid))
 				GFTextLine(gump, 115, y, 88, "Return to the quest giver to turn this in.");
 				y := y + 20;
@@ -85,7 +114,13 @@ function ShowQuestJournal(who)
 			y := y + 10;
 		endforeach
 
+		var done_page := page - active_pages;	// 0 or less while the active quests are shown
+		shown := 0;
 		foreach questid in completed_ids
+			shown := shown + 1;
+			if(shown <= (done_page - 1) * QJ_DONE_PER_PAGE || shown > done_page * QJ_DONE_PER_PAGE)
+				continue;
+			endif
 			var elem := QP_GetQuestElem(questid);
 			if(elem.errortext)
 				continue;
@@ -94,8 +129,16 @@ function ShowQuestJournal(who)
 			y := y + 20;
 		endforeach
 
-		GFAddButton(gump, 95, y+15, 4005, 4007, GF_CLOSE_BTN, QJ_BTN_STOPTRACK);
-		GFTextLine(gump, 130, y+17, 999, "Stop Tracking");
+		if(page > 1)
+			GFAddButton(gump, 95, 457, 4014, 4016, GF_CLOSE_BTN, QJ_BTN_PREV);
+			GFTextLine(gump, 130, 459, 999, "Previous");
+		endif
+		GFAddButton(gump, 200, 457, 4005, 4007, GF_CLOSE_BTN, QJ_BTN_STOPTRACK);
+		GFTextLine(gump, 235, 459, 999, "Stop Tracking");
+		if(page < pages)
+			GFAddButton(gump, 340, 457, 4005, 4007, GF_CLOSE_BTN, QJ_BTN_NEXT);
+			GFTextLine(gump, 375, 459, 999, "Next");
+		endif
 
 		GFAddButton(gump, 310, 70, 12012, 12014, GF_CLOSE_BTN, QJ_BTN_CLOSE);
 
@@ -106,6 +149,12 @@ function ShowQuestJournal(who)
 
 		if(data[0] == QJ_BTN_STOPTRACK)
 			SendQuestArrow(who, -1, -1);
+			continue;
+		elseif(data[0] == QJ_BTN_PREV)
+			page := page - 1;
+			continue;
+		elseif(data[0] == QJ_BTN_NEXT)
+			page := page + 1;
 			continue;
 		endif
 

@@ -13,6 +13,7 @@ include "include/spellgrants";
 include ":accounts:accounts";
 include ":accounts:settings";
 include "include/ipban";
+include "include/housedesign"; // 2026-12-14: HouseDesign_LogonCleanup
 include ":powerhour:include/powerhour"; // 2026-10-08: PPH_ClearFlags for the powerhour resume below
 
 program logon( who )
@@ -47,6 +48,10 @@ program logon( who )
 	endif
 
 	RemoveLogoff( who );
+
+	// 2026-12-14: a crash while customizing a house can leave the save with the
+	// player inside and hidden. Before the area checks below: it moves them.
+	HouseDesign_LogonCleanup( who );
 
 	// for whatever reason I didn't use # tag for this. 
 	RemoveSafeAreaProperties(who, 1);

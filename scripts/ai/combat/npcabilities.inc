@@ -23,6 +23,14 @@
 //                     itself when its leader is gone
 //   PlaguePuzzle i1   the Plague Beast Lord: Free Action only above 25% HP, hardens when paralysed below it,
 //                     then waits for its puzzle (pkg/opt/plaguebeast)
+// 2026-12-14 (Beholders rework):
+//   GazeEvery iN      the paralysing gaze (include/gazergaze.inc): once every N seconds at a player within 8 tiles
+//                     in sight, paralysed GazeMin to GazeMax seconds; Free Action does not block it
+//   Thralls iN        the first time it fights, calls N seekerthrall (or CProp ThrallTemplate, 2026-12-15) beside it; they carry LeaderSerial and go
+//                     when it is gone
+//   Eyes i1           the Matriarch: its gaze is one of its eyes (include/gazereyes.inc, through its spell casts),
+//                     so the timed gaze here is skipped
+//   ReflectEvery iN   reflects the next spell cast at it (CProp mr), renewed N seconds after the last one is used
 //
 // The including AI provides the global `me` (the NPC) as every AI script here does.
 
@@ -40,6 +48,8 @@ include "include/paragonread";		// ParagonPoisonBonus
 include "include/acidwear";
 include ":attributes:npcvitals";	// SetNpcVitalOverride (Devours)
 include ":plaguebeast:include/plaguelord";	// PlagueLordTick (PlaguePuzzle)
+include "include/gazergaze";		// 2026-12-14: GazerGaze (GazeEvery)
+include "ai/combat/broodabilities";	// 2026-12-15: CProp Tricks, the Broodkin abilities
 
 const NPCABIL_SPIT_ROLL      := 25;
 const NPCABIL_SPIT_RANGE     := 2;
@@ -51,6 +61,7 @@ const NPCABIL_DEVOUR_RANGE   := 2;
 const NPCABIL_DEVOUR_MAX     := 5;
 const NPCABIL_SWALLOW_MAX    := 25;
 const NPCABIL_SHED_LIFE      := 300;
+const NPCABIL_REFLECT_CIRCLE := 99;	// 2026-12-14: ReflectEvery reflects a spell of any circle
 
 var npcabil_loaded := 0;
 var npcabil_flags := 0;
@@ -73,11 +84,19 @@ function NpcAbil()
 	npcabil_flags.+copies    := CInt( GetObjProperty( me, "LesserCopies" ) );
 	npcabil_flags.+leader    := CInt( GetObjProperty( me, "LeaderSerial" ) );
 	npcabil_flags.+puzzle    := CInt( GetObjProperty( me, "PlaguePuzzle" ) );
+	npcabil_flags.+gaze      := CInt( GetObjProperty( me, "GazeEvery" ) );	// 2026-12-14: the gazers
+	npcabil_flags.+thralls   := CInt( GetObjProperty( me, "Thralls" ) );
+	npcabil_flags.+eyes      := CInt( GetObjProperty( me, "Eyes" ) );
+	npcabil_flags.+reflect   := CInt( GetObjProperty( me, "ReflectEvery" ) );
+	npcabil_flags.+brood     := BroodLoad();	// 2026-12-15: how many Tricks it has
 	npcabil_flags.+any       := 0;
 	if( npcabil_flags.spit or npcabil_flags.ranged or npcabil_flags.fleesfire or npcabil_flags.swallows or npcabil_flags.devours )
 		npcabil_flags.any := 1;
 	endif
 	if( npcabil_flags.pools or npcabil_flags.sheds or npcabil_flags.copies or npcabil_flags.leader or npcabil_flags.puzzle )
+		npcabil_flags.any := 1;
+	endif
+	if( npcabil_flags.gaze or npcabil_flags.thralls or npcabil_flags.reflect or npcabil_flags.brood )
 		npcabil_flags.any := 1;
 	endif
 	// a tamed pet keeps its stats and weapon, not its AI tricks
@@ -109,8 +128,20 @@ function NpcAbilityCombatTick( na_opponent )
 	if( na.devours )
 		NpcAbilDevour();
 	endif
+	if( na.thralls )
+		NpcAbilThralls( na );
+	endif
+	if( na.reflect )
+		NpcAbilReflect( na );
+	endif
+	if( na.brood )
+		BroodCombatTick( na_opponent );	// 2026-12-15
+	endif
 	if( !na_opponent )
 		return 1;
+	endif
+	if( na.gaze and !na.eyes )
+		NpcAbilGaze( na, na_opponent );
 	endif
 	if( na.spit )
 		if( Distance( me, na_opponent ) <= NPCABIL_SPIT_RANGE )
@@ -191,6 +222,9 @@ function NpcAbilityIdleTick()
 	endif
 	if( na.swallows )
 		NpcAbilSwallow();
+	endif
+	if( na.brood )
+		BroodIdleTick();	// 2026-12-15
 	endif
 	return 1;
 
@@ -459,6 +493,83 @@ function NpcAbilCheckLeader( na )
 	// the leader is gone: so is this copy, with no corpse
 	SetObjProperty( me, "guardkill", 1 );
 	me.kill(); // 2026-12-12: was ApplyRawDamage(hp+n), a no-op above 65535 hp
+	return 1;
+
+endfunction
+
+// ---- GazeEvery (2026-12-14): the timer is set only when a gaze lands, so a gazer with no one to gaze keeps it ready
+function NpcAbilGaze( na, na_opponent )
+
+	var na_clock := ReadGameClock();
+	if( na_clock < CInt( GetObjProperty( me, "#NextGaze" ) ) )
+		return 0;
+	endif
+	if( me.hidden or me.frozen or me.paralyzed )
+		return 0;
+	endif
+	var na_target := GazerGazeTarget( me, na_opponent );
+	if( !na_target )
+		return 0;
+	endif
+	SetObjProperty( me, "#NextGaze", na_clock + na.gaze );
+	return GazerGaze( me, na_target, GazerGazeSeconds( me ) );
+
+endfunction
+
+// ---- Thralls (2026-12-14): once per spawn, kept in a plain CProp so an AI restart never calls a second pair
+function NpcAbilThralls( na )
+
+	if( me.hidden )
+		return 0;	// still at a spawner's staging spot
+	endif
+	if( GetObjProperty( me, "ThrallsCalled" ) )
+		return 0;
+	endif
+	SetObjProperty( me, "ThrallsCalled", 1 );
+	// 2026-12-15: CProp ThrallTemplate = another template to call (the Snakeman Chieftain's guards, the Naga Lord's)
+	var na_template := CStr( GetObjProperty( me, "ThrallTemplate" ) );
+	var na_call := " calls its guards!*";
+	if( !GetObjProperty( me, "ThrallTemplate" ) )
+		na_template := "seekerthrall";
+		na_call := " calls its thralls!*";
+	endif
+	PrintTextAbove( me, "*" + me.name + na_call );
+	var na_made := 0;
+	var na_n;
+	for( na_n := 1; na_n <= na.thralls; na_n := na_n + 1 )
+		var na_thrall := CreateNpcFromTemplate( na_template, me.x + RandomInt( 3 ) - 1, me.y + RandomInt( 3 ) - 1, me.z, 0, me.realm );
+		if( na_thrall )
+			SetObjProperty( na_thrall, "LeaderSerial", me.serial );
+			RestartScript( na_thrall );	// its AI reads its ability CProps once, at start: let it see LeaderSerial
+			na_made := na_made + 1;
+		endif
+	endfor
+	return na_made;
+
+endfunction
+
+// ---- ReflectEvery (2026-12-14): a spell that reflects erases CProp mr (spelldata.inc Reflected); the next one is
+// ready na.reflect seconds after that
+function NpcAbilReflect( na )
+
+	if( GetObjProperty( me, "mr" ) )
+		EraseObjProperty( me, "#ReflectGone" );
+		return 0;
+	endif
+	var na_clock := ReadGameClock();
+	var na_gone := CInt( GetObjProperty( me, "#ReflectGone" ) );
+	if( !na_gone )
+		SetObjProperty( me, "#ReflectGone", na_clock );
+		return 0;
+	endif
+	if( na_clock < na_gone + na.reflect )
+		return 0;
+	endif
+	EraseObjProperty( me, "#ReflectGone" );
+	SetObjProperty( me, "mr", NPCABIL_REFLECT_CIRCLE );
+	PlaySoundEffect( me, SFX_SPELL_MAGIC_REFLECTION );
+	PlayObjectCenteredEffect( me, FX_SPELL_MAGIC_REFLECTION, 10, 10 );
+	PrintTextAbove( me, "*" + me.name + " draws a ward of hidden lore about itself*" );
 	return 1;
 
 endfunction

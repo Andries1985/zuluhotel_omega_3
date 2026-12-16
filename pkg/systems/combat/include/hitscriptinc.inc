@@ -20,6 +20,18 @@ include "include/skillpoints";
 
 var combat_settingscfg := ReadConfigFile(":combat:settings");
 
+// 2026-12-15: Terathan and Ophidian became one slayer type, Broodkin. Weapons and armour made before that keep the old word
+// and count as Broodkin.
+function CurrentSlayType(slay_word)
+
+	slay_word := CStr(slay_word);
+	if(slay_word == "Terathan" or slay_word == "Ophidian")
+		return "Broodkin";
+	endif
+	return slay_word;
+
+endfunction
+
 function GetSlayMultiplier(weapon, defender)
 
 	var slaytype := GetObjProperty(weapon, "SlayType");
@@ -28,35 +40,55 @@ function GetSlayMultiplier(weapon, defender)
 	endif
 
 	if(slaytype == "WhoKnows")
-		case(RandomInt(17))
+		case(RandomInt(16))	// 2026-12-15: 17 -> 16, Terathan + Ophidian are Broodkin
 			0:	slaytype := "Slime";
 			1:	slaytype := "Ratkin";
 			2:	slaytype := "Plant";
 			3:	slaytype := "Animal";
 			4:	slaytype := "Beholder";
 			5:	slaytype := "Orc";
-			6:	slaytype := "Terathan";
-			7:	slaytype := "Ophidian";
-			8:	slaytype := "Animated";
-			9:	slaytype := "Gargoyle";
-			10:	slaytype := "Troll";
-			11:	slaytype := "Giantkin";
-			12:	slaytype := "Elemental";
-			13:	slaytype := "Undead";
-			14:	slaytype := "Daemon";
-			15:	slaytype := "Dragonkin";
-			16:	slaytype := "Human";
+			6:	slaytype := "Broodkin";
+			7:	slaytype := "Animated";
+			8:	slaytype := "Gargoyle";
+			9:	slaytype := "Troll";
+			10:	slaytype := "Giantkin";
+			11:	slaytype := "Elemental";
+			12:	slaytype := "Undead";
+			13:	slaytype := "Daemon";
+			14:	slaytype := "Dragonkin";
+			15:	slaytype := "Human";
 		endcase
 	endif
 
 	var def_type := GetObjProperty(defender, "Type");
 	foreach creature in SplitWords(slaytype)
-		if(def_type == creature)
+		if(def_type == CurrentSlayType(creature))
 			return 2;
 		elseif((creature == "Human") and !defender.npctemplate)
 			return 1.5;
 		endif
 	endforeach
+
+	return 1;
+
+endfunction
+
+// 2026-12-15: CProp Bane (crafted weapons, "Bane" line of the ore in blacksmithy.cfg): x1.5 against a monster whose
+// own element it is, read as 100 or more protection against that element. Monsters only, never players.
+const BANE_MULTIPLIER := 1.5;
+
+function GetBaneMultiplier(weapon, defender)
+
+	var bane := GetObjProperty(weapon, "Bane");
+	if(!bane)
+		return 1;
+	endif
+	if(!defender.isa(POLCLASS_NPC))
+		return 1;
+	endif
+	if(CInt(GetObjProperty(defender, CStr(bane) + "Protection")) >= 100)
+		return BANE_MULTIPLIER;
+	endif
 
 	return 1;
 
@@ -148,6 +180,7 @@ function RecalcPhysicalDmg( attacker, defender, weapon, armor, byref basedamage,
    	if( !ar )
     	ar := 0;
     endif
+	ar := ar + NpcTemplateArMod( defender );	// 2026-12-14: temporary AR on an NPC with a template AR key
 
 	if(DEBUG_MODE)
 		SendSysMessage(attacker, "MY opponents AR is: "+ar, FONT_NORMAL, 2601 );
@@ -157,6 +190,15 @@ function RecalcPhysicalDmg( attacker, defender, weapon, armor, byref basedamage,
 
 	if(DEBUG_MODE && slayerMultiply > 1)
 		SendSysMessage(attacker, "Slayer Multiplier: "+slayerMultiply, FONT_NORMAL, 2601 );
+	endif
+
+	// 2026-12-15: a matching slayer and a matching Bane do not stack, the better one counts
+	var baneMultiply := GetBaneMultiplier(weapon, defender);
+	if(baneMultiply > slayerMultiply)
+		slayerMultiply := baneMultiply;
+		if(DEBUG_MODE)
+			SendSysMessage(attacker, "Bane Multiplier: "+baneMultiply, FONT_NORMAL, 2601 );
+		endif
 	endif
 
 	basedamage := basedamage * slayerMultiply;
@@ -992,3 +1034,28 @@ function CheckEquipmentDamage(who, item);
 
 endfunction
 
+// 2026-12-14 (defence profiles): an NPC whose npcdesc template sets AR reports that value as .ar and the engine
+// ignores its ar_mod there (NPC::ar), so Protection, Song of Defense and AR curses did nothing to it. Combat adds the
+// temporary part here. Any other mobile already has ar_mod inside .ar (0 here). Never takes AR below 0.
+function NpcTemplateArMod( who )
+
+	if( !who.isA( POLCLASS_NPC ) )
+		return 0;
+	endif
+	var ta_mod := CInt( who.ar_mod );
+	if( !ta_mod )
+		return 0;
+	endif
+	var ta_elem := FindConfigElem( ReadConfigFile( "::npcdesc" ), who.npctemplate );
+	if( !ta_elem )
+		return 0;
+	endif
+	if( GetConfigString( ta_elem, "AR" ) == error )
+		return 0;
+	endif
+	if( CInt( who.ar ) + ta_mod < 0 )
+		return 0 - CInt( who.ar );
+	endif
+	return ta_mod;
+
+endfunction

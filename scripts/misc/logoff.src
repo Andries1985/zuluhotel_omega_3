@@ -197,7 +197,8 @@ program logoff(who)
 		EraseObjProperty(who, "pvpmurd");
 		EraseObjProperty(who, "pvpcrim");
 
-		MoveObjectToLocation(who, 5507, 1653, 22, "britannia", MOVEOBJECT_FORCELOCATION);
+		// 2026-12-14: the arena's own exit spot (pvp.src); was a spot on the unused old map.
+		MoveObjectToLocation(who, 754, 1479, -28, "ilshenar", MOVEOBJECT_FORCELOCATION);
 		SetSafeAreaProperties(who);
 
 		EraseObjProperty(who, "pvping");

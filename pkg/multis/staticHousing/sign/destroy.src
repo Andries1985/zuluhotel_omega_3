@@ -1,131 +1,22 @@
+// Runs when a static house sign is destroyed (.removestaticdeed, .destroy).
+// 2026-12-15: rewritten. An owner's goods go to escrow first; they used to be left
+// loose in the house. .removestaticdeed has usually done that already, and then
+// only the doors are left to free.
 use uo;
 use os;
-use vitals;
 
 include "include/housing";
-include ":keys:key";
-include ":statichousing:include/settings";
-include ":house:multihouse_settings";
-include "include/omegacache_utils";
-include ":houseExtras:settings";
-
-var settings := STH_GetSettingsCfgElem("Settings");
+include ":statichousing:housereset";
 
 program StaticHouseDestruction(sgn)
 	sign := sgn;
-	SetObjProperty(sign, "lastownername", GetObjProperty(sign, "ownername"));
-	SetObjProperty(sign, "lastownerserial", GetObjProperty(sign, "ownerserial"));
-
-	footage := GetObjProperty(sign, "footage");
-	var itemlist := sign.GetItemsInHouse();
-	var chk;
-	chk := chk;
-	var stone;
-	var ownrserial := CInt(GetObjProperty(sign, "ownerserial"));
-	var who := SystemFindObjectBySerial(ownrserial);
-	if(!who)
-		who := SystemFindObjectBySerial( ownrserial, SYSFIND_SEARCH_OFFLINE_MOBILES );
+	if(GetObjProperty(sign, "owneracct") && !GetObjProperty(sign, "NewHouse"))
+		var result := STH_ReturnToMarket(sign, "Your house was removed by staff", 1);
+		if(result.busy)
+			// Another script was packing it. What it packed is in escrow; it can't tell the owner without the sign.
+			STH_NotifyOwner(sign, "Your house was removed by staff. What was packed is in escrow: use .escrow.");
+		endif
 	endif
-	var lock_ids := {};
-
-	// Account-wide house cap bookkeeping (:house:multihouse_settings), shared
-	// across house/staticHousing/customhousing -- replaces the old
-	// per-package TotalValueOfHouses/HouseValuesCount value tracking.
-	var destroyed_acct := GetObjProperty(sign, "owneracct");
-	if(destroyed_acct)
-		UnregisterAccountHouseSign(sign, destroyed_acct);
-	endif
-
-	// 2026-08-10: this teardown path previously left friendlist/coowners/
-	// banlist intact, same gap as demolish() in sign/control.src. Fixed here
-	// while consolidating onto the shared core.
-	EraseObjProperty(sign, "owneracct");
-	EraseObjProperty(sign, "ownerserial");
-	EraseObjProperty(sign, "ownername");
-	EraseObjProperty(sign, "friendlist");
-	EraseObjProperty(sign, "coowners");
-	EraseObjProperty(sign, "banlist");
-
-    SetObjProperty(sign, "NewHouse", 1);
-	var builtdeed := SystemFindObjectBySerial(GetObjProperty(sign, "builtdeed"));
-	DestroyItem(builtdeed);
-	EraseObjProperty(sign, "builtdeed");
-	foreach thing in GetObjProperty(sign, "components")
-		var obj := SystemFindObjectBySerial(thing);
-		if(obj)
-			var id := GetObjProperty(obj, "LockID");
-			if(id)
-				lock_ids.append(id);
-			endif
-		endif
-	endforeach
-	KP_DestroyOwnedKeysForLockIDs( who, CP_BANK_AREA, lock_ids );
-
-	foreach thing in itemlist
-		if(thing.objtype == OMEGACACHE_OBJTYPE)
-			// 2026-08-10: same forced-clear as control.src's decay demolish --
-			// this teardown path is also terminal, and erasing the house link
-			// before destroying avoids the DestroyScript's non-empty block
-			// orphaning the container.
-			// 2026-08-13: cache containers here are force-cleared regardless
-			// of contents (same as customhousing's decay path), so nothing
-			// further can be recovered from the DataFile either way -- drop
-			// it too instead of leaving an orphaned entry behind.
-			DeleteOmegaCacheStore(CInt(GetObjProperty(thing, "houseserial")));
-			EraseObjProperty(thing, "houseserial");
-			DestroyItem(thing);
-		elseif(thing.objtype == 0x15000)
-			// 2026-08-21: house teleporters were never swept for here (or in
-			// control.src's decay demolish) -- mirrors :house:'s own redeed
-			// sweep. Left standing otherwise, with its paired partner
-			// elsewhere left dangling (stale signserial, numhteles never
-			// decremented) once the house resets to "for sale".
-			DemolishTeleporter(thing, who);
-		elseif(GetObjProperty(thing, "houseserial") == sign.serial)
-			if((GetObjProperty(thing, "secure")) && (!thing.movable))
-				EraseObjProperty(thing, "secure");
-				var oldscript := GetObjProperty(thing, "oldscript");
-				if(oldscript == error)
-					oldscript := "";
-				endif
-				thing.usescript := oldscript;
-				thing.movable := 1;
-				EraseObjProperty(thing, "houseserial");
-				EraseObjProperty(thing, "oldscript");
-			elseif((GetObjProperty(thing, "lockeddown")) && (!thing.movable))
-				thing.movable := 1;
-				EraseObjProperty(thing, "houseserial");
-				EraseObjProperty(thing, "lockeddown");
-			elseif((!thing.movable) && (!thing.isa(POLCLASS_DOOR)) && (!thing.IsStaticHouseSign()))
-				if(thing.objtype == 0x2a390) // GuildStone
-					thing.movable := 1;
-					MoveObjectToLocation(thing, sign.x, sign.y, sign.z, sign.realm, MOVEOBJECT_FORCELOCATION);
-					thing.movable := 0;
-				endif
-			endif
-		endif
-		sleepms(5);
-	endforeach
-	foreach thing in (GetHouseMobiles(sign))
-		if(thing.npctemplate == "playervendor")
-			RevokePrivilege(thing, "invul");
-			thing.kill(); // 2026-12-12: was ApplyRawDamage(hp+n), a no-op above 65535 hp
-		endif
-	endforeach
-	foreach thing in GetObjProperty(sign, "bantiles")
-		var tile := SystemFindObjectBySerial(thing);
-		DestroyItem(tile);
-	endforeach
-	foreach thing in GetObjProperty(sign, "components")
-		var obj := SystemFindObjectBySerial(thing);
-		if(obj) // 2026-09-22: was EraseObjProperty(thing, ...) on the serial, so the LockID stayed on every component
-			EraseObjProperty(obj, "LockID");
-			obj.locked := 0;
-		endif
-	endforeach
-	if(stone)
-		stone.movable := 0;
-		ReleaseItem(stone);
-	endif
+	STH_FreeDoors(sign);
 	return 1;
 endprogram

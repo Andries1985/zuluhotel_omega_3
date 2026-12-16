@@ -43,7 +43,6 @@ const PAYOUT_PACK_OBJTYPE := UOBJ_BACKPACK;
 const PAYOUT_PACK_MAX_ROOT_ITEMS := 100;
 const PAYOUT_PACK_MAX_WEIGHT := 40000;
 const CHEQUE_MAX_GOLD := 5000000;
-const ESCROW_STORAGE_NAME := "Merchant Escrow";
 
 program merchant()
 	Print("[PLAYERMERCHANT] startup serial=" + me.serial + " name='" + me.name + "' master=" + CInt(GetObjProperty(me, "master")) + " mn='" + CStr(GetObjProperty(me, "mn")) + "'");
@@ -555,9 +554,10 @@ function Follow(byref mmaster)
 
 		d:= distance(mmaster, me);
 		if(d > 20)
-			PlayStationaryEffect( me.x, me.y, me.z, FX_SMOKE, speed:=0xA, loop:=0xA );
-			MoveObjectToLocation( me, mmaster.x, mmaster.y, mmaster.z );
-			PlayStationaryEffect( me.x, me.y, me.z, FX_SMOKE, speed:=0xA, loop:=0xA );
+			// 2026-12-14: realm added; without it the vendor and its stock went to the unused old map.
+			PlayStationaryEffect( me.x, me.y, me.z, FX_SMOKE, speed:=0xA, loop:=0xA, realm:=me.realm );
+			MoveObjectToLocation( me, mmaster.x, mmaster.y, mmaster.z, mmaster.realm );
+			PlayStationaryEffect( me.x, me.y, me.z, FX_SMOKE, speed:=0xA, loop:=0xA, realm:=me.realm );
 			PlaySoundEffect( mmaster, SFX_SPELL_TELEPORT );
 		elseif(d > 1)
 			runtoward(mmaster);
@@ -748,156 +748,19 @@ function QueueGMPageReport(message)
 	SetGlobalProperty("gmpages", gmpages);
 endfunction
 
-function OpenEscrowStorage()
-	var area := FindStorageArea(ESCROW_STORAGE_NAME);
-	if(!area)
-		area := CreateStorageArea(ESCROW_STORAGE_NAME);
-	endif
-	return area;
-endfunction
-
-function AppendEscrowIndex(ownerserial, escrow_name, vendor_name)
-	var owner_name := "Unknown Owner";
-	var owner_obj := SystemFindObjectBySerial(CInt(ownerserial), SYSFIND_SEARCH_OFFLINE_MOBILES);
-	if(owner_obj and owner_obj.name)
-		owner_name := owner_obj.name;
-	endif
-
-	var entry_id := ownerserial + "-" + ReadGameClock() + "-" + Random(100000);
-	Print("[PMESCROWDBG] AppendEscrowIndex owner=" + ownerserial + " escrow_name=" + escrow_name + " vendor=" + vendor_name + " entry_id=" + entry_id);
-
-	// Read master serial from merchant object
-	var master := CInt(GetObjProperty(me, "master"));
-	if(!master)
-		Print("[PMESCROWDBG] AppendEscrowIndex aborted: merchant has no master property");
-		return entry_id;
-	endif
-	Print("[PMESCROWDBG] AppendEscrowIndex merchant_serial=" + me.serial + " master=" + master);
-
-	// Get owner object to build per-player datafile name
-	if(!owner_obj)
-		owner_obj := SystemFindObjectBySerial(CInt(ownerserial), SYSFIND_SEARCH_OFFLINE_MOBILES);
-		if(!owner_obj)
-			Print("[PMESCROWDBG] AppendEscrowIndex failed to find owner object for serial " + ownerserial);
-			return entry_id;
-			endif
-		endif
-	// Load or create per-player escrow datafile
-	var df_name := BuildEscrowDatafileName(owner_obj);
-	if(!df_name)
-		Print("[PMESCROWDBG] Failed to build datafile name for owner " + ownerserial);
-		return entry_id;
-	endif
-
-	var df := OpenDataFile(df_name);
-	if(!df)
-		Print("[PMESCROWDBG] Datafile " + df_name + " missing, creating it");
-		CreateDataFile(df_name);
-		df := OpenDataFile(df_name);
-		if(!df)
-			Print("[PMESCROWDBG] Failed to reopen datafile " + df_name);
-			return entry_id;
-		endif
-	endif
-
-	// Get or create element for this vendor (merchant) serial
-	var vendor_key := CStr(me.serial);
-	var vendor_elem := df.FindElement(vendor_key);
-	if(!vendor_elem)
-		Print("[PMESCROWDBG] Creating datafile element " + vendor_key);
-		vendor_elem := df.CreateElement(vendor_key);
-	endif
-	if(!vendor_elem)
-		Print("[PMESCROWDBG] Failed to create/find element " + vendor_key);
-		UnloadDataFile(df_name);
-		return entry_id;
-	endif
-
-	// Get existing entries (stored as format: id|owner|escrow_name|vendor_name|vendor_serial|created|owner_name)
-	var entries_str := vendor_elem.GetProp("entries");
-	var entries := {};
-	Print("[PMESCROWDBG] Existing entries string length=" + CStr(len(entries_str)));
-	if(entries_str)
-		// Parse format: id|owner|escrow_name|vendor_name|vendor_serial|created|owner_name^...
-		var parts := SplitWords(entries_str, "^");
-		Print("[PMESCROWDBG] Parsed existing entries count=" + CStr(len(parts)));
-		foreach part in parts
-			if(part)
-				var fields := SplitWords(part, "|");
-				if(len(fields) >= 7)
-					entries.append({
-						fields[1],
-						CInt(fields[2]),
-						fields[3],
-						fields[4],
-						CInt(fields[5]),
-						CInt(fields[6]),
-						fields[7]
-					});
-				endif
-			endif
-		endforeach
-	endif
-	Print("[PMESCROWDBG] Entries count after parse=" + CStr(len(entries)));
-
-	// Append new entry with merchant serial (me.serial)
-	entries.append({
-		entry_id,
-		CInt(ownerserial),
-		escrow_name,
-		vendor_name,
-		CInt(me.serial),
-		ReadGameClock(),
-		owner_name
-	});
-
-	// Encode entries back to string
-	var encoded := "";
-	foreach entry in entries
-		if(encoded)
-			encoded := encoded + "^";
-		endif
-		encoded := encoded + entry[1] + "|" + entry[2] + "|" + entry[3] + "|" + entry[4] + "|" + entry[5] + "|" + entry[6] + "|" + entry[7];
-	endforeach
-	Print("[PMESCROWDBG] Encoded entries length=" + CStr(len(encoded)));
-
-	vendor_elem.SetProp("entries", encoded);
-	Print("[PMESCROWDBG] Saved escrow entries under " + vendor_key + " in " + df_name);
-	UnloadDataFile(df_name);
-
-	return entry_id;
-endfunction
-
+// 2026-12-15: storing and listing a package lives in include/escrow.inc now, shared
+// with static houses. On failure the pack is left at the vendor's feet, as before.
 function SavePackToEscrow(payout_pack, ownerserial, vendor_name)
-	var area := OpenEscrowStorage();
-	if(!area)
-		MoveObjectToLocation(payout_pack, me.x, me.y, me.z, me.realm, MOVEOBJECT_FORCELOCATION);
-		return 0;
+	var owner_obj := SystemFindObjectBySerial(CInt(ownerserial), SYSFIND_SEARCH_OFFLINE_MOBILES);
+	var escrow_root := Escrow_CreatePackage(owner_obj, ownerserial, vendor_name, me.serial);
+	if(escrow_root)
+		if(MoveItemToContainer(payout_pack, escrow_root))
+			return 1;
+		endif
+		Escrow_DropPackage(escrow_root, owner_obj);
 	endif
-
-	var escrow_name := "PMEscrow " + ownerserial + " " + ReadGameClock() + " " + Random(99999);
-	var escrow_root := CreateRootItemInStorageArea(area, escrow_name, UOBJ_BACKPACK);
-	if(!escrow_root)
-		MoveObjectToLocation(payout_pack, me.x, me.y, me.z, me.realm, MOVEOBJECT_FORCELOCATION);
-		return 0;
-	endif
-
-	escrow_root.name := "Player Merchant Escrow - " + vendor_name;
-	var root_id := ownerserial + "-" + ReadGameClock() + "-" + Random(100000);
-	SetObjProperty(escrow_root, "root_id", root_id);
-	SetObjProperty(escrow_root, "ownerserial", ownerserial);
-	SetObjProperty(escrow_root, "vendorserial", me.serial);
-	SetObjProperty(escrow_root, "vendorname", vendor_name);
-	SetObjProperty(escrow_root, "created", ReadGameClock());
-
-	if(!MoveItemToContainer(payout_pack, escrow_root))
-		DestroyRootItemInStorageArea(area, escrow_name);
-		MoveObjectToLocation(payout_pack, me.x, me.y, me.z, me.realm, MOVEOBJECT_FORCELOCATION);
-		return 0;
-	endif
-
-	AppendEscrowIndex(ownerserial, escrow_name, vendor_name);
-	return 1;
+	MoveObjectToLocation(payout_pack, me.x, me.y, me.z, me.realm, MOVEOBJECT_FORCELOCATION);
+	return 0;
 endfunction
 
 function CreatePayoutPack(vendor_name)

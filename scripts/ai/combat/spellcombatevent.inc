@@ -8,7 +8,8 @@ function process_combat_event(ev)
 
 	case (ev.type)
         	SYSEVENT_DAMAGED:
-			if ( ( GetHP(me) < (GetMaxHP(me)/2)) and !(GetObjProperty( me , "Type" ) == "Undead" ) )
+			// 2026-12-15: "#NoCasting" = the clock until which a Broodkin ability keeps it from casting (broodabilities.inc)
+			if ( ( GetHP(me) < (GetMaxHP(me)/2)) and !(GetObjProperty( me , "Type" ) == "Undead" ) and ReadGameClock() >= CInt( GetObjProperty( me , "#NoCasting" ) ) )
 				CastSpell(me,me,"gheal");
 				Sleepms(500);
 				if( me.poisoned )

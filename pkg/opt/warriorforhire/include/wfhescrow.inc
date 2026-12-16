@@ -38,7 +38,8 @@ function WFH_SaveToEscrow(payout_pack, ownerserial, sourceserial)
 
 	var created := POLCORE().systime;
 
-	escrow_root.name := "Warrior for Hire Escrow";
+	// 2026-12-15: never rename this container. The server finds it by its name after a
+	// restart, and every package used to be called "Warrior for Hire Escrow".
 	SetObjProperty(escrow_root, "ownerserial", ownerserial);
 	SetObjProperty(escrow_root, "vendorserial", sourceserial);
 	SetObjProperty(escrow_root, "vendorname", WFH_ESCROW_VENDOR_NAME);
@@ -106,6 +107,26 @@ function WFH_SaveToEscrow(payout_pack, ownerserial, sourceserial)
 	UnloadDataFile(df_name);
 
 	return 1;
+
+endfunction
+
+// The name a package is filed under, or "" when it is gone. One stored before
+// 2026-12-15 was renamed and is recognised by what is written on it instead.
+function WFH_FindRootKey(area, escrow_name, ownerserial, created)
+
+	if (FindRootItemInStorageArea(area, escrow_name))
+		return escrow_name;
+	endif
+
+	foreach escrow_root in area
+		if (GetObjProperty(escrow_root, "vendorname") == WFH_ESCROW_VENDOR_NAME)
+			if (CInt(GetObjProperty(escrow_root, "ownerserial")) == CInt(ownerserial) and CInt(GetObjProperty(escrow_root, "created")) == CInt(created))
+				return _escrow_root_iter;
+			endif
+		endif
+	endforeach
+
+	return "";
 
 endfunction
 
@@ -177,6 +198,7 @@ function WFH_SweepExpiredEscrow()
 	var now := POLCORE().systime;
 	var expired_names := dictionary;
 	var expired_owners := dictionary;
+	var expired_created := dictionary;
 
 	foreach entry_id in (df.Keys())
 		var elem := df.FindElement(entry_id);
@@ -186,6 +208,7 @@ function WFH_SweepExpiredEscrow()
 		if ((now - created) >= WFH_ESCROW_EXPIRE_SECONDS)
 			expired_names.insert(entry_id, elem.GetProp("escrow_name"));
 			expired_owners.insert(entry_id, CInt(elem.GetProp("ownerserial")));
+			expired_created.insert(entry_id, created);
 		endif
 	endforeach
 
@@ -210,15 +233,11 @@ function WFH_SweepExpiredEscrow()
 			// so calling the full version here would reopen/close the registry
 			// datafile once per entry, right back into the same I/O pattern this
 			// rewrite exists to avoid.
-			WFH_DestroyEscrowContents(owner_obj, {entry_id, CStr(ownerserial), escrow_name});
+			WFH_DestroyEscrowContents(owner_obj, {entry_id, CStr(ownerserial), escrow_name, WFH_ESCROW_VENDOR_NAME, "0", expired_created[entry_id]});
 		elseif (area and escrow_name)
-			var escrowroot := FindRootItemInStorageArea(area, escrow_name);
-			if (escrowroot)
-				foreach item in EnumerateItemsInContainer(escrowroot)
-					DestroyItem(item);
-				endforeach
-				DestroyItem(escrowroot);
-				DestroyRootItemInStorageArea(area, escrow_name);
+			var root_key := WFH_FindRootKey(area, escrow_name, ownerserial, expired_created[entry_id]);
+			if (root_key)
+				DestroyRootItemInStorageArea(area, root_key);
 			endif
 		endif
 	endforeach
@@ -267,12 +286,12 @@ function WFH_ClaimEscrowEntry(who, entry)
 		return 0;
 	endif
 
-	var escrow_name := entry[3];
-	var escrowroot := FindRootItemInStorageArea(area, escrow_name);
-	if (!escrowroot)
+	var root_key := WFH_FindRootKey(area, entry[3], entry[2], entry[6]);
+	if (!root_key)
 		WFH_RemoveEscrowEntryById(who, entry[1]);
 		return 0;
 	endif
+	var escrowroot := FindRootItemInStorageArea(area, root_key);
 
 	var moved := 0;
 	foreach item in EnumerateItemsInContainer(escrowroot)
@@ -291,8 +310,7 @@ function WFH_ClaimEscrowEntry(who, entry)
 	endforeach
 
 	if (!remaining)
-		DestroyItem(escrowroot);
-		DestroyRootItemInStorageArea(area, escrow_name);
+		DestroyRootItemInStorageArea(area, root_key);
 		WFH_RemoveEscrowEntryById(who, entry[1]);
 		WFH_UnregisterEscrowEntry(entry[1]);
 	endif
@@ -310,14 +328,9 @@ function WFH_DestroyEscrowContents(who, entry)
 
 	var area := FindStorageArea(WFH_ESCROW_STORAGE_NAME);
 	if (area)
-		var escrow_name := entry[3];
-		var escrowroot := FindRootItemInStorageArea(area, escrow_name);
-		if (escrowroot)
-			foreach item in EnumerateItemsInContainer(escrowroot)
-				DestroyItem(item);
-			endforeach
-			DestroyItem(escrowroot);
-			DestroyRootItemInStorageArea(area, escrow_name);
+		var root_key := WFH_FindRootKey(area, entry[3], entry[2], entry[6]);
+		if (root_key)
+			DestroyRootItemInStorageArea(area, root_key);
 		endif
 	endif
 

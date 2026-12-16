@@ -1,15 +1,22 @@
 use uo;
 
+// 2026-12-14: the pieces are created on the player's own map (they all went to the
+// unused old one). Returns 1 when placed, so the caller keeps the deed otherwise.
 function CreateCarpet(who, x1, y1, x2, y2, carpet_z, carpet_color, carpet_type, carpet_deed, sign, carpet_tiles)
 
-	if(who.multi)
+	if(GetObjProperty(sign, "Emptying"))	// 2026-12-15 (review)
+		SendSysMessage(who, "This house is being emptied.", color := 33);
+		return 0;
+	endif
+	// 2026-12-15: static houses too; they have no house multi, so a carpet was free there.
+	if(who.multi || sign.IsStaticHouseSign())
 		var lockdowns := GetObjProperty(sign, "RemainingLockdowns");
 
 		if(lockdowns > 0)
 			SetObjProperty(sign, "RemainingLockdowns", lockdowns - 1);
 		else
-			SendSysMessage(who, "You do not have encough lockdowns for this to be placed.");
-		return;
+			SendSysMessage(who, "You do not have enough lockdowns for this to be placed.");
+		return 0;
 		endif
 	endif
   var i;
@@ -176,95 +183,104 @@ var the_serials	:= {};
 
 	for( i := x1+1; i <= x2-1; i := i + 1 )
 		for( j := y1+1; j <= y2-1; j := j + 1 )
-			piece := CreateItemAtLocation( i, j, carpet_z, piece_center, 1 );
+			piece := CreateItemAtLocation( i, j, carpet_z, piece_center, 1, who.realm );
 			piece.color := carpet_color;
 			piece.movable := 0;
 			the_serials.Append ( piece.serial );
 			SetObjProperty(piece, "deedserial", carpet_deed.serial);
 			SetObjProperty(piece, "DeedObjType", carpet_deed.objtype);
 			SetObjProperty(piece, "lockeddown", 1);
+			SetObjProperty(piece, "signserial", sign.serial);
 			SetObjProperty(piece, "lockdownsused", carpet_tiles);
 		endfor
 	endfor
 
 	for( i := x1+1; i <= x2-1; i := i + 1 )
-		piece := CreateItemAtLocation( i, y1, carpet_z, piece_top, 1 );
+		piece := CreateItemAtLocation( i, y1, carpet_z, piece_top, 1, who.realm );
 		piece.color := carpet_color;
 		piece.movable := 0;
 		the_serials.Append ( piece.serial );
 		SetObjProperty(piece, "deedserial", carpet_deed.serial);
 		SetObjProperty(piece, "DeedObjType", carpet_deed.objtype);
 		SetObjProperty(piece, "lockeddown", 1);
+		SetObjProperty(piece, "signserial", sign.serial);
 		SetObjProperty(piece, "lockdownsused", carpet_tiles);
 	endfor
 
 	for( i := x1+1; i <= x2-1; i := i + 1 )
-		piece := CreateItemAtLocation( i, y2, carpet_z, piece_bottom, 1 );
+		piece := CreateItemAtLocation( i, y2, carpet_z, piece_bottom, 1, who.realm );
 		piece.color := carpet_color;
 		piece.movable := 0;
 		the_serials.Append ( piece.serial );
 		SetObjProperty(piece, "deedserial", carpet_deed.serial);
 		SetObjProperty(piece, "DeedObjType", carpet_deed.objtype);
 		SetObjProperty(piece, "lockeddown", 1);
+		SetObjProperty(piece, "signserial", sign.serial);
 		SetObjProperty(piece, "lockdownsused", carpet_tiles);
 	endfor
 
 	for( j := y1+1; j <= y2-1; j := j + 1 )
-		piece := CreateItemAtLocation( x1, j, carpet_z, piece_left, 1 );
+		piece := CreateItemAtLocation( x1, j, carpet_z, piece_left, 1, who.realm );
 		piece.color := carpet_color;
 		piece.movable := 0;
 		the_serials.Append ( piece.serial );
 		SetObjProperty(piece, "deedserial", carpet_deed.serial);
 		SetObjProperty(piece, "DeedObjType", carpet_deed.objtype);
 		SetObjProperty(piece, "lockeddown", 1);
+		SetObjProperty(piece, "signserial", sign.serial);
 		SetObjProperty(piece, "lockdownsused", carpet_tiles);
 	endfor
 
 	for( j := y1+1; j <= y2-1; j := j + 1 )
-		piece := CreateItemAtLocation( x2, j, carpet_z, piece_right, 1 );
+		piece := CreateItemAtLocation( x2, j, carpet_z, piece_right, 1, who.realm );
 		piece.color := carpet_color;
 		piece.movable := 0;
 		the_serials.Append ( piece.serial );
 		SetObjProperty(piece, "deedserial", carpet_deed.serial);
 		SetObjProperty(piece, "DeedObjType", carpet_deed.objtype);
 		SetObjProperty(piece, "lockeddown", 1);
+		SetObjProperty(piece, "signserial", sign.serial);
 		SetObjProperty(piece, "lockdownsused", carpet_tiles);
 	endfor
 
-	piece := CreateItemAtLocation( x1, y1, carpet_z, piece_NW, 1 );
+	piece := CreateItemAtLocation( x1, y1, carpet_z, piece_NW, 1, who.realm );
 	piece.color := carpet_color;
 	piece.movable := 0;
 	the_serials.Append ( piece.serial );
 	SetObjProperty(piece, "deedserial", carpet_deed.serial);
 	SetObjProperty(piece, "DeedObjType", carpet_deed.objtype);
 	SetObjProperty(piece, "lockeddown", 1);
+	SetObjProperty(piece, "signserial", sign.serial);
 	SetObjProperty(piece, "lockdownsused", carpet_tiles);
 
-	piece := CreateItemAtLocation( x1, y2, carpet_z, piece_SW, 1 );
+	piece := CreateItemAtLocation( x1, y2, carpet_z, piece_SW, 1, who.realm );
 	piece.color := carpet_color;
 	piece.movable := 0;
 	the_serials.Append ( piece.serial );
 	SetObjProperty(piece, "deedserial", carpet_deed.serial);
 	SetObjProperty(piece, "DeedObjType", carpet_deed.objtype);
 	SetObjProperty(piece, "lockeddown", 1);
+	SetObjProperty(piece, "signserial", sign.serial);
 	SetObjProperty(piece, "lockdownsused", carpet_tiles);
 
-	piece := CreateItemAtLocation( x2, y1, carpet_z, piece_NE, 1 );
+	piece := CreateItemAtLocation( x2, y1, carpet_z, piece_NE, 1, who.realm );
 	piece.color := carpet_color;
 	piece.movable := 0;
 	the_serials.Append ( piece.serial );
 	SetObjProperty(piece, "deedserial", carpet_deed.serial);
 	SetObjProperty(piece, "DeedObjType", carpet_deed.objtype);
 	SetObjProperty(piece, "lockeddown", 1);
+	SetObjProperty(piece, "signserial", sign.serial);
 	SetObjProperty(piece, "lockdownsused", carpet_tiles);
 
-	piece := CreateItemAtLocation( x2, y2, carpet_z, piece_SE, 1 );
+	piece := CreateItemAtLocation( x2, y2, carpet_z, piece_SE, 1, who.realm );
 	piece.color := carpet_color;
 	piece.movable := 0;
 	the_serials.Append ( piece.serial );
 	SetObjProperty(piece, "deedserial", carpet_deed.serial);
 	SetObjProperty(piece, "DeedObjType", carpet_deed.objtype);
 	SetObjProperty(piece, "lockeddown", 1);
+	SetObjProperty(piece, "signserial", sign.serial);
 	SetObjProperty(piece, "lockdownsused", carpet_tiles);
 
 	//Add multi part CProps.
@@ -346,4 +362,5 @@ var the_serials	:= {};
 		endif
 	endforeach
 
+	return 1;
 endfunction

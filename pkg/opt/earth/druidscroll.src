@@ -32,13 +32,22 @@ program use_scroll( who , scroll )
 
 		var SpellID := Cint(GetObjProperty(scroll, "SpellID"));
 		var spell := GetScript( SpellID );
-		SubtractAmount(scroll, 1);
 
 		SetObjProperty(who, CASTINGOPT_PROP_NAME, {CASTINGOPT_NO_REAGENTS, CASTINGOPT_SCROLL_SKILL_GAIN, CASTINGOPT_USE_SCROLL});
 		SetObjProperty( who , "#Casting" , 1 );
 
 		var spell_process := Start_Script( spell , who );
 		if( spell_process.errortext )
+			EraseObjProperty( who , "#Casting" );
+			EraseObjProperty( who , CASTINGOPT_PROP_NAME );
+			return;
+		endif
+
+		// 2026-12-14: the scroll is used up only when the spell reached TryToCast (it took the casting
+		// options); a spell that refused before it keeps the scroll and its #Casting flag is cleared.
+		if( ScrollSpellReachedCast( who, spell_process ) )
+			SubtractAmount(scroll, 1);
+		else
 			EraseObjProperty( who , "#Casting" );
 			EraseObjProperty( who , CASTINGOPT_PROP_NAME );
 			return;

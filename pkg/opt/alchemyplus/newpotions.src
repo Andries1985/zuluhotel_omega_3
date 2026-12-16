@@ -11,6 +11,7 @@ include "include/client";
 include "include/attributes";
 include "include/res";
 include ":mdgumps:yesNo";
+include "include/corpseraise";	// 2026-12-14: paragons, bosses, untamables... are never revived
 
 const SPELL_EFFECT_ID		:= FX_SPELL_DISPEL;
 const SPELL_EFFECT_SPEED	:= SPEED_SPELL_DISPEL;
@@ -503,7 +504,7 @@ function DoRess( me , what)
 	if( patient.objtype == UOBJ_CORPSE )
 		if(GetObjProperty( patient, "master" ) == me.serial)
 			var npcscript := GetObjProperty(patient, "npctemplate");
-			if(npcscript == "humuc" || npcscript == "warriorforhire")
+			if(npcscript == "humuc" || npcscript == "warriorforhire" || CannotBeRaisedOrBound( patient ))	// 2026-12-14: shared corpse rule
 				SendSysMessage(me, "You can't resurrect this.", FONT_NORMAL, 2595 );
 				return;
 			else

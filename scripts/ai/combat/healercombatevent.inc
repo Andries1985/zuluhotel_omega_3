@@ -2,6 +2,7 @@
 
 
 include "include/random";
+include "ai/main/feud";	// 2026-12-15
 
 function process_combat_event(ev)
 
@@ -42,7 +43,9 @@ function spellattack(opponent)
 
 	foreach myfriend in listmobilesnearlocation(me.x, me.y, me.z, HALT_THRESHOLD, me.realm)
 		if (myfriend.npctemplate and myfriend.script != "tamed" && !GetObjProperty(myfriend, "NPCAttack") )
-			healerstuff(myfriend);
+			if( !IsFeudRival( myfriend ) )	// 2026-12-15: no healing for the other side
+				healerstuff(myfriend);
+			endif
 		endif
 	endforeach
 

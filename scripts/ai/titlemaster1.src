@@ -14,6 +14,7 @@ include "include/client";
 include "include/skilltitles";
 include "ai/setup/modsetup";
 include "include/attributes";
+include ":quests:queststanding";	// 2026-12-15: FeudEarnedTitles (the Broodkin wars)
 include ":paragon:include/paragoncfg";	// 2026-12-11: ParagonEarnedTitles (the paragon kill titles, four a layer)
 
 set_script_option( SCRIPTOPT_NO_RUNAWAY , 1 );
@@ -234,6 +235,11 @@ function FillInArrays( who , byref layout , byref data )
 	var slayer_titles := ParagonEarnedTitles( who );
 	foreach slayer_title in slayer_titles
 		FillInData( slayer_title , layout , data , done , pagecount , rowcount );
+	endforeach
+
+	// 2026-12-15: the champion titles of the Broodkin wars
+	foreach feud_title in ( FeudEarnedTitles( who ) )
+		FillInData( feud_title , layout , data , done , pagecount , rowcount );
 	endforeach
 	
 endfunction

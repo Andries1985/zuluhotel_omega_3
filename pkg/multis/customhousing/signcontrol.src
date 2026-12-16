@@ -23,8 +23,10 @@ program SignListener (sign)
 	endif
 
 	var homeinfo := GetObjProperty (sign, "homeinfo");
-	if (!homeinfo)
-		BuildHouseLockdownArea (sign, house.objtype);
+	// 2026-12-14: custom foundations are measured again on every load; the stored
+	// area used to be one tile too wide on the west, north and east.
+	if (!homeinfo or house.custom)
+		BuildHouseLockdownArea (sign, house);
 	endif
 
 	homeinfo := GetObjProperty (sign, "homeinfo");
@@ -80,6 +82,14 @@ program SignListener (sign)
 		SetObjProperty (sign, "RemainingSecures", GetMaxSecures (sign) - GetSecures (sign));
 	endif
 
+	// 2026-12-14: the shared sign methods (AddLockdown, AddSecure) cap at these,
+	// and an unset maximum counts as 0.
+	SetObjProperty (sign, "MaxLockdowns", GetMaxLockdowns (sign));
+	SetObjProperty (sign, "MaxSecures", GetMaxSecures (sign));
+
+	UpdateCustomHouseSignName (sign);
+	sign.RegisterBanWatch ();
+
 	RegisterForSpeechEvents (sign, 30);
 
 	//Removed as does not work with ZH scripts
@@ -103,9 +113,10 @@ endprogram
 //  used when the sign is first created to set up the area around the house where items can be locked down
 ///////////////////
 
-function BuildHouseLockdownArea (sign, housetype)
+function BuildHouseLockdownArea (sign, house)
+	var housetype := house.objtype;
 	var homeinfo := array {};
-	homeinfo[1] := 0;
+	homeinfo[1] := CInt (GetObjProperty (sign, "ownerserial"));
 	case (housetype)
 		69732:	//
 		69734:	//
@@ -194,12 +205,11 @@ function BuildHouseLockdownArea (sign, housetype)
 			if (housetype >= 0x113ec and housetype <= 0x1147d)
 				var multiid := housetype - 0x10000;
 				var dims := GetMultiDimensions (multiid);
-				var width := 1+dims.xmax-dims.xmin;
-				var height := 1+dims.ymax-dims.ymin;
-				homeinfo[2] := sign.x - 1;
-				homeinfo[3] := sign.y - (height+1);
-				homeinfo[4] := sign.x + width;
-				homeinfo[5] := sign.y;
+				// The south side includes the front-steps row (ymax + 1).
+				homeinfo[2] := house.x + dims.xmin;
+				homeinfo[3] := house.y + dims.ymin;
+				homeinfo[4] := house.x + dims.xmax;
+				homeinfo[5] := house.y + dims.ymax + 1;
 			endif
 
 //			//

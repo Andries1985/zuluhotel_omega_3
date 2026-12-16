@@ -2,6 +2,7 @@
 // reset any of them, so testers can retry quest content (e.g. Quest 2's
 // altar/turn-in flow, which is otherwise non-repeatable) without needing a
 // fresh character each time. See pkg/opt/quests/textcmd/test/queststate.src.
+// 2026-12-15: five quests a page, the standing in the Broodkin wars, and ".queststate 200" opens at quest 200.
 use uo;
 use os;
 use cfgfile;
@@ -12,23 +13,60 @@ include ":quests:questpkg_gumpstyle";
 include ":staff:include/staff";
 
 const QD_BTN_CLOSE := 0;
+const QD_BTN_PREV := 2;
+const QD_BTN_NEXT := 3;
 const QD_RESET_OFFSET := 1000;
+const QD_PER_PAGE := 5;
 
-function ShowQuestDebugGump(gm, subject)
+function ShowQuestDebugGump(gm, subject, first_id := 0)
+
+	var page := 1;
+	if(CInt(first_id))
+		var found := 0;
+		var all_ids := GetConfigIntKeys(QP_GetQuestsCfg());
+		all_ids.sort();
+		foreach questid in all_ids
+			found := found + 1;
+			if(CInt(questid) >= CInt(first_id))
+				page := CInt((found - 1) / QD_PER_PAGE) + 1;
+				break;
+			endif
+		endforeach
+	endif
 
 	while(1)
 		var cfg := QP_GetQuestsCfg();
 		var ids := GetConfigIntKeys(cfg);
+		ids.sort();	// 2026-12-15: the pages need them in order
 
 		var gump := GFCreateGump();
 		GFPage(gump, 0);
 		QuestPkg_DrawOsiFrame(gump);
-		GFTextLine(gump, 130, 48, 1152, "Quest State: "+subject.name);
+		var pages := CInt((ids.size() + QD_PER_PAGE - 1) / QD_PER_PAGE);
+		if(pages < 1)
+			pages := 1;
+		endif
+		if(page > pages)
+			page := pages;
+		endif
+		GFTextLine(gump, 130, 48, 1152, "Quest State: "+subject.name+"  "+CStr(page)+"/"+CStr(pages));
 
-		var y := 90;
+		// the standing in the Broodkin wars, in the order red hive, black hive, Terathans, Ophidians
+		var standing_text := "Standing:";
+		foreach side in (FeudSides())
+			standing_text := standing_text+"  "+side+" "+CStr(FeudStandingOf(subject, side));
+		endforeach
+		GFTextLine(gump, 98, 72, 88, standing_text);
+
+		var y := 95;
 		var resettable := dictionary;
 
+		var shown := 0;
 		foreach questid in ids
+			shown := shown + 1;
+			if(shown <= (page - 1) * QD_PER_PAGE || shown > page * QD_PER_PAGE)
+				continue;
+			endif
 			var elem := QP_GetQuestElem(questid, cfg);
 			if(elem.errortext)
 				continue;
@@ -71,11 +109,27 @@ function ShowQuestDebugGump(gm, subject)
 			y := y + 10;
 		endforeach
 
-		GFAddButton(gump, 310, 70, 12012, 12014, GF_CLOSE_BTN, QD_BTN_CLOSE);
+		if(page > 1)
+			GFAddButton(gump, 95, 457, 4014, 4016, GF_CLOSE_BTN, QD_BTN_PREV);
+			GFTextLine(gump, 130, 459, 999, "Previous");
+		endif
+		if(page < pages)
+			GFAddButton(gump, 230, 457, 4005, 4007, GF_CLOSE_BTN, QD_BTN_NEXT);
+			GFTextLine(gump, 265, 459, 999, "Next");
+		endif
+		GFAddButton(gump, 330, 455, 12012, 12014, GF_CLOSE_BTN, QD_BTN_CLOSE);
 
 		var data := GFSendGump(gm, gump);
 		if(!data || data[0] == QD_BTN_CLOSE)
 			return 0;
+		endif
+
+		if(data[0] == QD_BTN_PREV)
+			page := page - 1;
+			continue;
+		elseif(data[0] == QD_BTN_NEXT)
+			page := page + 1;
+			continue;
 		endif
 
 		var reset_questid := resettable[data[0]];

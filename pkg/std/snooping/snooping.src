@@ -21,6 +21,8 @@ include "../pkg/opt/karmafame/karmafame";
 
 var stealme_cfg:= ReadConfigFile( "stealme" );
 var items_cfg:= ReadConfigFile( "stealitems" );
+// 2026-12-14: monster families (CProp Type) that may be snooped besides the merchant scripts.
+var SNOOPABLE_MONSTER_TYPES := array{ "Ratkin", "Elemental", "Slime", "Beholder", "Broodkin" };	// 2026-12-14 (review): the s in npcdesc "sRatkin" is the packed-string marker; Slime + Beholder added (they have stealme packs)
 program snoop(who)
 
 	freehands(who);
@@ -89,10 +91,14 @@ program snoop(who)
 		return;
 	endif
 
+	// 2026-12-14: ratmen and elementals (CProp Type, SNOOPABLE_MONSTER_TYPES) may be snooped too;
+	// 3.1.8 gave them snoop packs but this merchant-only gate kept them out.
 	if(victim.script != "merchant" && victim.script != "highpriest" && victim.script != "vanityvendor"
 		 && victim.script != "animaltrainer" && victim.script != "noble")
-		SendSysMessage(who, "You can only snoop merchants!");
-		return;
+		if(!(GetObjProperty(victim, "Type") in SNOOPABLE_MONSTER_TYPES))
+			SendSysMessage(who, "You can't snoop this creature.");
+			return;
+		endif
 	endif
 
 	if( (GetObjProperty(victim, "snooped")+90) > ReadGameClock())
@@ -334,7 +340,8 @@ function isaplayer(who, victim)
 		exit;
 	endif
 
-	if (GetObjProperty(victim, "summoned"))
+	// 2026-12-14: LeaderSerial = called up by a monster ability (Paroxysmus copies, Seeker Thralls), also a summon
+	if (GetObjProperty(victim, "summoned") || GetObjProperty(victim, "LeaderSerial"))
 		sendsysmessage(who, "You can't snoop summoned creatures!");
 		exit;
 	endif

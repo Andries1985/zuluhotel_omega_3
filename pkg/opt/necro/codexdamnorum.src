@@ -164,15 +164,16 @@ program codexdamnorum(who, tome)
 
 	var spell := GetScript( CastMe );
 	
-	if( GetObjProperty( tome , "CastingOpts" ) )
-		SetObjProperty( who , "CastingOpts" , GetObjProperty( tome , "CastingOpts" ) );
-	endif
-	
 	if(!GetObjProperty(who, "#Casting"))
 		SetObjProperty( who , "#Casting" , 1 );
 	else
 		SendSysMessage(who,"You are already casting something!");
 		return;
+	endif
+
+	// 2026-12-15 (review): copied only when the cast goes on, and taken off after it
+	if( GetObjProperty( tome , "CastingOpts" ) )
+		SetObjProperty( who , "CastingOpts" , GetObjProperty( tome , "CastingOpts" ) );
 	endif
 	
 	
@@ -181,11 +182,13 @@ program codexdamnorum(who, tome)
 	var spell_process := Start_Script( spell , who );
 	if( spell_process.errortext )
 		EraseObjProperty( who , "#Casting" );
+		EraseObjProperty( who , "CastingOpts" );
 		return 0;
 	endif
 		
 	while( GetObjProperty( who , "#Casting" ) )
 		Sleepms( 250 );
 	endwhile
+	EraseObjProperty( who , "CastingOpts" );
 
 endprogram

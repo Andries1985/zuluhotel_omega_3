@@ -7,6 +7,7 @@ include "../pkg/mobiles/npcs/include/NPCBackpacks";
 include "include/client";
 include "include/attributes";
 include ":attributes:npcvitals";	// 2026-12-12: half HITS/MANA/STAM for the raised creature
+include "include/corpseraise";	// 2026-12-14: paragons, bosses, untamables... are never animated
 include "include/magicbind";	// 2026-12-12: the binding's end survives a restart
 
 const SPELL_EFFECT_TYPE_MOVING 	:= MOVING_SPELL_ANIMATE_DEAD;
@@ -76,7 +77,9 @@ program cast_animate_dead( parms )
 	var duration := ModifyWithMagicEfficiency( caster , magery * 3 );
 	var power := ModifyWithMagicEfficiency( caster , magery - 20 );
 	
-	if(GetObjProperty(cast_on, "Boss") || GetObjProperty(cast_on, "SuperBoss"))
+	// 2026-12-14: was Boss/SuperBoss only; now the shared rule (paragons, every boss rank, untamables,
+	// champions, summons, self-rising creatures).
+	if( CannotBeRaisedOrBound( cast_on ) )
 		PrintTextAbovePrivate( cast_on , "The nature of the target prevent it from being animated!" , caster );
 		EraseObjProperty( caster , "#Casting" );
 		return;

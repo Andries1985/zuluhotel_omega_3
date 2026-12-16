@@ -39,11 +39,15 @@ program cast_owlsight( parms )
 
 	var magery := GetAttribute(caster, ATTRIBUTEID_MAGERY);
 	var duration := magery * 70;
+	// 2026-12-14: blinding guard up to 60 minutes by Magery and Paladin level
+	var guard_secs := NightSightGuardSeconds( magery, ClasseBonus( caster, CLASSEID_PALADIN ), duration );
+	var guard_until := ReadGameClock() + guard_secs;
 	var proped := array();
 
 	
-		if( !GetObjProperty( cast_on , "#PermNightSight" ) )
-			SetObjProperty( cast_on , "#PermNightSight" , 1 );
+		// 2026-12-14: the flag holds the guard's end time; a longer guard replaces a shorter one
+		if( CInt( GetObjProperty( cast_on , "#PermNightSight" ) ) < guard_until )
+			SetObjProperty( cast_on , "#PermNightSight" , guard_until );
 			proped.append( cast_on );
 		endif
 			
@@ -57,10 +61,13 @@ program cast_owlsight( parms )
 		
 	//SetVital( cast_on, "life", GetVital( cast_on, "life" ) );
 	EraseObjProperty( caster , "#Casting" );
-	Sleep( Cint( magery ) );
+	Detach();	// 2026-12-14: the guard can now last an hour
+	Sleep( guard_secs );	// 2026-12-14: was Sleep(Magery): the guard ended after Magery seconds
 	
 	foreach mobile in proped
-		EraseObjProperty( mobile , "#PermNightSight" );
+		if( GetObjProperty( mobile , "#PermNightSight" ) == guard_until )	// 2026-12-14: not if a later cast extended it
+			EraseObjProperty( mobile , "#PermNightSight" );
+		endif
 	endforeach
 	
 endprogram

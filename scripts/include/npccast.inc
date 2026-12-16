@@ -12,6 +12,7 @@ include "include/attributes";
 include "include/combatlog";	// 2026-12-06: CLogCast (.combatlog)
 include "include/classes";
 include "include/npccastspells";
+include "include/gazereyes";	// 2026-12-14: GazerEyeCast (the Eye Tyrant Matriarch, CProp Eyes)
 
 // 2026-10-25: new spell names here or in GetSpellID() also go in include/npcspellnames.inc, the .newmobedit spell list (ZH2.5 1.1.5 port)
 function castspell( caster, cast_on, spellname )
@@ -609,6 +610,11 @@ function PrepareToCast(caster, cast_on, spellid)
 endfunction
 
 function cast_offensive_spell(caster, cast_on)
+
+	// 2026-12-14: a gazer with CProp Eyes (the Eye Tyrant Matriarch) opens one of its seven eyes instead of a listed spell
+	if( GetObjProperty( caster, "Eyes" ) )
+		return GazerEyeCast( caster, cast_on );
+	endif
 
 	// 2026-10-25: a per-NPC list (CustomSpells, set with .newmobedit) replaces the template's spell lines; an empty one means no spells (ZH2.5 1.1.5 port)
 	var spell_list := GetObjProperty( caster, "CustomSpells" );

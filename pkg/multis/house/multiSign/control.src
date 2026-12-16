@@ -12,6 +12,7 @@ include "include/attributes";
 include "include/sysevent";
 include "include/objtype";
 include "include/housing";
+include "include/furnituredeed";
 include "include/omegacache_utils";
 include ":guilds:include/guildconstants";
 include ":guilds:items/guildstone/companions";
@@ -31,6 +32,16 @@ program SignListener(sign)
 	// and custom sign control scripts already re-register at start, this one
 	// did not, so an account's classic houses counted as zero after a reboot.
 	var owning_acct := GetObjProperty(sign, "owneracct");
+	// 2026-12-14: ban tiles are gone (walkOn.src and banwatch.src do their job);
+	// take away the ones this house still has.
+	var bantiles := GetObjProperty(house, "bantiles");
+	if(bantiles)
+		foreach tile_serial in bantiles
+			DestroyItem(SystemFindObjectBySerial(tile_serial));
+		endforeach
+		EraseObjProperty(house, "bantiles");
+	endif
+	sign.RegisterBanWatch();
 	if(owning_acct)
 		RegisterAccountHouseSign(sign, owning_acct);
 	endif
@@ -237,16 +248,10 @@ function HouseFunction(house, event, num)
 			2:	if(GetObjProperty(itemt, "lockeddown") && (itemt.movable == 0))
 					// This must remain first in the list for deeded items.
 					if(DeedObjType)
-						itemt := CreateItemInBackpack(event.source, CInt(DeedObjType));
-						if(!itemt)
-							SendSysMessageCL(event.source, 1045150, {}, 3, 33);	// "There is not enough room in your backpack for the deed."
+						// 2026-12-15 (review): shared; this copy destroyed what was stored inside.
+						if(!FurnitureToDeed(event.source, itemt, 0))
 							return;
 						endif
-						itemt.color := CInt(DeedColor);
-						foreach part in OtherItems
-							itemt := SystemFindObjectBySerial(part);
-							DestroyItem(itemt);
-						endforeach
 						house_sign.AddLockdown();
 						return;
 					endif
@@ -263,6 +268,7 @@ function HouseFunction(house, event, num)
 						EraseObjProperty(itemt, "boxserial");
 					endif
 					EraseObjProperty(itemt, "signserial");
+					EraseObjProperty(itemt, "houseserial");
 					itemt.movable := 1;
 					EraseObjProperty(itemt, "lockeddown");
 					SetObjProperty(house_sign, "RemainingLockdowns", GetObjProperty(house_sign, "RemainingLockdowns") + 1);
@@ -277,6 +283,7 @@ function HouseFunction(house, event, num)
 					itemt.usescript := oldscript;
 					SetObjProperty(house_sign, "RemainingSecures", GetObjProperty(house_sign, "RemainingSecures") + 1);
 					EraseObjProperty(itemt, "signserial");
+					EraseObjProperty(itemt, "houseserial");
 					EraseObjProperty(itemt, "oldscript");
 					itemt.movable := 1;
 					SendSysMessageCL(event.source, 501657, color := 33); // (no longer locked down)
@@ -378,6 +385,7 @@ function unsecure(sign, event)
 			SendSysMessage(event.source, "The container is locked down and your house has been credited one secure container.", color := 66);
 		else
 			itemt.movable := 1;
+			EraseObjProperty(itemt, "houseserial");
 			SendSysMessage(event.source, "The container is no longer locked down and your house has been credited one secure container.");
 		endif
 	else

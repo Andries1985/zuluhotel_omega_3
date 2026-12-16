@@ -42,10 +42,11 @@ program cast_songoflight( parms )
 	var peace := GetAttribute(player, ATTRIBUTEID_PEACEMAKING);
 	var mus := GetAttribute(player, ATTRIBUTEID_MUSICIANSHIP);
 	var spec := 0;
-	if (GetObjProperty(player, "IsBard"))
-		spec := GetObjProperty(player, "IsBard");
-	elseif (GetObjProperty(player, "IsBladesinger"))
-		spec := GetObjProperty(player, "IsBladesinger");
+	// 2026-12-14: the higher of the Bard and Bladesinger levels (it took the Bard level whenever there was
+	// one, so a level 4 Bladesinger who also counted as a level 1 Bard sang at level 1)
+	spec := CInt(GetObjProperty(player, "IsBard"));
+	if (CInt(GetObjProperty(player, "IsBladesinger")) > spec)
+		spec := CInt(GetObjProperty(player, "IsBladesinger"));
 	endif
 	var ps;
 	if (!spec)
@@ -63,6 +64,8 @@ program cast_songoflight( parms )
 		mus := NpcSongSkill( mus );
 		peace := NpcSongSkill( peace );
 	endif
+	var guard_secs := 0;	// 2026-12-14: set when the song lands; read after the branches below
+	var guard_until := 0;
 	if ((!npc_cast and (difficulty > peace or difficulty > mus)) or !spec)
 		PlaySoundEffect( player , sfx_failure );
 		EraseObjProperty( player , "#Casting" );
@@ -101,6 +104,9 @@ program cast_songoflight( parms )
 		endif
 		sleep(1);
 		var duration := mus * 100;
+		// 2026-12-14: blinding guard up to 60 minutes by Musicianship and Bard/Bladesinger level
+		guard_secs := NightSightGuardSeconds( mus, ClasseBonusByLevel( spec ), duration );
+		guard_until := ReadGameClock() + guard_secs;
 		var affected := ListMobilesInLineOfSight( player , SongReach( spec, npc_cast )) + player;
 
 		affected := SmartBoost(player, affected);
@@ -109,8 +115,9 @@ program cast_songoflight( parms )
 			if(!ValidSongBoost(player, cast_near))
 				continue;
 			endif
-			if( !GetObjProperty( cast_near , "#PermNightSight" ) )
-				SetObjProperty( cast_near , "#PermNightSight" , 1 );
+			// 2026-12-14: the flag holds the guard's end time; a longer guard replaces a shorter one
+			if( CInt( GetObjProperty( cast_near , "#PermNightSight" ) ) < guard_until )
+				SetObjProperty( cast_near , "#PermNightSight" , guard_until );
 				proped.append( cast_near );
 			endif
 			if( GetObjProperty( cast_near , "#Blinded" ) )
@@ -124,10 +131,12 @@ program cast_songoflight( parms )
 		EraseObjProperty( player , "#Casting" );
 		
 		detach();
-		Sleep( Cint( mus ) );
+		Sleep( guard_secs );	// 2026-12-14: was Sleep(Musicianship): the guard ended after that many seconds
 	
 		foreach mobile in proped
-			EraseObjProperty( mobile , "#PermNightSight" );
+			if( GetObjProperty( mobile , "#PermNightSight" ) == guard_until )	// 2026-12-14: not if a later cast extended it
+				EraseObjProperty( mobile , "#PermNightSight" );
+			endif
 		endforeach
 	
 endprogram

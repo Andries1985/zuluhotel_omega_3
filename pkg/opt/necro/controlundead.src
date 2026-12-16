@@ -8,6 +8,7 @@ include "include/client";
 include "include/attributes";
 include "include/managers";
 include "include/magicbind";
+include "include/corpseraise";	// 2026-12-14: CannotBeRaisedOrBound
 
 const SPELL_EFFECT_TYPE_MOVING 	:= MOVING_SPELL_CONTROL_UNDEAD;
 const SPELL_EFFECT_ID		:= FX_SPELL_CONTROL_UNDEAD;
@@ -84,7 +85,8 @@ program cast_controlundead( parms )
 		return;
 	endif
 
-	if( (elem.Privs == "invul") || GetObjProperty( cast_on, "Boss" ) || GetObjProperty( cast_on, "SuperBoss"))
+	// 2026-12-14: Boss/SuperBoss widened to the shared rule (paragons, lesser bosses, champions, quest givers...)
+	if( (elem.Privs == "invul") || CannotBeRaisedOrBound( cast_on ))
 	  	SendSysmessage(caster, "You can't take the control of that!");
 	  	EraseObjProperty( caster , "#Casting" );
 		return;

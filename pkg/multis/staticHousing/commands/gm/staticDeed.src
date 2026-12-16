@@ -1,407 +1,262 @@
-// Synopsis: Open the Static Housing Manager gump to price and place a static house deed
+// Synopsis: Turn a building on the map into a static house for sale
+//
+// 2026-12-15: rewritten around the house finder (include/housefinder.inc). Click
+// inside the building and the whole house is found, every level; add the house next
+// door, take rooms out or draw boxes in the menu. Then pick the outside doors, check
+// the price and limits, and place the sign. Nothing is made until the sign is placed,
+// so cancelling at any point leaves nothing behind.
 use uo;
 use os;
-use util;
-use cliloc;
 
 include ":keys:key";
-include "include/client";
-include "include/objtype";
-include ":mdgumps:gumps";
-include ":statichousing:include/settings";
 include "include/housing";
+include ":mdgumps:gumps";
+include ":mdgumps:gumps_ex";
+include ":mdgumps:yesNo";
+include ":statichousing:housepanel";
+include ":statichousing:housereset";
 
-var who;
-var signgraphic;
-var signobjtype;
-var LockID := AllocateLockId();
-var x1,y1,x2,y2;
+const SIGN_EAST_WEST	:= 0x0bd1;
+const SIGN_NORTH_SOUTH	:= 0x0bcf;
+const SIGN_OBJTYPE_BASE	:= 0x20000; // the sign's objtype is its graphic + this
 
-var totalarea := 0;
-var temparea := 0;
-var templvl := 0;
-var price := 0;
-var pricepersquare := 1;
-var settings := STH_GetSettingsCfgElem("Settings");
+program textcmd_staticdeed(who)
+	var price_per_tile := PricePerTile(who);
+	var levels := HP_Run(who, 0, price_per_tile);
+	if (!levels)
+		SendSysMessage(who, "Cancelled. Nothing was made.", color := 33);
+		return 0;
+	endif
+	var realm := who.realm;
+	var tile_count := HF_CountTiles(levels);
+	var boxes := HF_Boxes(levels);
 
-program textcmd_staticdeed(character)
-
-	who := character;
-	var ppsdb := settings.PricePerSquareDeterminedBy;
-	case(ppsdb)
-		"Default":	pricepersquare := CInt(settings.DefaultPricePerSquare);
-		"City":		pricepersquare := GetCityPrice(who);							// regions.cfg needs entry for HouePerSquarePrice
-		"Market":	pricepersquare := GetMarketPrice();							// This will be written in the future
-		default:
-	endcase
-	var h_gump := GFCreateGump();
-	GFPage( h_gump, 0 );
-	GFResizePic( h_gump, 0, 0, 5120, 440, 470 ); //dark menu background
-	GFResizePic( h_gump, 10, 10, 5054, 420, 420 ); //light menu background
-	GFTextLine( h_gump, 132, 17, 0, "Static Housing Manager" );
-	GFTextLine( h_gump, 130, 15, COLOR_YELLOW, "Static Housing Manager" );
-	GFTextLine( h_gump, 30, 60, COLOR_GREEN, "Choose Sign Type:" );
-	GFTextLine( h_gump, 30, 160, COLOR_GREEN, "You will now be prompted with a series of cursors." );
-	GFTextLine( h_gump, 30, 180, COLOR_GREEN, "Each pair of cursors will be used to configure the" );
-	GFTextLine( h_gump, 30, 200, COLOR_GREEN, "total numer of squares that encompass the house." );
-	GFTextLine( h_gump, 30, 220, COLOR_GREEN, "You must target the Northwest corner then the" );
-	GFTextLine( h_gump, 30, 240, COLOR_GREEN, "Southeast corner in that order for each pair of cursors." );
-	GFTilePic( h_gump, 120, 100, 0xbd1);
-	GFTilePic( h_gump, 260, 100, 0xbcf);
-	GFSetRadioGroup( h_gump, 1 );
-	GFRadioButton( h_gump, 100, 100, 210, 211, 1, 1 );
-	GFRadioButton( h_gump, 240, 100, 210, 211, 0, 2 );
-	var ok    := GFAddButton( h_gump, 280, 435, 249, 248, GF_CLOSE_BTN, 6 );
-	ok := ok;
-	var close := GFAddButton( h_gump, 360, 435, 242, 241, GF_CLOSE_BTN, 5 );
-	var ret   := GFSendGump( who, h_gump );
-	// if((ret[close.keyid]) or (ret[0] == 1))
-	if((ret[close.keyid]))
-		SendSysMessage(who, "Cancelled.", 3, 40);
-		return;
-	elseif( ret[5] )
-		SendSysMessageCL(who, 1042023, color := 33); // Cancelled.
-		return;
-	elseif( ret[1] )
-		signobjtype := 0x20bd1;
-		signgraphic := 0x0bd1;
-	elseif( ret[2] )
-		signobjtype := 0x20bcf;
-		signgraphic := 0x0bcf;
+	var doors := PickOutsideDoors(who);
+	if (!doors.size())
+		if (!YesNo(who, "No outside doors chosen. Make the house without any?"))
+			SendSysMessage(who, "Cancelled. Nothing was made.", color := 33);
+			return 0;
+		endif
 	endif
 
-	var chk := 1;
-	var holder := array;
-	SendSysMessage(who, "Press <esc> to cancel the target cursors when you are done defining your boxes.", color := 88);
-	sleepms(500);
-	while(chk)
-		var tmp := array;
-		SendSysMessage(who, "Target the North West corner of the box.", color := 88);
-		var trg := TargetCoordinates(who);
-		if(!trg)
-			if(!holder.size())
-				SendSysMessage(who, "No area selected. Aborting.", color := 33);
-				return 0;
-
-			endif
-			SendSysMessageCL(Who, 1042023, color := 33); // Cancelled.
-			chk := 0;
-			break;
-		else
-			tmp.append(trg.x);
-			tmp.append(trg.y);
-			tmp.append(trg.z);
-			x1 := trg.x;
-			y1 := trg.y;
-		endif
-		sleepms(500);
-		SendSysMessage(who, "Now target the South East corner of the box.", color := 88);
-		trg := TargetCoordinates(who);
-		if(!trg)
-			SendSysMessageCL(Who, 1042023, color := 33); // Cancelled.
-			chk := 0;
-			break;
-		else
-			templvl := Cint(GetLevel());
-			var lvl := 20 * Cint(templvl);
-			tmp.append(trg.x);
-			tmp.append(trg.y);
-			tmp.append(trg.z + lvl);
-
-			x2 := trg.x;
-			y2 := trg.y;
-			temparea := HArea(x1, y1, x2, y2);					// Get the basic area of the coordinates.
-			temparea := temparea * CInt(templvl);				// Divide lvl by 20 to get the actual number of floors. Then multiply that by coord area to find sq. feet.
-			totalarea += temparea;					// Add this section to any other sections we've selected previously.
-		endif
-		holder.append(tmp);
-		sleepms(10);
-	endwhile
-	var ct := 0;
-	sleepms(500);
-	var hsign := PlaceSign();
-	if(!hsign)
-		SendSysMessage(who, "Canceled.", 3, 40);
-		return;
+	var choice := AskDetails(who, tile_count, price_per_tile);
+	if (!choice)
+		SendSysMessage(who, "Cancelled. Nothing was made.", color := 33);
+		return 0;
 	endif
-	GenerateLockdowns(holder, hsign);
-	SendSysMessage(who, "Now Target only the exterior doors to the house.", color := 88);
-	SendSysMessage(who, "Press <esc> when done targeting. Remember not to target doors to interior rooms.", color := 88);
-	holder := array;
-	chk := 1;
-	ct := 0;	// Flag that indicates at least one door has been targeted.
-	while(chk)
-		var trg := Target(who, TGTOPT_NOCHECK_LOS);
-		if(!(trg.serial in holder && holder.size()))
-			if(!trg)
-				if(ct < 1)
-					SendSysMessage(who, "You must target at least one door.", 3, 40);
-				else
-					chk := 0;
-				endif
-			else
-				holder.append(trg.serial);
-				ct += 1;
-				SetObjProperty(trg, "signserial", hsign.serial);
-				SendSysMessage(who, Cstr(ct) + " door(s) selected.", color := 66);
-			endif
-		else
-			SendSysMessage(who, "That door has already been targeted.", 3, 40);
-		endif
-		sleepms(500);
-	endwhile
-	SetObjProperty(hsign, "exteriordoors", holder);
-	SetObjProperty(hsign, "Setup", 1);
-	SetObjProperty(hsign, "LockID", LockID);
-	SelectBanTiles(hsign);
-	SendSysMessage(who, "Done selecting doors.", color := 66);
-	SendSysMessage(who, "Finished 'creating' the house.", color := 66);
-	SetupHouse(hsign);
+
+	SendSysMessage(who, "Where should the house sign hang?", color := 88);
+	var spot := TargetCoordinates(who);
+	if (!spot)
+		SendSysMessage(who, "Cancelled. Nothing was made.", color := 33);
+		return 0;
+	endif
+	if (spot.realm != realm)
+		SendSysMessage(who, "That is on another map. Nothing was made.", color := 33);
+		return 0;
+	endif
+
+	if (!SignReachesHouse(spot, boxes))
+		SendSysMessage(who, "Some of the house is more than 32 tiles from there, and nothing in it would find its sign. Hang it nearer the middle, or make the house smaller. Nothing was made.", color := 33);
+		return 0;
+	endif
+
+	// Somebody else may have set up the house next door in the meantime.
+	if (HF_RemoveOverlap(levels, realm))
+		SendSysMessage(who, "Part of this now belongs to another static house. Start again. Nothing was made.", color := 33);
+		return 0;
+	endif
+
+	var hsign := MakeHouse(spot, realm, boxes, doors, choice);
+	if (!hsign)
+		SendSysMessage(who, "The sign could not be made there. Nothing was made.", color := 33);
+		return 0;
+	endif
+	SendSysMessage(who, "The house is for sale: " + choice.price + " gold, " + choice.lockdowns + " lockdowns, " + choice.secures + " secures.", color := 66);
+	SendSysMessage(who, "Its doors stay unlocked until somebody buys it.", color := 66);
+	return 1;
 endprogram
 
-function SelectBanTiles(sign)
-	SendSysMessage(who, "Now place ban tiles by targeting locations.", color := 88);
-	SendSysMessage(who, "Press <esc> when done. If none are placed, tiles will be auto-created at exterior doors.", color := 88);
+// 2026-12-15 (review): everything that asks "which house is this?" (lockdowns, deeds, .house, .decorate) looks for a
+// sign within 32 tiles (scripts/include/housing.inc, staticHousing.inc).
+function SignReachesHouse(spot, boxes)
+	foreach box in boxes
+		if (spot.x - box[1] > 32 || box[4] - spot.x > 32 || spot.y - box[2] > 32 || box[5] - spot.y > 32)
+			return 0;
+		endif
+	endforeach
+	return 1;
+endfunction
 
-	var bantiles := array;
-	while(1)
-		var where := TargetCoordinates(who);
-		if(!where)
+function PricePerTile(who)
+	var elem := HP_Settings();
+	case (elem.PricePerSquareDeterminedBy)
+		"City":		return GetCityPrice(who);
+		"Market":	return GetMarketPrice();
+		default:	return CInt(elem.DefaultPricePerSquare);
+	endcase
+endfunction
+
+// Serials of the doors that lead outside. Only these get locked when it is sold.
+function PickOutsideDoors(who)
+	var doors := {};
+	SendSysMessage(who, "Target every door that leads outside, not the ones between rooms. Press <esc> when done.", color := 88);
+	while (who)
+		var door := Target(who, TGTOPT_NOCHECK_LOS);
+		if (!door)
 			break;
 		endif
-
-		var placez := GetWorldHeight(where.x, where.y, who.realm);
-		if(placez == error)
-			placez := where.z;
-		endif
-		var tile := CreateItemAtLocation(where.x, where.y, placez, 0x260FC, 1, who.realm);
-		if(tile)
-			SetObjProperty(tile, "signserial", sign.serial);
-			tile.invisible := 1;
-			tile.movable := 0;
-			bantiles.append(tile.serial);
-			SendSysMessage(who, CStr(bantiles.size()) + " ban tile(s) placed.", color := 66);
+		if (!door.IsA(POLCLASS_DOOR))
+			SendSysMessage(who, "That is not a door.", color := 33);
+		elseif (DoorOfOtherHouse(door))
+			SendSysMessage(who, "That door belongs to another static house.", color := 33);
+		elseif (door.serial in doors)
+			SendSysMessage(who, "You already chose that door.", color := 33);
+		else
+			doors.append(door.serial);
+			SendSysMessage(who, doors.size() + " door(s) chosen.", color := 66);
 		endif
 	endwhile
-
-	if(bantiles.size())
-		SetObjProperty(sign, "bantiles", bantiles);
-		SendSysMessage(who, "Ban tile placement complete.", color := 66);
-	else
-		SendSysMessage(who, "No manual ban tiles placed. Using exterior doors for automatic ban tile placement.", color := 56);
-	endif
+	return doors;
 endfunction
 
-function PlaceSign()
-	SendSysMessage(who, "Where do you wish to place the house sign?", color := 88);
-	var where := TargetCoordinates(who);
-	if(!where)
-		SendSysMessage(who, "Cancelled.", 3, 40);
-		return 0;
+function DoorOfOtherHouse(door)
+	var other_sign := SystemFindObjectBySerial(CInt(GetObjProperty(door, "signserial")));
+	if (other_sign)
+		return 1;
 	endif
-	var hsign := makesign(where.x, where.y, where.z);
-
-	if(!hsign)
-		SendSysMessage(who, "ERROR: Unable to create sign!", 3, 40);
-		return 0;
-	endif
-	return hsign;
+	return 0;
 endfunction
 
-function makesign(x, y, z)
-	var postgraphic;
-	case(signgraphic)
-		0x0bd1: postgraphic := 0xb99;
-		0x0bcf: postgraphic := 0xb98;
-		default: postgraphic := 0xb98;
-	endcase
-	if(!signobjtype)
-		signobjtype := 0x20bcf;
-		signgraphic := 0x0bcf;
-	endif
-	var hsign := CreateItemAtLocation(x, y, z, signobjtype, 1, who.realm);
-	if(!hsign)
+// Sign type, price and limits. Returns struct{ graphic, price, lockdowns, secures } or 0.
+function AskDetails(who, tile_count, price_per_tile)
+	var elem := HP_Settings();
+	var lockdowns := HP_Lockdowns(tile_count);
+	var secures := HP_Secures(tile_count);
+
+	var gump := GFCreateGump(80, 80);
+	GFPage(gump, 0);
+	GFResizePic(gump, 0, 0, 9200, 360, 290);
+	GFTextLine(gump, 20, 15, 1152, "New static house: " + tile_count + " tiles");
+	GFTextLine(gump, 20, 45, 1152, "Sign:");
+	// Radio values share one list with the text fields below, so keep them apart.
+	GFSetRadioGroup(gump, 1);
+	GFRadioButton(gump, 90, 60, 210, 211, 1, 101);
+	GFTilePic(gump, 115, 45, SIGN_EAST_WEST);
+	GFRadioButton(gump, 200, 60, 210, 211, 0, 102);
+	GFTilePic(gump, 225, 45, SIGN_NORTH_SOUTH);
+
+	var price_id := DetailRow(gump, 120, "Price per tile:", price_per_tile, elem.PriceEditable);
+	var lockdowns_id := DetailRow(gump, 150, "Lockdowns:", lockdowns, elem.LockDownsEditable);
+	var secures_id := DetailRow(gump, 180, "Secures:", secures, elem.SecuresEditable);
+
+	GFAddButton(gump, 70, 245, 247, 248, GF_CLOSE_BTN, 1000);
+	GFAddButton(gump, 210, 245, 242, 241, GF_CLOSE_BTN, 0);
+
+	var answer := GFSendGump(who, gump);
+	if (!answer)
 		return 0;
 	endif
-	hsign.graphic := signgraphic;
+	if (answer[0] != 1000)
+		return 0;
+	endif
+
+	if (price_id)
+		price_per_tile := ReadAmount(answer, price_id, price_per_tile);
+	endif
+	if (lockdowns_id)
+		lockdowns := ReadAmount(answer, lockdowns_id, lockdowns);
+	endif
+	if (secures_id)
+		secures := ReadAmount(answer, secures_id, secures);
+	endif
+	var graphic := SIGN_EAST_WEST;
+	if (answer[102])
+		graphic := SIGN_NORTH_SOUTH;
+	endif
+	return struct{"graphic" := graphic, "price" := tile_count * price_per_tile, "lockdowns" := lockdowns, "secures" := secures};
+endfunction
+
+// Returns the id of the text field, or 0 when settings.cfg doesn't let staff change it.
+function DetailRow(byref gump, y, label, amount, editable)
+	GFTextLine(gump, 20, y, 1152, label);
+	if (CInt(editable))
+		GFResizePic(gump, 175, y - 3, 9350, 130, 26);
+		return GFTextEntry(gump, 183, y, 115, 20, 0, CStr(amount));
+	endif
+	GFTextLine(gump, 183, y, 1152, CStr(amount));
+	return 0;
+endfunction
+
+// What was typed, or the old amount when that isn't a number.
+function ReadAmount(answer, field_id, old_amount)
+	var typed := GFExtractData(answer, field_id);
+	if (CStr(CInt(typed)) != CStr(typed) || CInt(typed) < 0)
+		return old_amount;
+	endif
+	return CInt(typed);
+endfunction
+
+// Makes the sign with everything on it in one go, so its control script never sees a
+// half finished house.
+function MakeHouse(spot, realm, boxes, doors, choice)
+	var hsign := CreateItemAtLocation(spot.x, spot.y, spot.z, choice.graphic + SIGN_OBJTYPE_BASE, 1, realm);
+	if (!hsign)
+		return 0;
+	endif
+	var post_graphic := 0x0b99;
+	if (choice.graphic == SIGN_NORTH_SOUTH)
+		post_graphic := 0x0b98;
+	endif
+	var post := CreateItemAtLocation(spot.x, spot.y, spot.z, 0x0b98, 1, realm);
+	if (post)
+		post.graphic := post_graphic;
+		post.movable := 0;
+	endif
+
 	hsign.movable := 0;
-	hsign.name := "a house";
-	var post := CreateItemAtLocation(x, y, z, 0x0b98, 1, who.realm);
-	if(!post)
-		DestroyItem(hsign);
-		return 0;
-	endif
-	post.movable := 0;
-	post.graphic := postgraphic;
-	return hsign;
-endfunction
+	SetObjProperty(hsign, "NewHouse", 1);
+	SetObjProperty(hsign, "footage", boxes);
+	SetObjProperty(hsign, "MaxLockdowns", choice.lockdowns);
+	SetObjProperty(hsign, "MaxSecures", choice.secures);
+	SetObjProperty(hsign, "RemainingLockdowns", choice.lockdowns);
+	SetObjProperty(hsign, "RemainingSecures", choice.secures);
+	SetObjProperty(hsign, "Price", choice.price);
+	// What the house goes back to when it is given up.
+	SetObjProperty(hsign, "BaseFootage", boxes);
+	SetObjProperty(hsign, "BaseMaxLockdowns", choice.lockdowns);
+	SetObjProperty(hsign, "BaseMaxSecures", choice.secures);
+	SetObjProperty(hsign, "BasePrice", choice.price);
+	SetObjProperty(hsign, "lastownername", "Eric N. Swanson"); // No previous owner so "Hail to the creator of eScript and POL!"
+	SetObjProperty(hsign, "lastownerserial", 0);
+	SetObjProperty(hsign, "Setup", 1);
 
-function figurelockdowns(nwx, nwy, nwz, sex, sey, sez)
-	var x := (sex - nwx);
-	var y := (sey - nwy);
-	var z := Cint((sez - nwz) / 20);
-	//var l := Cint((x * y * z) / 3);
-	var l := Cint((x * y * z) / CInt(settings.LockdownDivisor));
-	if(l < 25)
-		//l := 25;
-		l := CInt(settings.MinLockdowns);
-	endif
-	return l;
-endfunction
-
-function figuresecures(nwx, nwy, nwz, sex, sey, sez)
-	var x := (sex - nwx);
-	var y := (sey - nwy);
-	var z := Cint((sez - nwz) / 20);
-	//var s := Cint((x * y * z) / 50);
-	var s := Cint((x * y * z) / CInt(settings.SecureDivisor));
-	if(s < 1)
-		//s := 1;
-		s := CInt(settings.MinSecures);
-	endif
-	return s;
-endfunction
-
-function SetupHouse(sign)
-	var bantiles := GetObjProperty(sign, "bantiles");
-	if(!bantiles)
-		bantiles := array;
-	endif
-	var parts := array;
-	var housevalue := 0;
-	var exteriordoors := GetObjProperty(sign, "exteriordoors");
-	foreach thing in GetObjProperty(sign, "footage")
-		var box := ListObjectsInBox(thing[1], thing[2], thing[3], thing[4], thing[5], thing[6], who.realm);
-		foreach item in box
-			if(item.IsA(POLCLASS_DOOR))
-				if(item in exteriordoors)
-					item.locked := 1;
-				else
-					item.locked := 0;
-				endif
-				if(item in exteriordoors && !bantiles.size())
-					var tile := CreateItemAtLocation(item.x, item.y, item.z, 0x260FC, 1, who.realm); // Auto-created when no manual placement is provided.
-					SetObjProperty(tile, "signserial", sign.serial);
-					tile.invisible := 1;
-					tile.movable := 0;
-					bantiles.append(tile.serial);
-				endif
-				SetObjProperty(item, "LockID", LockID);
-				parts.append(item.serial);
+	// Every door inside is part of the house. 2026-12-15: all unlocked while it is for
+	// sale, so buyers can look inside.
+	var lock_id := AllocateLockId();
+	SetObjProperty(hsign, "LockID", lock_id);
+	SetObjProperty(hsign, "exteriordoors", doors);
+	var parts := {};
+	foreach door_serial in doors
+		parts.append(door_serial);
+	endforeach
+	foreach box in boxes
+		var inside := ListObjectsInBoxOfClass(POLCLASS_DOOR, box[1], box[2], box[3] - 5, box[4], box[5], box[6], realm);
+		foreach door in inside
+			if (!(door.serial in parts) && !DoorOfOtherHouse(door))
+				parts.append(door.serial);
 			endif
 		endforeach
 	endforeach
-	// 2026-08-10: per-house "housevalue" scoring (HouseValuesCount/
-	// HouseValuesDeterminedBy) removed -- superseded by the unified,
-	// count-based account house cap shared across house/staticHousing/
-	// customhousing (:house:multihouse_settings, MaxHousesPerAccount).
-	SetObjProperty(sign, "bantiles", bantiles);
-	SetObjProperty(sign, "components", parts);
-	SetObjProperty(sign, "lastownername", "Eric N. Swanson"); // No previous owner so "Hail to the creator of eScript and POL!"
-	SetObjProperty(sign, "lastownerserial", 0);
-endfunction
-
-function GetLevel()
-	var h_gump := GFCreateGump();
-	GFPage( h_gump, 0 );
-	GFResizePic( h_gump, 0, 0, 5120, 440, 270 ); //dark menu background
-	GFResizePic( h_gump, 10, 10, 5054, 420, 220 ); //light menu background
-	GFTextLine( h_gump, 132, 17, 0, "Static Housing Manager" );
-	GFTextLine( h_gump, 130, 15, COLOR_YELLOW, "Static Housing Manager" );
-	GFTextLine( h_gump, 30, 60, COLOR_GREEN, "Select how many stories tall this box is:" );
-	GFTextLine( h_gump, 60, 100, COLOR_GREEN, "1" );
-	GFTextLine( h_gump, 160, 100, COLOR_GREEN, "2" );
-	GFTextLine( h_gump, 260, 100, COLOR_GREEN, "3" );
-	GFTextLine( h_gump, 360, 100, COLOR_GREEN, "4" );
-	GFSetRadioGroup( h_gump, 1 );
-	GFRadioButton( h_gump, 40, 100, 210, 211, 1, 1 );
-	GFRadioButton( h_gump, 140, 100, 210, 211, 0, 2 );
-	GFRadioButton( h_gump, 240, 100, 210, 211, 0, 3 );
-	GFRadioButton( h_gump, 340, 100, 210, 211, 0, 4 );
-	GFAddButton( h_gump, 280, 235, 249, 248, GF_CLOSE_BTN, 5 );
-	var ret := GFSendGump( who, h_gump );
-	foreach key in (ret.keys)
-
-		case(key)
-		 1: return 1;
-		 2: return 2;
-		 3: return 3;
-		 4: return 4;
-		endcase
+	foreach door_serial in parts
+		var door := SystemFindObjectBySerial(door_serial);
+		if (door)
+			door.locked := 0;
+			SetObjProperty(door, "LockID", lock_id);
+			SetObjProperty(door, "signserial", hsign.serial);
+		endif
 	endforeach
-endfunction
-
-function GenerateLockdowns(holder, sign)
-	var nl := 0;
-	var ns := 0;
-	var pps := 0;
-	var anl := 0;
-	var ans := 0;
-	foreach thing in holder
-		nl := nl + figurelockdowns(thing[1], thing[2], thing[3], thing[4], thing[5], thing[6]);
-		ns := ns + figuresecures(thing[1], thing[2], thing[3], thing[4], thing[5], thing[6]);
-	endforeach
-	var h_gump := GFCreateGump();
-	GFPage( h_gump, 0 );
-	GFResizePic( h_gump, 0, 0, 5120, 440, 270 ); //dark menu background
-	GFResizePic( h_gump, 10, 10, 5054, 420, 220 ); //light menu background
-	GFTextLine( h_gump, 132, 17, 0, "Static Housing Manager" );
-	GFTextLine( h_gump, 130, 15, COLOR_YELLOW, "Static Housing Manager" );
-	GFTextLine( h_gump, 130, 15, COLOR_YELLOW, "Static Housing Manager" );
-	GFTextLine( h_gump, 30, 50, COLOR_GREEN, "Below is the per square price for this house and" );
-	GFTextLine( h_gump, 30, 70, COLOR_GREEN, "the generated lockdowns/secures based" );
-	GFTextLine( h_gump, 30, 90, COLOR_GREEN, "on the cubic area of the house. Some values may" );
-	GFTextLine( h_gump, 30, 110, COLOR_GREEN, "be able to be changed if necessary." );
-	GFTextLine( h_gump, 60, 140, COLOR_GREEN, "Generated price per square:" );
-	GFTextLine( h_gump, 60, 160, COLOR_GREEN, "Generated Number of Lockdowns:" );
-	GFTextLine( h_gump, 60, 180, COLOR_GREEN, "Generated Number of Secures:" );
-
-	if(CInt(settings.PriceEditable) == 1)
-		pps := GFTextEntry( h_gump, 300, 140, 100, 20, COLOR_GREEN, pricepersquare );
-	else
-		pps := GFTextLine( h_gump, 300, 140, COLOR_GREEN, pricepersquare );
-	endif
-	if(CInt(settings.LockDownsEditable) == 1)
-		anl := GFTextEntry( h_gump, 300, 160, 100, 20, COLOR_GREEN, nl );
-	else
-		anl := GFTextLine( h_gump, 300, 160, COLOR_GREEN, nl );
-	endif
-	if(CInt(settings.SecuresEditable) == 1)
-		ans := GFTextEntry( h_gump, 300, 180, 100, 20, COLOR_GREEN, ns );
-	else
-		ans := GFTextLine( h_gump, 300, 180, COLOR_GREEN, ns );
-	endif
-
-	GFAddButton( h_gump, 280, 235, 249, 248, GF_CLOSE_BTN, 0 );
-	var ret := GFSendGump( who, h_gump );
-	pps := Cint(SplitWords(ret[pps])[2]);
-	anl := Cint(SplitWords(ret[anl])[2]);
-	ans := Cint(SplitWords(ret[ans])[2]);
-	SetObjProperty(sign, "footage", holder);
-	SetObjProperty(sign, "MaxLockdowns", anl);
-	SetObjProperty(sign, "MaxSecures", ans);
-	SetObjProperty(sign, "RemainingLockdowns", 0x0);
-	SetObjProperty(sign, "RemainingSecures", 0x0);
-	price := pps * totalarea;
-	SetObjProperty(sign, "Price", price);
-	SetObjProperty(sign, "NewHouse", 1);
-	SetObjProperty(sign, "BaseFootage", holder);
-	SetObjProperty(sign, "BaseMaxLockdowns", anl);
-	SetObjProperty(sign, "BaseMaxSecures", ans);
-	SetObjProperty(sign, "BasePrice", price);
-
-	sign.name := "For Sale " + price + " Gold." + " Lockdowns: " + CStr(GetObjProperty(sign, "MaxLockdowns")) + " Secures: " + CStr(GetObjProperty(sign, "MaxSecures"));
-
-endfunction
-
-function HArea(x1,y1,x2,y2)
-
-	var x;
-	var y;
-	var a;
-	x := x2-x1;
-	y := y2-y1;
-	a := x * y;
-	return a;
-
+	SetObjProperty(hsign, "components", parts);
+	STH_UpdateSignName(hsign);
+	return hsign;
 endfunction

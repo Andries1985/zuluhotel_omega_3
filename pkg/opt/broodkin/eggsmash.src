@@ -1,0 +1,88 @@
+// eggsmash.src -- double click on a Solen egg (2026-12-15): one swing. A blade or a spear breaks it at once, anything else
+// takes three, bare hands four. An egg with an element bursts when struck with its opposite (Fire and Water, Air and Earth):
+// that hurts the queen who laid it.
+
+use uo;
+use os;
+use basic;
+
+include "include/client";
+include "include/damages";
+include ":quests:questtemplatekill";
+
+const EGG_BURST_DAMAGE := 250;
+
+program eggsmash( who, egg_item )
+
+	if( who.dead )
+		return 0;
+	endif
+	if( Distance( who, egg_item ) > 1 )
+		SendSysMessage( who, "You can't reach it." );
+		return 0;
+	endif
+	PerformAction( who, 0x0B );	// a one-handed swing
+	PlaySoundEffect( egg_item, 0x0133 );
+
+	var egg_need := 4;
+	var egg_weapon := GetEquipmentByLayer( who, 1 );	// not .weapon: that is never empty, it gives the shared fists
+	if( !egg_weapon )
+		egg_weapon := GetEquipmentByLayer( who, 2 );
+		if( egg_weapon )
+			if( !egg_weapon.isA( POLCLASS_WEAPON ) )
+				egg_weapon := 0;	// a shield
+			endif
+		endif
+	endif
+	if( egg_weapon )
+		egg_need := 3;
+		if( egg_weapon.attribute == ATTRIBUTEID_SWORDSMANSHIP or egg_weapon.attribute == ATTRIBUTEID_FENCING )
+			egg_need := 1;
+		endif
+	endif
+
+	var egg_burst := 0;
+	var egg_element := CStr( GetObjProperty( egg_item, "EggElement" ) );
+	if( GetObjProperty( egg_item, "EggElement" ) and egg_weapon )
+		var egg_hurts := CStr( GetObjProperty( egg_weapon, "ElementalDamage" ) );
+		case( egg_element )	// text["X"] gives only the first letter of a match, so Find
+			"Fire":		egg_burst := Find( egg_hurts, "WATER", 1 );
+			"Water":	egg_burst := Find( egg_hurts, "FIRE", 1 );
+			"Air":		egg_burst := Find( egg_hurts, "EARTH", 1 );
+			"Earth":	egg_burst := Find( egg_hurts, "AIR", 1 );
+		endcase
+	endif
+
+	var egg_hits := CInt( GetObjProperty( egg_item, "EggHits" ) ) + 1;
+	if( egg_hits < egg_need and !egg_burst )
+		SetObjProperty( egg_item, "EggHits", egg_hits );
+		PrintTextAbove( egg_item, "*crack*" );
+		Sleepms( 750 );
+		return 1;
+	endif
+
+	if( egg_burst )
+		var egg_queen := SystemFindObjectBySerial( CInt( GetObjProperty( egg_item, "EggQueen" ) ) );
+		PrintTextAbove( egg_item, "*the egg bursts!*" );
+		PlayStationaryEffect( egg_item.x, egg_item.y, egg_item.z, FX_SPELL_EXPLOSION, 10, 10, 0, egg_item.realm );
+		if( egg_queen )
+			if( !egg_queen.dead )
+				PrintTextAbove( egg_queen, "*" + egg_queen.name + " screams*" );
+				ApplyTheDamage( egg_queen, who, EGG_BURST_DAMAGE, DMGID_NO_RESIST );
+			endif
+		endif
+	else
+		PrintTextAbove( egg_item, "*the egg is smashed*" );
+	endif
+	// 2026-12-15: the envoys' quests count smashed eggs, by the hive that laid them
+	var egg_layer := SystemFindObjectBySerial( CInt( GetObjProperty( egg_item, "EggQueen" ) ) );
+	if( egg_layer )
+		if( GetObjProperty( egg_layer, "Feud" ) )
+			QP_ProcessEvent( who, "egg_" + CStr( GetObjProperty( egg_layer, "Feud" ) ) );
+		endif
+	endif
+	DestroyItem( egg_item );
+	Sleepms( 750 );
+	return 1;
+
+endprogram

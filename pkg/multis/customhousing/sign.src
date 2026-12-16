@@ -31,6 +31,8 @@ include ":mdgumps:yesNo";
 // matched (see MigrateCustomHouseLockIds in include/house.inc).
 include ":keys:key";
 include "include/housesigngump";
+include "include/housedesign";
+include ":customhousing:housefixtures";
 
 // 2026-09-03: removed the sign.objtype == 0x17060 ("static" custom house)
 // dead-code branch that used to live here (DisownHouse, and this program's
@@ -44,13 +46,17 @@ include "include/housesigngump";
 // different, unrelated case -- fixed 2026-09-03 to recognize real
 // static-housing signs via :statichousing:'s own FindStaticHouseForLocation.
 program use_house_sign (character, sign)
-	// 2026-12-13: detach so the gump doesn't block item use; closes an older copy.
-	HouseSign_TakeOverGump (character);
 	//If its a deeded house, make sure its house exists...
 	var hserial := ResolveCustomHouseSerial (sign);
 	if (!hserial)
 		return;
 	endif
+	// 2026-12-14: no sign while the design tool is open, on either side.
+	if (HouseDesign_SignRefused (character, SystemFindObjectBySerial (hserial)))
+		return;
+	endif
+	// 2026-12-13: detach so the gump doesn't block item use; closes an older copy.
+	HouseSign_TakeOverGump (character, sign);
 
 	MigrateCustomHouseSignOwnership (sign, character);
 	MigrateCustomHouseLockIds (sign, character);
@@ -99,6 +105,11 @@ program use_house_sign (character, sign)
 		return;
 	endif
 
+	// Somebody may have opened the design tool while this gump was up.
+	if (HouseDesign_SignRefused (character, SystemFindObjectBySerial (hserial)))
+		return;
+	endif
+
 	case (result[0])
 		1:	RenameHouse (character, sign);
 		8:	NewFriendsControl (character, sign);
@@ -122,7 +133,6 @@ program use_house_sign (character, sign)
 				SendSysMessage (character, "Only the owner can demolish this house.", color := 33);
 				return;
 			endif
-			var hserial := ResolveCustomHouseSerial (sign);
 			var house := SystemFindObjectBySerial (hserial);
 
 				// 2026-08-21: mirrors :house:'s own demolish() guards, which
@@ -140,15 +150,8 @@ program use_house_sign (character, sign)
 						endif
 					endforeach
 				endif
-				var has_vendor := 0;
-				foreach npc in (house.mobiles)
-					if (npc.npctemplate == "playervendor")
-						has_vendor := 1;
-						break;
-					endif
-				endforeach
-				if (has_vendor)
-					SendSysMessage (character, "You cannot redeed a house with vendors in it.", color := 33);
+				if (ListHasPlayerVendor (house.mobiles))
+					SendSysMessage (character, "You cannot demolish a house with vendors in it.", color := 33);
 					return;
 				endif
 
@@ -196,13 +199,17 @@ program use_house_sign (character, sign)
 						SendSysMessageCL (character, 1042023, color := 33); // Cancelled.
 						return;
 					endif
-					foreach cache_serial in cache_serials
-						ForceEmptyOmegaCache (cache_serial);
-					endforeach
 				endif
 
 				if (!MakeADeed (character, house, sign))
 					return;
+				endif
+				// 2026-12-14: emptied only now. It used to happen before the final
+				// "Demolish it?" question, so answering no still lost the items.
+				if (cache_has_contents)
+					foreach cache_serial in cache_serials
+						ForceEmptyOmegaCache (cache_serial);
+					endforeach
 				endif
 				foreach thing in teleporters
 					// May already be gone if it was the *paired* half of a
@@ -318,27 +325,7 @@ program use_house_sign (character, sign)
 		15:	HouseManagementGump (character, sign);
 		16:	ChangeHouseLocks (character, sign);
 		20:
-			var customhouse := SystemFindObjectBySerial (ResolveCustomHouseSerial (sign));
-			if (customhouse.custom)
-				var homeinfo := GetObjProperty (sign, "homeinfo");
-				if (!homeinfo)
-					SendSysMessage (character, "Error finding house definition.");
-					return;
-				endif
-				//CloseHouseDoors (character, sign);
-				MoveObjectToLocation(character, (homeinfo[4] + homeinfo[2]) / 2, (homeinfo[5] + homeinfo[3]) / 2, sign.z, sign.realm, MOVEOBJECT_FORCELOCATION);
-				SendPacket (character, "B9000F97DF");
-				if (!character.concealed)
-					character.concealed := 1;
-				endif
-				customhouse.acceptcommit(character, 0);
-				var customizehouse := SendHousingTool(character, customhouse);
-				if (!customizehouse)
-					SendSysMessage (character, "Error: " +  customizehouse.errortext);
-				endif
-			else
-				SendSysMessage (character, "Your house can't be customized.");
-			endif
+			CustomizeHouse (character, sign, SystemFindObjectBySerial (hserial));
 		21:
 			var omegahouse := SystemFindObjectBySerial (ResolveCustomHouseSerial (sign));
 			CustomHouseFunctionRemoveOmegaCache (sign, omegahouse, character);
@@ -349,19 +336,62 @@ program use_house_sign (character, sign)
 endprogram
 
 
-function CloseHouseDoors (character, sign)
-	var homeinfo := GetObjProperty (sign, "homeinfo");
-	if (!homeinfo)
-		SendSysMessage (character, "Error finding house definition.");
-		return;	
+///////////////////
+// 2026-12-14: opens the house design tool (split out of the sign's case 20).
+// Everything that can refuse is checked first, and the player is only hidden once
+// the tool is really open; a refusal used to leave them invisible.
+///////////////////
+
+function CustomizeHouse (character, sign, house)
+	if (!house.custom)
+		SendSysMessage (character, "Your house can't be customized.");
+		return 0;
 	endif
-	foreach item in ListObjectsInBox (homeinfo[2], homeinfo[3], -127, homeinfo[4], homeinfo[5], 127, sign.realm)
-		//Removed as does not work with ZH scripts
-		//if (IsDoor (item))
-		//	CloseDoor(item);
-		//endif
+	if (HouseDesign_SignRefused (character, house))
+		return 0;
+	endif
+	if (HouseDesign_IsDecorating (character))
+		SendSysMessage (character, "Close the decorating panel first.", color := 33);
+		return 0;
+	endif
+	// The engine moves everybody else out to the sign when the tool opens. That
+	// is fine for guests and pets, but a vendor would stay out there.
+	if (ListHasPlayerVendor (house.mobiles))
+		SendSysMessage (character, "You cannot customize a house with player vendors in it.", color := 33);
+		return 0;
+	endif
+
+	HouseSign_CloseOthers (sign, character);
+
+	// The engine turns the doors back into design tiles by their current picture,
+	// and an open door's picture is not a door: it would stay a decoration.
+	foreach item in (house.components)
+		if (item.isa (POLCLASS_DOOR))
+			item.Close ();
+		endif
 	endforeach
 
+	// The tool only opens for somebody standing in the house.
+	var came_from := struct {"x" := character.x, "y" := character.y, "z" := character.z, "realm" := character.realm};
+	MoveObjectToLocation (character, house.x, house.y, house.z + 7, house.realm, MOVEOBJECT_FORCELOCATION);
+
+	// Which tile sets the client shows. 2026-12-14: was 0F97DF, without the
+	// Time of Legends flag (0x400000), which hid the Jungle and Shadowguard sets.
+	SendPacket (character, "B9004F97DF");
+
+	house.acceptcommit (character, 0); // clears a commit that never finished
+	var opened := SendHousingTool (character, house);
+	if (!opened)
+		MoveObjectToLocation (character, came_from.x, came_from.y, came_from.z, came_from.realm, MOVEOBJECT_FORCELOCATION);
+		SendSysMessage (character, "Error: " + opened.errortext);
+		return 0;
+	endif
+
+	SetObjProperty (character, HOUSEDESIGN_PROP, house.serial);
+	if (!character.concealed)
+		character.concealed := 1;
+	endif
+	return 1;
 endfunction
 
 
@@ -481,14 +511,24 @@ function MakeADeed (character, house, sign)
 	if (deedtype == 0x16230 or deedtype == 0x16231)
 		var price := CInt (GetObjProperty (sign, "houseprice"));
 		// Tiles paid for through the customisation tool (scripts/misc/
-		// customhousecommit.src charges CUSTOMHOUSE_PRICE_PER_TILE per new part).
-		var paidparts := CInt (GetObjProperty (house, "customhouse_paidparts"));
-		var totalcost := price + (paidparts * CUSTOMHOUSE_TEARDOWN_PRICE_PER_TILE);
+		// customhousecommit.src charges CUSTOMHOUSE_TILE_PRICE per new part).
+		// 2026-12-14: minus the foundation's own tiles, which "houseprice" covers.
+		var paidparts := CInt (GetObjProperty (house, "customhouse_paidparts")) - CInt (GetObjProperty (house, "customhouse_baseparts"));
+		if (paidparts < 0)
+			paidparts := 0;
+		endif
+		var totalcost := price + (paidparts * CUSTOMHOUSE_TILE_PRICE);
 		var refund := CInt (totalcost / 2);
 
 		SendSysMessage (character, "This house cost " + totalcost + " gold. Demolishing it pays back " + refund + " gold and no deed.");
 		if (!YesNo (character, "Demolish it for " + refund + " gold?"))
 			SendSysMessage (character, "Canceled.");
+			return 0;
+		endif
+		// 2026-12-14: checked last, right before anything is paid or destroyed. The
+		// engine won't remove a house that is being customized, so this used to pay
+		// the refund, destroy the sign and leave the plot standing.
+		if (HouseDesign_SignRefused (character, house))
 			return 0;
 		endif
 		if (refund > 0)
@@ -509,9 +549,6 @@ function MakeADeed (character, house, sign)
 	endif
 	return 1;
 endfunction
-
-// Must match CUSTOMHOUSE_PRICE_PER_TILE in scripts/misc/customhousecommit.src.
-const CUSTOMHOUSE_TEARDOWN_PRICE_PER_TILE := 500;
 
 // Gold in stacks the engine accepts (60,000 max per stack): backpack first,
 // the owner's feet when the backpack is full. Nothing is ever silently lost.
@@ -558,7 +595,7 @@ function RenameHouse (character, sign)
 	else
 		SetObjProperty (sign, "housename", newname);
 		SetObjProperty (sign, "signname", newname);
-		sign.name := "A House Sign";
+		UpdateCustomHouseSignName (sign);
 	endif
 endfunction
 
@@ -825,7 +862,7 @@ function ShowHouseSignGump (character, sign, owner_name, house_type, decay_displ
 	GFAddButton( gump, 125,141,2714,2715, GF_CLOSE_BTN,20);
 	GFTextLine( gump, 155, 164, 2302, "Remove Omega Cache Container");
 	GFAddButton( gump, 125,164,2714,2715, GF_CLOSE_BTN,21);
-	GFTextLine( gump, 155, 187, 2302, "Demolish the house & get a deed back");
+	GFTextLine( gump, 155, 187, 2302, "Demolish this house");
 	GFAddButton( gump, 125,187,2714,2715, GF_CLOSE_BTN,14);
 	GFTextLine( gump, 155, 210, 2302, "House Management (lockdowns/secures)");
 	GFAddButton( gump, 125,210,2714,2715, GF_CLOSE_BTN,15);
@@ -1074,7 +1111,7 @@ function Eject (hsign, who)
 		SendSysMessage (who, "You cannot eject staff!", color := 33);
 		return;
 	endif
-	if (targetchr.npctemplate == "playervendor")
+	if (IsPlayerVendorNpc (targetchr))
 		SendSysMessage (who, "You cannot eject player vendors.", color := 33);
 		return;
 	endif

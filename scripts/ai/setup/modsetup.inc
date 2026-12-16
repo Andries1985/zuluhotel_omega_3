@@ -11,9 +11,13 @@ include ":attributes:regen";
 include ":attributes:npcvitals";	// 2026-09-30: HITSREGEN / MANAREGEN / STAMREGEN template fields
 include ":karmafame:karmafame";	// 2026-12-06: NpcTemplateKarmaFame (ZH2.5 1cf11dc port)
 include "include/npcrollprops";	// 2026-12-09: RollTemplateCProps (dice-string protections)
+include "ai/setup/nameoption";	// 2026-12-15: ApplyNameOption (NameOption lines)
 include "include/npceditar";	// 2026-12-10: NpcApplyEditedAR (.npcedit's armour edit)
 
 var modnpc := Self();
+
+// 2026-12-15: a template with NameOption lines gets one of them as its name, once per NPC
+ApplyNameOption( modnpc );
 
 // 2026-12-09: dice-string protection CProps (CProp FireProtection s1d21+99) become a rolled number, once per NPC
 RollTemplateCProps( modnpc );

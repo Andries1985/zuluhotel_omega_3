@@ -1002,6 +1002,8 @@ endfunction
 
 function Resisted( caster , cast_on , circle , dmg )
 
+	// 2026-12-15: a spell that hits in waves can outlive its NPC caster. That always did no damage, but printed an error.
+	if( !caster || !cast_on ) return 0; endif
 	if( cast_on.dead ) return 0; endif
 	if( caster.dead ) return 0; endif
 
@@ -1927,4 +1929,68 @@ function MS_GetSpellsCfgElem(elem_name, byref cfg_file:=0)
 	endif
 
 	return elem;
+endfunction
+
+// 2026-12-14: scrolls are used up only once the spell has reached TryToCast, which takes the casting
+// options off the caster. A spell that refuses before that (Paladin forbidden spell, Recall in a
+// no-recall area, a class or circle refusal) ends with the options still set: the scroll is kept.
+// Returns 1 when TryToCast took the options, 0 when the spell script ended without reaching it.
+function ScrollSpellReachedCast( who, spell_process )
+
+	while( GetObjProperty( who, CASTINGOPT_PROP_NAME ) )
+		if( !GetProcess( spell_process.pid ) )
+			return 0;
+		endif
+		SleepMS( 50 );
+	endwhile
+
+	return 1;
+
+endfunction
+
+// 2026-12-14: how long the night-sight spells (Owl Sight, Light of Day, Song of Light) guard against
+// blinding (#PermNightSight): up to 60 minutes, scaled by skill / 150 and class bonus / 2.5 (so skill 150 at
+// class level 6 is the full hour, skill 150 with no class 24 minutes). Never longer than the night sight
+// itself and never shorter than the old guard (skill seconds).
+function NightSightGuardSeconds( ns_skill, ns_bonus, ns_duration )
+
+	var ns_secs := CInt( 3600.0 * ( CDbl( ns_skill ) / 150.0 ) * ( CDbl( ns_bonus ) / 2.5 ) );
+	if( ns_secs > 3600 )
+		ns_secs := 3600;
+	endif
+	if( ns_secs > CInt( ns_duration ) )
+		ns_secs := CInt( ns_duration );
+	endif
+	if( ns_secs < CInt( ns_skill ) )
+		ns_secs := CInt( ns_skill );
+	endif
+	return ns_secs;
+
+endfunction
+
+// 2026-12-14 (review): 1 while who is guarded against blinding: a permanent PermNightSight, or the end time the
+// night-sight spells store in #PermNightSight still ahead. A guard that has run out is erased here, so a killed
+// spell script (a reload) can no longer leave it on for good.
+function NightSightGuarded( ns_who )
+
+	if( GetObjProperty( ns_who, "PermNightSight" ) )
+		return 1;
+	endif
+	var ns_until := CInt( GetObjProperty( ns_who, "#PermNightSight" ) );
+	if( !ns_until )
+		return 0;
+	endif
+	if( ns_until > ReadGameClock() )
+		return 1;
+	endif
+	EraseObjProperty( ns_who, "#PermNightSight" );
+	return 0;
+
+endfunction
+
+// 2026-12-14 (review): darkness took who's night sight away, so its blinding guard goes with it.
+function NightSightGuardEnd( ns_who )
+
+	EraseObjProperty( ns_who, "#PermNightSight" );
+
 endfunction

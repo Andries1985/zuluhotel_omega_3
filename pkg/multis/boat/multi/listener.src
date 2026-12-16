@@ -479,7 +479,7 @@ function DoEncounter( boat )
 		return 0;
 	endif
 
-	var z := GetMapInfo( x, y ).z;
+	var z := GetMapInfo( x, y, boat.realm ).z; // 2026-12-14: realm added
 	var created := CreateNpcFromTemplate( creature, x, y, z, 0, boat.realm );
 	if( created.errortext )
 		// Leaving the following line in just in case it's needed for debugging.

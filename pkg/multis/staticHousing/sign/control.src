@@ -8,11 +8,13 @@ include ":mdgumps:yesNo";
 include "include/sysevent";
 include "include/canAccess";
 include "include/housing";
+include "include/furnituredeed";
 include ":statichousing:include/settings";
 include ":house:multihouse_settings";
 include "include/omegacache_utils";
 include ":keys:key";
 include ":houseExtras:settings";
+include ":statichousing:housereset";
 
 var owneracct;
 var ownerser;
@@ -53,6 +55,19 @@ program StaticSignListener(sign)
 	if(!GetObjProperty(sign, "decay"))
 		sign.RefreshHouse();
 	endif
+	RemoveStaticBanTiles(sign);
+	// 2026-12-15: transfer deeds are gone, and the limits were never counted.
+	STH_RemoveTransferDeed(sign);
+	if(GetObjProperty(sign, "Emptying"))
+		// The server stopped while this house was being emptied.
+		STH_ReturnToMarket(sign, GetObjProperty(sign, "Emptying"));
+	elseif(GetObjProperty(sign, "NewHouse"))
+		OpenHouseForSale(sign);
+	else
+		STH_RecountLimits(sign);
+	endif
+	STH_UpdateSignName(sign);
+	sign.RegisterBanWatch();
 	RegisterForSpeechEvents(sign, 30);
 	footage := sign.GetFootage();
 	while(sign)
@@ -65,25 +80,54 @@ program StaticSignListener(sign)
 				SHDebug("Ignored speech: source outside house sign=" + sign.serial);
 			endif
 		endif
-		var decaytime := GetObjProperty(sign, "decay");
+		// 2026-12-15: a house that is for sale has nobody to keep it up and can't decay;
+		// it used to "decay" again every two minutes.
+		if(GetObjProperty(sign, "NewHouse"))
+			cleareventque();
+			continue;
+		endif
+		// 2026-12-15 (review): something could not be packed, or the script doing it was stopped. Try again; it
+		// returns at once while another script is still busy with it.
+		if(GetObjProperty(sign, "Emptying"))
+			STH_ReturnToMarket(sign, GetObjProperty(sign, "Emptying"));
+			cleareventque();
+			continue;
+		endif
+		// 2026-12-14: walking over a ban tile used to refresh the house for the owner
+		// and co-owners; now being inside does.
+		foreach visitor in GetHouseMobiles(sign)
+			if(visitor.acctname && sign.IsCoOwnerOrOwner(visitor))
+				sign.RefreshHouse();
+				break;
+			endif
+		endforeach
 		if(!GetObjProperty(sign, "nodecay"))
-			if(ReadGameClock() > decaytime)
+			if(ReadGameClock() > CInt(GetObjProperty(sign, "decay")))
 				demolish(sign);
-			elseif((decaytime - ReadGameClock()) > 861000)
-				SetObjProperty(sign, "DecayMessage", "[this house is like new]");
-			elseif((decaytime - ReadGameClock()) > 604800)
-				SetObjProperty(sign, "DecayMessage", "[this house is slightly worn]");
-			elseif((decaytime - ReadGameClock()) > 259200)
-				SetObjProperty(sign, "DecayMessage", "[this house is fairly worn]");
-			elseif((decaytime - ReadGameClock()) > 86400)
-				SetObjProperty(sign, "DecayMessage", "[this house is greatly worn]");
-			else
-				SetObjProperty(sign, "DecayMessage", "[this house is in danger of collapsing]");
 			endif
 		endif
+		STH_UpdateSignName(sign);
 		cleareventque();
 	endwhile
 endprogram
+
+// 2026-12-14: ban tiles are gone, :house:banwatch does their job. Takes away the
+// listed ones and any other that points at this sign (a house transfer used to
+// add tiles without listing them), doorsteps included.
+function RemoveStaticBanTiles(sign)
+	foreach tile_serial in GetObjProperty(sign, "bantiles")
+		DestroyItem(SystemFindObjectBySerial(CInt(tile_serial)));
+	endforeach
+	EraseObjProperty(sign, "bantiles");
+	var house_boxes := sign.GetFootage(); // foreach needs a plain variable
+	foreach box in house_boxes
+		foreach tile in ListItemsInBoxOfObjType(0x260FC, box[1] - 5, box[2] - 5, box[3] - 20, box[4] + 5, box[5] + 5, box[6] + 20, sign.realm)
+			if(CInt(GetObjProperty(tile, "signserial")) == sign.serial)
+				DestroyItem(tile);
+			endif
+		endforeach
+	endforeach
+endfunction
 
 function cleareventque()
 	var ev;
@@ -133,7 +177,7 @@ function handle_speech(sign, event)
 	// 	housebanning(sign, event);
 	if((text["i wish to place a trash barrel"]) && (sec >= 2))
 		trashbarrel(sign, event);
-	elseif((text["reveal thyself"]))
+	elseif((text["reveal thyself"]) && (sec >= 1)) // 2026-12-15: friends and up, was anybody inside
 		reveal(sign, event);
 	elseif((text["am i in the house"]))
 		SendSysMessage(who, "Yep. You're in the house.", 1, 88);
@@ -277,16 +321,10 @@ function HouseFunction(sign, event, num)
 		2:	if(GetObjProperty(item, "lockeddown") && (!item.movable))
 				// This must remain first in the list for deeded items.
 				if(DeedObjType)
-					var itemd := CreateItemInBackpack(event.source, CInt(DeedObjType));
-					if(!itemd)
-						SendSysMessageCL(event.source, 1045150, {}, 3, 33);	// "There is not enough room in your backpack for the deed."
+					// 2026-12-15 (review): shared; this copy destroyed what was stored inside.
+					if(!FurnitureToDeed(who, item, 0))
 						return;
 					endif
-					itemd.color := CInt(DeedColor);
-					foreach part in OtherItems
-						thing := SystemFindObjectBySerial(part);
-						DestroyItem(thing);
-					endforeach
 					sign.AddLockdown();
 					return;
 				endif
@@ -307,7 +345,7 @@ function HouseFunction(sign, event, num)
 					ReleaseItem(item);
 					SendSysMessage(who, "That was also secured. It is now released and unsecured.");
 				endif */
-				//EraseObjProperty(item, "houseserial");
+				EraseObjProperty(item, "houseserial");
 				item.movable := 1;
 				EraseObjProperty(item, "lockeddown");
 				if(GetObjProperty(sign, "RemainingLockdowns") < GetObjProperty(sign, "MaxLockdowns") )
@@ -510,6 +548,7 @@ function unsecure(sign, event)
 			SendSysMessage(event.source, "The item is locked down and your house has been credited one secure container.", 1, 66);
 		else
 			item.movable := 1;
+			EraseObjProperty(item, "houseserial");
 			SendSysMessage(event.source, "The item has been unsecured but", 1, 33);
 			SendSysMessage(event.source, "is no longer locked down because you have no more lockdowns available.", 1, 33);
 			SendSysMessage(event.source, "However, your house has been credited one secure container.", 1, 66);
@@ -608,121 +647,27 @@ function housebanning(sign, event)
 	// endif
 endfunction
 
-function demolish(sign)									// Decay timer has ran out. House will go up for sale.
-	var fotage := GetObjProperty(sign, "footage");
-	var itemlist := sign.GetItemsInHouse();
-	SetObjProperty(sign, "lastownername", GetObjProperty(sign, "ownername"));
-	SetObjProperty(sign, "lastownerserial", GetObjProperty(sign, "ownerserial"));
-	var stone;
+// 2026-12-15: the decay timer ran out. Everything inside goes to the owner's escrow,
+// then the house is reset and opened for buyers (include/housereset.inc). Used to
+// drop it all loose in the house and leave the old lock on the doors.
+function demolish(sign)
+	STH_ReturnToMarket(sign, "Your house has decayed");
+endfunction
 
-	// 2026-08-21: this decay path never resolved the owner or destroyed
-	// their keys at all -- unlike the manual redeed (sign/destroy.src),
-	// which already does both. A decayed house left the former owner's
-	// packkey/bankkey alive with a dead LockID.
-	var ownrserial := CInt(GetObjProperty(sign, "ownerserial"));
-	var who := SystemFindObjectBySerial(ownrserial);
-	if(!who)
-		who := SystemFindObjectBySerial(ownrserial, SYSFIND_SEARCH_OFFLINE_MOBILES);
-	endif
-	var lock_ids := {};
-	foreach thing in GetObjProperty(sign, "components")
-		var lockobj := SystemFindObjectBySerial(thing);
-		if(lockobj)
-			var id := GetObjProperty(lockobj, "LockID");
-			if(id)
-				lock_ids.append(id);
-			endif
+// Doors stay open while a house is for sale, so buyers can look inside.
+function OpenHouseForSale(sign)
+	var door_lists := array{"exteriordoors", "components"};
+	foreach list_name in door_lists
+		var door_serials := GetObjProperty(sign, list_name);
+		if(door_serials)
+			foreach door_serial in door_serials
+				var door := SystemFindObjectBySerial(CInt(door_serial));
+				if(door)
+					door.locked := 0;
+				endif
+			endforeach
 		endif
 	endforeach
-	KP_DestroyOwnedKeysForLockIDs(who, CP_BANK_AREA, lock_ids);
-
-	// Account-wide house cap bookkeeping (:house:multihouse_settings), shared
-	// across house/staticHousing/customhousing -- replaces the old
-	// per-package TotalValueOfHouses/HouseValuesCount value tracking.
-	var demolished_acct := GetObjProperty(sign, "owneracct");
-	if(demolished_acct)
-		UnregisterAccountHouseSign(sign, demolished_acct);
-	endif
-
-	// 2026-08-10: decay-timeout teardown previously left friendlist/coowners/
-	// banlist intact (unlike RelinquishHouse/ChangeHouseOwner, which clear
-	// them), so a house that decayed back onto the market kept its previous
-	// owner's friends/co-owners/bans. Fixed here while consolidating onto
-	// the shared core.
-	EraseObjProperty(sign, "owneracct");
-	EraseObjProperty(sign, "ownerserial");
-	EraseObjProperty(sign, "ownername");
-	EraseObjProperty(sign, "friendlist");
-	EraseObjProperty(sign, "coowners");
-	EraseObjProperty(sign, "banlist");
-
-    SetObjProperty(sign, "NewHouse", 1);
-  var builtdeed := SystemFindObjectBySerial(GetObjProperty(sign, "builtdeed"));
-	DestroyItem(builtdeed);
-	EraseObjProperty(sign, "builtdeed");
-
-  foreach thing in itemlist
-    if(thing.objtype == OMEGACACHE_OBJTYPE)
-      // 2026-08-10: decay is terminal/abandoned -- force-clear any Omega
-      // Cache container regardless of stored contents, matching house's own
-      // forced-demolish handling. Erase the house link first so
-      // destroycache.src's "block if non-empty" safety net doesn't leave it
-      // orphaned when the rest of the house disappears around it.
-      EraseObjProperty(thing, "houseserial");
-      DestroyItem(thing);
-    elseif(thing.objtype == 0x15000)
-      // 2026-08-21: house teleporters were never swept for here (or in the
-      // manual redeed, sign/destroy.src) -- mirrors :house:'s own redeed
-      // sweep. Left standing otherwise, with its paired partner elsewhere
-      // left dangling (stale signserial, numhteles never decremented) once
-      // the house resets to "for sale".
-      DemolishTeleporter(thing, who);
-    elseif(GetObjProperty(thing, "houseserial") == sign.serial)
-      if((GetObjProperty(thing, "secure")) && (!thing.movable))
-        EraseObjProperty(thing, "secure");
-        var oldscript := GetObjProperty(thing, "oldscript");
-        if(oldscript == error)
-          oldscript := "";
-        endif
-        thing.usescript := oldscript;
-        thing.movable := 1;
-        EraseObjProperty(thing, "houseserial");
-        EraseObjProperty(thing, "oldscript");
-      elseif((GetObjProperty(thing, "lockeddown")) && (!thing.movable))
-        thing.movable := 1;
-        EraseObjProperty(thing, "houseserial");
-        EraseObjProperty(thing, "lockeddown");
-      elseif((!thing.movable) and (!thing.isa(POLCLASS_DOOR)))
-        if(thing.objtype == 0x2a390)									// A guilstone
-          stone := thing;
-          thing.movable := 1;
-          MoveObjectToLocation(thing, sign.x, sign.y, sign.z, thing.realm, MOVEOBJECT_FORCELOCATION);
-          thing.movable := 0;
-        endif
-      endif
-    endif
-    sleepms(1);
-  endforeach
-  foreach thing in (GetHouseMobiles(sign))
-    if(thing.npctemplate == "playervendor")
-      RevokePrivilege(thing, "invul");
-      thing.kill(); // 2026-12-12: was ApplyRawDamage(hp+n), a no-op above 65535 hp
-    endif
-  endforeach
-  foreach thing in GetObjProperty(sign, "bantiles")
-    var tile := SystemFindObjectBySerial(thing);
-    DestroyItem(tile);
-  endforeach
-  foreach thing in GetObjProperty(sign, "components")
-    var obj := SystemFindObjectBySerial(thing);
-    EraseObjProperty(thing, "LockID");
-    obj.locked := 0;
-  endforeach
-  if(stone)
-    stone.movable := 0;
-    ReleaseItem(stone);
-  endif
-  return;
 endfunction
 
 function reveal(sign, event)
@@ -730,7 +675,7 @@ function reveal(sign, event)
   var holder := 0;
   var who := event.source;
   foreach thing in (GetHouseMobiles(sign))
-    if(thing.hidden)
+    if(thing.hidden && !thing.cmdlevel) // 2026-12-14: never staff
       thing.hidden := 0;
       PrintTextAboveCL(thing, 500814, thing, 3, 33); // You have been revealed!
       holder := holder + 1;

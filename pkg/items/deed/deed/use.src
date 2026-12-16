@@ -34,6 +34,10 @@ program Place_Deeded_Item ( who, deed )
 		return 0;
 	endif
 
+	if ( !DeedHasLockdown ( who, hsign ) )
+		return 0;
+	endif
+
 	var InBackpack := useItem_check ( who, deed, ITEM_INCONTAINER );
 	if(!InBackpack)
 		return 0;
@@ -137,7 +141,29 @@ function BuildandSendOrientGump ( who, deed, sign, targ )
 	BuildItem ( who, deed, sign, targ, buildCFG, RetainColor, input );
 endfunction
 
+// 2026-12-14: a deeded item uses one lockdown. Refused before anything is placed,
+// so the deed isn't used up for an item that can't be locked down.
+function DeedHasLockdown ( who, sign )
+	if ( !sign )
+		return 1;
+	endif
+	if ( GetObjProperty( sign, "Emptying" ) )	// 2026-12-15 (review)
+		SendSysMessage( who, "This house is being emptied.", color := 33 );
+		return 0;
+	endif
+	if ( GetLockdownsLeft( sign ) > 0 )
+		return 1;
+	endif
+	SendSysMessage( who, "The house has no more lockdowns remaining.", color := 33 );
+	return 0;
+endfunction
+
 function BuildItem ( who, deed, sign, targ, buildCFG, RetainColor, direction )
+
+	// Checked again: the facing menu may have been open for a while.
+	if ( !DeedHasLockdown ( who, sign ) )
+		return 0;
+	endif
 
 	var itemname := GetObjProperty( deed , "BaseName" );
 	var deedname := GetObjProperty( deed , "DeedName" );
@@ -195,32 +221,42 @@ function BuildItem ( who, deed, sign, targ, buildCFG, RetainColor, direction )
 		endif
 	endforeach
 
+	// 2026-12-14: the picture an Anniversary Painting showed when it was redeeded
+	// (south graphic; east is one higher).
+	var painting_picture := CInt( GetObjProperty( deed, "PaintingPicture" ) );
+
 	var the_item, failed := 0;
 	if (outside == 0 && founddoor == 0 && founditem == 0 )
 		foreach item in ( component )
 			broken := SplitWords ( item );
 			the_item := CreateItemAtLocation( targ.x + CInt(broken[2]), targ.y + CInt(broken[3]), CInt(zed), CInt(broken[1]), 1, targ.realm );
-			the_item.movable := 0;
-			if ( RetainColor )
-				the_item.color := deed.color;
-			endif
 			if ( !the_item )
 				failed := 1;
 				break;
+			endif
+			the_item.movable := 0;
+			the_item.saveonexit := 0;	// 2026-12-15 (review): until the player says yes; a restart in between left both the furniture and the deed
+			if ( RetainColor )
+				the_item.color := deed.color;
+			endif
+			if ( painting_picture )
+				if ( the_item.objtype == 0xAED9 )
+					the_item.graphic := painting_picture;
+				elseif ( the_item.objtype == 0xAEDA )
+					the_item.graphic := painting_picture + 1;
+				endif
 			endif
 
 			created.Append ( the_item );
 			the_serials.Append ( the_item.serial );
 		endforeach
-	elseif ( failed == 1 )
-		foreach thing in created
-			if ( thing.serial in the_serials )
-				DestroyItem ( thing );
-				SleepMS ( 5 );
-			endif
-		endforeach
-		DestroyItem ( the_item );
-	return 0;
+		// 2026-12-15 (review): this stood in an "elseif" that could never be reached, so the deed was used up
+		// for furniture with a piece missing.
+		if ( failed )
+			destroy_parts ( created );
+			SendSysMessageCL ( who, 1156219, color := 33 ); // You cannot place this there!
+			return 0;
+		endif
 	elseif ( outside == 1 )
 		SendSysMessageCL ( who, 500275, color := 33 ); // You can only build this in a house.
 		return 0;
@@ -232,9 +268,15 @@ function BuildItem ( who, deed, sign, targ, buildCFG, RetainColor, direction )
 		return 0;
 	endif
 
-	if(PlacedWell(who))
+	var keep_it := PlacedWell(who);
+	if ( keep_it )
+		// 2026-12-15 (review): asked again; a co-owner could use up the last lockdown while the question was open.
+		keep_it := DeedHasLockdown ( who, sign );
+	endif
+	if ( keep_it )
 		var created_size := CInt ( created.Size() );
 		foreach part in created
+			part.saveonexit := 1;
 			if ( part.IsKey() )
 				continue;
 			endif

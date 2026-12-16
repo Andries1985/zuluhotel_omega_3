@@ -137,6 +137,9 @@ function ApplyMaterialProperties(byref product_desc, material, is_exceptional, c
 			product_desc.CProps.insert("SlayType",material_desc.SlayType);
 			product_desc.Hitscript := ":combat:slayerscript";
 		endif
+		if (material_desc.Bane)	// 2026-12-15: "Bane Holy" etc. on an ore (hitscriptinc.inc GetBaneMultiplier)
+			product_desc.CProps.insert("Bane",material_desc.Bane);
+		endif
 	elseif(product_desc.ar)
 		foreach cprop in GetConfigStringArray( material_desc , "CProp" );
 			var split_prop := SplitWords( cprop );

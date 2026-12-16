@@ -1,0 +1,75 @@
+// banwatch.src -- one background script that keeps banned players out of every
+// kind of house. Started once at boot by scripts/misc/runalways.src.
+//
+// 2026-12-14: replaces the invisible ban tiles. A deed or custom house already
+// puts a banned player out the moment they step in (walkOn.src, through the
+// house multi). This covers the rest: static houses, which have no multi, and
+// anyone who gets in without stepping in from outside, such as a teleport from
+// one house straight into another. Only houses with somebody on the ban list
+// are looked at (sign.RegisterBanWatch), and only their banned players.
+use uo;
+use os;
+
+const BANWATCH_SECONDS := 3;
+
+program house_banwatch()
+	while (1)
+		sleep(BANWATCH_SECONDS);
+		var watched := GetGlobalProperty("#house_ban_signs");
+		if (watched)
+			foreach sign_serial in watched
+				if (!CheckBannedInHouse(sign_serial))
+					ForgetBanSign(sign_serial);
+				endif
+			endforeach
+		endif
+	endwhile
+endprogram
+
+// Returns 0 when the sign is gone or nobody is banned any more.
+function CheckBannedInHouse(sign_serial)
+	var hsign := SystemFindObjectBySerial(CInt(sign_serial));
+	if (!hsign)
+		return 0;
+	endif
+	var banned := hsign.GetBanList();
+	if (!len(banned))
+		return 0;
+	endif
+	foreach banned_serial in banned
+		var mob := SystemFindObjectBySerial(CInt(banned_serial));
+		if (mob)
+			if (!mob.cmdlevel && hsign.IsObjectInsideHouse(mob))
+				if (hsign.IsBanned(mob))
+					hsign.BootBannedFromHouse(mob);
+				endif
+			endif
+		endif
+	endforeach
+	return 1;
+endfunction
+
+function ForgetBanSign(sign_serial)
+	// Critical: AddBan may be adding a sign to the same list.
+	set_critical(1);
+	// 2026-12-15 (review): a ban added since the check must not lose its sign.
+	var hsign := SystemFindObjectBySerial(CInt(sign_serial));
+	if (hsign)
+		var banned := GetObjProperty(hsign, "banlist");
+		if (banned)
+			if (len(banned))
+				set_critical(0);
+				return;
+			endif
+		endif
+	endif
+	var watched := GetGlobalProperty("#house_ban_signs");
+	if (watched)
+		var idx := sign_serial in watched;
+		if (idx)
+			watched.erase(idx);
+			SetGlobalProperty("#house_ban_signs", watched);
+		endif
+	endif
+	set_critical(0);
+endfunction

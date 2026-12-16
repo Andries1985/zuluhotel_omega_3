@@ -5,6 +5,7 @@ use cfgfile;
 include "include/findcity";
 include ":multicommands:multicommands";
 include ":house:multihouse_settings";
+include "include/housevendors";
 
 //var settings := SH_GetSettingsCfgElem("settings");
 var footage, sign;
@@ -75,6 +76,7 @@ function FindHouseForLocation (x, y, z, map)
 			0x20BCF:
 			0x20BD0:
 			0x260FA:
+			0xFFF4: // 2026-12-14: custom houses, so house teleporter kits work there
 				if (item.IsObjectInsideHouse(struct{"x" := x, "y" := y, "z" := z, "realm" := item.realm}))
 					return item;
 				endif
@@ -126,6 +128,7 @@ function ReleaseLockedDownItem(owner, item)
 		DestroyItem (item);
 	else
 		item.movable := 1;
+		EraseObjProperty (item, "houseserial");	// 2026-12-15 (review): it is in nobody's house any more
 		PrinttextAbovePrivate (item, "(no longer locked down)", owner, 0x3, 0x21);
 		ReleaseItem (item);
 
@@ -245,8 +248,14 @@ function GetHouseMobiles(hsign)
 		// return itemlist;
 	// endif
 	footage := GetObjProperty(hsign, "footage");
+	// 2026-12-15: a static house's floors can be a little uneven; the same tolerance as
+	// IsObjectInsideHouse (:house:multiSign/method.src).
+	var slack := 0;
+	if(hsign.IsStaticHouseSign())
+		slack := 5;
+	endif
 	foreach thing in footage
-		var holder := ListObjectsInBox(thing[1], thing[2], thing[3], thing[4], thing[5],thing[6]);
+		var holder := ListObjectsInBox(thing[1], thing[2], thing[3] - slack, thing[4], thing[5],thing[6], hsign.realm); // 2026-12-14: realm added (searched the old map, found nobody)
 		foreach obj in holder
 			if(obj.isa(POLCLASS_MOBILE))
 				itemlist.append(obj);
@@ -254,6 +263,13 @@ function GetHouseMobiles(hsign)
 		endforeach
 	endforeach
 	return itemlist;
+endfunction
+
+// 2026-12-14: closes every player vendor in a house that is being demolished
+// (CloseVendorList in housevendors.inc: the owner gets stock and gold).
+// Returns how many were told to close.
+function CloseVendorsInHouse(hsign)
+	return CloseVendorList(GetHouseMobiles(hsign));
 endfunction
 
 ///////////////////
@@ -353,7 +369,10 @@ function HouseSecureAccessAllowed( mobile, secure_cont )
 		elseif( hsign.IsACoOwner( mobile ) )
 			mine := 2;
 		elseif( hsign.IsAFriend( mobile ) )
-			mine := 3;
+			// 2026-12-15: needs the secure permission too, as in the other houses.
+			if( hsign.HasHousePermission( mobile, "secure" ) )
+				mine := 3;
+			endif
 		endif
 		if( !mine )
 			return 0;
@@ -364,14 +383,34 @@ function HouseSecureAccessAllowed( mobile, secure_cont )
 	return hsign.HasHousePermission( mobile, "secure" );
 endfunction
 
+// 2026-12-14: the object that counts a house's lockdowns. Classic and static signs
+// point at it with "signserial"; a custom sign has no such property and is the
+// counter itself, which is why deeds never locked anything down there.
+function GetLockdownCounter( sign )
+	var counter := SystemFindObjectBySerial(CInt(GetObjProperty(sign, "signserial")));
+	if(!counter)
+		return sign;
+	endif
+	return counter;
+endfunction
+
+function GetLockdownsLeft( sign )
+	return CInt(GetObjProperty(GetLockdownCounter(sign), "RemainingLockdowns"));
+endfunction
+
 // Fixed for multis.
 function SetLockdownInfo( sign, mobile, item, type := "lockeddown" )
 	type := type;
-	var home := SystemFindObjectBySerial(GetObjProperty(sign, "signserial"));
+	var home := GetLockdownCounter(sign);
+	// 2026-12-14: a custom sign knows its lockdowns by its own serial.
+	var lock_mark := 1;
+	if(sign.objtype == 0xFFF4)
+		lock_mark := sign.serial;
+	endif
     if(GetObjProperty(home, "RemainingLockdowns") > 0)
       if (item.movable == 1)
         item.movable := 0;
-        SetObjProperty(item, "lockeddown", 1);
+        SetObjProperty(item, "lockeddown", lock_mark);
         SetObjProperty(home, "RemainingLockdowns", GetObjProperty(home, "RemainingLockdowns") - 1);
         PrintTextAbove(item, "Locked Down.");
       else

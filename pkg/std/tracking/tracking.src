@@ -135,6 +135,7 @@ program track(who)
 	all_categories.append("Animal");
 	all_categories.append("Animated");
 	all_categories.append("Beholder");
+	all_categories.append("Broodkin");	// 2026-12-15: was Terathan and Ophidian
 	all_categories.append("Champion");
 	all_categories.append("Daemon");
 	all_categories.append("Dragonkin");
@@ -144,12 +145,10 @@ program track(who)
 	all_categories.append("Giantkin");
 	all_categories.append("Human");
 	all_categories.append("Miscellaneous");
-	all_categories.append("Ophidian");
 	all_categories.append("Orc");
 	all_categories.append("Plant");
 	all_categories.append("Ratkin");
 	all_categories.append("Slime");
-	all_categories.append("Terathan");
 	all_categories.append("Townsfolk");	// 2026-10-25: town NPCs' own slayer type (ZH2.5 1.1.5 port)
 	all_categories.append("Troll");
 	all_categories.append("Undead");
@@ -342,6 +341,7 @@ function NormalizeTrackingType(value)
 		"animal":			return "Animal";
 		"animated":			return "Animated";
 		"beholder":			return "Beholder";
+		"broodkin":			return "Broodkin";	// 2026-12-15: was Terathan and Ophidian
 		"champion":			return "Champion";
 		"daemon":			return "Daemon";
 		"dragonkin":		return "Dragonkin";
@@ -351,12 +351,10 @@ function NormalizeTrackingType(value)
 		"giantkin":			return "Giantkin";
 		"human":			return "Human";
 		"miscellaneous":	return "Miscellaneous";
-		"ophidian":			return "Ophidian";
 		"orc":				return "Orc";
 		"plant":			return "Plant";
 		"ratkin":			return "Ratkin";
 		"slime":			return "Slime";
-		"terathan":			return "Terathan";
 		"townsfolk":		return "Townsfolk";	// 2026-10-25 (ZH2.5 1.1.5 port)
 		"troll":			return "Troll";
 		"undead":			return "Undead";

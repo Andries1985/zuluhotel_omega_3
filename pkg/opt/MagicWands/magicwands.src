@@ -12,6 +12,7 @@ use cfgfile;
 include "include/client";
 include "include/attributes";
 include "getspellid";
+include "include/spelldata";	// ScrollSpellReachedCast
 
 program magicwands( who, item )
 
@@ -28,7 +29,6 @@ if(!ReserveItem(item)) return; endif
 	var sx := who.x;
 	var sy := who.y;
 	var sz := who.z;
-	var smana := GetMana(who);
 
     	if (charges)
         	var spellid := GetSpellId( item );
@@ -40,8 +40,8 @@ if(!ReserveItem(item)) return; endif
 		while ( loop > 500)
 			loop := loop - 1000;
 			sleep(1);
-			if ((GetHP(who) < shp ) and (smana>70))
-				Sendsysmessage( who , "Your were interrupted while casting!");
+			if ( GetHP(who) < shp )	// 2026-12-14: any damage interrupts (it needed 70+ mana at the start)
+				Sendsysmessage( who , "You were interrupted while casting!");
 				PlayObjectCenteredEffect(who, 0x3735, 7, 7);
 				PlaySoundEffect(who, 0x05b);
 				return;
@@ -50,8 +50,8 @@ if(!ReserveItem(item)) return; endif
 		endwhile
 	
 		sleepms(loop);
-		if ((GetHP(who) < shp ) and (smana>70))
-			Sendsysmessage( who , "Your were interrupted while casting!");
+		if ( GetHP(who) < shp )	// 2026-12-14: any damage interrupts (it needed 70+ mana at the start)
+			Sendsysmessage( who , "You were interrupted while casting!");
 			PlayObjectCenteredEffect(who, 0x3735, 7, 7);
 			PlaySoundEffect(who, 0x05b);
 			return;
@@ -66,7 +66,15 @@ if(!ReserveItem(item)) return; endif
         	// circle limit for the next 30 s, so any character can use any wand.
         	SetObjProperty( who, "CastingOpts", {"NOREGS", "NOMANA", "NOSKILL"} );
         	SetObjProperty( who, "#WandCast", ReadGameClock() + 30 );
-        	start_script( ":spells:"+scriptis(spellid) , who );
+        	var spell_process := start_script( ":spells:"+scriptis(spellid) , who );
+		// 2026-12-15 (review): a spell that refuses before TryToCast (an anti-magic area, Recall where it is
+		// forbidden) left the options behind, so the next spell from a book was free. The charge is given back.
+		if( !ScrollSpellReachedCast( who, spell_process ) )
+			EraseObjProperty( who, "CastingOpts" );
+			EraseObjProperty( who, "#WandCast" );
+			SetObjProperty( item, "charges", charges + 1 );
+			return;
+		endif
         	
 		if (charges == 0)
         		PrintTextAbovePrivate( item, "That is out of charges", who );
