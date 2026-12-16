@@ -8,12 +8,13 @@ Date: 2026-12-12
 
 ## Scope Summary
 
-- Total files changed: 251 (70 added, 181 modified, 0 deleted, 0 renamed), the four patch-note documents included.
+- Total files changed: 252 (70 added, 182 modified, 0 deleted, 0 renamed), the four patch-note documents included.
   - Code commit `9f35a3f`: 1 file, +2 / -1 (`git show --shortstat 9f35a3f`).
   - Interior decorator / RotateTo commit `988d1b8`: 11 code and config files, +432 / -1084, plus the four notes documents.
   - House sign / decorating panel commit `211391f`: 9 code and config files (3 added), +359 / -682, plus the four notes documents.
   - Spell and skill fixes, gazers rework and review fixes: 57 script and config files (3 added), +2499 / -621, plus the four notes documents.
   - Container rate and crafting menu fixes: 4 script and config files, +63 / -11.
+  - Crafting menu speed: 2 script files, +133 / -99.
   - Anniversary Painting: 5 new files, plus `rewards.cfg` and the deed `itemdesc.cfg`.
   - Ratkin and Elementals defence profiles: 2 config files, +946 / -563.
   - Slayer armour change and Bane ores: 5 script and config files, +52 / -2.
@@ -44,7 +45,8 @@ Date: 2026-12-12
   - `7a1a781` Healers stay within 5 tiles of their spawnpoint
   - `6a0252d` Test bed: monsters are back after 5 minutes
   - `0ed1404`, `fbaa13e`, `a4323b9` Script to import a live character into a beta save
-  - The last commit: live clothing and dragon armour, the import script's colours, these notes
+  - `679c345` Live clothing and dragon armour, the import script's colours, notes
+  - The last commit: crafting menu speed, these notes
 - Merge commits: `829fd77` (PR #131, Patch-3.1.9 into develop) carries no changes of its own.
 
 ---
@@ -134,6 +136,7 @@ Legend: A = added, M = modified, D = deleted, R = renamed.
 | M | `pkg/systems/combat/mainhit.src` |
 | M | `pkg/items/containers/include/canRemove.inc` |
 | M | `pkg/systems/crafting/include/craftmenu.inc` |
+| M | `pkg/opt/omegacache/omegacache.inc` |
 | M | `pkg/std/carpentry/carpentry.cfg` |
 | M | `pkg/items/deed/config/itemdesc.cfg` |
 | A | `pkg/items/anniversaryPainting/pkg.cfg` |
@@ -475,18 +478,23 @@ Expected impact:
 Files involved:
 - `pkg/items/containers/include/canRemove.inc`
 - `pkg/systems/crafting/include/craftmenu.inc`
+- `pkg/opt/omegacache/omegacache.inc`
 - `pkg/std/carpentry/carpentry.cfg`
 - `pkg/items/deed/config/itemdesc.cfg`
 
 Notable functional changes:
 - `Anti_Fast_Loot` (called by `container/canRemove` and `bookshelf/canRemove`, so also by the backpack) allowed 1 player lift per second. Now `FAST_LOOT_MAX_PER_SECOND` = 3 per clock second, as `antiloot.inc` does for corpses. `#Looting` on the mobile changes from a number to `{ clock second, count }`. `#FastLooting` still bypasses the limit. Script moves were already exempt. ZH2.5 has no limit on containers, only on corpses.
 - `CraftMenu_ShowCategoryGump` always opened on category 1, page 1, so Back from the detail gump lost the player's place. Picking a recipe now stores its category and page in `craftmenu_last_cat` / `craftmenu_last_page` (script globals, so a new crafting session starts at the top), and the next call opens there. The client always opens a gump on page 1, so `CraftMenu_GumpPage` swaps that page's number with the first page's. No caller changed.
+- Crafting menu speed (2026-12-16; the beta logs of 10 to 16 December had about 390 runaway warnings from crafting scripts, some 70% of them in this loop). The family totals asked `GetStoredAmountByObjtype` for every objtype, and each call read the whole Omega Cache: about 110 reads to open Tinkering. New `GetStoredTotals` (`omegacache.inc`) adds up every objtype in one pass, minus leases. `CraftMenu_LoadStock` keeps that and one pass over the backpack for the length of a gump build; the totals, the default picks and the material picker look amounts up there. The recipe page drops it after every click. Make Max and the crafting loops still count live.
+- `CraftMenu_HideObjtypeCandidates` listed 0x702F and 0x7030 twice (also inside `UOBJ_HIDES_START` to `UOBJ_HIDES_END`), so Balrog and Daemon hides in the cache counted double.
+- `CraftMenu_GetCachedAccess` returns no cache when `omegacache_no_autodraw` is set. The family totals counted it anyway and listed recipes that could not be made.
 - `carpentry.cfg` 0x2D4A (Decorative Acorn): Category `Ingot: Large Statues` -> `Log: Miscellaneous Items`. It was the only recipe left there after the statues moved to Tinkering, and it is made from logs.
 - Deed 0xDEED00C (Rose Rug): `BuildCFG` `:deed:built/rose` -> `:deed:built/roseRug`. The old file never existed. A script checked every deed's `BuildCFG`: the only other one missing was 0xDEED048 (section 8).
 
 Expected impact:
 - Normal sorting in a bag is no longer refused; lifting more than 3 items within one second still is.
 - Back keeps the player's place in all eight crafts on the shared menu.
+- Those menus open faster beside a full Omega Cache, and list only what can be made.
 - Existing and new Rose Rug deeds can be placed.
 
 ### 8. Ratkin and Elementals defence profiles
@@ -901,7 +909,9 @@ Expected impact:
 - Live clothing, character import: a forced full compile on 2026-12-16 (1447 scripts) gave 0 errors and only the 4 known `HALT_THRESHOLD` warnings. A script checked that each of the 23 pieces is defined once and has one recipe, and that every loot name has an item. Three don't, all older than this patch: `ArtisansHammerofSignus` and `MassShuriken` (`GMWeapon`) and `Questtoken`; a pick on one drops nothing.
 - Character import: 16 live characters were imported into a copy of the server, logged in, saved and compared. No item or class level was lost. Seen in the real client for the first ones.
 - Platemail legs and short spears: confirmed in the real client on 2026-12-15.
+- Crafting menu speed (2026-12-16): read against the engine source only. Not compiled and not tested in game yet.
 - Not tested in game, unless it says so. Checks owed:
+  - Crafting menus beside a full Omega Cache: every menu shows the right amounts; pick another material, then Make Now and Make Max; without plain material the recipe starts on the one you have most of; 5 Balrog hides in the cache count as 5; with the cache turned off in `.cache` only the backpack counts.
   - Live clothing: `.testclothing`, put on one piece of each bag as a man and as a woman. Smith a dragon breastplate and sew a kimono and elven boots. Order a guild uniform of a new piece.
   - Test bed: run in a copy of the server with an empty world and a test client on 2026-12-15. Building ratkin, gazers and broodkin, travel, pads, gates, line of sight over the fence both ways, a fight, dying, an escaped monster going back, the respawn timer (10 minutes then, 5 now), `respawn`, removing, and a save and restart all worked. 22 monsters with abilities (21 bosses and specials of the Broodkin and the Eye Tyrant Matriarch) were each fought for about half a minute without a script error left. Still owed in the real client: how it looks, and shooting over the fence.
   - Custom house design check: run in the same server copy on 2026-12-15 with a test client. A wall, a floor, a staircase and a roof piece went in; a forge, a tree, a floor tile on the border, two foreign multis and a forge sent as a roof were refused, and the design kept none of them. Erase and commit worked.

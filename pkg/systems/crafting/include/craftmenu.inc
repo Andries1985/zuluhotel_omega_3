@@ -71,11 +71,15 @@
 // recipes (tailoring.cfg), that was measured taking several seconds to
 // build one gump. CraftMenu_CanMakeElement/HasEnoughOfSlot/GetFamilyTotal/
 // GetFixedMaterialTotal all take an optional `cache` dictionary (keyed by
-// "family:<type>" or "fixed:<objtype>") -- CraftMenu_ShowCategoryGump builds
+// "family:<type>") -- CraftMenu_ShowCategoryGump builds
 // one and passes it through its whole counting pass, so each distinct
 // material is only ever totalled once per gump build. Pass 0 (the default)
 // to skip caching for one-off calls (CraftMenu_ShowDetailGump only ever
 // resolves the one recipe's own slots, so it doesn't need this).
+// 2026-12-16: the totals themselves come from CraftMenu_LoadStock: the
+// backpack and the Omega Cache are each read once per gump build, and every
+// material is looked up in that. Before, each objtype of each family read the
+// whole cache again.
 
 use uo;
 use os;
@@ -326,17 +330,7 @@ function CraftMenu_ResolveFamilyDefault( character, materialType, byref cache )
 	// like "random" flip-flopping but is really just a real stock change
 	// reacted to correctly.
 	var options := CraftMenu_EnumerateFamilyOptions( character, materialType, cache );
-	var best;
-	var bestTotal := 0;
-	foreach opt in options
-		var req := CraftMenu_FamilyOptionToRequest( character, materialType, opt, cache );
-		var total := GetAvailableResource(character, req).total;
-		if( total > bestTotal )
-			bestTotal := total;
-			best := req;
-		endif
-	endforeach
-	return best;
+	return CraftMenu_BestOptionRequest( character, materialType, options, cache );
 endfunction
 
 
@@ -359,9 +353,81 @@ function CraftMenu_GetCachedAccess( character, byref cache )
 	if( cache.Exists("access") )
 		return cache["access"];
 	endif
-	var access := FindAccessibleContainer( character, array{REMOVE_FROM_SECURE} );
+	// 2026-12-16: no cache with autodraw off. The family totals counted it anyway
+	// and listed recipes that could not be made.
+	var access := 0;
+	if( !GetObjProperty( character, "omegacache_no_autodraw" ) )
+		access := FindAccessibleContainer( character, array{REMOVE_FROM_SECURE} );
+	endif
 	cache["access"] := access;
 	return access;
+endfunction
+
+
+// 2026-12-16: reads the backpack and the Omega Cache once into two
+// dictionaries (objtype -> amount) kept in cache. Only for what the gumps show
+// and pick by default: Make Max and the crafting itself still count live.
+function CraftMenu_LoadStock( character, byref cache )
+	if( cache.Exists("stock_pack") )
+		return;
+	endif
+
+	var pack_totals := dictionary{};
+	foreach item in EnumerateItemsInContainer( character.backpack )
+		var pack_type := CInt(item.objtype);
+		pack_totals[pack_type] := CInt(pack_totals[pack_type]) + item.amount;
+	endforeach
+
+	var stored_totals := dictionary{};
+	var access := CraftMenu_GetCachedAccess( character, cache );
+	if( access )
+		stored_totals := GetStoredTotals( access.df );
+	endif
+
+	cache["stock_pack"] := pack_totals;
+	cache["stock_stored"] := stored_totals;
+endfunction
+
+
+// The amount of one objtype in the Omega Cache.
+function CraftMenu_StoredAmount( character, objtype, byref cache )
+	CraftMenu_LoadStock( character, cache );
+	return CInt( cache["stock_stored"][CInt(objtype)] );
+endfunction
+
+
+// The amount of one objtype in the backpack and the Omega Cache together.
+function CraftMenu_StockTotal( character, objtype, byref cache )
+	CraftMenu_LoadStock( character, cache );
+	return CInt( cache["stock_pack"][CInt(objtype)] ) + CInt( cache["stock_stored"][CInt(objtype)] );
+endfunction
+
+
+// Call after a gump was open: the player may have moved materials meanwhile.
+function CraftMenu_ForgetStock( byref cache )
+	if( cache.Exists("stock_pack") )
+		cache.erase("stock_pack");
+		cache.erase("stock_stored");
+	endif
+endfunction
+
+
+// A request for the option the player has the most of; on a tie the first one
+// wins (see CraftMenu_ResolveFamilyDefault). 0 without options.
+function CraftMenu_BestOptionRequest( character, materialType, options, byref cache )
+	var best_opt := 0;
+	var bestTotal := 0;
+	foreach opt in options
+		var total := CraftMenu_StockTotal( character, opt.objtype, cache );
+		if( total > bestTotal )
+			bestTotal := total;
+			best_opt := opt;
+		endif
+	endforeach
+	if( !bestTotal )
+		return 0;
+	endif
+	return CraftMenu_FamilyOptionToRequest( character, materialType, best_opt, cache );
 endfunction
 
 
@@ -375,11 +441,11 @@ function CraftMenu_GetLogFamilyTotal( character, byref cache )
 
 	var access := CraftMenu_GetCachedAccess( character, cache );
 	if( access )
-		total := total + GetStoredAmountByObjtype( access.df, UOBJ_LOGS, 0 );
-		total := total + GetStoredAmountByObjtype( access.df, UOBJ_LOGS_GODDESS, 0 );
+		total := total + CraftMenu_StoredAmount( character, UOBJ_LOGS, cache );
+		total := total + CraftMenu_StoredAmount( character, UOBJ_LOGS_GODDESS, cache );
 		var c;
 		for( c := UOBJ_LOGS_START; c <= UOBJ_LOGS_END; c := c + 1 )
-			total := total + GetStoredAmountByObjtype( access.df, c, 0 );
+			total := total + CraftMenu_StoredAmount( character, c, cache );
 		endfor
 	endif
 
@@ -410,7 +476,7 @@ function CraftMenu_EnumerateLogOptions( character, byref cache )
 		endfor
 		foreach ot in candidates
 			if( !seen[CInt(ot)] )
-				var amt := GetStoredAmountByObjtype( access.df, ot, 0 );
+				var amt := CraftMenu_StoredAmount( character, ot, cache );
 				if( amt > 0 )
 					seen[CInt(ot)] := 1;
 					options.append( struct{ objtype := CInt(ot), item := 0 } );
@@ -432,23 +498,12 @@ endfunction
 
 
 function CraftMenu_ResolveLogDefault( character, byref cache )
-	var plainRequest := CraftMenu_GetMaterialRequest( character, UOBJ_LOGS, cache );
-	if( GetAvailableResource(character, plainRequest).total > 0 )
-		return plainRequest;
+	if( CraftMenu_StockTotal( character, UOBJ_LOGS, cache ) > 0 )
+		return CraftMenu_GetMaterialRequest( character, UOBJ_LOGS, cache );
 	endif
 
 	var options := CraftMenu_EnumerateLogOptions( character, cache );
-	var best;
-	var bestTotal := 0;
-	foreach opt in options
-		var req := CraftMenu_LogOptionToRequest( character, opt, cache );
-		var total := GetAvailableResource(character, req).total;
-		if( total > bestTotal )
-			bestTotal := total;
-			best := req;
-		endif
-	endforeach
-	return best;
+	return CraftMenu_BestOptionRequest( character, "Log", options, cache );
 endfunction
 
 
@@ -484,7 +539,7 @@ function CraftMenu_GetIngotFamilyTotal( character, byref cache )
 	var access := CraftMenu_GetCachedAccess( character, cache );
 	if( access )
 		foreach ot in CraftMenu_IngotObjtypeCandidates()
-			total := total + GetStoredAmountByObjtype( access.df, ot, 0 );
+			total := total + CraftMenu_StoredAmount( character, ot, cache );
 		endforeach
 	endif
 
@@ -507,7 +562,7 @@ function CraftMenu_EnumerateIngotOptions( character, byref cache )
 	if( access )
 		foreach ot in CraftMenu_IngotObjtypeCandidates()
 			if( !seen[CInt(ot)] )
-				var amt := GetStoredAmountByObjtype( access.df, ot, 0 );
+				var amt := CraftMenu_StoredAmount( character, ot, cache );
 				if( amt > 0 )
 					seen[CInt(ot)] := 1;
 					options.append( struct{ objtype := CInt(ot), item := 0 } );
@@ -532,23 +587,12 @@ endfunction
 // default; otherwise fall back to whichever ingot the player has the most
 // of, same shape as CraftMenu_ResolveLogDefault.
 function CraftMenu_ResolveIngotDefault( character, byref cache )
-	var plainRequest := CraftMenu_GetMaterialRequest( character, UOBJ_IRON_INGOT, cache );
-	if( GetAvailableResource(character, plainRequest).total > 0 )
-		return plainRequest;
+	if( CraftMenu_StockTotal( character, UOBJ_IRON_INGOT, cache ) > 0 )
+		return CraftMenu_GetMaterialRequest( character, UOBJ_IRON_INGOT, cache );
 	endif
 
 	var options := CraftMenu_EnumerateIngotOptions( character, cache );
-	var best;
-	var bestTotal := 0;
-	foreach opt in options
-		var req := CraftMenu_IngotOptionToRequest( character, opt, cache );
-		var total := GetAvailableResource(character, req).total;
-		if( total > bestTotal )
-			bestTotal := total;
-			best := req;
-		endif
-	endforeach
-	return best;
+	return CraftMenu_BestOptionRequest( character, "Ingot", options, cache );
 endfunction
 
 
@@ -561,7 +605,7 @@ endfunction
 // it (see itemutil.inc's IsHide for why -- Orc/Terathan/Angel/Silver Dragon
 // hides aren't contiguous with the rest).
 function CraftMenu_HideObjtypeCandidates()
-	var candidates := array{ UOBJ_HIDE1, UOBJ_HIDE2, 0x702f, 0xdc13, 0xdc0a, 0x7030, 0xff17, 0xff18 };
+	var candidates := array{ UOBJ_HIDE1, UOBJ_HIDE2, 0xdc13, 0xdc0a, 0xff17, 0xff18 }; // 2026-12-16: 0x702f and 0x7030 are in the range below and counted twice
 	var c;
 	for( c := UOBJ_HIDES_START; c <= UOBJ_HIDES_END; c := c + 1 )
 		candidates.append(c);
@@ -581,7 +625,7 @@ function CraftMenu_GetHideFamilyTotal( character, byref cache )
 	var access := CraftMenu_GetCachedAccess( character, cache );
 	if( access )
 		foreach ot in CraftMenu_HideObjtypeCandidates()
-			total := total + GetStoredAmountByObjtype( access.df, ot, 0 );
+			total := total + CraftMenu_StoredAmount( character, ot, cache );
 		endforeach
 	endif
 
@@ -604,7 +648,7 @@ function CraftMenu_EnumerateHideOptions( character, byref cache )
 	if( access )
 		foreach ot in CraftMenu_HideObjtypeCandidates()
 			if( !seen[CInt(ot)] )
-				var amt := GetStoredAmountByObjtype( access.df, ot, 0 );
+				var amt := CraftMenu_StoredAmount( character, ot, cache );
 				if( amt > 0 )
 					seen[CInt(ot)] := 1;
 					options.append( struct{ objtype := CInt(ot), item := 0 } );
@@ -631,28 +675,16 @@ endfunction
 // hide the player has the most of, same shape as CraftMenu_ResolveLogDefault
 // and CraftMenu_ResolveClothDefault.
 function CraftMenu_ResolveHideDefault( character, byref cache )
-	var plainRequest := CraftMenu_GetMaterialRequest( character, UOBJ_HIDE1, cache );
-	if( GetAvailableResource(character, plainRequest).total > 0 )
-		return plainRequest;
+	if( CraftMenu_StockTotal( character, UOBJ_HIDE1, cache ) > 0 )
+		return CraftMenu_GetMaterialRequest( character, UOBJ_HIDE1, cache );
 	endif
 
-	var altRequest := CraftMenu_GetMaterialRequest( character, UOBJ_HIDE2, cache );
-	if( GetAvailableResource(character, altRequest).total > 0 )
-		return altRequest;
+	if( CraftMenu_StockTotal( character, UOBJ_HIDE2, cache ) > 0 )
+		return CraftMenu_GetMaterialRequest( character, UOBJ_HIDE2, cache );
 	endif
 
 	var options := CraftMenu_EnumerateHideOptions( character, cache );
-	var best;
-	var bestTotal := 0;
-	foreach opt in options
-		var req := CraftMenu_HideOptionToRequest( character, opt, cache );
-		var total := GetAvailableResource(character, req).total;
-		if( total > bestTotal )
-			bestTotal := total;
-			best := req;
-		endif
-	endforeach
-	return best;
+	return CraftMenu_BestOptionRequest( character, "Hide", options, cache );
 endfunction
 
 
@@ -697,7 +729,7 @@ function CraftMenu_GetClothFamilyTotal( character, byref cache )
 	var access := CraftMenu_GetCachedAccess( character, cache );
 	if( access )
 		foreach ot in CraftMenu_ClothObjtypeCandidates()
-			total := total + GetStoredAmountByObjtype( access.df, ot, 0 );
+			total := total + CraftMenu_StoredAmount( character, ot, cache );
 		endforeach
 	endif
 
@@ -720,7 +752,7 @@ function CraftMenu_EnumerateClothOptions( character, byref cache )
 	if( access )
 		foreach ot in CraftMenu_ClothObjtypeCandidates()
 			if( !seen[CInt(ot)] )
-				var amt := GetStoredAmountByObjtype( access.df, ot, 0 );
+				var amt := CraftMenu_StoredAmount( character, ot, cache );
 				if( amt > 0 )
 					seen[CInt(ot)] := 1;
 					options.append( struct{ objtype := CInt(ot), item := 0 } );
@@ -745,23 +777,12 @@ endfunction
 // produces; otherwise fall back to whichever cloth graphic the player has
 // the most of, same shape as CraftMenu_ResolveLogDefault.
 function CraftMenu_ResolveClothDefault( character, byref cache )
-	var plainRequest := CraftMenu_GetMaterialRequest( character, UOBJ_MUTLI_CLOTH, cache );
-	if( GetAvailableResource(character, plainRequest).total > 0 )
-		return plainRequest;
+	if( CraftMenu_StockTotal( character, UOBJ_MUTLI_CLOTH, cache ) > 0 )
+		return CraftMenu_GetMaterialRequest( character, UOBJ_MUTLI_CLOTH, cache );
 	endif
 
 	var options := CraftMenu_EnumerateClothOptions( character, cache );
-	var best;
-	var bestTotal := 0;
-	foreach opt in options
-		var req := CraftMenu_ClothOptionToRequest( character, opt, cache );
-		var total := GetAvailableResource(character, req).total;
-		if( total > bestTotal )
-			bestTotal := total;
-			best := req;
-		endif
-	endforeach
-	return best;
+	return CraftMenu_BestOptionRequest( character, "Cloth", options, cache );
 endfunction
 
 
@@ -806,8 +827,7 @@ function CraftMenu_PickFamilyMaterial( character, materialType, byref cache )
 		var idx;
 		for( idx := startIdx; idx <= endIdx; idx := idx + 1 )
 			var opt := options[idx+1];
-			var req := CraftMenu_FamilyOptionToRequest( character, materialType, opt, cache );
-			var amt := GetAvailableResource(character, req).total;
+			var amt := CraftMenu_StockTotal( character, opt.objtype, cache );
 			var name := CraftMenu_FamilyOptionDisplayName( materialType, opt.objtype );
 			GFAddButton( gump, 16, y, 4005, 4007, GF_CLOSE_BTN, CRAFTMENU_BTN_MATERIAL_BASE + idx );
 			CraftMenu_Text( gump, 50, y, 350, name + " (" + amt + ")" );
@@ -952,7 +972,7 @@ function CraftMenu_GetGroupFamilyTotal( character, materialType, byref cache )
 			if( worths.Exists(CInt(ot)) )
 				stored_worth := worths[CInt(ot)];
 			endif
-			total := total + GetStoredAmountByObjtype( access.df, ot, 0 ) * stored_worth;
+			total := total + CraftMenu_StoredAmount( character, ot, cache ) * stored_worth;
 		endforeach
 	endif
 
@@ -977,7 +997,7 @@ function CraftMenu_EnumerateGroupOptions( character, materialType, byref cache )
 	if( access )
 		foreach ot in candidates
 			if( !seen.Exists(CInt(ot)) )
-				if( GetStoredAmountByObjtype( access.df, ot, 0 ) > 0 )
+				if( CraftMenu_StoredAmount( character, ot, cache ) > 0 )
 					seen[CInt(ot)] := 1;
 					options.append( struct{ objtype := CInt(ot), item := 0 } );
 				endif
@@ -999,9 +1019,8 @@ endfunction
 
 function CraftMenu_ResolveGroupDefault( character, materialType, byref cache )
 	foreach ot in CraftMenu_GroupObjtypeCandidates( materialType )
-		var req := CraftMenu_GetMaterialRequest( character, ot, cache );
-		if( GetAvailableResource(character, req).total > 0 )
-			return req;
+		if( CraftMenu_StockTotal( character, ot, cache ) > 0 )
+			return CraftMenu_GetMaterialRequest( character, ot, cache );
 		endif
 	endforeach
 	return 0;
@@ -1109,15 +1128,7 @@ endfunction
 
 
 function CraftMenu_GetFixedMaterialTotal( character, objtype, byref cache )
-	var cacheKey := "fixed:" + CStr(CInt(objtype));
-	if( cache.Exists(cacheKey) )
-		return cache[cacheKey];
-	endif
-
-	var total := GetAvailableResource( character, CraftMenu_GetMaterialRequest(character, objtype, cache) ).total;
-
-	cache[cacheKey] := total;
-	return total;
+	return CraftMenu_StockTotal( character, objtype, cache );
 endfunction
 
 
@@ -1990,6 +2001,7 @@ function CraftMenu_ShowDetailGump( character, cfg, objtype, skill_id, skill_labe
 		endif
 
 		var result := GFSendGump( character, gump );
+		CraftMenu_ForgetStock( cache ); // 2026-12-16: it may have been open for a while
 		if( !result )
 			return 0;
 		endif

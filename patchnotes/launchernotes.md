@@ -283,6 +283,9 @@ Sorting your bags is quicker, and the crafting menus remember where you were.
 
 - You can now take 3 items per second out of backpacks, bags, chests and bookcases, the same rate as corpses. Before, it was 1 per second, and sorting your own backpack kept refusing to pick items up.
 - **Back** in a crafting menu returns you to the category and page you were looking at, instead of the first category. This works in every craft that uses the new menu: Alchemy, Alchemy Plus, Blacksmithy, Bowcraft, Carpentry, Refinement, Tailoring and Tinkering.
+- **Crafting menus open faster** when you work beside a full Omega Cache.
+- Balrog and Daemon hides in your Omega Cache are counted once in the Tailoring menu. They used to count double, so it could list things you did not have enough hides for.
+- If you turned off crafting from the Omega Cache with `.cache`, the menus now count only what is in your backpack.
 - **Carpentry:** the Decorative Acorn is now under "Log: Miscellaneous Items". It was the only item left in "Ingot: Large Statues", so that category is gone.
 - **Rose Rug** deeds can be placed again, including the ones you already have.
 
@@ -358,7 +361,7 @@ NPC vendors were missing a lot of goods. Their shops now match the live shard mu
 - **Static houses:** the sign's lock and secure buttons work, limits count, and giving up a house sends your things to `.escrow`.
 - **Monster test bed:** `.testbed` takes you to a fenced pen for every new monster.
 - **Furniture and house transfers:** releasing or redeeding furniture never destroys its contents, deeds keep maker, quality and colour, and a guild house can't be sold while the guild uses it.
-- **Containers and crafting menus:** take 3 items per second out of containers, Back returns to the category and page you were on, the Decorative Acorn moved to "Log: Miscellaneous Items", and Rose Rug deeds work.
+- **Containers and crafting menus:** take 3 items per second out of containers, crafting menus open faster beside a full Omega Cache, Back returns to the category and page you were on, the Decorative Acorn moved to "Log: Miscellaneous Items", and Rose Rug deeds work.
 - **Anniversary Paintings:** a wall painting with 20 pictures to switch between, for 10 Omega Tokens or 360 Bulk Order points.
 - **Wrong-map fixes:** following vendors, arena logouts, static house vendors and "reveal thyself", and several missing hit effects.
 - **Shops restocked:** seeds, potions, tools, food, keys and more are back at the vendors, bandages moved to the provisioner and innkeeper, and barbers are replaced by `.hairshop`.

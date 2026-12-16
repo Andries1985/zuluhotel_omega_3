@@ -604,6 +604,28 @@ function GetStoredAmountByObjtype(df, objtype, exclude_lease_key := 0)
 	return total;
 endfunction
 
+// 2026-12-16: what GetStoredAmountByObjtype gives, for every objtype in the cache at once: objtype -> amount. The crafting
+// menus asked it for 100 or so materials, and each question read the whole cache again (beta logs: runaway warnings).
+function GetStoredTotals(df)
+	var stored_totals := dictionary{};
+	var lease_totals := GetLeaseTotals(df);
+	foreach key in (df.Keys())
+		if(key[1, 3] == "RL#")
+			continue;
+		endif
+		var elem := df.FindElement(key);
+		if(!elem)
+			continue;
+		endif
+		var available := CInt(elem.GetProp("qty")) - CInt(lease_totals[key]);
+		if(available > 0)
+			var stored_type := CInt(key[1, Find(key, "|", 1) - 1]);
+			stored_totals[stored_type] := CInt(stored_totals[stored_type]) + available;
+		endif
+	endforeach
+	return stored_totals;
+endfunction
+
 // Returns all item keys in the DataFile (excludes lease keys).
 function GetAllStored(df)
 	var keys := df.Keys();
