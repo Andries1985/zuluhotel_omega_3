@@ -20,7 +20,8 @@ What it does, and why:
 - Map "britannia" (live) becomes "britannia_alt": on ZH3 "britannia" is the empty test map.
 - Keys and talismans stay behind, and so do runebooks and key rings (--skip "" brings those two, runes on britannia_alt).
 - Timers are erased: they count from the live server's clock, years ahead of a beta world's.
-- Links to things that stay behind (house, boat, guild title, henchman, mount) are erased.
+- Links to things that stay behind (house, boat, guild title, henchman, mount) are erased. Guild uniforms stay behind too,
+  and gear with a uniform woven into it gets its own colour back.
 - Serials already in use in the target world are replaced.
 """
 
@@ -50,8 +51,9 @@ RENAMED = {
     0xA36F: 0x2277,  # Night Sight
     0xA370: 0x2278,  # Teleport
 }
-# Same number and same thing, only the itemdesc name differs: backpack, pouch, key ring, marked recall rune, pet ticket.
-SAME_THING = {0xE75, 0xE79, 0x1011, 0x1F14, 0xDF0C}
+# Same number and same thing, only the itemdesc name differs: backpack, pouch, key ring, marked and blank
+# recall rune, pet ticket.
+SAME_THING = {0xE75, 0xE79, 0x1011, 0x1F14, 0x1F17, 0xDF0C}
 MARKED_RUNE = 0x1F14
 # Pieces ZH3 does not have, turned into the nearest one it does have: live objtype -> (ZH3 objtype, old words, new words).
 # The magic stays; name, picture and the penalties of the material become those of the new piece, and the hit points are
@@ -69,6 +71,7 @@ CONVERTED = {
     0x3173: (0x1F03, "Elven Robe", "Robe"),
     0x3174: (0x1F03, "Elven Robe", "Robe"),
     0x25EA: (0x1517, "Checkered Shirt", "Shirt"),
+    0x3172: (0x153F, "Elven Glasses", "Bandana"),  # the plain head piece with the same armour
     # samurai clothes: the normal piece worn in the same slot
     0x2782: (0x1F03, "Male Kimono", "Robe"),
     0x279C: (0x1F03, "Hakama-Shita", "Robe"),
@@ -78,8 +81,6 @@ CONVERTED = {
 }
 # House, boat and chest keys: their locks are on live.
 KEYS = {0x100E, 0x100F, 0x1010, 0x1012, 0x1013}
-# ZH2.5 mount diamonds became Omega Mount certificates, which start fresh: objtype -> MountKind.
-MOUNT_DIAMONDS = {0x8A28: (0x4000B2, "wolf")}
 
 # Class skills that differ: a ZH3 Thief needs these two where ZH2.5 counted Detecting Hidden and Snooping.
 # Skill -> its slot in pScrollMatrix, which lifts the cap of 130 (attributes.inc, NormalizeSkillAndSlot).
@@ -184,6 +185,15 @@ def graphic_of(objtype, block):
         return objtype
 
 
+def unentwine(item):
+    """What UnEntwine (guilduniform.inc) does: without a guild the piece could never be put on again."""
+    colour = next((v.split(None, 1)[1] for k, v in item if k == "CProp" and cprop_name(v) == "OriginalColour"), "i0")
+    put(item, "Color", hexid(int(colour[1:])))
+    put(item, "Name", get(item, "Name").replace(" [Entwined]", ""))
+    item[:] = [f for f in item if f[0] != "OnUseScript"
+               and not (f[0] == "CProp" and cprop_name(f[1]) in ("Entwined", "OriginalColour"))]
+
+
 def convert(item, old, new, words, new_words):
     for field in item:
         if field[0] == "Name" or (field[0] == "CProp" and cprop_name(field[1]) in ("BaseName", "IsGMItem")):
@@ -267,6 +277,7 @@ def main():
     left_out, renumbered, converted, notes = [], [], [], []
     skip_names = {n.strip().lower() for n in args.skip.split(",") if n.strip()}
     dropped = set()
+    uniforms = 0
     for group in (attached, carried):
         kept = []
         for item in group:
@@ -283,13 +294,14 @@ def main():
                 notes.append(f"- Left behind on purpose: {get(item, 'Name') or (old or {}).get('desc') or 'a key'}")
                 dropped.add(int(get(item, "Serial"), 0))
                 continue
-            if objtype in MOUNT_DIAMONDS:
-                target, kind = MOUNT_DIAMONDS[objtype]
-                item[:] = [f for f in item if f[0] not in ("CProp", "Name", "Color")]
-                put_cprop(item, "MountKind", "s" + kind)
-                put(item, "Graphic", hexid(graphic_of(target, beta.get(target))))
-                notes.append(f"- {old.get('desc')} became a fresh {beta[target].get('desc')} certificate.")
-            elif objtype in CONVERTED:
+            if any(k == "CProp" and cprop_name(v) == "GuildUniform" for k, v in item):
+                uniforms += 1
+                dropped.add(int(get(item, "Serial"), 0))
+                continue
+            if any(k == "CProp" and cprop_name(v) == "Entwined" for k, v in item):
+                unentwine(item)
+                notes.append(f"- {get(item, 'Name')}: the guild uniform woven into it is taken out, colour as before.")
+            if objtype in CONVERTED:
                 target, words, new_words = CONVERTED[objtype]
                 before = get(item, "Name") or old.get("desc")
                 convert(item, old, beta[target], words, new_words)
@@ -319,6 +331,11 @@ def main():
                 renumbered.append(f"- {get(item, 'Name') or (old or {}).get('desc') or (old or {}).get('name')}: "
                                   f"{hexid(objtype)} -> {hexid(target)} ({beta[target].get('desc')})")
                 put(item, "ObjType", hexid(target))
+            # The mount crystals of ZH2.5 are Omega Mount certificates now. Those start fresh.
+            if target != objtype and "mountkind" in beta[target]["_cprops"]:
+                item[:] = [f for f in item if f[0] not in ("CProp", "Name", "Color")]
+                put_cprop(item, "MountKind", beta[target]["_cprops"]["mountkind"])
+                put(item, "Graphic", hexid(graphic_of(target, beta[target])))
             # A picture that was only the default one follows ZH3's default.
             if old and target in beta and int(get(item, "Graphic"), 0) in (graphic_of(objtype, old), objtype):
                 put(item, "Graphic", hexid(graphic_of(target, beta[target])))
@@ -332,6 +349,8 @@ def main():
                                       lambda m: f"t7:{m[1]}S7:torealmS{len(BETA_REALM)}:{BETA_REALM}{m[2]}", field[1])
             kept.append(item)
         group[:] = kept
+    if uniforms:
+        notes.append(f"- Left behind on purpose: {uniforms} uniform(s) of the live guild.")
     # What was inside something that stayed behind goes to the backpack.
     pack = next(get(i, "Serial") for i in attached if get(i, "Layer") == "21")
     for item in carried:
