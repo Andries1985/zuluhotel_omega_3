@@ -287,7 +287,7 @@ Sorting your bags is quicker, and the crafting menus remember where you were.
 - **Back** in a crafting menu returns you to the category and page you were looking at, instead of the first category. This works in every craft that uses the new menu: Alchemy, Alchemy Plus, Blacksmithy, Bowcraft, Carpentry, Refinement, Tailoring and Tinkering.
 - **Crafting menus open faster** when you work beside a full Omega Cache.
 - Balrog and Daemon hides in your Omega Cache are counted once in the Tailoring menu. They used to count double, so it could list things you did not have enough hides for.
-- If you turned off crafting from the Omega Cache with `.cache`, the menus now count only what is in your backpack.
+- If you turned off crafting from the Omega Cache with `.cache autodraw`, the menus now count only what is in your backpack.
 - **Carpentry:** the Decorative Acorn is now under "Log: Miscellaneous Items". It was the only item left in "Ingot: Large Statues", so that category is gone.
 - **Rose Rug** deeds can be placed again, including the ones you already have.
 
