@@ -13,19 +13,22 @@ include ":containers:checks";
 // can use the same value (at 100+ there is no wait at all).
 // 2026-10-05: split so ItemID() can roll on the same skill. ItemIDClassSkillId
 // returns the skill id, ItemIDClassSkill its effective value.
+// 2026-12-16: Paladin, Bladesinger and Mystic Archer have a stand-in too. They rolled on Item ID,
+// which is not a class skill of theirs, and level 6 leaves no room for it. The highest-level class
+// decides now (GetPrimaryClasseId, as the other class rules since 3.1.4), not the first one held.
 function ItemIDClassSkillId( who )
 
-	if ( GetObjProperty( who , CLASSEID_BARD ) )
-		return SKILLID_TASTEID;
-	elseif ( GetObjProperty( who , CLASSEID_WARRIOR ) )
-		return SKILLID_ANATOMY;
-	elseif ( GetObjProperty( who , CLASSEID_THIEF ) )
-		return SKILLID_REMOVETRAP;
-	elseif ( GetObjProperty( who , CLASSEID_CRAFTER ) )
-		return SKILLID_ARMSLORE;
-	elseif ( GetObjProperty( who , CLASSEID_RANGER ) )
-		return SKILLID_CAMPING;
-	endif
+	case( GetPrimaryClasseId( who ) )
+		CLASSEID_BARD:			return SKILLID_TASTEID;
+		CLASSEID_BLADESINGER:	return SKILLID_ANATOMY;
+		CLASSEID_CRAFTER:		return SKILLID_ARMSLORE;
+		CLASSEID_MYSTIC_ARCHER:	return SKILLID_EVALINT;
+		CLASSEID_PALADIN:		return SKILLID_EVALINT;
+		CLASSEID_RANGER:		return SKILLID_CAMPING;
+		CLASSEID_THIEF:			return SKILLID_REMOVETRAP;
+		CLASSEID_WARRIOR:		return SKILLID_ANATOMY;
+		default:				return SKILLID_ITEMID; // Mage, Powerplayer, no class
+	endcase
 
 	return SKILLID_ITEMID;
 
@@ -169,7 +172,7 @@ function ItemID( who, the_item )
 	// Taste ID for a Bard...), the same one the wait and the batch gate already read;
 	// it was always Item ID before, so a 150 Anatomy Warrior identified 2% of tries.
 	// A stand-in class rolls with 0 points and gains nothing from identifying; a
-	// character rolling on Item ID itself (Mage and everyone else) gains as before.
+	// character rolling on Item ID itself (Mage, Powerplayer, no class) gains as before.
 	var skillid := ItemIDClassSkillId( who );
 	var thepoints := 0;
 	if( skillid == SKILLID_ITEMID )
