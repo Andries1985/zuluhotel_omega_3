@@ -5,7 +5,7 @@ Always check Discord announcements for all the patch notes.
 
 ## What Changed
 
-**Patch 3.2.0 raises the house limit for the beta, so testers can try out more houses at once, lets you open your house sign from anywhere in the house, adds a decorating panel for every house type, rebuilds the gazers as a full monster family, gives ratkin and elementals new defences, merges Terathans, Ophidians, Solen and Nagas into the new Broodkin family, lets you take sides in their wars, opens a test bed where you can try all the new monsters, repairs custom and static houses, fixes a batch of spells and skills, rebalances slayer and crafted weapons, makes containers and crafting menus easier to use, and adds paintings you can change on the wall.**
+**Patch 3.2.0 raises the house limit for the beta, so testers can try out more houses at once, lets you open your house sign from anywhere in the house, adds a decorating panel for every house type, rebuilds the gazers as a full monster family, gives ratkin and elementals new defences, merges Terathans, Ophidians, Solen and Nagas into the new Broodkin family, lets you take sides in their wars, opens a test bed where you can try all the new monsters, repairs custom and static houses, fixes a batch of spells and skills, rebalances slayer and crafted weapons, brings back dragon armour and the samurai and elven clothes, makes containers and crafting menus easier to use, and adds paintings you can change on the wall.**
 
 ---
 
@@ -175,6 +175,32 @@ Slayer weapons no longer cut through armour, and six ores that gave a weapon not
 
 ---
 
+## Dragon Armour, Samurai and Elven Clothes
+
+Gear from the live shard that was missing on the beta is back, and you can make it yourself.
+
+### Player Impact
+
+- **Dragon armour:** helm, breastplate, sleeves, gloves and legs. It protects like platemail (25 armour), lasts much longer, slows you down less and needs 100 strength. Classes that can't wear platemail can't wear it either.
+- **Samurai clothes:** male and female kimono, kamishimo, hakama-shita, hakama, tattsuke-hakama, obi and jin-baori.
+- **Elven clothes:** glasses, two robes, shirts for men and women, pants and boots. The checkered shirt is back too.
+- **All of it can be crafted.** Dragon armour is smithed from ingots under "Armor - Dragon" (skill 84 to 100). The clothes are in Tailoring under "Samurai Clothes", "Elven Clothes" and "Shirts" (skill 35 to 75).
+- They also drop as loot. Monsters could already pick them before, but then nothing dropped.
+- All the clothes can be ordered as guild uniforms.
+
+---
+
+## Platemail Legs and Short Spears
+
+Needs the newest client files from the launcher.
+
+### Player Impact
+
+- **Platemail legs** go over your pants again, so you can wear them together with ringmail, leather or other leggings. Dragon legs and the water, earth, air and fire legs use that same place, so you wear one of them at a time.
+- **Short spears** are one-handed again, throwing short spears too, so you can carry a shield with them.
+
+---
+
 ## Custom Houses
 
 Designing your own house works the way it looks, and the bill is right.
@@ -325,6 +351,8 @@ NPC vendors were missing a lot of goods. Their shops now match the live shard mu
 - **The Broodkin wars:** quests from four envoys in Shandalaar, a standing with each side, safety from your friends and a champion's title.
 - **Spell and skill fixes:** refused scrolls are kept, Dragon Skin covers your guild, Inscription gets the Half-Resources Power Hour, Telekinesis works inside your own house, night-sight spells guard against blinding for up to an hour, any damage interrupts a wand, Throwing no longer trains in safe areas, special monsters can't be raised, ratmen, elementals, slimes and gazers can be snooped (summons never), armour-lowering effects work on armoured monsters, two-class characters get their stronger class's circle limit and song level, Song of Fright spares paragons, and the champfire 100% note is corrected.
 - **Weapon balance:** slayer weapons keep their double damage but no longer ignore armour; weapons smithed from Ice Rock, Orichalcum, Black Dwarf, Peachblue, Silver Rock or Dark Pagan do 1.5 times damage to monsters of one element.
+- **Dragon armour, samurai and elven clothes:** back from the live shard, as loot and as crafting recipes.
+- **Platemail legs and short spears:** the legs go over your pants again, and short spears are one-handed.
 - **Custom houses:** doors lock after every design, teleporter tiles work, the first design is billed correctly, sizes match their labels, and more doors and wall sets.
 - **Building and bans:** one set of rules for where you can build, and bans that work in every kind of house.
 - **Static houses:** the sign's lock and secure buttons work, limits count, and giving up a house sends your things to `.escrow`.

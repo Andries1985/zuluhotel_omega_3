@@ -1,6 +1,6 @@
 # Developer Changelog - v3.2.0
 
-Range: `84ec44e`..the final 3.2.0 commit on Patch-3.2.0 (`84ec44e` = the v3.1.9 merge, PR #130). Covers `9f35a3f` (code, committed on Patch-3.1.9 and merged into develop as PR #131, `829fd77`), the patch-notes commit that starts Patch-3.2.0 (`655d6cd`, these four documents), the interior decorator / RotateTo commit (`988d1b8`), the house sign / decorating panel commit (`211391f`), the gazers commit (`8f3f11c`: the spell and skill fixes found while updating the class test sheets, the gazers rework and the fixes from its code review), and the last commit: the custom and static house repairs, the Broodkin, the monster test bed, the container rate / crafting menu fixes, the Anniversary Painting, the wrong-map fixes, and the NPC vendor stock.
+Range: `84ec44e`..the final 3.2.0 commit on Patch-3.2.0 (`84ec44e` = the v3.1.9 merge, PR #130). Covers `9f35a3f` (code, committed on Patch-3.1.9 and merged into develop as PR #131, `829fd77`), the patch-notes commit that starts Patch-3.2.0 (`655d6cd`, these four documents), the interior decorator / RotateTo commit (`988d1b8`), the house sign / decorating panel commit (`211391f`), the gazers commit (`8f3f11c`: the spell and skill fixes found while updating the class test sheets, the gazers rework and the fixes from its code review), the commit `40d3ac3` and the ones after it: the custom and static house repairs, the Broodkin, the monster test bed, the live clothing, the character import, the container rate / crafting menu fixes, the Anniversary Painting, the wrong-map fixes, and the NPC vendor stock.
 Branch: Patch-3.2.0
 Date: 2026-12-12
 
@@ -8,7 +8,7 @@ Date: 2026-12-12
 
 ## Scope Summary
 
-- Total files changed: 242 (66 added, 176 modified, 0 deleted, 0 renamed), the four patch-note documents included.
+- Total files changed: 251 (70 added, 181 modified, 0 deleted, 0 renamed), the four patch-note documents included.
   - Code commit `9f35a3f`: 1 file, +2 / -1 (`git show --shortstat 9f35a3f`).
   - Interior decorator / RotateTo commit `988d1b8`: 11 code and config files, +432 / -1084, plus the four notes documents.
   - House sign / decorating panel commit `211391f`: 9 code and config files (3 added), +359 / -682, plus the four notes documents.
@@ -18,6 +18,8 @@ Date: 2026-12-12
   - Ratkin and Elementals defence profiles: 2 config files, +946 / -563.
   - Slayer armour change and Bane ores: 5 script and config files, +52 / -2.
   - Broodkin abilities, envoys, quests and standing: 38 files (20 added).
+  - Live clothing and dragon armour: 10 files (3 added).
+  - Character import script: 1 new file.
   - Broodkin rework, part one: 36 script and config files (4 added). The configs were written by a script from the Broodkin designer.
 - Largest shifts:
   - `config/npcdesc.cfg` (+935 / -484) - defence values of 113 Ratkin and Elementals templates, own-element rule on 8 gazers
@@ -38,6 +40,11 @@ Date: 2026-12-12
   - `988d1b8` Interior decorator exploit fixes; .flip and the decorator turn items by RotateTo
   - `211391f` .house command, sign gumps no longer block item use, one decorating panel for every house type
   - `8f3f11c` Spell and skill fixes (scrolls, Dragon Skin, Inscription power hour, Telekinesis, night-sight guard, wands, Throwing, raising special monsters, snooping), gazers rework with defence profile, code-review fixes
+  - `40d3ac3` Broodkin, monster test bed, house repairs, full review fixes
+  - `7a1a781` Healers stay within 5 tiles of their spawnpoint
+  - `6a0252d` Test bed: monsters are back after 5 minutes
+  - `0ed1404`, `fbaa13e`, `a4323b9` Script to import a live character into a beta save
+  - The last commit: live clothing and dragon armour, the import script's colours, these notes
 - Merge commits: `829fd77` (PR #131, Patch-3.1.9 into develop) carries no changes of its own.
 
 ---
@@ -189,6 +196,15 @@ Legend: A = added, M = modified, D = deleted, R = renamed.
 | M | `scripts/ai/titlemaster1.src` |
 | M | `scripts/ai/daves_healer.src` |
 | M | `scripts/include/anchors.inc` |
+| M | `pkg/opt/guilds/include/guildconstants.inc` |
+| M | `pkg/std/tailoring/itemdesc.cfg` |
+| M | `pkg/std/tailoring/tailoring.cfg` |
+| M | `pkg/std/tailoring/tailoringfunctions.inc` |
+| M | `scripts/include/itemutil.inc` |
+| A | `pkg/opt/alryc/config/itemdesc.cfg` |
+| A | `pkg/opt/alryc/config/testclothing.cfg` |
+| A | `pkg/opt/alryc/textcmd/test/testclothing.src` |
+| A | `pythonscripts/_import_character_bundle.py` |
 | M | `scripts/include/damages.inc` |
 | M | `scripts/misc/chrdeath.src` |
 | M | `pkg/opt/quests/config/quests.cfg` |
@@ -809,6 +825,7 @@ Notable functional changes:
 - The first full run through it found three small faults, fixed: `mainhit.src` and `Resisted` (`spelldata.inc`) printed a script error when the attacker had died in the middle of a swing or a spell (no damage before or after), and the Solen egg was called "an Solen egg".
 - New package `testbed` and player command `.testbed`. Staff: `.testbed build <family>`, `remove <family>`, `respawn`, `list`. Families are the label prefixes in `areagroups.cfg`, plus `broodkin`, `solen` and `gazers`.
 - It uses the empty `britannia` map: squares of 226 x 226 tiles with 49 tiles of void between them, 24 pens and a center to a square. The map files are not changed. Everything placed carries CProp `TestBed`.
+- A monster is back 5 minutes after its death (`TB_RESPAWN_MINUTES`). Each pen keeps the time it was built with: remove and build a family to change it.
 - `keeper.src` runs every 3 seconds, only in squares with a player: a monster outside its pen goes back in, and gate names show up close by.
 - `areas.cfg` has 99 new areas on `britannia` ("Test Bed Main Center", "Test Bed 1", "Test Bed 1 Center" and so on) and `regions.cfg` the same as regions of type City, so no houses. `golocs_by_id.cfg` is generated from both.
 - A package's `start.src` runs to its end before anybody can log in. A loop in it stops the whole server from starting; launch a separate script from it.
@@ -817,6 +834,56 @@ Notable functional changes:
 Expected impact:
 - **Staff have to do two things:** build the families, and set the rules with `.areas britannia`. Suggested: the main center and the "Center" areas Safe, No Looting and No Marking; the numbered squares No PK, No Looting and No Marking. Never make a numbered square Safe: monsters don't fight back in a safe area.
 - To close it for players, mark "Test Bed Main Center" Forbidden.
+
+### 20. Live clothing and dragon armour
+
+Files involved:
+- Items: `pkg/std/tailoring/itemdesc.cfg` (18 pieces), `pkg/systems/combat/config/itemdesc.cfg` (5 dragon pieces)
+- Recipes: `pkg/std/tailoring/tailoring.cfg`, `pkg/std/blacksmithy/blacksmithy.cfg`
+- Lists: `scripts/include/itemutil.inc`, `pkg/std/tailoring/tailoringfunctions.inc`, `pkg/opt/guilds/include/guildconstants.inc`
+- Try-on: `pkg/opt/alryc/config/itemdesc.cfg`, `pkg/opt/alryc/config/testclothing.cfg`, `pkg/opt/alryc/textcmd/test/testclothing.src` (all new)
+
+Notable functional changes:
+- 23 pieces of the live shard (ZH2.5) that had no itemdesc here, with the objtype, name and stats of live: dragon armour 0x2641, 0x2643, 0x2645, 0x2647, 0x2657; samurai clothes 0x2782, 0x2783, 0x27E4, 0x279A to 0x279C, 0x27A0, 0x27A1; elven clothes 0x3172 to 0x317A; checkered shirt 0x25EA.
+- `nlootgroup.cfg` (`NormalArmor`, `Clothes`) already named them, so a pick on one dropped nothing. No loot change was needed.
+- New recipes. Dragon armour has the ingots and skill of live (category "Armor - Dragon"). The clothes were loot only on live; they cost a bit more cloth and skill than the plain piece of the same slot (categories "Samurai Clothes", "Elven Clothes", "Shirts").
+- Dragon armour counts as platemail in `GetPlatemailArmorGraphics` (class limits) and is in `IsMetalEquipment`. `IsHat` knows the elven glasses, `IsHelm` the dragon helm. The clothes are in the guild uniform list `CLOTHING`.
+- `.testclothing` (Developer): a chest at your feet with every piece in named bags. Besides the 23 it holds 144 wearable pictures the client has but no item used, defined in `pkg/opt/alryc`. Those are for trying on only: no loot, no recipe, not sold, placeholder AR and hit points, and no class limits yet.
+
+Expected impact:
+- The armour and clothes loot groups give something on every pick.
+
+### 21. Platemail legs and short spears (tiledata, not in the repo)
+
+Notable functional changes:
+- The client's `tiledata.mul` of 2026-12-15 puts platemail legs (0x1411, 0x141A) on layer 24 instead of 4, and short spears (0x1402, 0x1403) on layer 1 instead of 2, as on live. All items with these pictures follow.
+- No script changed. `ShortSpear` already said `TwoHanded 0`, and the scripts that look at leg armour handle both layers.
+- `mul/` and `config/tiles.cfg` are not in git. Every server needs the new `tiledata.mul` in `mul`, then `uoconvert tiles` and `tiles.cfg` copied to `config`. No realm has to be rebuilt.
+
+Expected impact:
+- A character wearing platemail legs and elemental legs finds one of the two in the backpack after the change.
+- Dragon leggings are on layer 24 here, on live on 4: they can't be worn together with platemail legs.
+
+### 22. Character import from live
+
+Files involved:
+- `pythonscripts/_import_character_bundle.py` (new)
+
+Notable functional changes:
+- Puts one character from a ZH2.5 save, extracted with that repo's `_extract_character_bundle.py`, into a stopped server's `pcs.txt`, `pcequip.txt` and `accounts.txt`. Dry run unless `--write` is given; the three files are copied first. `--prepare` saves a converted character as a package that needs neither repo.
+- Items are matched by itemdesc name. What ZH3 does not have is left out and listed. Runebooks, keys, talismans and guild uniforms stay behind.
+- Colours are translated by comparing the two clients' `hues.mul`: 1,156 numbers look different in the ZH3 client.
+- `britannia` becomes `britannia_alt`. Timers and links to things that stay on live are erased. Serials already in use are replaced.
+- `--raise-skills Tactics,Throwing` gives a live Thief the two class skills that differ here, with their cap. `--leave-out` leaves containers behind by serial.
+
+Expected impact:
+- No player-visible effect by itself. It is a staff tool, run by hand.
+
+### 23. Before this patch goes on the beta server
+
+- **The server does not start while a saved NPC's template or script is gone** ("Error loading NPCs"). A rehearsal with the beta save of 2026-12-04 found 86 monsters of 20 renamed or removed templates (old ratmen, beholders, gazers, elementals and others) and 8 shrine lords with the script names from before 3.1.8. Take those monsters out of `npcs.txt` and `npcequip.txt`, with everything they carry, and set the shrine lords' `Script` to `:shrinelords:ai/shrinelord`. With the 3.1.8 step `_remove_old_admin_datafiles.py` also done, that save started.
+- Update `tiledata.mul` and `tiles.cfg` (section 21).
+- Build the test bed families and set the area rules (section 19). Place the envoys and nests (section 14).
 
 ---
 
@@ -831,8 +898,12 @@ Expected impact:
 - Container rate, crafting menu fixes, Anniversary Painting, wrong-map fixes and the spawn point clean-up: a forced full compile on 2026-12-15 (`scripts\ecompile.exe -A -b -f -w`, 1425 scripts) gave 0 errors and only the 4 known `HALT_THRESHOLD` warnings. A script resolved every `mrcspawn.cfg` name against the itemdesc files: all exist.
 - Slayer, Bane and Broodkin changes: a forced full compile on 2026-12-15 (`scripts\ecompile.exe -A -b -f -w`, 1442 scripts) gave 0 errors and only the 4 known `HALT_THRESHOLD` warnings. A script also checked every gear set, weapon, loot group and spawn name the new templates use, and looked for name clashes in the 468 scripts that include one of the new files. Every quest target, quest giver and ability word was matched against the templates.
 - Review fixes: a forced full compile on 2026-12-15 (1442 scripts) gave 0 errors and only the 4 known `HALT_THRESHOLD` warnings. Config files were checked block by block with scripts.
+- Live clothing, character import: a forced full compile on 2026-12-16 (1447 scripts) gave 0 errors and only the 4 known `HALT_THRESHOLD` warnings. A script checked that each of the 23 pieces is defined once and has one recipe, and that every loot name has an item. Three don't, all older than this patch: `ArtisansHammerofSignus` and `MassShuriken` (`GMWeapon`) and `Questtoken`; a pick on one drops nothing.
+- Character import: 16 live characters were imported into a copy of the server, logged in, saved and compared. No item or class level was lost. Seen in the real client for the first ones.
+- Platemail legs and short spears: confirmed in the real client on 2026-12-15.
 - Not tested in game, unless it says so. Checks owed:
-  - Test bed: run in a copy of the server with an empty world and a test client on 2026-12-15. Building ratkin, gazers and broodkin, travel, pads, gates, line of sight over the fence both ways, a fight, dying, an escaped monster going back, the 10 minute timer, `respawn`, removing, and a save and restart all worked. 22 monsters with abilities (21 bosses and specials of the Broodkin and the Eye Tyrant Matriarch) were each fought for about half a minute without a script error left. Still owed in the real client: how it looks, and shooting over the fence.
+  - Live clothing: `.testclothing`, put on one piece of each bag as a man and as a woman. Smith a dragon breastplate and sew a kimono and elven boots. Order a guild uniform of a new piece.
+  - Test bed: run in a copy of the server with an empty world and a test client on 2026-12-15. Building ratkin, gazers and broodkin, travel, pads, gates, line of sight over the fence both ways, a fight, dying, an escaped monster going back, the respawn timer (10 minutes then, 5 now), `respawn`, removing, and a save and restart all worked. 22 monsters with abilities (21 bosses and specials of the Broodkin and the Eye Tyrant Matriarch) were each fought for about half a minute without a script error left. Still owed in the real client: how it looks, and shooting over the fence.
   - Custom house design check: run in the same server copy on 2026-12-15 with a test client. A wall, a floor, a staircase and a roof piece went in; a forge, a tree, a floor tile on the border, two foreign multis and a forge sent as a roof were refused, and the design kept none of them. Erase and commit worked.
   - Custom house: place one piece from every menu of the design tool (walls, doors, floors, stairs, roofs, misc, teleporters). None may be refused.
   - Furniture: release and `.redeed` a chest with things in it, a locked chest, a dyed carpet and an Anniversary Painting, in all three house types; `.redeed` with a full backpack (refused, nothing lost).

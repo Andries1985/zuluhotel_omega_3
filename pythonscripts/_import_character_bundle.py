@@ -3,7 +3,7 @@
 Put a ZH2.5 (live) character into a ZH3 (beta) world save.
 
 First extract the character with the ZH2.5 repo's pythonscripts/_extract_character_bundle.py, then run this on the
-extracted folder. THE TARGET SERVER MUST BE STOPPED. Nothing is written without --write, and --write first copies the four
+extracted folder. THE TARGET SERVER MUST BE STOPPED. Nothing is written without --write, and --write first copies the three
 files it changes to a backup folder.
 
   python _import_character_bundle.py --bundle <extracted folder> --live-repo <ZH2.5 repo> --data-dir data
@@ -18,6 +18,7 @@ What it does, and why:
 - Items are matched by their itemdesc name. One that got a new objtype in ZH3 gets that number and its picture; one ZH3 does
   not have stays out and goes on the list in the report (an unknown type loads as a plain object and loses its stats).
 - Map "britannia" (live) becomes "britannia_alt": on ZH3 "britannia" is the empty test map.
+- Colours get the number that looks the same in the ZH3 client (its hues.mul is another one).
 - Keys and talismans stay behind, and so do runebooks and key rings (--skip "" brings those two, runes on britannia_alt).
 - Timers are erased: they count from the live server's clock, years ahead of a beta world's.
 - Links to things that stay behind (house, boat, guild title, henchman, mount) are erased. Guild uniforms stay behind too,
@@ -52,33 +53,11 @@ RENAMED = {
     0xA370: 0x2278,  # Teleport
 }
 # Same number and same thing, only the itemdesc name differs: backpack, pouch, key ring, marked and blank
-# recall rune, pet ticket.
-SAME_THING = {0xE75, 0xE79, 0x1011, 0x1F14, 0x1F17, 0xDF0C}
+# recall rune, pet ticket, small crate, decorative shield. Never add one without looking at both definitions.
+SAME_THING = {0xE75, 0xE79, 0x1011, 0x1F14, 0x1F17, 0xDF0C, 0x9A9, 0x156C}
 MARKED_RUNE = 0x1F14
-# Pieces ZH3 does not have, turned into the nearest one it does have: live objtype -> (ZH3 objtype, old words, new words).
-# The magic stays; name, picture and the penalties of the material become those of the new piece, and the hit points are
-# scaled, because armour counts for hp / maximum hp.
-CONVERTED = {
-    0x2641: (0x1415, "Dragon Breastplate", "Platemail Breastplate"),
-    0x2643: (0x1414, "Dragon Gloves", "Platemail Gloves"),
-    0x2647: (0x1411, "Dragon Legs", "Platemail Legs"),
-    0x2657: (0x1410, "Dragon Sleeves", "Platemail Arms"),
-    0x3175: (0x1517, "Elven Male Shirt", "Shirt"),
-    0x3177: (0x1517, "Elven Female Shirt", "Shirt"),
-    0x3178: (0x1517, "Elven Female Shirt", "Shirt"),
-    0x3179: (0x1539, "Elven Pants", "Long Pants"),
-    0x317A: (0x170B, "Elven Boots", "Boots"),
-    0x3173: (0x1F03, "Elven Robe", "Robe"),
-    0x3174: (0x1F03, "Elven Robe", "Robe"),
-    0x25EA: (0x1517, "Checkered Shirt", "Shirt"),
-    0x3172: (0x153F, "Elven Glasses", "Bandana"),  # the plain head piece with the same armour
-    # samurai clothes: the normal piece worn in the same slot
-    0x2782: (0x1F03, "Male Kimono", "Robe"),
-    0x279C: (0x1F03, "Hakama-Shita", "Robe"),
-    0x279A: (0x1537, "Hakama", "Kilt"),
-    0x27A0: (0x153B, "Obi", "Half Apron"),
-    0x27A1: (0x1FFD, "Jin-Baori", "Surcoat"),
-}
+# Copper was renamed to orichalcum in ZH3 (2026-08-22), same ore and ingot, new colour.
+COPPER = {0x600C, 0x6014}
 # House, boat and chest keys: their locks are on live.
 KEYS = {0x100E, 0x100F, 0x1010, 0x1012, 0x1013}
 
@@ -92,9 +71,10 @@ CHAR_DROP_FIELDS = {"CmdLevel", "RegisteredMulti", "TitleGuild", "TitleRace"}
 CHAR_DROP_CPROPS = {
     # clocks of the live server
     "ExplosionCD", "Hitlist", "LastPlanted", "LastShovel", "LastShuriken", "ResProtection", "StealthCD", "TrackingCounter", "bpTime", "death", "deathx", "deathy", "deathz",
-    "nextguard", "suicide",
+    "nextguard", "suicide", "trashlbdelay",
     # links to things that stay on live
-    "BoatOwned", "DMountSerial", "DonatorMounted", "GuildChat", "GuildTitle", "Houses", "KillerSerial", "KillerAcct",
+    "BoatOwned", "DMountSerial", "DonatorMounted", "GuildChat", "GuildTitle", "GuildTitleRequest", "Houses", "KilledBySerial",
+    "KillerSerial", "KillerAcct", "humuc",
     "PoisonedBySerial", "ShrinkLogoff", "henchman", "old_colah",
     "badpackets",
     # something they were in the middle of: a gate, a deal with the high priest
@@ -194,19 +174,69 @@ def unentwine(item):
                and not (f[0] == "CProp" and cprop_name(f[1]) in ("Entwined", "OriginalColour"))]
 
 
-def convert(item, old, new, words, new_words):
-    for field in item:
-        if field[0] == "Name" or (field[0] == "CProp" and cprop_name(field[1]) in ("BaseName", "IsGMItem")):
-            field[1] = field[1].replace(words, new_words)
-    for name in ("DefaultDex", "MagicPenalty"):
-        if name.lower() in new["_cprops"]:
-            put_cprop(item, name, new["_cprops"][name.lower()])
-        else:
-            item[:] = [f for f in item if not (f[0] == "CProp" and cprop_name(f[1]) == name)]
-    if get(item, "Hp"):
-        mod = int(get(item, "MaxHp_mod", "0"))
-        was, now = int(old["maxhp"]) + mod, int(new["maxhp"]) + mod
-        put(item, "Hp", str(max(1, min(now, round(int(get(item, "Hp")) * now / was)))))
+class Hues:
+    """Live colour number -> the number that looks the same in the ZH3 client, by comparing the two hues.mul files."""
+
+    FLAGS = 0xC000  # partial hue and so on, kept as they are
+
+    def __init__(self, live_file, beta_file, beta):
+        self.live, self.beta = self.load(live_file), self.load(beta_file)
+        used = {}
+        for block in beta.values():
+            if re.fullmatch(r"0x[0-9a-fA-F]+|\d+", block.get("color", "")):
+                number = int(block["color"], 0)
+                used[number] = used.get(number, 0) + 1
+        self.same = {}
+        for number, ramp in self.beta.items():
+            self.same.setdefault(ramp, []).append(number)
+        # Where several look the same, the one ZH3's own items use.
+        self.best = {ramp: max(numbers, key=lambda n: (used.get(n, 0), n)) for ramp, numbers in self.same.items()}
+        self.cache, self.closest = {}, 0
+
+    @staticmethod
+    def load(path):
+        data, ramps = Path(path).read_bytes(), {}
+        for group in range(len(data) // 708):
+            for entry in range(8):
+                start = group * 708 + 4 + entry * 88
+                ramps[group * 8 + entry + 1] = data[start:start + 64]
+        return ramps
+
+    @staticmethod
+    def rgb(ramp):
+        words = [int.from_bytes(ramp[i:i + 2], "little") for i in range(0, 64, 2)]
+        return [part for w in words for part in (w >> 10 & 31, w >> 5 & 31, w & 31)]
+
+    def number(self, colour):
+        """(new number, exact)"""
+        base = colour & ~self.FLAGS
+        ramp = self.live.get(base)
+        if not base or ramp is None or self.beta.get(base) == ramp:
+            return colour, True
+        if base not in self.cache:
+            if ramp in self.best:
+                self.cache[base] = (self.best[ramp], True)
+            else:
+                want = self.rgb(ramp)
+                self.cache[base] = (min(self.beta, key=lambda n: sum((a - b) ** 2 for a, b in zip(want, self.rgb(self.beta[n])))),
+                                    False)
+        new, exact = self.cache[base]
+        return new | (colour & self.FLAGS), exact
+
+    def translate_cprops(self, fields):
+        for field in fields:
+            match = re.fullmatch(r"(EnchantColor|OriginalColour|HairColour|BeardColour|BackpackColour|petcolor) i(\d+)", field[1])
+            if field[0] == "CProp" and match:
+                field[1] = f"{match[1]} i{self.number(int(match[2]))[0]}"
+
+    def translate(self, fields):
+        for field in fields:
+            if field[0] in ("Color", "TrueColor"):
+                new, exact = self.number(int(field[1], 0))
+                field[1] = hexid(new)
+                if field[0] == "Color" and not exact:
+                    self.closest += 1
+        self.translate_cprops(fields)
 
 
 def hexid(number):
@@ -232,11 +262,15 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--bundle", required=True)
     ap.add_argument("--live-repo", help="not needed for a package")
+    ap.add_argument("--live-hues", default="D:/ZHO/Animations Folder/Clients/Live Shard/Ultima Online/Hues.mul")
+    ap.add_argument("--beta-hues", default="D:/Zuluhotel2/Zuluhotel Omega/hues.mul", help="both hues.mul files are only read")
+    ap.add_argument("--leave-out", default="", help="serials to leave behind with everything in them, with commas")
     ap.add_argument("--prepare", help="write the converted character to this new folder and stop")
     ap.add_argument("--beta-repo", default=str(Path(__file__).resolve().parent.parent))
     ap.add_argument("--data-dir")
     ap.add_argument("--account")
     ap.add_argument("--password", help="needed only when the account does not exist yet")
+    ap.add_argument("--slots", type=int, default=7, help="characters per account, CharacterSlots in pol.cfg (default 7)")
     ap.add_argument("--discord")
     ap.add_argument("--pin")
     ap.add_argument("--backup-dir", help="default: next to the data folder")
@@ -259,6 +293,9 @@ def main():
         live, beta = read_itemdescs(args.live_repo), read_itemdescs(args.beta_repo)
         if not live or not beta:
             sys.exit("ERROR: no itemdesc.cfg found in one of the two repos.")
+    hues = None
+    if not packaged:
+        hues = Hues(args.live_hues, args.beta_hues, beta)
     beta_by_name = {}
     for objtype, block in beta.items():
         if block.get("name"):
@@ -274,10 +311,18 @@ def main():
     char_serial = int(get(char, "Serial"), 0)
 
     # ---------------------------------------------------------------- items
-    left_out, renumbered, converted, notes = [], [], [], []
+    left_out, renumbered, notes = [], [], []
     skip_names = {n.strip().lower() for n in args.skip.split(",") if n.strip()}
     dropped = set()
     uniforms = 0
+    leave = {int(n, 0) for n in args.leave_out.split(",") if n.strip()}
+    while leave:
+        inside = {int(get(i, "Serial"), 0) for i in carried if int(get(i, "Container"), 0) in leave} - leave
+        if not inside:
+            notes.append(f"- Left behind on purpose: {len(leave)} item(s), picked by hand.")
+            carried = [i for i in carried if int(get(i, "Serial"), 0) not in leave]
+            break
+        leave |= inside
     for group in (attached, carried):
         kept = []
         for item in group:
@@ -301,19 +346,20 @@ def main():
             if any(k == "CProp" and cprop_name(v) == "Entwined" for k, v in item):
                 unentwine(item)
                 notes.append(f"- {get(item, 'Name')}: the guild uniform woven into it is taken out, colour as before.")
-            if objtype in CONVERTED:
-                target, words, new_words = CONVERTED[objtype]
-                before = get(item, "Name") or old.get("desc")
-                convert(item, old, beta[target], words, new_words)
-                put(item, "Graphic", hexid(graphic_of(target, beta[target])))
-                converted.append(f"- {before} -> {get(item, 'Name') or beta[target].get('desc')}")
-            elif objtype in RENAMED:
+            recoloured = False
+            if objtype in RENAMED:
                 target = RENAMED[objtype]
                 item[:] = [f for f in item if f[0] not in ("CProp", "Color", "Name")]
                 for name, value in beta[target]["_props"]:
                     put_cprop(item, name, value)
                 if beta[target].get("color"):
                     put(item, "Color", hexid(int(beta[target]["color"], 0)))
+                recoloured = True
+            elif objtype in COPPER and not packaged:
+                put(item, "Color", hexid(int(beta[objtype]["color"], 0)))
+                item[:] = [f for f in item if f[0] != "Name"]
+                notes.append("- Copper is called orichalcum on ZH3.")
+                recoloured = True
             elif old and objtype not in SAME_THING:
                 name = old.get("name", "").lower()
                 # Hair has no name on live, only a description.
@@ -325,9 +371,7 @@ def main():
                         dropped.add(int(get(item, "Serial"), 0))
                         continue
                     target = found[0]
-            if objtype in CONVERTED:
-                put(item, "ObjType", hexid(target))
-            elif target != objtype:
+            if target != objtype:
                 renumbered.append(f"- {get(item, 'Name') or (old or {}).get('desc') or (old or {}).get('name')}: "
                                   f"{hexid(objtype)} -> {hexid(target)} ({beta[target].get('desc')})")
                 put(item, "ObjType", hexid(target))
@@ -335,12 +379,26 @@ def main():
             if target != objtype and "mountkind" in beta[target]["_cprops"]:
                 item[:] = [f for f in item if f[0] not in ("CProp", "Name", "Color")]
                 put_cprop(item, "MountKind", beta[target]["_cprops"]["mountkind"])
+                recoloured = True
                 put(item, "Graphic", hexid(graphic_of(target, beta[target])))
+            if hues and not recoloured:
+                colour = int(get(item, "Color", "0"), 0)
+                plain = int((old or {}).get("color", "0") or "0", 0)
+                # A colour that was only the default one follows ZH3's default, so ore and the like still stack.
+                if colour and colour == plain and int((beta.get(target) or {}).get("color", "0") or "0", 0):
+                    put(item, "Color", hexid(int(beta[target]["color"], 0)))
+                    hues.translate_cprops(item)
+                else:
+                    hues.translate(item)
             # A picture that was only the default one follows ZH3's default.
             if old and target in beta and int(get(item, "Graphic"), 0) in (graphic_of(objtype, old), objtype):
                 put(item, "Graphic", hexid(graphic_of(target, beta[target])))
             if old and old.get("name", "").lower() == "runebook":
                 put(item, "Graphic", hexid(graphic_of(target, beta[target])))
+            # A decoded treasure map: live never saved which map it is for, and digtreasure.src wants to know.
+            if any(k == "CProp" and cprop_name(v) == "chestx" for k, v in item):
+                put_cprop(item, "chestr", "s" + BETA_REALM)
+                put(item, "facetid", "1")
             if objtype == MARKED_RUNE:
                 put_cprop(item, "realm", "s" + BETA_REALM)
             for field in item:
@@ -349,6 +407,10 @@ def main():
                                       lambda m: f"t7:{m[1]}S7:torealmS{len(BETA_REALM)}:{BETA_REALM}{m[2]}", field[1])
             kept.append(item)
         group[:] = kept
+    if hues:
+        hues.translate(char)
+        if hues.closest:
+            notes.append(f"- {hues.closest} colour(s) do not exist in the ZH3 client and got the closest one.")
     if uniforms:
         notes.append(f"- Left behind on purpose: {uniforms} uniform(s) of the live guild.")
     # What was inside something that stayed behind goes to the backpack.
@@ -358,7 +420,8 @@ def main():
             put(item, "Container", pack)
             notes.append(f"- {get(item, 'Name') or hexid(int(get(item, 'ObjType'), 0))} moved to the backpack, its container stayed behind.")
     for item in attached + carried:
-        item[:] = [f for f in item if f[0] != "DecayAt"]
+        # LastUsed: a cooldown on the live server's clock
+        item[:] = [f for f in item if f[0] != "DecayAt" and not (f[0] == "CProp" and cprop_name(f[1]) == "LastUsed")]
         put(item, "Realm", BETA_REALM)
 
     # ---------------------------------------------------------------- character
@@ -383,7 +446,6 @@ def main():
     put_cprop(char, "CreatedAt", "i1")
 
     details = ["LEFT OUT (ZH3 has no such item)", *(left_out or ["- nothing"]), "",
-               "CONVERTED", *(converted or ["- nothing"]), "",
                "NEW NUMBER IN ZH3", *(renumbered or ["- nothing"]), "",
                "NOTES", *(notes or ["- nothing"])]
     if args.prepare:
@@ -410,7 +472,7 @@ def main():
     if any(get(c, "Name") == get(char, "Name") for c in here):
         sys.exit(f"ERROR: a character named {get(char, 'Name')} is already in this world.")
     taken = {int(get(c, "CharIdx", "0")) for c in here if get(c, "Account").lower() == args.account.lower()}
-    free = [i for i in range(5) if i not in taken]
+    free = [i for i in range(args.slots) if i not in taken]
     if not free:
         sys.exit(f"ERROR: account {args.account} has no free character slot.")
     put(char, "CharIdx", str(free[0]))
