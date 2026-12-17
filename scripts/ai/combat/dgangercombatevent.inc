@@ -7,10 +7,12 @@ function process_combat_event(ev)
 
         if (ev.type == SYSEVENT_DAMAGED)
 			if ( (spellcast) and ( GetHP(me) < (GetMaxHP(me)/2)) and !(GetObjProperty( me , "Type" ) == "Undead" ) )
-				CastSpell(me,me,"gheal");
-				if( me.poisoned )
-					CastSpell(me,me,"cure");
-					CastSpell(me,ev.source,"poison");
+				if( MayHealItself( me ) )	// 2026-12-17 (npcboosts.inc)
+					CastSpell(me,me,"gheal");
+					if( me.poisoned )
+						CastSpell(me,me,"cure");
+						CastSpell(me,ev.source,"poison");
+					endif
 				endif
 			endif
                         if ((GetHP(me) * 100/GetmaxHP(me)) < flee_point)

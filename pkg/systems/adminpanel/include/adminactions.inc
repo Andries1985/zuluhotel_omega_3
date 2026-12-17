@@ -15,6 +15,7 @@ use util;
 include ":staff:include/staff";
 include ":adminpanel:include/adminpanel";
 include ":adminpanel:include/panelpick";
+include ":zuluitems:raceset";	// 2026-12-17: RemoveRace
 include "include/attributes";
 include "include/constants/locations";
 include "include/constants/propids";
@@ -520,8 +521,10 @@ function AP_DoClearMods(staff, mob)
 endfunction
 
 function AP_DoRemoveRace(staff, mob)
-	mob.title_race := "";
-	mob.color := mob.truecolor;
+	if(!RemoveRace(mob))	// 2026-12-17: also gives the skin back; truecolor held the race's colour, so they kept it
+		SendSysMessage(staff, mob.name + " has no race.");
+		return 0;
+	endif
 	SendSysMessage(staff, "Race removed from " + mob.name + ".");
 	SendSysMessage(mob, "Your race has been removed.");
 	AP_Record(staff, mob, "Race removed");

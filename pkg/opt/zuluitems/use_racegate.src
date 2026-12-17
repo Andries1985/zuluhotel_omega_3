@@ -44,13 +44,7 @@ DWARF.+GateName		:= "Dwarf Race Gate";
 DWARF.+RaceName		:= "Dwarf";
 DWARF.+GumpColour		:= 1120;
 
-var OMEGA := struct;
-OMEGA.+GateColour	:= 2669;
-OMEGA.+RaceColour	:= 2669;
-OMEGA.+GateName		:= "Omega Race Gate";
-OMEGA.+RaceName		:= "Omega";
-OMEGA.+GumpColour	:= 2669;
-
+// 2026-12-16: the Omega race is gone, and so is its choice below
 var ORC := struct;
 ORC.+GateColour	:= 2212;
 ORC.+RaceColour	:= 2212;
@@ -80,7 +74,6 @@ GFResizePic(gump, 110, 169, 9200, 160, 22);
 GFResizePic(gump, 110, 199, 9200, 160, 22);
 GFResizePic(gump, 110, 229, 9200, 160, 22);
 GFResizePic(gump, 110, 259, 9200, 160, 22);
-GFResizePic(gump, 110, 289, 9200, 160, 22);
 
 GFTextLine(gump, 150, 80, 88, "Human");
 GFTextLine(gump, 150, 110, 68, "Elf");
@@ -88,8 +81,7 @@ GFTextLine(gump, 150, 140, 1108, "Dark-Elf");
 GFTextLine(gump, 150, 170, 667, "Goblin");
 GFTextLine(gump, 150, 200, 1129, "Barbarian");
 GFTextLine(gump, 150, 230, 1131, "Dwarf");
-GFTextLine(gump, 150, 260, 742, "Omega");
-GFTextLine(gump, 150, 290, 682, "Orc");
+GFTextLine(gump, 150, 260, 682, "Orc");
 
 GFRadioButton(gump, 70, 80, 9020, 9021, 0, 10);
 GFRadioButton(gump, 70, 110, 9020, 9021, 0, 20);
@@ -97,8 +89,7 @@ GFRadioButton(gump, 70, 140, 9020, 9021, 0, 30);
 GFRadioButton(gump, 70, 170, 9020, 9021, 0, 40);
 GFRadioButton(gump, 70, 200, 9020, 9021, 0, 50);
 GFRadioButton(gump, 70, 230, 9020, 9021, 0, 60);
-GFRadioButton(gump, 70, 260, 9020, 9021, 0, 70);
-GFRadioButton(gump, 70, 290, 9020, 9021, 0, 80);
+GFRadioButton(gump, 70, 260, 9020, 9021, 0, 80);
 
 GFAddButton(gump, 70, 320, 2128, 2129, 1, 5);
 GFAddButton(gump, 215, 320, 2119, 2120, 1, 0);
@@ -121,7 +112,6 @@ case(result.keys[3])
 	40:	race := GOBLIN;
 	50:	race := BARBARIAN;
 	60:	race := DWARF;
-	70:	race := OMEGA;
 	80:	race := ORC;
 endcase
 

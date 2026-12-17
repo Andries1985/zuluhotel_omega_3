@@ -1,0 +1,20 @@
+// helperlife.src -- a helper without a master leaves after its time (2026-12-17). parms: array{ serial, seconds }
+
+use uo;
+use os;
+
+program helperlife( parms )
+
+	Sleep( CInt( parms[2] ) );
+	var hl_npc := SystemFindObjectBySerial( CInt( parms[1] ) );
+	if( !hl_npc )
+		return 0;
+	endif
+	if( hl_npc.dead )
+		return 0;
+	endif
+	SetObjProperty( hl_npc, "guardkill", 1 );	// no corpse
+	hl_npc.kill();
+	return 1;
+
+endprogram

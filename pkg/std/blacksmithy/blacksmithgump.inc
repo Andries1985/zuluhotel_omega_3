@@ -203,15 +203,16 @@ function MakeBlacksmithItems( character, ingotRequest, boneRequest, product_type
 			// HasCraftingResources in resourcemanager.inc). ConsumeResource's
 			// result used to be ignored, so ingots lifted out of the pack during
 			// the anvil delay above still produced the item.
+			var free_craft := RaceFreeCraft( character );	// 2026-12-17
 			if( !HasCraftingResources( character, ingotRequest, material, boneRequest, boneMaterial ) )
 				SendSysMessage( character, "You no longer have the materials for that." );
 				break;
 			endif
-			if( !ConsumeResource( character , ingotRequest , material ) )
+			if( !CraftCharge( character , ingotRequest , material, free_craft ) )
 				break;
 			endif
 			if( boneRequest )
-				if( !ConsumeResource( character , boneRequest , boneMaterial ) )
+				if( !CraftCharge( character , boneRequest , boneMaterial, free_craft ) )
 					break;
 				endif
 			endif

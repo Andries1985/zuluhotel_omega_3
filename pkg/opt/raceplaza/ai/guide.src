@@ -1,0 +1,133 @@
+// A guide in the race plaza. They never move. A new character who stops beside one is spoken to once; after that, say
+// hello or double-click them. The conversation itself runs in :raceplaza:talk, so a guide can talk to several players
+// at the same time. 2026-12-16.
+
+use npc;
+use os;
+use uo;
+use cfgfile;
+
+include "include/eventid";
+include "ai/setup/modsetup";
+include "include/random";
+
+const GUIDE_HEAR_RANGE := 4;
+const GUIDE_MEET_RANGE := 3;
+const GUIDE_CALL_RANGE := 8;
+const GUIDE_CALL_SECONDS := 12;	// between two calls to the same player
+
+var me := Self();
+var guide_me := GetObjProperty( me, "PlazaGuide" );
+var guide_last_seen := dictionary;	// players who were already here at the last look
+var guide_calls := GetConfigStringArray( FindConfigElem( ReadConfigFile( ":raceplaza:guides" ), guide_me ), "Call" );
+var guide_next_call := dictionary;	// player -> when they may be called again
+
+EnableEvents( SYSEVENT_SPEECH, GUIDE_HEAR_RANGE );
+TurnTowardLocation( me.x + 1, me.y + 1 );
+
+while( 1 )
+	var event := os::wait_for_event( 2 );
+	if( event )
+		if( event.type == SYSEVENT_SPEECH )
+			GuideHeard( event );
+		endif
+	else
+		if( guide_calls.size() )
+			GuideCallOut();
+		endif
+		GuideLookAround();
+	endif
+endwhile
+
+function GuideHeard( event )
+
+	var speaker := event.source;
+	if( !speaker or speaker.npctemplate or speaker.dead )
+		return 0;
+	endif
+	var heard_words := SplitWords( Lower( event.text ) );
+	foreach heard_word in heard_words
+		if( heard_word in array{ "hi", "hello", "hey", "hail", "greetings", "talk", "guide", "race", "gate", "help", guide_me } )
+			GuideTalk( speaker );
+			return 1;
+		endif
+	endforeach
+	return 0;
+
+endfunction
+
+// Calls out to everybody near who has no race and has not talked to this guide yet. Only they see it. Staff without a
+// race are called too, so it can be tested after .raceplaza reset.
+function GuideCallOut()
+
+	var call_times := dictionary;	// built again every look, so players who left are forgotten
+	var in_earshot := ListMobilesNearLocation( me.x, me.y, me.z, GUIDE_CALL_RANGE, me.realm );
+	foreach listener in in_earshot
+		if( GuideShouldCall( listener ) )
+			var call_at := CInt( guide_next_call[listener.serial] );
+			if( call_at <= ReadGameClock() )
+				TurnToward( listener );
+				PrintTextAbovePrivate( me, guide_calls[Random( guide_calls.size() ) + 1], listener );
+				call_at := ReadGameClock() + GUIDE_CALL_SECONDS;
+			endif
+			call_times[listener.serial] := call_at;
+		endif
+	endforeach
+	guide_next_call := call_times;
+	return 1;
+
+endfunction
+
+function GuideShouldCall( listener )
+
+	if( listener.npctemplate or listener.dead or listener.title_race )
+		return 0;
+	endif
+	if( GetObjProperty( listener, "#PlazaSpoke_" + guide_me ) )
+		return 0;
+	endif
+	return 1;
+
+endfunction
+
+// Two looks in a row: somebody who only walks past is left alone.
+function GuideLookAround()
+
+	var seen_now := dictionary;
+	var nearby := ListMobilesNearLocation( me.x, me.y, me.z, GUIDE_MEET_RANGE, me.realm );
+	foreach visitor in nearby
+		if( GuideShouldGreet( visitor ) )
+			if( guide_last_seen.exists( visitor.serial ) )
+				SetObjProperty( visitor, "#PlazaMet_" + guide_me, 1 );
+				GuideTalk( visitor );
+			else
+				seen_now[visitor.serial] := 1;
+			endif
+		endif
+	endforeach
+	guide_last_seen := seen_now;
+	return 1;
+
+endfunction
+
+function GuideShouldGreet( visitor )
+
+	if( visitor.npctemplate or visitor.cmdlevel or visitor.dead )
+		return 0;
+	endif
+	if( visitor.title_race )
+		return 0;
+	endif
+	if( GetObjProperty( visitor, "#PlazaMet_" + guide_me ) )
+		return 0;
+	endif
+	return 1;
+
+endfunction
+
+function GuideTalk( visitor )
+
+	TurnToward( visitor );
+	Start_Script( ":raceplaza:talk", array{ visitor, me } );
+
+endfunction

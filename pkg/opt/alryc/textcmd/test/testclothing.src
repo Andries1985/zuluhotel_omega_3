@@ -3,6 +3,7 @@
 // look right when worn. The bags are in pkg/opt/alryc/config/testclothing.cfg.
 use uo;
 use os;
+use basic;
 use cfgfile;
 
 include ":staff:include/staff";
@@ -29,17 +30,18 @@ program testclothing(who)
 	var piece_count := 0;
 	var elem := FindConfigElem(cfg, set_number);
 	while (elem)
-		var pieces := GetConfigIntArray(elem, "Items");
+		// 2026-12-17: GetConfigIntArray reads one number per line, so each bag had only its first piece.
+		var pieces := SplitWords(GetConfigString(elem, "Items"));
 		var set_bag := CreateItemInContainer(chest, CLOTHING_TEST_BAG, 1);
 		if (set_bag)
 			set_bag.name := GetConfigString(elem, "Name") + " (" + len(pieces) + ")";
 			set_bag.color := GetConfigInt(elem, "Hue");
 			foreach piece_type in pieces
-				var piece := CreateItemInContainer(set_bag, piece_type, 1);
+				var piece := CreateItemInContainer(set_bag, CInt(piece_type), 1);
 				if (piece)
 					piece_count += 1;
 				else
-					SendSysMessage(who, "Couldn't create " + Hex(piece_type) + ": " + piece.errortext);
+					SendSysMessage(who, "Couldn't create " + piece_type + ": " + piece.errortext);
 				endif
 			endforeach
 		else

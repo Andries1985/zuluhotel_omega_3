@@ -49,3 +49,9 @@ Print( "Donation box sweeper started." );
 EraseGlobalProperty("#CrustaceanTrapSweeperRunning");
 start_script(":fishing:crustaceansweeper");
 Print( "Crustacean trap sweeper started." );
+
+// 2026-12-17: misc/runalways.src was meant to start these two, but nothing ever started that script, so banned players
+// stayed in houses and custom houses never decayed. It is gone; they start here.
+start_script( ":house:banwatch" );
+start_script( ":customhousing:decaywatcher" );
+Print( "House ban and custom house decay watchers started." );

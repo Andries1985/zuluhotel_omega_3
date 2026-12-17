@@ -6,7 +6,7 @@ use datafile;
 include ":areaspawner:areaspawner";
 
 // Fired on demand (a death, an Enable toggle, an edited entry, the boot/safety-net
-// sweep) rather than polled. Tries exactly one spawn for one entry, then - if
+// sweep) rather than polled. Tries one batch (the entry's per_spawn, default 1) for one entry, then - if
 // still short of target - re-kicks itself paced by the entry's own frequency.
 // Stops rescheduling the moment the entry is full, disabled, or gone, so a
 // spawner sitting at target does nothing at all until something changes.
@@ -95,51 +95,106 @@ program AreaSpawnerEntryTick( params )
 		return;
 	endif
 
-	record.entries[idx] := TickAreaSpawnerEntry(realm, name, record.entries[idx], box, prefix, record.allow_water);
+	var entry := record.entries[idx];
+	entry.serials := LiveAreaSpawnerSerials(entry.serials);
 
-	// same reasoning as the zero-sized-box check above - a bad/missing
-	// template (or a group with nothing valid to spawn) will fail exactly
-	// the same way every single retry, so stop retrying and surface it
-	// instead of quietly re-kicking every frequency forever.
-	if( record.entries[idx].config_error )
-		//AreaSpawnerDebug("'"+name+"' ("+realm+") entry #"+CStr(entry_id)+" - disabling spawner: "+record.entries[idx].config_error);
-		record.entries[idx].refilling := 0;
+	if( entry.serials.size() >= entry.target )
+		entry.refilling := 0;
+		entry.config_error := "";	// full, so whatever went wrong before is over
+		entry.paused_reason := "";
+		entry.fail_cycles := 0;
+		record.entries[idx] := entry;
+		SaveAreaSpawner(realm, name, record, 0, prefix);
+		set_critical(0);
+		return;
+	endif
+
+	// 2026-12-17: too early - the boot priming or the sweep kicked in the middle of a
+	// running timer. Wait out what is left of it.
+	entry.refilling := 1;
+	var clock := ReadGameClock();
+	if( clock < CInt(entry.next_spawn_time) )
+		record.entries[idx] := entry;
+		SaveAreaSpawner(realm, name, record, 0, prefix);
+		set_critical(0);
+		AreaSpawnerKickEntry(realm, name, prefix, entry_id, AreaSpawnerEntryWait(entry));
+		return;
+	endif
+
+	// 2026-12-17: claim the timer and save it BEFORE placing anything. Placing waits, other
+	// scripts save this same spawner meanwhile (a death, another entry, staff), and
+	// the copy loaded above must never be written over theirs. Hit or miss, the next
+	// try is one full timer away.
+	var due := clock + entry.frequency;
+	entry.next_spawn_time := due;
+	record.entries[idx] := entry;
+	SaveAreaSpawner(realm, name, record, 0, prefix);
+
+	var outcome := PlaceAreaSpawnerBatch(realm, name, prefix, entry, box, record.allow_water, ClampEntryBatch(entry.per_spawn), due);
+
+	record := LoadAreaSpawner(realm, name, prefix);
+	if( !record )
+		set_critical(0);
+		return;
+	endif
+	idx := FindAreaSpawnerEntryIndex(record, entry_id);
+	if( !idx )
+		set_critical(0);
+		return;
+	endif
+	entry := record.entries[idx];
+	if( CInt(entry.next_spawn_time) != due )
+		// staff edited, switched or respawned it while we were placing: that started its own chain
+		set_critical(0);
+		return;
+	endif
+
+	entry.serials := LiveAreaSpawnerSerials(entry.serials);
+	entry.refilling := 0;
+	var go_on := 0;
+
+	if( !record.enabled )
+		go_on := 0;	// switched off meanwhile
+	elseif( outcome.config_error )
+		// same reasoning as the zero-sized-box check above - a bad/missing
+		// template (or a group with nothing valid to spawn) will fail exactly
+		// the same way every single retry, so stop retrying and surface it
+		// instead of quietly re-kicking every frequency forever.
+		entry.last_fail_time := ReadGameClock();
+		entry.config_error := outcome.config_error;
 		record.enabled := 0;
-		record.disabled_reason := record.entries[idx].config_error;
-		SaveAreaSpawner(realm, name, record, 0, prefix);
-		set_critical(0);
-		return;
+		record.disabled_reason := outcome.config_error;
+	else
+		go_on := ( entry.serials.size() < entry.target );
+		if( outcome.no_room_for )
+			entry.last_fail_time := ReadGameClock();
+			// unlike config_error, a paused entry doesn't take the whole spawner down
+			// with it - a mixed land/water box can legitimately roll bad for one
+			// template's MoveMode for a while without meaning anything else is
+			// broken, so just this entry stops rescheduling itself. Any later kick
+			// (a death elsewhere, the safety-net sweep, editing this entry) clears
+			// refilling and gives it a fresh shot - see AREASPAWNER_ENTRY_FAIL_THRESHOLD.
+			// A miss after others of the same batch found room does not count.
+			if( !outcome.placed )
+				entry.fail_cycles := entry.fail_cycles + 1;
+				if( entry.fail_cycles >= AREASPAWNER_ENTRY_FAIL_THRESHOLD )
+					entry.paused_reason := "couldn't place '"+outcome.no_room_for+"' after "+CStr(entry.fail_cycles)+" cycles in a row - box may not suit this template's MoveMode";
+					go_on := 0;
+				endif
+			endif
+		endif
 	endif
 
-	// unlike config_error, a paused entry doesn't take the whole spawner down
-	// with it - a mixed land/water box can legitimately roll bad for one
-	// template's MoveMode for a while without meaning anything else is
-	// broken, so just this entry stops rescheduling itself. Any later kick
-	// (a death elsewhere, the safety-net sweep, editing this entry) clears
-	// refilling and gives it a fresh shot - see AREASPAWNER_ENTRY_FAIL_THRESHOLD.
-	if( record.entries[idx].paused_reason )
-		//AreaSpawnerDebug("entrytick '"+name+"' ("+realm+") entry #"+CStr(entry_id)+" - pausing, not rescheduling: "+record.entries[idx].paused_reason);
-		record.entries[idx].refilling := 0;
-		SaveAreaSpawner(realm, name, record, 0, prefix);
-		set_critical(0);
-		return;
+	if( go_on )
+		entry.refilling := 1;
 	endif
-
-	var stillshort := record.entries[idx].serials.size() < record.entries[idx].target;
-	var nextdelay := record.entries[idx].frequency;
-
-	if( !stillshort )
-		record.entries[idx].refilling := 0;
-	endif
-
+	record.entries[idx] := entry;
 	SaveAreaSpawner(realm, name, record, 0, prefix);
 
 	set_critical(0);
 
-	if( stillshort )
-		AreaSpawnerKickEntry(realm, name, prefix, entry_id, nextdelay);
-	//else
-		//AreaSpawnerDebug("entrytick '"+name+"' ("+realm+") entry #"+CStr(entry_id)+" - at target, not rescheduling");
+	if( go_on )
+		AreaSpawnerKickEntry(realm, name, prefix, entry_id, AreaSpawnerEntryWait(entry));
 	endif
 
 endprogram

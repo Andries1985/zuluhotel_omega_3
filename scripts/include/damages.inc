@@ -31,6 +31,7 @@ include ":karmafame:karmafame";
 //include "include/mobileutil";
 include "include/astralfights";
 include "include/brooddamage";	// 2026-12-15: BroodDamageTaken / BroodDamageDealt (the Broodkin bosses)
+include "include/racepowers";	// 2026-12-17: RaceDamage (the races' abilities)
 //include ":combat:shilcombat";
 //include "include/areas";
 //include "include/classes";
@@ -135,6 +136,9 @@ function ApplyTheDamage( who, by_who, dmg, attack_type := DMGID_PHYSICAL, pvp_cu
 	if( attack_type & DMGID_FIRE )
 		if( who.isA(POLCLASS_NPC) )
 			SetObjProperty( who, "#FireHit", ReadGameClock() );
+			if( ( attack_type & DMGID_MAGIC ) and OrcPlayerOf( by_who ) )
+				OrcScaleDrinker( who, dmg );	// 2026-12-17: fire spells near Vessik feed her (include/orcdamage.inc)
+			endif
 		endif
 	endif
 
@@ -174,14 +178,19 @@ function ApplyTheDamage( who, by_who, dmg, attack_type := DMGID_PHYSICAL, pvp_cu
 	// 2026-12-15: the Broodkin bosses' damage rules (include/brooddamage.inc)
 	if( by_who )
 		if( by_who.isA(POLCLASS_NPC) )
-			dmg := BroodDamageDealt( by_who, dmg );
+			dmg := BroodDamageDealt( by_who, dmg, who );
 		endif
 	endif
 	if( who.isA(POLCLASS_NPC) )
 		if( GetObjProperty( who, "BroodHook" ) )
 			dmg := BroodDamageTaken( who, by_who, dmg, attack_type );
+			dmg := OrcHpFloor( who, dmg );	// 2026-12-17: Yarra, while her wolf lives (include/orcdamage.inc)
+		endif
+		if( GetObjProperty( who, "HitHook" ) )
+			OrcNoteHit( who, by_who, attack_type );	// 2026-12-17: its abilities answer a hit (include/orcdamage.inc)
 		endif
 	endif
+	dmg := RaceDamage( who, by_who, dmg );	// 2026-12-17: First Blood, Rally, Hex and Nature's Blessing (include/racepowers.inc)
 	if( dmg <= 0 )
 		return 0;
 	endif

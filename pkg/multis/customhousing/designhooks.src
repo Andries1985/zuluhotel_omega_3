@@ -1,16 +1,15 @@
-// designhooks.src -- looks at two design tool clicks (packet 0xD7) before the
+// designhooks.src -- looks at design tool clicks (packet 0xD7) before the
 // engine does. uopacket.cfg beside this file hooks them up; the parent 0xD7
 // entry is in pkg/packethooks/combatBook/uopacket.cfg.
 //
 // 2026-12-14:
-//  - Add (0x06): no floor tiles on the wall-only border (north and west) or on
-//    the front-steps row (south). The client has no placement rule for floor
-//    tiles, so it let them land outside the house on those three sides.
-//  - Erase (0x05): the engine stores tiles on the front-steps row at height 0,
-//    but the client asks to erase them at the floor's height, so they could
-//    never be deleted (polserver issue #1006).
+//  - Add (0x06): no floor tiles on the wall-only border (north and west). The
+//    client has no placement rule for floor tiles, so it let them land there.
 // 2026-12-15:
 //  - Add (0x06), whole staircase (0x0D) and Roof (0x13): only pieces the design tool really offers (config/designpieces.cfg).
+// 2026-12-17:
+//  - The front-steps row (south) is left to the client and the engine again: floor tiles may go there, and the Erase
+//    (0x05) height correction is gone. TazUO PRs #1300 and #1303 fixed both in the client.
 // Returning 0 hands the packet, with our changes, to the engine.
 use uo;
 use os;
@@ -22,7 +21,6 @@ const DESIGN_OFF_SUBCMD := 8;
 const DESIGN_OFF_TILE   := 12;
 const DESIGN_OFF_X      := 15;
 const DESIGN_OFF_Y      := 20;
-const DESIGN_OFF_Z      := 25;
 const DESIGN_CMD_SYNCH  := 0x0E;
 
 var design_floors := dictionary;
@@ -103,11 +101,12 @@ exported function HookDesignAdd(who, byref packet)
 	var dims := GetMultiDimensions(house.multiid);
 	var x_off := DesignOffset(packet.GetInt32(DESIGN_OFF_X));
 	var y_off := DesignOffset(packet.GetInt32(DESIGN_OFF_Y));
-	if (x_off > dims.xmin && y_off > dims.ymin && y_off <= dims.ymax)
+	// ymax + 1 is the front-steps row; its whole width is open.
+	if (y_off == dims.ymax + 1 || (x_off > dims.xmin && y_off > dims.ymin && y_off <= dims.ymax))
 		return 0;
 	endif
 
-	return DesignRefuse(who, packet, "Floor tiles can't go on the outer border. The north and west edges are for walls, the south row is for steps.");
+	return DesignRefuse(who, packet, "Floor tiles can't go on the outer border. The north and west edges are for walls.");
 endfunction
 
 // A whole staircase comes as a multi id, not a tile. Any other multi would put in all its tiles at once.
@@ -128,31 +127,5 @@ exported function HookDesignRoof(who, byref packet)
 	if (design_roofs.size() && !design_roofs.Exists(packet.GetInt16(DESIGN_OFF_TILE)))
 		return DesignRefuse(who, packet, "That is not a roof piece of the house design tool.");
 	endif
-	return 0;
-endfunction
-
-exported function HookDesignErase(who, byref packet)
-	var house := HouseDesign_EditedHouse(who);
-	if (!house)
-		return 0;
-	endif
-	var dims := GetMultiDimensions(house.multiid);
-	var y_off := DesignOffset(packet.GetInt32(DESIGN_OFF_Y));
-	if (y_off != dims.ymax + 1)
-		return 0;
-	endif
-	if (!packet.GetInt32(DESIGN_OFF_Z))
-		return 0;
-	endif
-
-	var x_off := DesignOffset(packet.GetInt32(DESIGN_OFF_X));
-	var tile_graphic := packet.GetInt16(DESIGN_OFF_TILE);
-	var parts := house.house_parts;
-	foreach part in parts
-		if (part.yoffset == y_off && part.xoffset == x_off && part.graphic == tile_graphic && part.z == 0)
-			packet.SetInt32(DESIGN_OFF_Z, 0);
-			break;
-		endif
-	endforeach
 	return 0;
 endfunction

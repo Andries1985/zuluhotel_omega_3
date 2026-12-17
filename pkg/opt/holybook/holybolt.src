@@ -1,6 +1,7 @@
 use uo;
 use os;
 
+include "include/nohealing";	// 2026-12-17: HealBlocked (the Weeping Bull's wail)
 include "include/spelldata";
 include "include/client";
 include "include/damages";
@@ -73,7 +74,7 @@ program cast_HOLY_BOLT( parms )
 	var dmg := (CalcSpellDamage( caster ,cast_on , circle ));
 	if( HolyBoltDamages( caster , cast_on ) )	// 2026-12-12: by alignment and side (spelldata.inc), was undead only
 		ApplyPlanarDamage( caster , cast_on , circle , dmg , plane );
-	else
+	elseif( !HealBlocked( caster , cast_on ) )	// 2026-12-17
 		HealDamage( cast_on , dmg);
 	endif
 	EraseObjProperty( caster , "#Casting" );

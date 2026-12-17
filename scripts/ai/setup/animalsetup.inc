@@ -1,10 +1,11 @@
 // include "include/starteqp";
 include ":spawnpoint:customnpc";
 include "include/npcspawncolor";	// 2026-12-09: colorlist / colorrange spawn hue (ApplySpawnHue)
+include "include/paragonread";	// 2026-12-17: ParagonFleePoint
 
 	set_critical(0);
 	var me := self();
-	var flee_point := 10;
+	var flee_point := ParagonFleePoint( me, 10 );	// 2026-12-17: bosses and paragons among the fire breathers stand their ground
 	drop_anchor(me);
 
 	if (!me.backpack)
@@ -17,6 +18,7 @@ include "include/npcspawncolor";	// 2026-12-09: colorlist / colorrange spawn hue
 			if(!GetObjProperty(me, "nocut"))
 				if(Random(100000) > 90000)
 					me.color := Random(1050)+1;
+					me.truecolor := me.color;	// 2026-12-17: a dispel turned it back into a plain horse
 					setobjproperty(me,"color",me.color); 
 				endif
 			endif

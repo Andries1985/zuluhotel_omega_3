@@ -1,0 +1,15 @@
+// crack.src -- control script of the cracked ground (2026-12-17): gone after 6 seconds, whatever became of whoever made it. A burrow
+// (1 second), a rift (3) and a cave-in (2) remove theirs sooner; a burrower that died in that second used to leave its crack behind
+// until the next restart.
+
+use uo;
+use os;
+
+program crack( crack_item )
+
+	Sleep( 6 );
+	if( crack_item.serial )
+		DestroyItem( crack_item );
+	endif
+
+endprogram

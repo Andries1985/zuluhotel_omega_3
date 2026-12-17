@@ -1,6 +1,7 @@
 use uo;
 use os;
 
+include "include/nohealing";	// 2026-12-17: HealBlocked (the Weeping Bull's wail)
 include "include/client";
 include "include/dotempmods";
 include "include/classes";
@@ -333,6 +334,10 @@ function TryToHeal( character , patient , bandages )
 		heal_ok := CheckSkill( character , SKILLID_HEALING , (healingskill-10) , CInt((healingskill/2)*POINTS_MULTIPLIER) );
 	endif
 
+	if( HealBlocked( character, patient ) )	// 2026-12-17: the bandage is spent all the same
+		healed := 0;
+		heal_ok := 1;
+	endif
 	if( heal_ok )
 		CLogHeal( character, patient, healed, count );	// 2026-12-06: .combatlog
 		HealDamage( patient , healed );

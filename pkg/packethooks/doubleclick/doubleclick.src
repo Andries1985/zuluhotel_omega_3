@@ -1,4 +1,5 @@
 use uo;
+use os;
 
 include ":staff:include/staff";
 include "include/itemutil";
@@ -9,6 +10,30 @@ program DoubleClick()
 endprogram
 
 exported function DoubleClickPacket(who, byref packet)
+	// 2026-12-17: no item use with the house design tool open (runebooks, recall stones, gates); it left players concealed or stuck.
+	if(who.house_editing)
+		var design_click := SystemFindObjectBySerial(packet.GetInt32(1));
+		if(design_click.isa(POLCLASS_ITEM))
+			SendSysMessage(who, "Close the house design tool first.", color := 33);
+			return 1;
+		endif
+	endif
+
+	// 2026-12-16: double-clicking a guide in the race plaza starts the conversation instead of showing a paperdoll
+	var guide := SystemFindObjectBySerial(packet.GetInt32(1));
+	if(guide.isa(POLCLASS_NPC))
+		if(GetObjProperty(guide, "PlazaGuide"))
+			if(guide.realm == who.realm)
+				if(Distance(who, guide) <= 6)
+					Start_Script(":raceplaza:talk", array{who, guide});
+				else
+					SendSysMessage(who, "Come a little closer.");
+				endif
+			endif
+			return 1;
+		endif
+	endif
+
 	if(who.cmdlevel && who.cmdlevel < 3)
 		var allowed := SystemFindObjectBySerial(packet.GetInt32(1));
 		if(IsOnPlayer( who.backpack , allowed ) || allowed == who.backpack || !allowed || allowed.isa(POLCLASS_NPC) || allowed.isa(POLCLASS_MOBILE) )

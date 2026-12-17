@@ -494,15 +494,16 @@ function TryToCreateItem( character , primaryRequest , secondaryRequest , item )
 		// HasCraftingResources in resourcemanager.inc). This used to create the
 		// item, then consume with the result ignored, so materials lifted out of
 		// the pack during the craft delay gave a free item.
+		var free_craft := RaceFreeCraft( character );	// 2026-12-17
 		if( !HasCraftingResources( character, primaryRequest, material, secondaryRequest, material2 ) )
 			SendSysMessage( character, "You no longer have the materials for that." );
 			break;
 		endif
-		if( !ConsumeResource( character, primaryRequest, material ) )
+		if( !CraftCharge( character, primaryRequest, material, free_craft ) )
 			break;
 		endif
 		if( secondaryRequest )
-			if( !ConsumeResource( character, secondaryRequest, material2 ) )
+			if( !CraftCharge( character, secondaryRequest, material2, free_craft ) )
 				break;
 			endif
 		endif
@@ -645,7 +646,8 @@ function MakeYoungOakStaff( character , oak )
 	SendSysmessage( character , "Difficulty: "+diff );
 	// 2026-09-21: result honoured -- oak lifted out of the pack during the
 	// Sleep()s above used to still produce the staff.
-	if( !ConsumeResource( character , oakRequest , ammount_required ) )
+	var free_craft := RaceFreeCraft( character );	// 2026-12-17
+	if( !CraftCharge( character , oakRequest , ammount_required, free_craft ) )
 		return;
 	endif
 	if( CheckSkill( character , cint(SKILLID_CARPENTRY) , cint(diff) , cint(diff * POINTS_MULTIPLIER) ) )

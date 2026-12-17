@@ -29,29 +29,11 @@ function ResurrectMobile( who, by_who := 0 )
 endfunction
 
 
+// 2026-12-17: truecolor is the skin of every race (raceset.inc writes it). The list of colours that stood here had the
+// wrong one for an Orc and never matched "Dark Elf" or a race with an age behind it ("Dwarf - 5th Age").
 function FixColor( who )
 
-   var newcolor, racepicked := who.title_race;
-
-   if (racepicked=="Elf")
-	newcolor := 770;
-   elseif (racepicked=="Dark-Elf")
-	newcolor := 33877;
-   elseif (racepicked=="Goblin")
-	newcolor := 34186;
-   elseif (racepicked=="Barbarian")
-	newcolor := 33804;
-   elseif (racepicked=="Dwarf")
-	newcolor := 33888;
-   elseif (racepicked=="Orc")
-	newcolor := 1056;
-   elseif (racepicked=="Frost-Elf")
-	newcolor := 91;
-   else
-	newcolor := who.truecolor;
-   endif
-
-   who.color := newcolor;
+   who.color := who.truecolor;
 
 endfunction
 

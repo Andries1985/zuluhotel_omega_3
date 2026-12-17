@@ -1,0 +1,282 @@
+// A conversation with one of the guides in the race plaza. Started by the guide (ai/guide.src) or by double-clicking
+// one (the double-click packet hook). Everything that is said comes from config/guides.cfg. 2026-12-16.
+
+use uo;
+use os;
+use cfgfile;
+
+include ":mdgumps:gumps_ex";
+include ":raceplaza:guides";
+
+const TALK_TEXT_X := 100;
+const TALK_TEXT_Y := 150;
+const TALK_WIDTH := 312;
+const TALK_BOTTOM := 474;
+const TALK_ROW := 26;
+const TALK_WHITE := "<BASEFONT COLOR=#F1EFE6>";
+const TALK_BLUE := "<BASEFONT COLOR=#A9C4FF>";	// what somebody does
+const TALK_GOLD := "<BASEFONT COLOR=#FFD98A>";
+const TALK_GREY := "<BASEFONT COLOR=#B9BCC6>";
+
+program raceplaza_talk( params )
+
+	var who := params[1];
+	var npc := params[2];
+	if( !who or !npc )
+		return 0;
+	endif
+	var guide_id := GetObjProperty( npc, "PlazaGuide" );
+	var guide_elem := PLAZA_GuideElem( guide_id );
+	if( !guide_elem )
+		return 0;
+	endif
+
+	// one conversation at a time: the same guide again does nothing, another guide closes the old window
+	var old_talk := GetObjProperty( who, "#PlazaTalk" );
+	if( old_talk )
+		var old_script := GetProcess( CInt( old_talk.pid ) );
+		if( !old_script.errortext )
+			if( old_talk.guide == guide_id )
+				return 0;
+			endif
+			CloseGump( who, CInt( old_talk.pid ) );
+		endif
+	endif
+	SetObjProperty( who, "#PlazaTalk", struct{ "pid" := GetPid(), "guide" := guide_id } );
+	PLAZA_ArrowOff( who );
+
+	TALK_Converse( who, npc, guide_id, guide_elem );
+
+	var my_talk := GetObjProperty( who, "#PlazaTalk" );
+	if( my_talk )
+		if( CInt( my_talk.pid ) == GetPid() )
+			EraseObjProperty( who, "#PlazaTalk" );
+		endif
+	endif
+	return 1;
+
+endprogram
+
+function TALK_Converse( who, npc, guide_id, guide_elem )
+
+	var mood_book := GetObjProperty( who, "#PlazaMood" );	// guide -> mood
+	if( !mood_book )
+		mood_book := dictionary;
+	endif
+	var mood := CInt( mood_book[guide_id] );
+
+	var page_name := "start";
+	if( GetObjProperty( who, "#PlazaSpoke_" + guide_id ) )
+		page_name := "hub";
+	endif
+	var open_gate := PLAZA_GateState( who );
+	if( open_gate )
+		if( open_gate.guide == guide_id )
+			page_name := "back";
+		endif
+	endif
+	SetObjProperty( who, "#PlazaSpoke_" + guide_id, 1 );
+
+	while( 1 )
+		if( page_name == "open" )
+			if( who.title_race )
+				SendSysMessage( who, "You already have a race." );
+				return 0;
+			endif
+			PLAZA_OpenGate( who, guide_id );
+		elseif( page_name == "shut" )
+			PLAZA_CloseGate( who );
+		endif
+
+		var picked := TALK_ShowPage( who, guide_id, guide_elem, page_name, mood );
+		if( !picked )
+			return 0;
+		endif
+		if( !who or !npc )
+			return 0;
+		endif
+		if( who.realm != npc.realm )
+			return 0;
+		endif
+		if( Distance( who, npc ) > 12 )
+			SendSysMessage( who, "You have walked too far away to hear an answer." );
+			return 0;
+		endif
+
+		mood := mood + CInt( picked.mood );
+		if( mood > 2 )
+			mood := 2;
+		elseif( mood < -1 )
+			mood := -1;
+		endif
+		mood_book[guide_id] := mood;
+		SetObjProperty( who, "#PlazaMood", mood_book );
+
+		var next_page := picked.leads;
+		if( next_page == "@close" )
+			return 1;
+		elseif( next_page[1] == "@" )
+			return PLAZA_ArrowTo( who, next_page[2, Len( next_page )] );
+		endif
+		page_name := next_page;
+	endwhile
+
+	return 1;
+
+endfunction
+
+// Shows one page. Returns the reply that was clicked (struct: words, leads, mood), or 0 when the window was closed.
+function TALK_ShowPage( who, guide_id, guide_elem, page_name, mood )
+
+	var page_elem := FindConfigElem( ReadConfigFile( ":raceplaza:guides" ), guide_id + "_" + page_name );
+	if( !page_elem )
+		Print( "raceplaza: no page " + guide_id + "_" + page_name + " in guides.cfg" );
+		return 0;
+	endif
+
+	var replies := TALK_Replies( who, guide_elem, page_elem, page_name );
+	var replies_y := TALK_BOTTOM - TALK_ROW * replies.size();
+
+	var gump := GFCreateGump( 60, 40 );
+	GFPage( gump, 0 );
+	TALK_DrawFrame( gump, guide_elem );
+	GFHTMLArea( gump, 204, 50, 172, 20, TALK_GOLD + GetConfigString( guide_elem, "Name" ) );
+	GFHTMLArea( gump, 204, 74, 176, 40, TALK_GREY + GetConfigString( guide_elem, "Title" ) );
+	GFHTMLArea( gump, TALK_TEXT_X, TALK_TEXT_Y, TALK_WIDTH, replies_y - TALK_TEXT_Y - 4, TALK_Paragraphs( page_elem, mood ) );
+	GFAddButton( gump, 382, 38, 4017, 4019, GF_CLOSE_BTN, 0 );
+
+	var reply_no := 0;
+	foreach one_reply in replies
+		reply_no += 1;
+		GFAddButton( gump, TALK_TEXT_X, replies_y, 4005, 4007, GF_CLOSE_BTN, reply_no );
+		GFHTMLArea( gump, TALK_TEXT_X + 36, replies_y + 2, TALK_WIDTH - 36, 20, TALK_WHITE + one_reply.words );
+		replies_y += TALK_ROW;
+	endforeach
+
+	var answer := GFSendGump( who, gump );
+	if( !answer )
+		return 0;
+	endif
+	var button_no := CInt( answer[0] );
+	if( button_no < 1 or button_no > replies.size() )
+		return 0;
+	endif
+	return replies[button_no];
+
+endfunction
+
+// The paragraphs of a page that fit this mood.
+function TALK_Paragraphs( page_elem, mood )
+
+	var all_text := "";
+	var say_lines := GetConfigStringArray( page_elem, "Say" );
+	foreach say_line in say_lines
+		var fits := 1;
+		var paragraph := say_line;
+		if( Find( say_line, "[warm] ", 1 ) == 1 )
+			fits := ( mood > 0 );
+			paragraph := say_line[8, Len( say_line )];
+		elseif( Find( say_line, "[cold] ", 1 ) == 1 )
+			fits := ( mood < 0 );
+			paragraph := say_line[8, Len( say_line )];
+		elseif( Find( say_line, "[notcold] ", 1 ) == 1 )
+			fits := ( mood >= 0 );
+			paragraph := say_line[11, Len( say_line )];
+		endif
+		if( fits )
+			if( all_text != "" )
+				all_text += "<br><br>";
+			endif
+			if( paragraph[1] == "*" )
+				all_text += TALK_BLUE + paragraph[2, Len( paragraph )];
+			else
+				all_text += TALK_WHITE + paragraph;
+			endif
+		endif
+	endforeach
+	return all_text;
+
+endfunction
+
+function TALK_Replies( who, guide_elem, page_elem, page_name )
+
+	var reply_list := array{};
+	if( page_name == "open" )
+		reply_list.append( TALK_Reply( "Walk to the gate.|@close" ) );
+		reply_list.append( TALK_Reply( "I've changed my mind. Close it.|shut" ) );
+		return reply_list;
+	elseif( page_name == "back" )
+		reply_list.append( TALK_Reply( "Right. I'm going.|@close" ) );
+		reply_list.append( TALK_Reply( "Close it, I've changed my mind.|shut" ) );
+		return reply_list;
+	endif
+
+	var reply_lines := GetConfigStringArray( page_elem, "Reply" );
+	foreach reply_line in reply_lines
+		if( reply_line == "@topics" )
+			var topic_lines := GetConfigStringArray( guide_elem, "Topic" );
+			foreach topic_line in topic_lines
+				TALK_AddReply( who, reply_list, topic_line );
+			endforeach
+		elseif( reply_line == "@confirm" )
+			reply_list.append( TALK_Reply( "Yes. Open the gate.|open" ) );
+			reply_list.append( TALK_Reply( "Not yet.|hub" ) );
+		else
+			TALK_AddReply( who, reply_list, reply_line );
+		endif
+	endforeach
+	return reply_list;
+
+endfunction
+
+// Somebody who already has a race can talk to everyone, but is not offered a gate.
+function TALK_AddReply( who, byref reply_list, reply_line )
+
+	var new_reply := TALK_Reply( reply_line );
+	if( who.title_race )
+		if( new_reply.leads == "why" or new_reply.leads == "open" )
+			return 0;
+		endif
+	endif
+	reply_list.append( new_reply );
+	return 1;
+
+endfunction
+
+// "text|page|mood change" from the config
+function TALK_Reply( reply_line )
+
+	var reply_parts := SplitWords( reply_line, "|" );
+	return struct{ "words" := reply_parts[1], "leads" := reply_parts[2], "mood" := CInt( reply_parts[3] ) };
+
+endfunction
+
+// The quest window frame (the same pictures as QuestPkg_DrawOsiFrame) with the guide's portrait in it. The client
+// cannot colour a cropped picture, so the whole paperdoll goes in first and the frame's own background covers the legs.
+function TALK_DrawFrame( byref gump, guide_elem )
+
+	GFPicTiled( gump, 50, 20, 400, 460, 5124 );
+	GFPicTiled( gump, 92, 38, 100, 95, 2624 );
+	var pic_y := CInt( GetConfigString( guide_elem, "PicY" ) );
+	var pictures := GetConfigStringArray( guide_elem, "Pic" );
+	foreach picture in pictures
+		var pic_parts := SplitWords( picture );
+		GFGumpPic( gump, 50, pic_y, CInt( pic_parts[1] ), CInt( pic_parts[2] ) );
+	endforeach
+	GFPicTiled( gump, 50, 20, 158, 18, 5124 );
+	GFPicTiled( gump, 50, 133, 158, 113, 5124 );	// 133 = 20 + 113, so the pattern runs on without a seam
+	GFPicTiled( gump, 50, 29, 30, 450, 10460 );
+	GFPicTiled( gump, 34, 140, 17, 339, 9263 );
+	GFGumpPic( gump, 48, 135, 10411 );
+	GFGumpPic( gump, -16, 285, 10402 );
+	GFGumpPic( gump, 0, 10, 10421 );
+	GFGumpPic( gump, 25, 0, 10420 );
+	GFPicTiled( gump, 83, 15, 350, 15, 10250 );
+	GFGumpPic( gump, 34, 479, 10306 );
+	GFGumpPic( gump, 442, 479, 10304 );
+	GFPicTiled( gump, 51, 479, 392, 17, 10101 );
+	GFPicTiled( gump, 415, 29, 44, 450, 2605 );
+	GFPicTiled( gump, 415, 29, 30, 450, 10460 );
+	GFGumpPic( gump, 425, 0, 10441 );
+
+endfunction

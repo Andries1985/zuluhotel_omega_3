@@ -38,19 +38,24 @@ function BuildEscrowLegacyDatafileName(player_obj)
 	return PLAYERVENDOR_ESCROW_DF_PREFIX + sanitized + "_" + player_obj.serial;
 endfunction
 
-function BuildEscrowDatafileName(player_obj)
+// Where the .escrow lists live. 2026-12-17: without a package in the name, a datafile opens in the folder of the script
+// that runs, so a static house wrote its list where .escrow never looked and the goods could not be collected.
+const ESCROW_LIST_PACKAGE := ":playervendor:";
+
+// file_package is empty for Warrior for Hire, which keeps its own lists in its own folder.
+function BuildEscrowDatafileName(player_obj, file_package := "")
 	if(!player_obj)
 		return "";
 	endif
 
-	var serial_name := PLAYERVENDOR_ESCROW_DF_PREFIX + CStr(player_obj.serial);
+	var serial_name := file_package + PLAYERVENDOR_ESCROW_DF_PREFIX + CStr(player_obj.serial);
 	var serial_df := OpenDataFile(serial_name);
 	if(serial_df)
 		UnloadDataFile(serial_name);
 		return serial_name;
 	endif
 
-	var legacy_name := BuildEscrowLegacyDatafileName(player_obj);
+	var legacy_name := file_package + BuildEscrowLegacyDatafileName(player_obj);
 	var legacy_df := OpenDataFile(legacy_name);
 	if(legacy_df)
 		UnloadDataFile(legacy_name);
@@ -131,7 +136,7 @@ function Escrow_CreatePackage(owner_obj, ownerserial, source_name, source_serial
 endfunction
 
 function Escrow_AddEntry(owner_obj, source_serial, entry)
-	var df_name := BuildEscrowDatafileName(owner_obj);
+	var df_name := BuildEscrowDatafileName(owner_obj, ESCROW_LIST_PACKAGE);
 	if(!df_name)
 		return 0;
 	endif
@@ -180,7 +185,7 @@ endfunction
 // recovered through the High Priest. Use the ENTRY_ constants on each.
 function Escrow_ListEntries(owner_obj)
 	var entries := {};
-	var df_name := BuildEscrowDatafileName(owner_obj);
+	var df_name := BuildEscrowDatafileName(owner_obj, ESCROW_LIST_PACKAGE);
 	if(!df_name)
 		return entries;
 	endif
@@ -211,7 +216,7 @@ function Escrow_ListEntries(owner_obj)
 endfunction
 
 function Escrow_RemoveEntry(owner_obj, entry_id)
-	var df_name := BuildEscrowDatafileName(owner_obj);
+	var df_name := BuildEscrowDatafileName(owner_obj, ESCROW_LIST_PACKAGE);
 	if(!df_name)
 		return 0;
 	endif
@@ -292,6 +297,41 @@ function Escrow_SecondsLeft(entry)
 		return 0;
 	endif
 	return left;
+endfunction
+
+// 2026-12-17: puts house packages back on their owner's list when they are missing there. Until this date they were
+// listed in the static house folder, where .escrow never looked. Run once a day by escrowsweep.src.
+function Escrow_RelistHousePackages()
+	var area := FindStorageArea(ESCROW_STORAGE_NAME);
+	if(!area)
+		return 0;
+	endif
+	var relisted := 0;
+	foreach escrow_root in area
+		if(GetObjProperty(escrow_root, "kind") == ESCROW_KIND_HOUSE)
+			var owner_obj := SystemFindObjectBySerial(CInt(GetObjProperty(escrow_root, "listed_under")), SYSFIND_SEARCH_OFFLINE_MOBILES);
+			if(owner_obj)
+				var entry_id := Escrow_EntryIdFor(_escrow_root_iter);
+				var listed := 0;
+				var entries := Escrow_ListEntries(owner_obj);
+				foreach listed_entry in entries
+					if(listed_entry[ENTRY_ID_IDX] == entry_id)
+						listed := 1;
+						break;
+					endif
+				endforeach
+				if(!listed)
+					var source_serial := CStr(CInt(GetObjProperty(escrow_root, "vendorserial")));
+					var entry := entry_id + "|" + CStr(CInt(GetObjProperty(escrow_root, "ownerserial"))) + "|" + _escrow_root_iter + "|" + GetObjProperty(escrow_root, "vendorname") + "|" + source_serial + "|" + CStr(CInt(GetObjProperty(escrow_root, "created"))) + "|" + Escrow_CleanName(owner_obj.name) + "|" + ESCROW_KIND_HOUSE;
+					if(Escrow_AddEntry(owner_obj, source_serial, entry))
+						relisted := relisted + 1;
+						SysLog("Escrow: house package [" + _escrow_root_iter + "] is listed for its owner again.");
+					endif
+				endif
+			endif
+		endif
+	endforeach
+	return relisted;
 endfunction
 
 // Clears away house packages older than a year. Run once a day by escrowsweep.src.

@@ -3,43 +3,21 @@ Always check Discord announcements for all the patch notes.
 
 ---
 
-## What Changed
-
-**Patch 3.2.1 has just started. So far it corrects one line in the 3.2.0 patch notes.**
-
----
-
-## Item Identification: Paladins, Bladesingers and Mystic Archers
-
-- Paladins and Mystic Archers now identify items with Evaluating Intelligence, and Bladesingers with Anatomy. Before, these three classes needed Item Identification, which is not one of their class skills, so a level 6 character could not identify a corpse at all.
-- If you count as more than one class, the class with your highest level decides which skill is used.
-
-### Player Impact
-
-- With 100 in that skill and 100 Intelligence you can target a corpse or a bag and identify everything in it at once, with no wait between items.
-- Use the Item Identification skill as usual. Your class skill is what counts for the roll.
-- At 100 skill nearly every try works, and at 150 it almost never fails.
-- Identifying does not train Evaluating Intelligence or Anatomy.
-- If you have points in Item Identification on one of these three classes, they no longer help you identify.
-- Single-class characters of every other class: nothing changes.
-
----
-
-## Correction to the 3.2.0 Notes: Decorating Panel
-
-The 3.2.0 notes said the decorating panel (`.decorate` or an interior decorator) lowers an item to 5 steps below your feet. That was wrong.
-
-### Player Impact
-
-- **Lower** stops at the floor you are standing on. To put something lower, stand on the lower floor or step first.
-- In a custom house, Lower also never goes below the ground floor, even if you stand on the front steps.
-- **Raise** works as the notes said: up to 20 steps above your feet.
-- Nothing about the panel itself changes in this patch.
+**This patch gives new characters a proper starting area and gives every race its own strengths. Orcs, goblins, kobolds and minotaurs return as 20 clans with 267 monsters and abilities of their own. Monsters now notice who is hitting them, the reworked ones drop different coins, and spawn timers hold.**
 
 ---
 
 ## Summary
 
+- **Race Plaza:** new characters start in a new area, meet a guide for every race and walk through a gate to that race's home city. The Omega race can no longer be chosen. `.race` brings you back there if you have no race yet.
+- **Races:** every race has a stat boost, a little extra health, mana or stamina, faster recovery and one ability against monsters. Double-click the virtue symbol to read about yours.
+- **Orc clans:** 267 orcs, goblins, kobolds and minotaurs in 20 clans, with new abilities, chiefs and four super bosses. They are in the test bed now.
+- **Monsters fight back:** they can turn on whoever hits them, run once when nearly dead, and casters heal themselves. Bosses never run.
+- **Coins:** reworked monsters drop copper at tiers 1 and 2, silver at tiers 3 and 4, and gold from tier 5 and from every boss, about half as much gold as before. Stealing follows along.
+- **Spawn timers:** long timers hold through restarts, areas no longer overfill, some areas can refill in groups, and tamed pets no longer delay a spawn.
+- **Test bed:** a new layout, a list to pick any monster from, coloured portals, and no more teleport sound.
+- **Houses:** bans work everywhere, custom houses nobody visits for a year decay, and goods from given up houses show in `.escrow`.
+- **Smaller changes:** skin colours stay right after a resurrection or a form, Broodkin cracks disappear, three elementals show their attacks, and the Barber Vendor upgrade is gone.
 - **Item Identification:** Paladins and Mystic Archers identify with Evaluating Intelligence, Bladesingers with Anatomy, whole corpses included.
 - **Decorating panel:** Lower stops at the floor you stand on, not 5 steps below it. The 3.2.0 notes had this wrong.
 

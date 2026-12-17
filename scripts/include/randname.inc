@@ -29,6 +29,10 @@ function RandomName( me )
 	    OBJ_ORC:		newname := AssignName( me , ORC_IDX );
 	    OBJ_ORC_CLUB:	newname := AssignName( me , ORC_IDX );
 	    OBJ_ORC_CAPT:	newname := AssignName( me , ORC_IDX );
+	    // 2026-12-17: the orc scout, bomber and bow bodies
+	    181:		newname := AssignName( me , ORC_IDX );
+	    182:		newname := AssignName( me , ORC_IDX );
+	    393:		newname := AssignName( me , ORC_IDX );
 	    OBJ_OGRE:		newname := AssignName( me , OGRE_IDX );
 	    0x25d:
 	    0x29a:		newname := AssignName( me , MALE_IDX );

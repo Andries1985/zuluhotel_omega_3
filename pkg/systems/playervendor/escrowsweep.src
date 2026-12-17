@@ -10,6 +10,7 @@ const ESCROWSWEEP_INTERVAL := 86400;
 program house_escrow_sweep()
 	while(1)
 		Sleep(600); // not while the server is still starting
+		Escrow_RelistHousePackages(); // 2026-12-17
 		Escrow_SweepHousePackages();
 		Sleep(ESCROWSWEEP_INTERVAL);
 	endwhile

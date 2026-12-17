@@ -7,6 +7,18 @@ include "include/dotempmods";
 include "include/classes";
 include "include/client";
 
+// 2026-12-17: a caster that is hit while under half health heals itself, at most once every 10 seconds (every hit used to count,
+// so a few quick hits left it no time for anything else). Stamps the clock, so call it only when it is about to heal.
+function MayHealItself( healer )
+
+	if( CInt( GetObjProperty( healer, "#NextSelfHeal" ) ) > ReadGameClock() )
+		return 0;
+	endif
+	SetObjProperty( healer, "#NextSelfHeal", ReadGameClock() + 10 );
+	return 1;
+
+endfunction
+
 function checkmymod(player)
 	if(player.warmode && IsInSafeArea(player))
 		SetObjProperty(player, "guardkill", 1);

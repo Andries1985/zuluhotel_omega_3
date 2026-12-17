@@ -589,7 +589,14 @@ function UndoTheMod( who , prop , amt , liche := 0 )
 				
 		"graphic" : 	who.graphic := oldvalue;
 		
-		"color"   : 	who.color := oldvalue;
+		"color"   :
+					// 2026-12-17: a player goes back to their own skin. oldvalue could be a form's colour, when the
+					// tint began inside one. A form that is still running keeps its colour; it ends by itself.
+					if( who.isA(POLCLASS_NPC) )
+						who.color := oldvalue;
+					elseif( !who.dead && !Form_IsActive( who ) )
+						who.color := who.truecolor;
+					endif
 		
 		"spiritspeak":	if (!amt)
 							RevokePrivilege( who, "hearghosts" );
@@ -776,6 +783,15 @@ function Form_RestoreBody( who )
 	endif
 	if( old_color == error )
 		old_color := who.truecolor;
+	endif
+	// 2026-12-17: the colour saved at the start can be a potion's tint that has worn off since: then it is the
+	// player's own skin again. A ghost has none (the engine gives it back at resurrection).
+	if( !who.isA(POLCLASS_NPC) )
+		if( who.dead )
+			old_color := 0;
+		elseif( CanMod( who , "color" , 1 ) )
+			old_color := who.truecolor;
+		endif
 	endif
 
 	if( who.dead )

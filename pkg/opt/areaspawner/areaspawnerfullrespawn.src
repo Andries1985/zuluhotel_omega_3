@@ -16,6 +16,8 @@ program AreaSpawnerFullRespawn(params)
 		prefix := params[3];
 	endif
 
+	set_critical(1);	// 2026-12-17: load, change and save of the record must not be split by another script
 	FullRespawnAreaSpawner(realm, name, prefix);
+	set_critical(0);
 
 endprogram

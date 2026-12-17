@@ -1,0 +1,115 @@
+// orcdeath.src -- started by scripts/misc/death.src for every dead monster of the Orc type (2026-12-17), not for one that left with
+// its master. parms: array{ corpse, x, y, z, realm, template, clan, Tricks, helper }
+//   riseagain   one in three gets up after 4 seconds as Restless Bones, two in three while a Dirge Singer (dirge) lives within 10
+//               tiles. Not a corpse somebody has cut up.
+//   standard    the red standard falls: the Fangbreakers within 8 tiles do 15% less for 30 seconds
+//   wolffights  the rider's war wolf fights on for 2 minutes
+//   shortfuse   what it carried blows up
+//   supper      Auntie Spore within 6 tiles feeds on a dead goblin: 3% of her health
+
+use uo;
+use os;
+use basic;
+use vitals;
+
+include "include/orchurt";
+include "include/orcclan";
+include "include/attributes";
+include ":orcs:include/clans";
+
+program orcdeath( parms )
+
+	var od_corpse := parms[1], od_x := parms[2], od_y := parms[3], od_z := parms[4], od_realm := parms[5];
+	var od_clan := CStr( parms[7] );
+
+	var od_people := OrcClan( od_clan );
+	if( od_people )
+		if( od_people.race == "goblin" )
+			foreach od_mob in OrcMatesOf( "rotcap", od_x, od_y, od_z, 6, od_realm )
+				if( OrcKnows( od_mob, "supper" ) )
+					HealDamage( od_mob, CInt( GetMaxHp( od_mob ) * 3 / 100 ) );
+					PrintTextAbove( od_mob, "*" + od_mob.name + " has her supper*" );
+				endif
+			endforeach
+		endif
+	endif
+	if( parms[9] )
+		return 0;	// a helper leaves nothing behind
+	endif
+
+	foreach od_text in SplitWords( CStr( parms[8] ), "," )
+		var od_args := SplitWords( od_text, ":" );
+		case( od_args[1] )
+			"standard":
+				foreach od_mob in OrcMatesOf( od_clan, od_x, od_y, od_z, 8, od_realm )
+					SetObjProperty( od_mob, "#HiveHit", 85 );
+					SetObjProperty( od_mob, "#HiveHitUntil", ReadGameClock() + 30 );
+					PrintTextAbove( od_mob, "*sees the standard fall*" );
+				endforeach
+			"wolffights":
+				var od_wolf := CreateNpcFromTemplate( "howlpackwolf", od_x, od_y, od_z, 0, od_realm );
+				if( od_wolf )
+					od_wolf.saveonexit := 0;
+					SetObjProperty( od_wolf, "noloot", 1 );
+					PrintTextAbove( od_wolf, "*the wolf fights on*" );
+					Start_Script( ":orcs:helperlife", array{ od_wolf.serial, 120 } );
+				endif
+			"shortfuse":
+				PrintTextAbove( od_corpse, "*hissss*" );
+				PlaySoundEffect( od_corpse, 0x0231 );
+				Start_Script( ":orcs:blast", array{ 0, od_x, od_y, od_z, od_realm, CInt( od_args[4] ), CInt( od_args[5] ), CInt( od_args[3] ), CInt( od_args[2] ), "friends" } );
+			"riseagain":
+				OrcRises( od_corpse, od_clan, od_x, od_y, od_z, od_realm );
+		endcase
+	endforeach
+	return 1;
+
+endprogram
+
+function OrcKnows( od_who, od_word )
+
+	foreach od_text in SplitWords( CStr( GetObjProperty( od_who, "Tricks" ) ), "," )
+		if( od_text == od_word )
+			return 1;
+		endif
+	endforeach
+	return 0;
+
+endfunction
+
+function OrcRises( od_corpse, od_clan, od_x, od_y, od_z, od_realm )
+
+	var od_chance := 33;
+	foreach od_mob in OrcMatesOf( od_clan, od_x, od_y, od_z, 10, od_realm )
+		if( OrcKnows( od_mob, "dirge" ) )
+			od_chance := 66;
+		endif
+	endforeach
+	if( RandomInt( 100 ) >= od_chance )
+		return 0;
+	endif
+	SetObjProperty( od_corpse, "#Stirring", 1 );	// the ghouls and the Hollow Speaker leave it alone
+	Sleep( 2 );
+	if( od_corpse.serial )
+		PrintTextAbove( od_corpse, "*something stirs*" );
+	endif
+	Sleep( 2 );
+	if( !od_corpse.serial )
+		return 0;
+	endif
+	EraseObjProperty( od_corpse, "#Stirring" );
+	if( GetObjProperty( od_corpse, "cut" ) )
+		return 0;
+	endif
+	var od_bones := CreateNpcFromTemplate( "gravechantbones", od_x, od_y, od_z, 0, od_realm );
+	if( !od_bones )
+		return 0;
+	endif
+	SetObjProperty( od_corpse, "#BroodRaised", 1 );
+	od_bones.saveonexit := 0;
+	SetObjProperty( od_bones, "noloot", 1 );
+	PrintTextAbove( od_bones, "*gets up again*" );
+	Start_Script( ":orcs:helperlife", array{ od_bones.serial, 120 } );
+	return 1;
+
+endfunction

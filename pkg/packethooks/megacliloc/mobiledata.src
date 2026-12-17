@@ -14,6 +14,7 @@ include "include/classes";
 include "include/npcdifficulty";	// 2026-09-30: snoopme/stealme template fields (instance override first)
 include ":quests:queststate";
 include "include/spellprots";	// 2026-10-25: GetPhysicalProtection / GetPoisonImmunityLevel (ZH2.5 1.1.5 port)
+include ":orcs:include/clans";	// 2026-12-17: OrcClan
 
 
 /*todo
@@ -73,6 +74,16 @@ program mobiledata(parms)
 			endif
 			prop.clilocid := 1070722; // ~1_NOTHING~
 			prop.values := array {"<BASEFONT COLOR=" + tip_paragon_colour + ">" + tip_paragon.tag + " Paragon</BASEFONT>"};
+			allprops.append(prop);
+		endif
+	endif
+
+	// 2026-12-17: the clan of an orc, goblin, kobold or minotaur, in its colour
+	if(npc)
+		var tip_clan := OrcClan(GetObjProperty(xObject, "Clan"));
+		if(tip_clan)
+			prop.clilocid := 1070722; // ~1_NOTHING~
+			prop.values := array {"<BASEFONT COLOR=" + tip_clan.colour + ">" + tip_clan.name + "</BASEFONT>"};
 			allprops.append(prop);
 		endif
 	endif

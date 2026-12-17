@@ -1,0 +1,55 @@
+// throwkillpcs.src -- "throws, then fights" (2026-12-17, orc clans): walks up to its target throwing what it has (an Archery weapon
+// that never runs out), and goes on hitting as hard hand to hand. Unlike archerkillpcs it never backs off and never puts the weapon
+// away. The combat hook leaves out the flying picture at arm's length.
+use npc;
+use os;
+use uo;
+use cfgfile;
+
+include "include/myutil";
+include "../pkg/mobiles/npcs/include/NPCBackpacks";
+
+include "include/eventid";
+include "include/randname";
+include "include/npcutil";
+include "include/objtype";
+include "include/anchors";
+include "ai/main/killpcsloop";
+include "ai/combat/fight";
+include "ai/combat/defaultcombatevent";
+include "ai/setup/modsetup";
+include "ai/setup/killpcssetup";
+include "ai/main/loot";
+include "ai/main/sleepmode";
+include "include/attributes";
+
+const HALT_THRESHOLD := 10; // how close before he attacks?
+const THROW_PAUSE    := 450; // it stops this long for every step while it can throw (3 to 6 tiles), so it gets a few throws in
+
+program KillPlayers()
+
+	if (GetObjProperty(me, "frozen"))
+		me.frozen := 1;
+	endif
+
+	SetWarMode( 0 );
+	main_AI_loop();
+
+endprogram
+
+function CloseDistance( opponent )
+
+	var throw_dist := Distance( me, opponent );
+	if( throw_dist <= 1 )
+		return 1;
+	endif
+	WalkToward( opponent );
+	Sleepms( GetNpcMoveDelay( me ) );	// MoveSpeed template field / instance override / Dex default (attributes.inc)
+	if( throw_dist >= 3 and throw_dist <= 6 )
+		if( CheckLineOfSight( me, opponent ) )
+			Sleepms( THROW_PAUSE );
+		endif
+	endif
+	return 0;
+
+endfunction

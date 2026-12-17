@@ -1,6 +1,7 @@
 use uo;
 use os;
 
+include "include/nohealing";	// 2026-12-17: HealBlocked (the Weeping Bull's wail)
 include "include/spelldata";
 include "include/damages";
 include "include/classes";
@@ -87,7 +88,7 @@ program cast_heal( parms, spell_id )
 		else
 			SendSysMessage( caster , "That would harm them, and they are in a protected area." ); // 2026-10-03: the cursor is helpful now, so say why
 		endif
-	else
+	elseif( !HealBlocked( caster , cast_on ) )	// 2026-12-17
 		HealDamage( cast_on , healed );
 		SendSysMessage( caster, "You healed " + healed + " damage." );
 	endif

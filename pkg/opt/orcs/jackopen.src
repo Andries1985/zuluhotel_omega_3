@@ -1,0 +1,19 @@
+// jackopen.src -- double click on Tikka's box (2026-12-17): it goes off. thing.src does the rest.
+
+use uo;
+use os;
+
+program jackopen( who, box )
+
+	if( who.dead )
+		return 0;
+	endif
+	if( Distance( who, box ) > 2 )
+		SendSysMessage( who, "You can't reach it." );
+		return 0;
+	endif
+	PrintTextAbove( box, "*click*" );
+	SetObjProperty( box, "Opened", 1 );
+	return 1;
+
+endprogram

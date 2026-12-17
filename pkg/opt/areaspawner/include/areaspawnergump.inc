@@ -63,6 +63,7 @@ const AS_TXT_CSTAM			:= 114;
 const AS_TXT_CMANA			:= 115;
 const AS_TXT_CCOLOR			:= 116;
 const AS_TXT_CRUNSPEED			:= 117;
+const AS_TXT_BATCH			:= 118;	// 2026-12-17: creatures per timer
 // Generic reusable textentry slots for the 4 custom-npc category sub-pages -
 // same reuse-across-separate-modal-pages reasoning as AS_CHK_G1-3 above.
 // Prots is the densest page (7 elemental + 3 alt-prot fields), so 10 slots.
@@ -103,6 +104,81 @@ function AS_TitleX(width, text)
 		offset := 20;
 	endif
 	return offset;
+endfunction
+
+
+// 2026-12-17: the windows below stay open for minutes, and creatures die and respawn meanwhile. Saving the record that
+// was loaded before the window opened undid all of that (deaths, due times, refilling marks). These three load it again
+// when the answer is in and change only what staff changed, with no other script in between.
+
+// New corners for the box, or a new point. -1 = leave that one as it is.
+function AS_SaveLocation(who, realm, name, prefix, area_label, minx := -1, maxx := -1, miny := -1, maxy := -1)
+	set_critical(1);
+	var record := LoadAreaSpawner(realm, name, prefix);
+	if( !record )
+		set_critical(0);
+		SendSysMessage(who, "That area spawner no longer exists.");
+		return 0;
+	endif
+	if( minx != -1 )
+		record.minx := minx;
+	endif
+	if( maxx != -1 )
+		record.maxx := maxx;
+	endif
+	if( miny != -1 )
+		record.miny := miny;
+	endif
+	if( maxy != -1 )
+		record.maxy := maxy;
+	endif
+	record.area_label := area_label;
+	SaveAreaSpawner(realm, name, record, who, prefix);
+	set_critical(0);
+	return 1;
+endfunction
+
+
+// Adds an entry (entry_id 0) or changes one, and kicks it when the spawner is on: the passive side only wakes
+// up on deaths and explicit triggers.
+function AS_SaveEntry(who, realm, name, prefix, entry_id, source, ref, emin, emax, efreq, overrides, ebatch)
+	set_critical(1);
+	var record := LoadAreaSpawner(realm, name, prefix);
+	if( !record )
+		set_critical(0);
+		SendSysMessage(who, "That area spawner no longer exists.");
+		return 0;
+	endif
+	if( !entry_id )
+		record := AddAreaSpawnerEntry(record, source, ref, emin, emax, efreq, overrides, ebatch);
+		entry_id := record.entries[record.entries.size()].id;
+	elseif( !FindAreaSpawnerEntryIndex(record, entry_id) )
+		set_critical(0);
+		SendSysMessage(who, "That entry was removed while you were editing it.");
+		return 0;
+	else
+		record := UpdateAreaSpawnerEntry(record, entry_id, source, ref, emin, emax, efreq, overrides, ebatch);
+	endif
+	SaveAreaSpawner(realm, name, record, who, prefix);
+	if( record.enabled )
+		AreaSpawnerMarkAndKickEntry(realm, name, prefix, record, entry_id, 0);
+	endif
+	set_critical(0);
+	return 1;
+endfunction
+
+
+function AS_RemoveEntry(who, realm, name, prefix, entry_id)
+	set_critical(1);
+	var record := LoadAreaSpawner(realm, name, prefix);
+	if( record )
+		var serials := TakeAreaSpawnerSerials(record, entry_id);
+		record := RemoveAreaSpawnerEntry(record, entry_id);
+		SaveAreaSpawner(realm, name, record, who, prefix);
+		DespawnAreaSpawnerSerials(serials);
+	endif
+	set_critical(0);
+	return 1;
 endfunction
 
 
@@ -360,6 +436,7 @@ function ShowSpawnerList(who, realm, prefix := "areaspawner", title := "Area Spa
 			if( newenabled == rowdrawn[s] )
 				continue;
 			endif
+			set_critical(1);	// 2026-12-17: load, change, save and kick in one go
 			var toggled := LoadAreaSpawner(realm, rownames[s], prefix);
 			if( toggled && Cint(toggled.enabled) != newenabled )
 				toggled.enabled := newenabled;
@@ -375,6 +452,7 @@ function ShowSpawnerList(who, realm, prefix := "areaspawner", title := "Area Spa
 					AreaSpawnerKickAllEntries(realm, rownames[s], prefix, toggled, 0);
 				endif
 			endif
+			set_critical(0);
 		endfor
 
 		if( keyret[AS_BTN_SAVE] )
@@ -603,6 +681,16 @@ function ShowSpawnerEdit(who, realm, name, prefix := "areaspawner", kind := "are
 			return;
 		endif
 
+		// 2026-12-17: the window may have been open for a while - change the record as it is now,
+		// not as it was when the window opened
+		set_critical(1);
+		record := LoadAreaSpawner(realm, name, prefix);
+		if( !record )
+			set_critical(0);
+			SendSysMessage(who, "That area spawner no longer exists.");
+			return;
+		endif
+
 		if( usesbox )
 			record.minx := Cint(keyret[AS_TXT_MINX] - (CStr(AS_TXT_MINX)+": "));
 			record.maxx := Cint(keyret[AS_TXT_MAXX] - (CStr(AS_TXT_MAXX)+": "));
@@ -621,6 +709,7 @@ function ShowSpawnerEdit(who, realm, name, prefix := "areaspawner", kind := "are
 		endif
 
 		SaveAreaSpawner(realm, name, record, who, prefix);
+		set_critical(0);
 
 		if( keyret[AS_BTN_PICKAREA] )
 			if( usesbox )
@@ -628,23 +717,14 @@ function ShowSpawnerEdit(who, realm, name, prefix := "areaspawner", kind := "are
 				if( picked )
 					var picked_box := LookupAreaCfgBox(realm, picked);
 					if( picked_box )
-						record.minx := picked_box.minx;
-						record.maxx := picked_box.maxx;
-						record.miny := picked_box.miny;
-						record.maxy := picked_box.maxy;
-						record.area_label := picked_box.label ? picked_box.label : picked;
-						SaveAreaSpawner(realm, name, record, who, prefix);
+						AS_SaveLocation(who, realm, name, prefix, picked_box.label ? picked_box.label : picked, CInt(picked_box.minx), CInt(picked_box.maxx), CInt(picked_box.miny), CInt(picked_box.maxy));
 					endif
 				endif
 			else
 				SendSysMessage(who, "Target the ground where this spawner should place its NPC/item.");
 				var picked_loc := TargetCoordinates(who);
 				if( picked_loc )
-					record.minx := CInt(picked_loc.x);
-					record.maxx := CInt(picked_loc.x);
-					record.miny := CInt(picked_loc.y);
-					record.maxy := CInt(picked_loc.y);
-					SaveAreaSpawner(realm, name, record, who, prefix);
+					AS_SaveLocation(who, realm, name, prefix, "", CInt(picked_loc.x), CInt(picked_loc.x), CInt(picked_loc.y), CInt(picked_loc.y));
 				else
 					SendSysMessage(who, "Cancelled.");
 				endif
@@ -653,10 +733,8 @@ function ShowSpawnerEdit(who, realm, name, prefix := "areaspawner", kind := "are
 			SendSysMessage(who, "Target the MIN X/Y corner.");
 			var picked_min := TargetCoordinates(who);
 			if( picked_min )
-				record.minx := CInt(picked_min.x);
-				record.miny := CInt(picked_min.y);
-				record.area_label := "";	// no longer matches whatever Pick Area last set
-				SaveAreaSpawner(realm, name, record, who, prefix);
+				// "" = no longer matches whatever Pick Area last set
+				AS_SaveLocation(who, realm, name, prefix, "", minx := CInt(picked_min.x), miny := CInt(picked_min.y));
 			else
 				SendSysMessage(who, "Cancelled.");
 			endif
@@ -664,10 +742,7 @@ function ShowSpawnerEdit(who, realm, name, prefix := "areaspawner", kind := "are
 			SendSysMessage(who, "Target the MAX X/Y corner.");
 			var picked_max := TargetCoordinates(who);
 			if( picked_max )
-				record.maxx := CInt(picked_max.x);
-				record.maxy := CInt(picked_max.y);
-				record.area_label := "";
-				SaveAreaSpawner(realm, name, record, who, prefix);
+				AS_SaveLocation(who, realm, name, prefix, "", maxx := CInt(picked_max.x), maxy := CInt(picked_max.y));
 			else
 				SendSysMessage(who, "Cancelled.");
 			endif
@@ -677,11 +752,7 @@ function ShowSpawnerEdit(who, realm, name, prefix := "areaspawner", kind := "are
 			Start_Script( ":areaspawner:areaspawnerfullrespawn", array{realm,name,prefix} );
 			SendSysMessage(who, "Full respawn triggered for '"+name+"'.");
 			// close instead of looping back to reopen this same gump - full
-			// respawn runs async, so re-loading immediately would show stale
-			// data, and this gump unconditionally re-saves the box fields on
-			// every submit, which would silently overwrite whatever the
-			// async respawn saves (including any auto-disable it applies)
-			// if the admin interacted with the stale reopened gump at all
+			// respawn runs async, so re-loading immediately would show stale data
 			done := 1;
 		elseif( keyret[AS_BTN_DELETESPAWNER] )
 			if( ShowConfirm(who, "Delete area spawner '"+name+"'? This despawns everything it's tracking.") )
@@ -699,10 +770,13 @@ function ShowSpawnerEdit(who, realm, name, prefix := "areaspawner", kind := "are
 			// entry now instead of waiting on its own next scheduled tick.
 			// AreaSpawnerKickAllEntries already no-ops for anything at target
 			// or already mid-refill.
-			if( record.enabled && record.entries.size() )
+			set_critical(1);
+			record := LoadAreaSpawner(realm, name, prefix);
+			if( record && record.enabled )
 				AreaSpawnerResetEntryCooldowns(record);
 				AreaSpawnerKickAllEntries(realm, name, prefix, record, 0);
 			endif
+			set_critical(0);
 			SendSysMessage(who, "Saved '"+name+"'.");
 			done := 1;
 		else
@@ -871,7 +945,7 @@ function ShowEntriesList(who, realm, name, prefix := "areaspawner", kind := "are
 			if( entry.source == "customnpc" && entry.overrides && entry.overrides.name )
 				entrylabel := "customnpc:"+entry.overrides.name+" ("+CStr(entry.ref)+")";
 			endif
-			var summary := entrylabel+"  "+CStr(entry.min)+"-"+CStr(entry.max)+" @"+CStr(entry.frequency/60)+"m  ("+CStr(entry.serials.size())+"/"+CStr(entry.target)+")";
+			var summary := entrylabel+"  "+CStr(entry.min)+"-"+CStr(entry.max)+" @"+CStr(entry.frequency/60)+"m x"+CStr(ClampEntryBatch(entry.per_spawn))+"  ("+CStr(entry.serials.size())+"/"+CStr(entry.target)+")";
 
 			layout.append( "text 55 "+CStr(y)+" "+CStr(Cint(COLOR_BLUE_LIGHT))+" "+CStr(tid) );
 			data.append( summary );
@@ -985,6 +1059,7 @@ function ShowEntryEditor(who, realm, name, entry_id, prefix := "areaspawner", ki
 	var emin := 1;
 	var emax := 1;
 	var efreq := 5;	// minutes - shown/entered in minutes, stored as seconds
+	var ebatch := 1;	// creatures per timer
 	var isnew := 1;
 
 	if( entry_id )
@@ -996,6 +1071,7 @@ function ShowEntryEditor(who, realm, name, entry_id, prefix := "areaspawner", ki
 			emin := entry.min;
 			emax := entry.max;
 			efreq := entry.frequency/60;
+			ebatch := ClampEntryBatch(entry.per_spawn);
 			isnew := 0;
 		endif
 	endif
@@ -1003,7 +1079,7 @@ function ShowEntryEditor(who, realm, name, entry_id, prefix := "areaspawner", ki
 	var gumpwidth := 340;
 	var entrytitle := isnew ? "New Entry" : "Edit Entry";
 	var layout := array{ "page 0", GUMPID_SETTING_NO_DISPOSE,
-		"resizepic 0 0 "+CStr(GUMPID_BKGND_AREASPAWNER)+" "+CStr(gumpwidth)+" "+CStr(330 + AS_GUMP_Y_SHIFT + AS_GUMP_BOTTOM_PAD) };
+		"resizepic 0 0 "+CStr(GUMPID_BKGND_AREASPAWNER)+" "+CStr(gumpwidth)+" "+CStr(360 + AS_GUMP_Y_SHIFT + AS_GUMP_BOTTOM_PAD) };
 	var data := array{};
 	var tid := 0;
 
@@ -1059,13 +1135,20 @@ function ShowEntryEditor(who, realm, name, entry_id, prefix := "areaspawner", ki
 	data.append( CStr(efreq) );
 	tid := tid + 1;
 
+	layout.append( "text 20 "+CStr(230+AS_GUMP_Y_SHIFT)+" "+CStr(Cint(COLOR_BLUE_LIGHT))+" "+CStr(tid) );
+	data.append( "How many per timer:" );
+	tid := tid + 1;
+	layout.append( "textentry 200 "+CStr(228+AS_GUMP_Y_SHIFT)+" 60 20 "+CStr(Cint(COLOR_GREEN))+" "+CStr(AS_TXT_BATCH)+" "+CStr(tid) );
+	data.append( CStr(ebatch) );
+	tid := tid + 1;
+
 	// OKAY/DELETE/CANCEL graphics already render their own text, no extra
 	// labels needed (a plain "Delete" label here would just repeat what the
 	// DELETE graphic already says, unlike the more specific "Delete Spawner"
 	// label used one gump up).
-	layout.append( "button 20 "+CStr(250+AS_GUMP_Y_SHIFT)+" "+CStr(GUMPID_BUTTON_OKAY_0)+" "+CStr(GUMPID_BUTTON_OKAY_1)+" 1 0 "+CStr(AS_BTN_OK) );
-	layout.append( "button 140 "+CStr(250+AS_GUMP_Y_SHIFT)+" "+CStr(GUMPID_BUTTON_DELETE_0)+" "+CStr(GUMPID_BUTTON_DELETE_1)+" 1 0 "+CStr(AS_BTN_DELETE) );
-	layout.append( "button 260 "+CStr(250+AS_GUMP_Y_SHIFT)+" "+CStr(GUMPID_BUTTON_CANCEL_0)+" "+CStr(GUMPID_BUTTON_CANCEL_1)+" 1 0 "+CStr(AS_BTN_CANCEL) );
+	layout.append( "button 20 "+CStr(280+AS_GUMP_Y_SHIFT)+" "+CStr(GUMPID_BUTTON_OKAY_0)+" "+CStr(GUMPID_BUTTON_OKAY_1)+" 1 0 "+CStr(AS_BTN_OK) );
+	layout.append( "button 140 "+CStr(280+AS_GUMP_Y_SHIFT)+" "+CStr(GUMPID_BUTTON_DELETE_0)+" "+CStr(GUMPID_BUTTON_DELETE_1)+" 1 0 "+CStr(AS_BTN_DELETE) );
+	layout.append( "button 260 "+CStr(280+AS_GUMP_Y_SHIFT)+" "+CStr(GUMPID_BUTTON_CANCEL_0)+" "+CStr(GUMPID_BUTTON_CANCEL_1)+" 1 0 "+CStr(AS_BTN_CANCEL) );
 
 	var keyret := SendDialogGump( who, layout, data );
 	if( !keyret || keyret[AS_BTN_CANCEL] )
@@ -1074,8 +1157,7 @@ function ShowEntryEditor(who, realm, name, entry_id, prefix := "areaspawner", ki
 
 	if( keyret[AS_BTN_DELETE] && !isnew )
 		if( ShowConfirm(who, "Remove this entry? Any mobs it spawned will be despawned.") )
-			record := RemoveAreaSpawnerEntryAndDespawn(record, entry_id);
-			SaveAreaSpawner(realm, name, record, who, prefix);
+			AS_RemoveEntry(who, realm, name, prefix, entry_id);
 		endif
 		return;
 	endif
@@ -1116,24 +1198,9 @@ function ShowEntryEditor(who, realm, name, entry_id, prefix := "areaspawner", ki
 	var newmin := Cint(keyret[AS_TXT_MIN] - (CStr(AS_TXT_MIN)+": "));
 	var newmax := Cint(keyret[AS_TXT_MAX] - (CStr(AS_TXT_MAX)+": "));
 	var newfreq := Cint(keyret[AS_TXT_FREQ] - (CStr(AS_TXT_FREQ)+": ")) * 60;	// entered in minutes, stored in seconds
+	var newbatch := Cint(keyret[AS_TXT_BATCH] - (CStr(AS_TXT_BATCH)+": "));
 
-	var kickid := entry_id;
-	if( isnew )
-		record := AddAreaSpawnerEntry(record, newsource, newref, newmin, newmax, newfreq);
-		kickid := record.entries[record.entries.size()].id;
-	else
-		record := UpdateAreaSpawnerEntry(record, entry_id, newsource, newref, newmin, newmax, newfreq);
-	endif
-
-	// a brand new / widened entry on an already-enabled spawner needs its own
-	// kick - the passive side only wakes up on deaths and explicit triggers.
-	// Skipped if a chain's already running for this entry (rare, but possible
-	// if it was mid-refill when edited) - mutates record before the one Save.
-	if( record.enabled )
-		AreaSpawnerMarkAndKickEntry(realm, name, prefix, record, kickid, 0);
-	endif
-
-	SaveAreaSpawner(realm, name, record, who, prefix);
+	AS_SaveEntry(who, realm, name, prefix, isnew ? 0 : entry_id, newsource, newref, newmin, newmax, newfreq, 0, newbatch);
 
 endfunction
 
@@ -1158,6 +1225,7 @@ function ShowCustomNpcEntryEditor(who, realm, name, entry_id, prefix := "areaspa
 	var emin := 1;
 	var emax := 1;
 	var efreq := 5;	// minutes - shown/entered in minutes, stored as seconds
+	var ebatch := 1;	// creatures per timer
 	var isnew := 1;
 
 	if( entry_id )
@@ -1216,6 +1284,7 @@ function ShowCustomNpcEntryEditor(who, realm, name, entry_id, prefix := "areaspa
 			emin := entry.min;
 			emax := entry.max;
 			efreq := entry.frequency/60;
+			ebatch := ClampEntryBatch(entry.per_spawn);
 			isnew := 0;
 		endif
 	endif
@@ -1224,7 +1293,7 @@ function ShowCustomNpcEntryEditor(who, realm, name, entry_id, prefix := "areaspa
 		var gumpwidth := 380;
 		var cnpctitle := isnew ? "New Custom NPC" : "Edit Custom NPC";
 		var layout := array{ "page 0", GUMPID_SETTING_NO_DISPOSE,
-			"resizepic 0 0 "+CStr(GUMPID_BKGND_AREASPAWNER)+" "+CStr(gumpwidth)+" "+CStr(415 + AS_GUMP_Y_SHIFT + AS_GUMP_BOTTOM_PAD) };
+			"resizepic 0 0 "+CStr(GUMPID_BKGND_AREASPAWNER)+" "+CStr(gumpwidth)+" "+CStr(441 + AS_GUMP_Y_SHIFT + AS_GUMP_BOTTOM_PAD) };
 		var data := array{};
 		var tid := 0;
 
@@ -1294,6 +1363,14 @@ function ShowCustomNpcEntryEditor(who, realm, name, entry_id, prefix := "areaspa
 		layout.append( "textentry 260 "+CStr(y-2)+" 90 20 "+CStr(Cint(COLOR_GREEN))+" "+CStr(AS_TXT_FREQ)+" "+CStr(tid) );
 		data.append( CStr(efreq) );
 		tid := tid + 1;
+		y := y + 26;
+
+		layout.append( "text 20 "+CStr(y)+" "+CStr(Cint(COLOR_BLUE_LIGHT))+" "+CStr(tid) );
+		data.append( "How many per timer:" );
+		tid := tid + 1;
+		layout.append( "textentry 260 "+CStr(y-2)+" 90 20 "+CStr(Cint(COLOR_GREEN))+" "+CStr(AS_TXT_BATCH)+" "+CStr(tid) );
+		data.append( CStr(ebatch) );
+		tid := tid + 1;
 		y := y + 36;
 
 		layout.append( "button 20 "+CStr(y)+" "+CStr(GUMPID_BUTTON_OKAY_0)+" "+CStr(GUMPID_BUTTON_OKAY_1)+" 1 0 "+CStr(AS_BTN_OK) );
@@ -1307,8 +1384,7 @@ function ShowCustomNpcEntryEditor(who, realm, name, entry_id, prefix := "areaspa
 
 		if( keyret[AS_BTN_DELETE] && !isnew )
 			if( ShowConfirm(who, "Remove this entry? Any mobs it spawned will be despawned.") )
-				record := RemoveAreaSpawnerEntryAndDespawn(record, entry_id);
-				SaveAreaSpawner(realm, name, record, who, prefix);
+				AS_RemoveEntry(who, realm, name, prefix, entry_id);
 			endif
 			return;
 		endif
@@ -1321,6 +1397,7 @@ function ShowCustomNpcEntryEditor(who, realm, name, entry_id, prefix := "areaspa
 		emin := Cint(keyret[AS_TXT_MIN] - (CStr(AS_TXT_MIN)+": "));
 		emax := Cint(keyret[AS_TXT_MAX] - (CStr(AS_TXT_MAX)+": "));
 		efreq := Cint(keyret[AS_TXT_FREQ] - (CStr(AS_TXT_FREQ)+": "));
+		ebatch := Cint(keyret[AS_TXT_BATCH] - (CStr(AS_TXT_BATCH)+": "));
 
 		if( keyret[AS_BTN_LOADTEMPLATE] )
 			if( !template )
@@ -1365,19 +1442,7 @@ function ShowCustomNpcEntryEditor(who, realm, name, entry_id, prefix := "areaspa
 
 		var newfreq := efreq * 60;	// entered in minutes, stored in seconds
 
-		var kickid := entry_id;
-		if( isnew )
-			record := AddAreaSpawnerEntry(record, "customnpc", template, emin, emax, newfreq, ov);
-			kickid := record.entries[record.entries.size()].id;
-		else
-			record := UpdateAreaSpawnerEntry(record, entry_id, "customnpc", template, emin, emax, newfreq, ov);
-		endif
-
-		if( record.enabled )
-			AreaSpawnerMarkAndKickEntry(realm, name, prefix, record, kickid, 0);
-		endif
-
-		SaveAreaSpawner(realm, name, record, who, prefix);
+		AS_SaveEntry(who, realm, name, prefix, isnew ? 0 : entry_id, "customnpc", template, emin, emax, newfreq, ov, ebatch);
 		return;
 	endwhile
 
@@ -1942,7 +2007,7 @@ function ShowAreaSpawnerFacetCensus(who, realm)
 				var chaintag := entry.refilling ? " [chain active]" : "";
 
 				html := html+"<br>    #"+CStr(entry.id)+" "+entry.source+":"+CStr(entry.ref)
-					+"  pop "+CStr(alive)+"/"+CStr(entry.target)+"  every "+CStr(entry.frequency)+"s"
+					+"  pop "+CStr(alive)+"/"+CStr(entry.target)+"  every "+CStr(entry.frequency)+"s x"+CStr(ClampEntryBatch(entry.per_spawn))
 					+"  <basefont color=#"+timercolor+">next: "+timerstr+"</basefont>"+chaintag;
 			endforeach
 		endforeach

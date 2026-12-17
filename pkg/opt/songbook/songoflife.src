@@ -1,5 +1,6 @@
 use uo;
 
+include "include/nohealing";	// 2026-12-17: HealBlocked (the Weeping Bull's wail)
 include "include/spelldata";
 include "include/client";
 include "include/objtype";
@@ -39,6 +40,10 @@ program cast_songoflife( parms )
 				
 		UOBJ_TAMB:	sfx_success := SFX_TAMB_SUCC;
 				sfx_failure := SFX_TAMB_FAIL;
+				break;
+
+		UOBJ_FLUTE:	sfx_success := 0x0504;	// 2026-12-17: a monster's flute
+				sfx_failure := 0x0503;
 				break;
 				
 		default:	PrintTextAbovePrivate( player, "You dont have an Instrument!",player );
@@ -140,6 +145,9 @@ program cast_songoflife( parms )
 				healed := healed + Cint( healed * bonus * 0.2 );
 			endif
 			if( healed < 0 )
+				healed := 0;
+			endif
+			if( HealBlocked( player , cast_near ) )	// 2026-12-17
 				healed := 0;
 			endif
 			CLogSongHeal( player, cast_near, healed, "songoflife" );	// 2026-12-06: .combatlog

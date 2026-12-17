@@ -111,6 +111,11 @@ program cast_recall( caster, spell_id )
 
 	PlaySoundEffect( caster, SFX_SPELL_RECALL1 );
 	sleepms(250);
+	// 2026-12-17: the design tool can be opened while the rune cursor is still up.
+	if( caster.house_editing )
+		SendSysMessage( caster, "Close the house design tool first.", color := 33 );
+		return 0;
+	endif
 	var moved := MoveObjectToLocation( caster, tox, toy, toz, torealm );
 	TravelDebugLanded( "RECALL", caster, moved );	// 2026-10-01 TEMP debug
 	// 2026-10-02: the move can fail (something now stands on that spot); it used to fail silently.

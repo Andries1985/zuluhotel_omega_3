@@ -109,13 +109,15 @@ endfunction
 
 function EnableCombatEvents()
 
-    EnableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED + EVID_PEACEMADE );
+    // 2026-12-17: EVID_PEACEMADE was added in here; its bits (0x206) overlap the other two, so the sum switched SYSEVENT_DAMAGED
+    // off and no monster noticed being hit while it fought. Our own EVID_ events arrive without being switched on
+    EnableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED );
 
 endfunction
 
 function DisableCombatEvents()
 
-    DisableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED + EVID_PEACEMADE );
+    DisableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED );
 
 endfunction
 

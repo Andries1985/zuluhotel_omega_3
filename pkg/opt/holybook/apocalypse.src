@@ -178,6 +178,14 @@ program cast_rising_fire( parms )
 		
 
 endforeach
+	// 2026-12-17: a player's Apocalypse brings down the whole ring of the Threadcutter's walls (the Maze Seer casts Earthquake too)
+	if( !caster.isA( POLCLASS_NPC ) )
+		foreach piece in ListItemsNearLocationOfType( CInt( caster.x ), CInt( caster.y ), CInt( caster.z ), CInt( range ), 0x4000F4, caster.realm )
+			PlayStationaryEffect( piece.x , piece.y , piece.z , FX_SPELL_DISPEL_FIELD , SPEED_SPELL_DISPEL_FIELD , LOOP_SPELL_DISPEL_FIELD, 0, piece.realm );
+			DestroyItem( piece );
+		endforeach
+	endif
+
         foreach item in ListItemsNearLocationOfType (cint(caster.x), cint(caster.y), cint(caster.z), cint(range), UOBJ_STONEWALL_NS, caster.realm)
 		if( GetObjProperty(item, "f") )
 			PlayStationaryEffect( item.x , item.y , item.z , FX_SPELL_DISPEL_FIELD , SPEED_SPELL_DISPEL_FIELD , LOOP_SPELL_DISPEL_FIELD, 0, item.realm );

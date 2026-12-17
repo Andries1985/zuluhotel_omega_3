@@ -1,0 +1,66 @@
+// Shows an opened gate to one player, and takes the picture away again after two minutes, when the guide closes it or
+// when the player has gone through. Started by PLAZA_OpenGate (include/guides.inc). 2026-12-16.
+
+use uo;
+use os;
+use cfgfile;
+
+include ":raceplaza:guides";
+
+const SHOWGATE_RANGE := 18;
+const SHOWGATE_REFRESH := 5;	// seconds; the client forgets the gate when the player walks away and comes back
+
+program raceplaza_showgate( params )
+
+	var who := params[1];
+	var guide_id := params[2];
+	var gate_ends := CInt( params[3] );
+	var guide_elem := PLAZA_GuideElem( guide_id );
+	var gate_item := PLAZA_FindGate( guide_elem, guide_id );
+	if( !gate_item )
+		SendSysMessage( who, "The gate is missing. Please page the staff." );
+		Print( "raceplaza: no gate for " + guide_id + ", run .raceplaza build" );
+		PLAZA_CloseGate( who );
+		return 0;
+	endif
+
+	PlaySoundEffectPrivate( gate_item, 0x20E, who );
+	var draw_in := 0;	// seconds until the picture is sent again
+	var named := 0;
+	while( who.connected )
+		var gate_state := PLAZA_GateState( who );
+		if( !gate_state )
+			break;
+		endif
+		if( CInt( gate_state.ends ) != gate_ends )	// opened again since: a newer copy of this script shows it
+			if( gate_state.guide != guide_id )
+				PLAZA_HideGate( who, gate_item );
+			endif
+			return 0;
+		endif
+		if( draw_in <= 0 )
+			draw_in := SHOWGATE_REFRESH;
+			if( who.realm == PLAZA_REALM )
+				if( Distance( who, gate_item ) <= SHOWGATE_RANGE )
+					PLAZA_DrawGate( who, gate_item );
+					if( !named )
+						named := 1;
+						PrintTextAbovePrivate( gate_item, "Gate to " + GetConfigString( guide_elem, "City" ), who, 3, 88 );
+					endif
+				endif
+			endif
+		endif
+		draw_in -= 1;
+		Sleep( 1 );
+	endwhile
+
+	if( !who.connected )
+		return 0;
+	endif
+	PLAZA_HideGate( who, gate_item );
+	if( ReadGameClock() > gate_ends and !who.title_race )
+		SendSysMessage( who, "The gate has closed. Ask again and it will open." );
+	endif
+	return 1;
+
+endprogram

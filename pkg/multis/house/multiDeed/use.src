@@ -188,7 +188,7 @@ function CreatehouseKeysAndBuiltDeed2(character, housetype, where, deed)
     // rejection apart from "the deed is silently broken." Surface the
     // engine's actual reason so it's visible both places.
     var placement_err := "";
-    if(house and house.errortext)
+    if(house.errortext) // 2026-12-17: was "house and ...", never true for an error, so the reason never showed
       placement_err := house.errortext;
     endif
     Print("House placement failed for housetype " + Hex(housetype) + " near " + x + ", " + y + ", " + z + ": " + placement_err);

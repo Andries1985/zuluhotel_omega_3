@@ -1,0 +1,90 @@
+// designwatch.src -- started by the sign when the house design tool opens, and
+// ends when it closes.
+//
+// 2026-12-17: moving a player out of the house while the tool is open (recall,
+// staff, jail) goes wrong in the engine in one of two ways:
+//  - onto open ground: it closes the tool but skips the CloseCustomHouse hook, so
+//    the player stayed concealed and the doors stayed design tiles.
+//  - into another house, or a forced move: it never closes the tool, so every
+//    step was refused and the house stayed locked as being customized.
+// Spells, runebooks and item use are refused while the tool is open; this is for
+// every other way of being moved.
+use uo;
+use os;
+
+include ":customhousing:housefixtures";
+
+const DESIGNWATCH_PROP := "#DesignWatch";
+
+program design_watch (params)
+	var who := params[1];
+	var house := params[2];
+	SetObjProperty (who, DESIGNWATCH_PROP, GetPid ());
+
+	var closed_checks := 0;
+	while (1)
+		Sleep (1);
+		// A disconnect is the engine's own close: it calls the hook.
+		if (!who)
+			return 0;
+		endif
+		// Closed and opened again: the newer copy takes over.
+		if (GetObjProperty (who, DESIGNWATCH_PROP) != GetPid ())
+			return 0;
+		endif
+		// Closed or committed normally: the hook or the commit script did it all.
+		if (!GetObjProperty (who, HOUSEDESIGN_PROP))
+			break;
+		endif
+
+		if (who.house_editing)
+			closed_checks := 0;
+			if (house)
+				if (!DesignWatch_StillThere (who, house))
+					DesignWatch_CloseTool (who, house);
+					break;
+				endif
+			endif
+		else
+			// Twice in a row: a commit is briefly in this state as well.
+			closed_checks := closed_checks + 1;
+			if (closed_checks >= 2)
+				CustomHouse_ReleaseEditor (who);
+				SendSysMessage (who, "You left while customizing your house, so the design tool was closed. Open and close it once to get your doors back.", color := 45);
+				break;
+			endif
+		endif
+	endwhile
+
+	EraseObjProperty (who, DESIGNWATCH_PROP);
+	return 1;
+endprogram
+
+// By footprint: the tool moves the player up and down between the floors.
+function DesignWatch_StillThere (who, house)
+	if (who.realm != house.realm)
+		return 0;
+	endif
+	var dims := GetMultiDimensions (house.multiid);
+	if (who.x < house.x + dims.xmin or who.x > house.x + dims.xmax)
+		return 0;
+	endif
+	if (who.y < house.y + dims.ymin or who.y > house.y + dims.ymax)
+		return 0;
+	endif
+	return 1;
+endfunction
+
+// The engine's own close puts the doors back and calls the hook, but also moves
+// the player to the front of the house, so they are put back where they were.
+function DesignWatch_CloseTool (who, house)
+	var now_at := struct {"x" := who.x, "y" := who.y, "z" := who.z, "realm" := who.realm};
+	var closed := house.cancelediting (who, 0);
+	if (!closed)
+		Syslog ("designwatch: could not close the design tool of " + who.name + ": " + closed.errortext);
+		return 0;
+	endif
+	MoveObjectToLocation (who, now_at.x, now_at.y, now_at.z, now_at.realm, MOVEOBJECT_FORCELOCATION);
+	SendSysMessage (who, "You left while customizing your house, so the design tool was closed.", color := 45);
+	return 1;
+endfunction

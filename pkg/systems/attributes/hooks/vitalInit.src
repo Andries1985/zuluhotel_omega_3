@@ -24,6 +24,7 @@ use basicio;                       // Print
 include "include/attributes";
 include ":attributes:regen";
 include ":attributes:npcvitals";
+include "include/racepowers";	// 2026-12-17: RaceMaxBonus, RaceRegen
 
 // Decision 3 (2026-09-30): a template missing a vital field falls back to attribute x100 and
 // logs ONE console warning per template+field so the gap gets noticed and fixed in npcdesc.cfg.
@@ -81,7 +82,7 @@ exported function GetLifeRegenRateExported( who )
 		total := total + Cint(dict[modname]);
 	endforeach
 
-	return ClampRegenRate(total);
+	return ClampRegenRate(RaceRegen(who, 1, total));	// 2026-12-17: the races' faster regen
 
 endfunction
 
@@ -93,6 +94,8 @@ exported function GetLifeMaximumValueExported( who )
 		if (!UsesPlayerVitals( who ))	// 2026-10-10: warriors for hire follow their stats
 			life := NpcVitalOrFallback( who, "HITS", life );
 		endif
+	else
+		life += RaceMaxBonus( who, 1, ATTRIBUTEID_STRENGTH ) * 100;	// 2026-12-17
 	endif
 
 	return life;
@@ -100,7 +103,7 @@ exported function GetLifeMaximumValueExported( who )
 endfunction
 
 exported function GetManaRegenRateExported( who )
-	return ClampRegenRate(CORE_SETTINGS_DEFAULT_REGEN_RATE + GetVitalRegenRateMod(who, VITALID_MANA));
+	return ClampRegenRate(RaceRegen(who, 2, CORE_SETTINGS_DEFAULT_REGEN_RATE + GetVitalRegenRateMod(who, VITALID_MANA)));
 endfunction
 
 exported function GetManaMaximumValueExported( who )
@@ -111,6 +114,8 @@ exported function GetManaMaximumValueExported( who )
 		if (!UsesPlayerVitals( who ))	// 2026-10-10: warriors for hire follow their stats
 			mana := NpcVitalOrFallback( who, "MANA", mana );
 		endif
+	else
+		mana += RaceMaxBonus( who, 2, ATTRIBUTEID_INTELLIGENCE ) * 100;	// 2026-12-17
 	endif
 
 	return mana;
@@ -118,7 +123,7 @@ exported function GetManaMaximumValueExported( who )
 endfunction
 
 exported function GetStaminaRegenRateExported( who )
-	return ClampRegenRate(CORE_SETTINGS_DEFAULT_REGEN_RATE + GetVitalRegenRateMod(who, VITALID_STAMINA));
+	return ClampRegenRate(RaceRegen(who, 3, CORE_SETTINGS_DEFAULT_REGEN_RATE + GetVitalRegenRateMod(who, VITALID_STAMINA)));
 endfunction
 
 exported function GetStaminaMaximumValueExported( who )
@@ -129,6 +134,8 @@ exported function GetStaminaMaximumValueExported( who )
 		if (!UsesPlayerVitals( who ))	// 2026-10-10: warriors for hire follow their stats
 			stam := NpcVitalOrFallback( who, "STAM", stam );
 		endif
+	else
+		stam += RaceMaxBonus( who, 3, ATTRIBUTEID_DEXTERITY ) * 100;	// 2026-12-17
 	endif
 
 	return stam;

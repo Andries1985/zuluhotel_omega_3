@@ -256,9 +256,10 @@ function MultiCraft_TryMake( character, cfg, key )
 		if( !charged )
 			SendSysMessage( character, "You no longer have the materials for that." );
 		else
+			var free_craft := RaceFreeCraft( character );	// 2026-12-17
 			foreach req in requests
 				if( charged )
-					if( !ConsumeResource( character, req, quantities[_req_iter] ) )
+					if( !CraftCharge( character, req, quantities[_req_iter], free_craft ) )
 						charged := 0;
 					endif
 				endif

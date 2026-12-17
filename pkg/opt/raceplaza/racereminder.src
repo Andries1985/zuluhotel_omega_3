@@ -1,0 +1,27 @@
+// Started by logon.src for a player without a race. It waits first: a character that was just made is still on the way to
+// the plaza, and the message would get lost between the other login messages. 2026-12-17.
+
+use uo;
+use os;
+
+include ":raceplaza:raceplaza";
+include "include/jailcheck";
+
+const REMINDER_WAIT := 10;	// seconds
+
+program raceplaza_racereminder( who )
+
+	Sleep( REMINDER_WAIT );
+	if( !who or !who.connected )
+		return 0;
+	endif
+	if( who.title_race or !PLAZA_IsReady() )
+		return 0;
+	endif
+	if( PLAZA_Contains( who ) or Jailcheck( who ) )
+		return 0;
+	endif
+	SendSysMessage( who, "You have no race yet. Type .race to go to the race plaza and choose one.", 3, 67 );
+	return 1;
+
+endprogram

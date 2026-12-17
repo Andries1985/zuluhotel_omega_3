@@ -318,6 +318,7 @@ if (!GetObjProperty(me,"merged"))
 endif
 //
 var crazymode := 0;
+var held := HeldTarget();	// 2026-12-17: under a taunt it does not pick its own targets (heldtarget.inc)
 //CRAZY ARCHING
 var targets2 := {};
 var notgts2 := 0;
@@ -330,14 +331,14 @@ foreach critter in ListMobilesInLineOfSight( me, 10 )
 		endif
 	endif
 endforeach
-if (notgts2 > 2 and Random (5) == 1 )
+if (notgts2 > 2 and Random (5) == 1 and !held)
 	ReadyBow();
 	var loop2 := 0;
 	var ccl2 := 0;
 	var blah;
 	var ok := 1;	
 	crazymode := 1;
-	while ( (loop2 < notgts2) and (GetHP(me) > (GetMaxHP(me) / 5)) and ok )
+	while ( (loop2 < notgts2) and (GetHP(me) > (GetMaxHP(me) / 5)) and ok and !HeldTarget() )
 		foreach critter in ListMobilesInLineOfSight( me, 2 )		
 			if (critter and critter != me and critter.name != me.name)
 				ok := 0;
@@ -370,13 +371,13 @@ foreach critter in ListMobilesInLineOfSight( me, 10 )
 		endif
 	endif
 endforeach
-if (notgts > 2 and Random (5) == 1 and !crazymode)
+if (notgts > 2 and Random (5) == 1 and !crazymode and !held)
 	crazymode := 1;
 	PlaySoundEffect(me,0x027e);
 	ReadySword();
 	var loop := 0;
 	var ccl := 0;
-	while (loop < notgts)
+	while (loop < notgts and !HeldTarget())
 		loop := loop + 1;
 		opponent := targets[loop];
 		SetOpponent(opponent);
@@ -418,14 +419,14 @@ foreach critter in ListMobilesInLineOfSight( me, 10 )
 		endif
 	endif
 endforeach
-if (notgts3 > 2 and Random (5) == 1 and !crazymode)
+if (notgts3 > 2 and Random (5) == 1 and !crazymode and !held)
 	ReadyStaff(me);
 	PlaySoundEffect(me,0x0176);
 	var loop3 := 0;
 	var ccl3 := 0;
 	var blah3;
 	var ok3 := 1;
-	while ( (loop3 < notgts3) and (GetHP(me) > (GetMaxHP(me) / 5)) and ok3 )
+	while ( (loop3 < notgts3) and (GetHP(me) > (GetMaxHP(me) / 5)) and ok3 and !HeldTarget() )
 		foreach critter in ListMobilesInLineOfSight( me, 2 )		
 			if (critter and critter != me and critter.name != me.name)
 				ok3 := 0;	
@@ -509,7 +510,7 @@ var ow2;
 			enc := critter;
 		endif
 	endforeach
-	if (enc)
+	if (enc and !held)
 		opponent := enc;
 		SetOpponent(opponent);
 		me.warmode := 1;
@@ -517,6 +518,9 @@ var ow2;
 	endif
 	//MELEE ARCHERS
 	foreach critter in ListMobilesInLineOfSight( me, 10 )
+		if (held)
+			break;
+		endif
 		var ow1_item := GetEquipmentByLayer( critter,  LAYER_HAND1 );
 		var ow2_item := GetEquipmentByLayer( critter,  LAYER_HAND2 );
 		ow1 := ow1_item.graphic;

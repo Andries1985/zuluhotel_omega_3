@@ -7,7 +7,7 @@
 // survives in this repo's history for why. Rather than guess past that and
 // risk repeating whatever the original problem was, this uses a single
 // global sweep instead of one-persistent-loop-per-sign: one thread total,
-// started once at server boot (see scripts/misc/runalways.src), walking the
+// started once at server boot (see scripts/start.src), walking the
 // #customhouse_all_signs registry (include/house.inc) on an interval
 // matching house's own per-sign decay check cadence (120 seconds -- see
 // pkg/multis/house/multiSign/control.src's wait_for_event(120)).
@@ -27,6 +27,11 @@ program p_customhouse_decaywatcher()
 				var sign := SystemFindObjectBySerial (signserial);
 				if (!sign)
 					continue;
+				endif
+				// 2026-12-17: this sweep had never run before, so every house starts with the full time once.
+				if (!GetObjProperty (sign, "DecayStarted"))
+					sign.RefreshHouse();
+					SetObjProperty (sign, "DecayStarted", 1);
 				endif
 				var decay := GetObjProperty (sign, "decay");
 				if (decay and ReadGameClock() > CInt (decay))

@@ -1,0 +1,32 @@
+// markflash.src -- the mark of a Sandjaw or Ridge Rider scout (2026-12-17): it flashes over your head five times in ten seconds and is
+// gone, also when you die or log out. It changes none of your stats: the bombers and riders near you compare #OrcMark with the clock.
+// parms: array{ who, clan }
+
+use uo;
+use os;
+
+include "include/client";
+
+program markflash( parms )
+
+	var mf_who := parms[1];
+	if( CInt( GetObjProperty( mf_who, "#OrcMarkFlash" ) ) > ReadGameClock() )
+		return 0;
+	endif
+	SetObjProperty( mf_who, "#OrcMarkFlash", ReadGameClock() + 10 );
+	var mf_n;
+	for( mf_n := 1; mf_n <= 5; mf_n := mf_n + 1 )
+		if( !mf_who )
+			return 0;
+		endif
+		if( mf_who.dead or !GetObjProperty( mf_who, "#OrcMark" ) )
+			break;
+		endif
+		PrintTextAbove( mf_who, "*marked*", FONT_BOLD, 38 );
+		Sleep( 2 );
+	endfor
+	EraseObjProperty( mf_who, "#OrcMark" );
+	EraseObjProperty( mf_who, "#OrcMarkFlash" );
+	return 1;
+
+endprogram

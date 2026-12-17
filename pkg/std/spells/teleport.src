@@ -1,4 +1,5 @@
 use uo;
+use os;
 
 include "include/spelldata";
 include "include/client";
@@ -38,6 +39,13 @@ program cast_teleport( parms, spell_id )
 			caster := parms[1];
 			spell_id := parms[2];
 			castfromfish := parms[3];
+		endif
+
+		// 2026-12-17: the Threadcutter has cut the thread (ai/combat/orcabilities.inc, OrcNoTravel)
+		if( ReadGameClock() < CInt( GetObjProperty( caster, "#NoTravelUntil" ) ) )
+			SendSysMessage( caster, "The thread is cut: you can't find the way." );
+			EraseObjProperty( caster, "#Casting" );
+			return 0;
 		endif
 
 		if (!castfromfish)
@@ -138,6 +146,11 @@ program cast_teleport( parms, spell_id )
 	endif
 	
 	var sx := caster.x, sy := caster.y, sz := caster.z, sr := caster.realm;
+	// 2026-12-17: the design tool can be opened while the target cursor is still up.
+	if( caster.house_editing )
+		SendSysMessage( caster, "Close the house design tool first.", color := 33 );
+		return;
+	endif
 	if (ok == 1)
 		MoveObjectToLocation( caster, cint(where.x), cint(where.y), cint(where.z), caster.realm );
 		PlayStationaryEffect( sx, sy, sz, FX_SPELL_TELEPORT, SPEED_SPELL_TELEPORT, LOOP_SPELL_TELEPORT, 0 , sr );

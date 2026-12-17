@@ -1122,13 +1122,17 @@ function CreateBulkOrderBook( character )
 		return;
 	endif
 
-	if( !ConsumeResource( character , scrollreq , needed_blank ) )
+	var free_craft := RaceFreeCraft( character );	// 2026-12-17
+	if( !CraftCharge( character , scrollreq , needed_blank , free_craft ) )
 		SendSysMessage( character , "You don't have enough blank scrolls." );
 		return;
 	endif
-	if( !ConsumeResource( character , logreq , needed_logs ) )
+	if( !CraftCharge( character , logreq , needed_logs , free_craft ) )
 		SendSysMessage( character , "You don't have enough logs." );
 		return;
+	endif
+	if( free_craft )
+		needed_cloth := 0;	// ConsumeBookCloth then takes nothing
 	endif
 	if( !ConsumeBookCloth( character , needed_cloth ) )
 		SendSysMessage( character , "You don't have enough cloth." );
@@ -1217,13 +1221,16 @@ function CreateRunebook( character , item )
 	// 2026-09-21: the targeted blank rune (item) is a component again. It fell
 	// off the list when this moved to the resource manager, so a runebook cost
 	// no rune at all (POL2.5 still charges it). The program reserved it above.
-	if( !SubtractAmount( item, 1 ) )
-		SendSysMessage( character , "You don't have all needed components." );
-		return;
+	var free_craft := RaceFreeCraft( character );	// 2026-12-17
+	if( !free_craft )
+		if( !SubtractAmount( item, 1 ) )
+			SendSysMessage( character , "You don't have all needed components." );
+			return;
+		endif
 	endif
 
 	foreach consume_entry in requests
-		if( !ConsumeResource( character , consume_entry.req , consume_entry.amount ) )
+		if( !CraftCharge( character , consume_entry.req , consume_entry.amount , free_craft ) )
 			SendSysMessage( character , "You don't have all needed components." );
 			return;
 		endif
@@ -1351,7 +1358,8 @@ function CreateScroll( character , skill , points , blankscroll , scrollobjtype 
 		// 2026-09-21: consume first and honour the result (consume-first
 		// pattern, see HasCraftingResources in resourcemanager.inc) -- the blank
 		// used to be charged after the scroll existed, result ignored.
-		if( !ConsumeResource( character, blankRequest, 1 ) )
+		var free_craft := RaceFreeCraft( character );	// 2026-12-17
+		if( !CraftCharge( character, blankRequest, 1, free_craft ) )
 			break;
 		endif
 		if( CreateItemInBackpack( character , scrollobjtype ) )

@@ -30,7 +30,12 @@ program coilhit( attacker, defender, weapon, armor, basedamage, rawdamage )
 			if( CanMod( defender, "p" ) )
 				if( !GetObjProperty( defender, "FreeAction" ) )
 					CLogEffect( attacker, defender, "coils 2s (weapon hit " + chance + "%)" );
-					PrintTextAbove( attacker, "*" + attacker.name + " wraps its coils around " + defender.name + "!*" );
+					// 2026-12-17: CProp SayCoil = its own words (the Sewer Gator)
+					var coil_words := GetObjProperty( attacker, "SayCoil" );
+					if( !coil_words )
+						coil_words := "wraps its coils around";
+					endif
+					PrintTextAbove( attacker, "*" + attacker.name + " " + coil_words + " " + defender.name + "!*" );
 					DoTempMod( defender, "p", 1, 2 );
 					basedamage := basedamage * COIL_DAMAGE;
 				else

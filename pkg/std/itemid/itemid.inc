@@ -61,19 +61,20 @@ function SelectItemToID( who, delay )
 		SendSysMessage( who, "Identification cancelled." );
 		return 0;
 	endif
-		
+
+	// 2026-12-17: checked first; Accessible() is false for a mobile, so a person or creature got "You can't reach that."
+	if( !the_item.IsA(POLCLASS_ITEM) )
+		SendSysMessage( who , "That's not an item!" );
+		return 0;
+	endif
+
 	if( !Accessible( who , the_item ) )
 		SendSysMessage( who , "You can't reach that." );
 		return 0;
 	endif
-	
+
 	if( Distance( who , the_item ) > 2 )
 		SendSysMessage( who , "That is too far." );
-		return 0;
-	endif
-		
-	if( !the_item.IsA(POLCLASS_ITEM) )
-		SendSysMessage( who , "That's not an item!" );
 		return 0;
 	endif
 

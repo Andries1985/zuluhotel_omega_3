@@ -1,5 +1,6 @@
 // cavein.src -- the black Solen Matriarch's falling rocks (2026-12-15): three marked spots, and 2 seconds later everyone within
 // a tile of one is hit. parms: array{ caster, array of { x, y, z }, realm }
+// 2026-12-17: and for the orc clans, lowest and highest damage, the words over the spots, what falls, its hue.
 
 use uo;
 use os;
@@ -17,23 +18,34 @@ program cavein( parms )
 	me := parms[1];
 	var ci_spots := parms[2];
 	var ci_realm := parms[3];
+	var ci_low := 85, ci_high := 115, ci_words := "rocks creak above", ci_falls := 0x1363, ci_hue := 0;
+	if( parms.size() >= 8 )
+		ci_low := CInt( parms[4] );
+		ci_high := CInt( parms[5] );
+		ci_words := CStr( parms[6] );
+		ci_falls := CInt( parms[7] );
+		ci_hue := CInt( parms[8] );
+	endif
 
 	var ci_marks := array{};
 	foreach ci_spot in ci_spots
 		var ci_mark := CreateItemAtLocation( ci_spot[1], ci_spot[2], ci_spot[3], 0x4000D4, 1, ci_realm );
 		if( ci_mark )
-			PrintTextAbove( ci_mark, "*rocks creak above*" );
+			if( ci_hue )
+				ci_mark.color := ci_hue;
+			endif
+			PrintTextAbove( ci_mark, "*" + ci_words + "*" );
 			ci_marks.append( ci_mark );
 		endif
 	endforeach
 	Sleep( 2 );
 	foreach ci_mark in ci_marks
-		PlayMovingEffectXYZ( ci_mark.x, ci_mark.y, ci_mark.z + 60, ci_mark.x, ci_mark.y, ci_mark.z, 0x1363, 10, 0, 0, ci_realm );
+		PlayMovingEffectXYZEx( ci_mark.x, ci_mark.y, ci_mark.z + 60, ci_mark.x, ci_mark.y, ci_mark.z, ci_realm, ci_falls, 10, 0, ci_hue );
 		PlaySoundEffect( ci_mark, SFX_SPELL_EARTHQUAKE );
 		foreach ci_mob in ListMobilesNearLocation( ci_mark.x, ci_mark.y, ci_mark.z, 1, ci_realm )
 			if( !ci_mob.isA( POLCLASS_NPC ) )
 				if( !ci_mob.dead and !ci_mob.cmdlevel and !FeudFriend( ci_mob ) )
-					ApplyTheDamage( ci_mob, ci_by, RandomInt( 31 ) + 85, DMGID_NO_RESIST, 0 );
+					ApplyTheDamage( ci_mob, ci_by, RandomInt( ci_high - ci_low + 1 ) + ci_low, DMGID_NO_RESIST, 0 );
 				endif
 			endif
 		endforeach

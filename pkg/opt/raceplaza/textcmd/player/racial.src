@@ -1,0 +1,14 @@
+// Synopsis: Use your race's ability: the Orcs' war cry, the Dark Elves' hex or the Humans' rally. The other races' abilities work by themselves
+//
+// 2026-12-17. The abilities are in include/racial.inc. Made for a hotkey; the race book (the virtue symbol on the paperdoll) has a button too.
+
+use uo;
+use os;
+
+include ":raceplaza:racial";
+
+program textcmd_racial( who )
+
+	return UseRacial( who );
+
+endprogram

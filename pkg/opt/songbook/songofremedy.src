@@ -34,6 +34,10 @@ program cast_songofremedy( parms )
 		UOBJ_TAMB:	sfx_success := SFX_TAMB_SUCC;
 				sfx_failure := SFX_TAMB_FAIL;
 				break;
+
+		UOBJ_FLUTE:	sfx_success := 0x0504;	// 2026-12-17: a monster's flute
+				sfx_failure := 0x0503;
+				break;
 				
 		default:	PrintTextAbovePrivate( player, "You dont have an Instrument!",player );
 				EraseObjProperty( player , "#Casting" );

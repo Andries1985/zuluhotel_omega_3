@@ -51,6 +51,7 @@ const UOBJ_DRUM         := 0x0E9C;
 const UOBJ_TAMB         := 0x0E9D;
 const UOBJ_HARP         := 0x0EB2;
 const UOBJ_LUTE         := 0x0EB3;
+const UOBJ_FLUTE        := 0x2805;	// 2026-12-17: only monsters play it (bard.inc, CProp Instrument)
 
 const UOBJ_SPELLBOOK        := 0x0EFA;
 

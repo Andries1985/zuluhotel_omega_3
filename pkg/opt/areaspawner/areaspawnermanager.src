@@ -16,7 +16,7 @@ program AreaSpawnerManager()
 	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
 	set_priority(5);
 
-	AreaSpawnerKickAllEnabled(0);
+	AreaSpawnerKickAllEnabled(0, 1);	// 1 = boot: restart every timer where it left off
 
 	while(1)
 		Sleep(AREASPAWNER_SAFETYNET_INTERVAL);

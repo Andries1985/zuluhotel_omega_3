@@ -1,6 +1,7 @@
 use vitals;
 use cfgfile;
 
+include "include/nohealing";	// 2026-12-17: HealBlocked (the Weeping Bull's wail)
 include "include/client";
 include "include/attributes";
 include "include/areas";
@@ -535,7 +536,11 @@ endfunction
 //
 //////////////////////////////////////////////////////////////////////////////////////
 
-function ApplyBardicHeal(unused who, person, amount)
+function ApplyBardicHeal(who, person, amount)
+
+	if (HealBlocked(who, person))	// 2026-12-17
+		return;
+	endif
 
 	// healing items heal for more!
 	var healmod := CDbl(GetObjProperty(person, "HealingIncrease"));

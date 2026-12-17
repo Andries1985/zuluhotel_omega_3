@@ -1,0 +1,34 @@
+// coalshit.src -- the Pitforge Stoker's hot coals (2026-12-17): every third hit leaves burning coals under its target for 8 seconds.
+// Weapon CProps CoalLo and CoalHi: the damage a second, fire protection counts.
+
+use uo;
+use os;
+
+include ":combat:hitscriptinc";
+include "include/orchurt";
+
+program coalshit( attacker, defender, weapon, armor, basedamage, rawdamage )
+
+	if( TypeOf( attacker ) == "Array" )
+		defender   := attacker[2];
+		weapon     := attacker[3];
+		armor      := attacker[4];
+		basedamage := attacker[5];
+		rawdamage  := attacker[6];
+		attacker   := attacker[1];
+	endif
+	if( !attacker or !defender )
+		return;
+	endif
+
+	var thrown := CInt( GetObjProperty( weapon, "#Thrown" ) ) + 1;
+	if( thrown >= 3 )
+		thrown := 0;
+		OrcPool( "coals", attacker, defender.x, defender.y, defender.z, defender.realm, 8, array{ array{ "PoolLo", CInt( GetObjProperty( weapon, "CoalLo" ) ) }, array{ "PoolHi", CInt( GetObjProperty( weapon, "CoalHi" ) ) } } );
+	endif
+	SetObjProperty( weapon, "#Thrown", thrown );
+
+	rawdamage := RecalcDmg( attacker, defender, weapon, armor, basedamage );
+	DealDamage( attacker, defender, weapon, armor, basedamage, rawdamage );
+
+endprogram

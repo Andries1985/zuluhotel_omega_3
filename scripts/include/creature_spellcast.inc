@@ -1202,24 +1202,9 @@ endcase
 
 endfunction
 
+// 2026-12-17: truecolor is the skin of every race, as in include/res
 function fixcolor(who)
 
-   var newcolor, racepicked := who.title_race;
-
-   if (racepicked="Elf")
-	newcolor := 770;
-   elseif (racepicked="Dark-Elf")
-	newcolor := 33877;
-   elseif (racepicked="Goblin")
-	newcolor := 34186;
-   elseif (racepicked="Barbarian")
-	newcolor := 33804;
-   elseif (racepicked="Dwarf")
-	newcolor := 33888;
-   else
-	newcolor := who.truecolor;
-   endif
-
-   who.color := newcolor;
+   who.color := who.truecolor;
 
 endfunction

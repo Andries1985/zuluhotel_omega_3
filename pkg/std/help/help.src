@@ -10,6 +10,7 @@ include "../pkg/multis/house/include/utility";
 include "include/dotempmods";
 include "include/constants/gumpids";
 include "include/constants/cmdlevels";
+include ":raceplaza:raceplaza";	// 2026-12-17: PLAZA_Contains, PLAZA_SendToStart
 
 
 const X := 210;
@@ -194,7 +195,12 @@ program help( who2 )
 				count := count+1;
 			endwhile
 
-			MoveObjectToLocation( who, 1433, 1861, 36, "britannia_alt", MOVEOBJECT_FORCELOCATION);
+			// 2026-12-17: somebody without a race stays in the race plaza; this was a way out of it
+			if( PLAZA_Contains( who ) and !who.title_race )
+				PLAZA_SendToStart( who );
+			else
+				MoveObjectToLocation( who, 1433, 1861, 36, "britannia_alt", MOVEOBJECT_FORCELOCATION);
+			endif
 			EraseObjProperty( who, PROPID_MOBILE_PAGING );
 			return 0;
 		3:	page_msg := RequestInput( who, who.backpack, "Type in your problem:" );

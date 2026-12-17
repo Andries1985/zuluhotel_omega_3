@@ -1,0 +1,87 @@
+// pool.src -- control script of what the orc clans leave on the ground (2026-12-17). It lies for PoolSecs seconds and then goes.
+// CProps: PoolKind, PoolOwner (serial), PoolSecs, PoolLo / PoolHi (damage a second), PoolPoison (level).
+//   mud      slows your swing a little for 3 seconds
+//   bog      the same, and poisons
+//   coals    burns every second, fire protection counts
+//   ice      you slip: held for 1 second, then safe from ice for 5
+//   snare    holds you for 2 seconds and is spent; Free Action prevents it
+//   net, fence, spores: nothing of their own (cloud.src does the damage of the spores)
+
+use uo;
+use os;
+
+include "include/orchurt";
+include "include/dotempmods";
+
+const POOL_STEP := 250;		// a trap looks this often, so nobody runs across it unseen
+
+program pool( pl_item )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var pl_kind := CStr( GetObjProperty( pl_item, "PoolKind" ) );
+	var pl_left := CInt( GetObjProperty( pl_item, "PoolSecs" ) ) * 1000;
+	if( pl_left < 1000 )
+		pl_left := 1000;
+	endif
+	var pl_step := 1000;
+	if( pl_kind == "ice" or pl_kind == "snare" )
+		pl_step := POOL_STEP;
+	endif
+
+	while( pl_left > 0 )
+		Sleepms( pl_step );
+		pl_left := pl_left - pl_step;
+		if( !pl_item.serial )
+			return 0;	// already gone
+		endif
+		if( pl_kind in array{ "mud", "bog", "coals", "ice", "snare" } )
+			foreach pl_mob in OrcReached( pl_item.x, pl_item.y, pl_item.z, 0, pl_item.realm, 0, 0 )
+				if( PoolTouch( pl_item, pl_kind, pl_mob ) )
+					DestroyItem( pl_item );
+					return 1;
+				endif
+			endforeach
+		endif
+	endwhile
+	if( pl_item.serial )
+		DestroyItem( pl_item );
+	endif
+	return 1;
+
+endprogram
+
+// What it does to somebody standing in it. 1 = it is spent.
+function PoolTouch( pl_item, pl_kind, pl_mob )
+
+	var pl_by := SystemFindObjectBySerial( CInt( GetObjProperty( pl_item, "PoolOwner" ) ) );
+	case( pl_kind )
+		"mud":	OrcSlow( pl_mob, ORC_SLOW_LITTLE, 3, "You wade in mud. Your arms are heavy." );
+		"bog":	OrcSlow( pl_mob, ORC_SLOW_LITTLE, 3, "The ground sucks at your boots." );
+			if( !pl_mob.poisoned )
+				SetPoison( pl_mob, CInt( GetObjProperty( pl_item, "PoolPoison" ) ), "The bog has poisoned you." );
+			endif
+		"coals":
+			PlaySoundEffect( pl_mob, SFX_SPELL_FIRE_FIELD );
+			OrcHurt( pl_mob, pl_by, CInt( GetObjProperty( pl_item, "PoolLo" ) ), CInt( GetObjProperty( pl_item, "PoolHi" ) ), "Fire" );
+		"ice":	if( ReadGameClock() < CInt( GetObjProperty( pl_mob, "#IceSafe" ) ) )
+				return 0;
+			endif
+			if( CanMod( pl_mob, "p" ) )
+				SetObjProperty( pl_mob, "#IceSafe", ReadGameClock() + 6 );
+				PrintTextAbove( pl_mob, "*" + pl_mob.name + " slips on the ice*" );
+				DoTempMod( pl_mob, "p", 1, 1 );
+			endif
+		"snare":
+			if( GetObjProperty( pl_mob, "FreeAction" ) )
+				return 0;
+			endif
+			if( CanMod( pl_mob, "p" ) )
+				PlaySoundEffect( pl_mob, 0x0133 );
+				PrintTextAbove( pl_mob, "*snap!*" );
+				DoTempMod( pl_mob, "p", 1, 2 );
+				return 1;
+			endif
+	endcase
+	return 0;
+
+endfunction

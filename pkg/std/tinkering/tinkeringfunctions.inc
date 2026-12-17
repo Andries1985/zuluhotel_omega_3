@@ -444,15 +444,16 @@ function TryToMakeItem( character , resourceRequest , item , slot2Request := 0 )
 			// HasCraftingResources in resourcemanager.inc). This used to create
 			// the item, then consume with the result ignored, so materials
 			// lifted out of the pack during _Play_Sound gave a free item.
+			var free_craft := RaceFreeCraft( character );	// 2026-12-17
 			if( !HasCraftingResources( character, resourceRequest, material, secondaryRequest, material2 ) )
 				SendSysMessage( character, "You no longer have the materials for that." );
 				break;
 			endif
-			if( !ConsumeResource( character, resourceRequest, material ) )
+			if( !CraftCharge( character, resourceRequest, material, free_craft ) )
 				break;
 			endif
 			if( material2 )
-				if( !ConsumeResource( character, secondaryRequest, material2 ) )
+				if( !CraftCharge( character, secondaryRequest, material2, free_craft ) )
 					break;
 				endif
 			endif

@@ -27,6 +27,7 @@ include ":attributes:include/regen";    // 2026-09-26: regen-mod dictionary on t
 include ":attributes:npcvitals";        // 2026-09-30: template HITS/MANA/STAM + overrides on the Status page
 include "include/spellprots";           // 2026-10-25: active Dragon Skin / Sanctuary / Antidote levels on the Status page
 include ":adminpanel:include/panelpick";
+include ":zuluitems:raceset";          // 2026-12-17: RemoveRace
 
 const TEXTSTARTLOCY :=  70;
 
@@ -850,8 +851,7 @@ program textcmd_info( character , whom )
   endif
 
   if ( YesNo(character,"Delete Race?") )
-    who.title_race :="";
-    who.color := who.truecolor;
+    RemoveRace( who );	// 2026-12-17: also gives the skin back
     SendSysMessage( character, "Race has been removed." );
     SendSysMessage( who, "Your race has been removed." );
     LogCommand(character, GetProcess(GetPid()).name, who.name+"/"+who.serial, "Delete Race");
@@ -1254,6 +1254,7 @@ endif
             who.ar_mod := val - who.ar;
         14: who.graphic := val;
         15: who.color := val;
+            who.truecolor := val;	// 2026-12-17: without it the next death, dispel or form put the old colour back
     endcase
 	LogCommand(character, GetProcess(GetPid()).name, who.name+"/"+who.serial, "Edit Stat "+result+": "+val);
 endfunction
