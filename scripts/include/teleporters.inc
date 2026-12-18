@@ -2287,42 +2287,42 @@ var teleporters := {
 
     //Stygian Dungeon Lair
     //Encounter Room 1
-    { 79, 379, 5, 52, 389, 65, "termur", "termur" },        //Tele A Bottom Level
-    { 52, 389, 65, 79, 379, 5, "termur", "termur" },        //Tele A Top Level
-    { 52, 343, 65, 80, 338, 85, "termur", "termur" },       //Tele B Bottom Level
-    { 80, 338, 85, 52, 343, 64, "termur", "termur" },       //Tele B Top Level
-    { 45, 366, 85, 81, 399, 105, "termur", "termur" },      //Tele C Bottom Level
-    { 81, 399, 105, 45, 366, 85, "termur", "termur" },      //Tele C Top Level
-    { 79, 353, 5, 40, 366, 105, "termur", "termur" },       //Tele D Bottom Level
-    { 40, 366, 105, 79, 353, 5, "termur", "termur" },       //Tele D Top Level
+    { 79, 379, 5, 52, 388, 62, "termur", "termur" },        //Tele A Bottom Level // 2026-12-18 was 52,389,65: landed on its partner teleporter (endless bounce froze the server)
+    { 52, 389, 65, 78, 379, 2, "termur", "termur" },        //Tele A Top Level // 2026-12-18 was 79,379,5: landed on its partner teleporter (endless bounce froze the server)
+    { 52, 343, 65, 79, 338, 82, "termur", "termur" },       //Tele B Bottom Level // 2026-12-18 was 80,338,85: landed on its partner teleporter (endless bounce froze the server)
+    { 80, 338, 85, 52, 344, 62, "termur", "termur" },       //Tele B Top Level // 2026-12-18 was 52,343,64: landed on its partner teleporter (endless bounce froze the server)
+    { 45, 366, 85, 80, 399, 102, "termur", "termur" },      //Tele C Bottom Level // 2026-12-18 was 81,399,105: landed on its partner teleporter (endless bounce froze the server)
+    { 81, 399, 105, 45, 365, 82, "termur", "termur" },      //Tele C Top Level // 2026-12-18 was 45,366,85: landed on its partner teleporter (endless bounce froze the server)
+    { 79, 353, 5, 40, 365, 102, "termur", "termur" },       //Tele D Bottom Level // 2026-12-18 was 40,366,105: landed on its partner teleporter (endless bounce froze the server)
+    { 40, 366, 105, 78, 353, 2, "termur", "termur" },       //Tele D Top Level // 2026-12-18 was 79,353,5: landed on its partner teleporter (endless bounce froze the server)
 
     //Encounter Room 2
 
 
     //Unsorted
-    { 40, 564, 105, 79, 551, 5, "termur", "termur" },
-    { 40, 772, 105, 79, 759, 5, "termur", "termur" },
+    { 40, 564, 105, 78, 551, 2, "termur", "termur" }, // 2026-12-18 was 79,551,5: landed on its partner teleporter (endless bounce froze the server)
+    { 40, 772, 105, 78, 759, 2, "termur", "termur" }, // 2026-12-18 was 79,759,5: landed on its partner teleporter (endless bounce froze the server)
     
-    { 45, 564, 85, 81, 597, 105, "termur", "termur" },
-    { 45, 772, 85, 81, 805, 105, "termur", "termur" },
+    { 45, 564, 85, 80, 597, 102, "termur", "termur" }, // 2026-12-18 was 81,597,105: landed on its partner teleporter (endless bounce froze the server)
+    { 45, 772, 85, 80, 805, 102, "termur", "termur" }, // 2026-12-18 was 81,805,105: landed on its partner teleporter (endless bounce froze the server)
     
    
-    { 52, 541, 65, 80, 536, 85, "termur", "termur" },
-    { 52, 587, 65, 79, 577, 5, "termur", "termur" },
-    { 52, 749, 65, 80, 744, 85, "termur", "termur" },
-    { 52, 795, 65, 79, 785, 5, "termur", "termur" },
+    { 52, 541, 65, 79, 536, 82, "termur", "termur" }, // 2026-12-18 was 80,536,85: landed on its partner teleporter (endless bounce froze the server)
+    { 52, 587, 65, 78, 577, 2, "termur", "termur" }, // 2026-12-18 was 79,577,5: landed on its partner teleporter (endless bounce froze the server)
+    { 52, 749, 65, 79, 744, 82, "termur", "termur" }, // 2026-12-18 was 80,744,85: landed on its partner teleporter (endless bounce froze the server)
+    { 52, 795, 65, 78, 785, 2, "termur", "termur" }, // 2026-12-18 was 79,785,5: landed on its partner teleporter (endless bounce froze the server)
    
     
-    { 79, 551, 5, 40, 564, 105, "termur", "termur" },
-    { 79, 577, 5, 52, 587, 65, "termur", "termur" },
-    { 79, 759, 5, 40, 772, 105, "termur", "termur" },
-    { 79, 785, 5, 52, 795, 65, "termur", "termur" },
+    { 79, 551, 5, 40, 563, 102, "termur", "termur" }, // 2026-12-18 was 40,564,105: landed on its partner teleporter (endless bounce froze the server)
+    { 79, 577, 5, 52, 586, 62, "termur", "termur" }, // 2026-12-18 was 52,587,65: landed on its partner teleporter (endless bounce froze the server)
+    { 79, 759, 5, 40, 771, 102, "termur", "termur" }, // 2026-12-18 was 40,772,105: landed on its partner teleporter (endless bounce froze the server)
+    { 79, 785, 5, 52, 794, 62, "termur", "termur" }, // 2026-12-18 was 52,795,65: landed on its partner teleporter (endless bounce froze the server)
     
-    { 80, 536, 85, 52, 541, 64, "termur", "termur" },
-    { 80, 744, 85, 52, 749, 64, "termur", "termur" },
+    { 80, 536, 85, 52, 542, 62, "termur", "termur" }, // 2026-12-18 was 52,541,64: landed on its partner teleporter (endless bounce froze the server)
+    { 80, 744, 85, 52, 750, 62, "termur", "termur" }, // 2026-12-18 was 52,749,64: landed on its partner teleporter (endless bounce froze the server)
     
-    { 81, 597, 105, 45, 564, 85, "termur", "termur" },
-    { 81, 805, 105, 45, 772, 85, "termur", "termur" },
+    { 81, 597, 105, 45, 563, 82, "termur", "termur" }, // 2026-12-18 was 45,564,85: landed on its partner teleporter (endless bounce froze the server)
+    { 81, 805, 105, 45, 771, 82, "termur", "termur" }, // 2026-12-18 was 45,772,85: landed on its partner teleporter (endless bounce froze the server)
     { 317, 136, 65, 310, 159, 85, "termur", "termur" },
     { 317, 182, 65, 346, 192, 105, "termur", "termur" },
     { 344, 146, 5, 349, 138, 60, "termur", "termur" },
@@ -2344,17 +2344,17 @@ var teleporters := {
     { 520, 919, 39, 1126, 1076, -117, "termur", "termur" },
     { 521, 919, 39, 1126, 1075, -117, "termur", "termur" },
     { 522, 919, 36, 1126, 1075, -117, "termur", "termur" },
-    { 594, 3846, -31, 644, 3857, -43, "termur", "termur" },
-    { 644, 3857, -43, 594, 3846, -31, "termur", "termur" },
+    { 594, 3846, -31, 643, 3857, -43, "termur", "termur" }, // 2026-12-18 was 644,3857,-43: landed on its partner teleporter (endless bounce froze the server)
+    { 644, 3857, -43, 594, 3845, -31, "termur", "termur" }, // 2026-12-18 was 594,3846,-31: landed on its partner teleporter (endless bounce froze the server)
     { 841, 272, 30, 434, 152, 0, "termur", "termur" },
     { 841, 273, 30, 434, 153, 0, "termur", "termur" },
     { 841, 287, 30, 433, 167, 0, "termur", "termur" },
     { 843, 286, 22, 433, 166, 0, "termur", "termur" },
    
-    { 1006, 1110, -42, 1012, 1071, -32, "termur", "termur" },
-    { 1006, 1127, -42, 1010, 1144, -65, "termur", "termur" },
-    { 1010, 1144, -65, 1006, 1127, -42, "termur", "termur" },
-    { 1012, 1071, -32, 1006, 1110, -42, "termur", "termur" },
+    { 1006, 1110, -42, 1011, 1071, -32, "termur", "termur" }, // 2026-12-18 was 1012,1071,-32: landed on its partner teleporter (endless bounce froze the server)
+    { 1006, 1127, -42, 1009, 1144, -65, "termur", "termur" }, // 2026-12-18 was 1010,1144,-65: landed on its partner teleporter (endless bounce froze the server)
+    { 1010, 1144, -65, 1005, 1127, -42, "termur", "termur" }, // 2026-12-18 was 1006,1127,-42: landed on its partner teleporter (endless bounce froze the server)
+    { 1012, 1071, -32, 1005, 1110, -42, "termur", "termur" }, // 2026-12-18 was 1006,1110,-42: landed on its partner teleporter (endless bounce froze the server)
     { 1042, 1047, -33, 1238, 1151, -42, "termur", "termur" },
     { 1079, 882, 0, 1080, 977, -21, "termur", "termur" },
     { 1079, 883, 0, 1080, 977, -21, "termur", "termur" },
@@ -2382,16 +2382,16 @@ var teleporters := {
     // { 1131, 1215, 5, 4195, 3261, 5, "termur", "britannia_alt" },
     { 1162, 1120, -42, 1147, 1089, -42, "termur", "termur" },
     { 1180, 885, 0, 1187, 1127, -42, "termur", "termur" },
-    { 1183, 1180, -45, 1183, 1182, -47, "termur", "termur" },
-    { 1183, 1182, -47, 1183, 1180, -45, "termur", "termur" },
-    { 1183, 1187, -45, 1183, 1189, -44, "termur", "termur" },
-    { 1183, 1189, -44, 1183, 1187, -45, "termur", "termur" },
-    { 1184, 1177, -47, 1186, 1177, -45, "termur", "termur" },
-    { 1186, 1177, -45, 1184, 1177, -47, "termur", "termur" },
+    { 1183, 1180, -45, 1183, 1183, -45, "termur", "termur" }, // 2026-12-18 was 1183,1182,-47: landed on its partner teleporter (endless bounce froze the server)
+    { 1183, 1182, -47, 1183, 1179, -45, "termur", "termur" }, // 2026-12-18 was 1183,1180,-45: landed on its partner teleporter (endless bounce froze the server)
+    { 1183, 1187, -45, 1183, 1190, -46, "termur", "termur" }, // 2026-12-18 was 1183,1189,-44: landed on its partner teleporter (endless bounce froze the server)
+    { 1183, 1189, -44, 1183, 1186, -45, "termur", "termur" }, // 2026-12-18 was 1183,1187,-45: landed on its partner teleporter (endless bounce froze the server)
+    { 1184, 1177, -47, 1186, 1176, -45, "termur", "termur" }, // 2026-12-18 was 1186,1177,-45: landed on its partner teleporter (endless bounce froze the server)
+    { 1186, 1177, -45, 1183, 1177, -45, "termur", "termur" }, // 2026-12-18 was 1184,1177,-47: landed on its partner teleporter (endless bounce froze the server)
     { 1186, 1183, -40, 1184, 1183, -43, "termur", "termur" },
     { 1187, 1126, -42, 1180, 884, 0, "termur", "termur" },
-    { 1187, 1173, -47, 1187, 1175, -45, "termur", "termur" },
-    { 1187, 1175, -45, 1187, 1173, -47, "termur", "termur" },
+    { 1187, 1173, -47, 1187, 1176, -45, "termur", "termur" }, // 2026-12-18 was 1187,1175,-45: landed on its partner teleporter (endless bounce froze the server)
+    { 1187, 1175, -45, 1187, 1172, -47, "termur", "termur" }, // 2026-12-18 was 1187,1173,-47: landed on its partner teleporter (endless bounce froze the server)
     { 1190, 1185, -40, 1190, 1183, -40, "termur", "termur" },
     { 1192, 1186, -40, 1190, 1186, -41, "termur", "termur" },
     { 1197, 1189, -58, 1195, 1189, -56, "termur", "termur" },

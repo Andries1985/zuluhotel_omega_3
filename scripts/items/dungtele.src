@@ -1,7 +1,9 @@
 /*
  *  Dungeon Teleporter - fires when someone walks onto a dungeon teleporter
  *
- *  Assumes the destination does not contain another dungeon teleporter.
+ *  Arriving on another teleporter fires it at once (MOVEOBJECT_FORCELOCATION runs its walk-on),
+ *  so two teleporters that land on each other bounced the player for ever and froze the server.
+ *  2026-12-18: the "#Teleported" guard below (same mark and 800 ms window as the moongates) stops that.
  *
  *  Steps should probably be taken, somehow, to make sure the destination
  *  is not blocked by something.
@@ -9,6 +11,7 @@
  */
 use os;
 use uo;
+use polsys;
 
 //set_debug(1);
 
@@ -18,16 +21,31 @@ program walk_on_moongate( mobile, gate )
         if( mobile.IsA( POLCLASS_NPC ))
                 return 0;
         endif
-	
+
+	// 2026-12-18: a player sent here by a teleporter or moongate a moment ago stays put (no chains, no endless bounce)
+	if( DungTele_JustTeleported( mobile ) )
+		return 0;
+	endif
+
     var x, y, z, r;
     x := GetObjProperty( gate, "DestX" );
     y := GetObjProperty( gate, "DestY" );
     z := GetObjProperty( gate, "DestZ" );
     r := GetObjProperty( gate, "DestRealm" );
 	//print( "Moving " + mobile.name + " to (" + x + "," + y + "," + z + ")" );
+	SetObjProperty( mobile, "#Teleported", ReadMillisecondClock() );
     var move := MoveObjectToLocation( mobile, x, y, z, r , MOVEOBJECT_FORCELOCATION );
 	if(!move and mobile.cmdlevel)
-		SendSysMessage(mobile, "Something seems wrong, make sure i got DestX, DestY and DestZ props."); 
+		SendSysMessage(mobile, "Something seems wrong, make sure i got DestX, DestY and DestZ props.");
 	endif
 
 endprogram
+
+// Same mark and window as JustTeleported() in pkg/opt/moongates (moongate.inc, walkOnmoon.src)
+function DungTele_JustTeleported( mobile )
+	var tele_time := CInt( GetObjProperty( mobile, "#Teleported" ) );
+	if( tele_time > ReadMillisecondClock() - 800 )
+		return 1;
+	endif
+	return 0;
+endfunction
