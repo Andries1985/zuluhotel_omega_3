@@ -174,6 +174,7 @@ Until now a monster in a fight never noticed who was hitting it. It stayed on it
 - **Tainted Shrines** now count as bosses: they show as one, stand their ground, and need 125 Tracking to be found.
 - Monsters that throw explosives from a bow no longer keep running from you for the rest of their life once you have scared them.
 - Monsters with a magic mirror have it up from the start of a fight. The first one used to come late.
+- **Reworked monsters recover at a steady rate by tier:** weak ones get their health and stamina back slowly, strong ones faster, and casters regain mana the same way. Bosses keep their own rates.
 
 ---
 

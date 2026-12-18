@@ -708,6 +708,21 @@ Expected impact:
 
 ---
 
+### 24. Monster regeneration smoothed, and troll snooping
+
+Files involved:
+- `config/npcdesc.cfg`, `pkg/std/snooping/snooping.src`
+
+Notable functional changes:
+- Regeneration follows one table for ordinary reworked monsters (the user's rule of 2026-12-18): HITSREGEN = STAMREGEN 10 / 15 / 25 / 45 / 70 / 100 / 120 / 130 at tiers 1-8, caster MANAREGEN 40 / 45 / 50 / 55 / 60 / 65 / 70 / 75. Only templates still on the old ladder moved (Orc 92, Broodkin 28, Troll 27, Beholder 3, Slime 3; caster mana Orc 48, Broodkin 19, Troll 10), and the gaps were filled: 32 elementals got HITSREGEN, 46 elementals, 7 gazers and 11 slimes STAMREGEN. 255 templates in all. Lesser bosses, bosses and super bosses, the ratkin and the elementals' own ladder are untouched. A template may still regenerate faster or slower on purpose; the designer check flags only one outside half to double the table.
+- `snooping.src`: "Troll" added to `SNOOPABLE_MONSTER_TYPES`. Without it the troll tribes' snoop packs could not be snooped.
+
+Expected impact:
+- Reworked monsters recover health, stamina and mana at a steady rate by tier; bosses keep their own.
+- Thieves can snoop the troll tribes.
+
+---
+
 ## Validation Notes
 
 - Diff range: `git diff --name-status 335e104f` on Patch-3.2.1, plus `git ls-files -o --exclude-standard` for files not committed yet. Sections 3 to 15 were written from the working tree, before their commit.
