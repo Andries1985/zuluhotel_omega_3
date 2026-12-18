@@ -9,12 +9,13 @@ Date: 2026-12-18
 ## Scope Summary
 
 - Total files changed: 7 (2 added, 5 modified, 0 deleted, 0 renamed). Compiled script output (`.ecl`, `.lst`, `.dbg`, `.dep`) is not counted.
-- Net textual delta: +283 / -859 lines (`git diff --numstat 7eda2bc`, new files counted whole), most of it the replaced copies `developer-changelog.md` and `launchernotes.md`
+- Net textual delta: +406 / -899 lines (`git diff --numstat 7eda2bc`, new files counted whole), most of it the replaced copies `developer-changelog.md` and `launchernotes.md`
 - Largest shifts:
-  - `scripts/include/teleporters.inc`: 38 Ter Mur destinations moved one tile (section 1)
+  - `scripts/include/teleporters.inc`: 38 Ter Mur destinations moved one tile (section 1); 17 lines fixed, 23 taken out and 2 added (section 3)
   - `pkg/opt/areaspawner/config/spawnplans.cfg`: the six Bonecrusher level gates out, the Zento pair moved (section 2)
 - Non-merge commits in range:
-  - the Patch-3.2.2 commit: sections 1 and 2 and these four documents
+  - `0dbbe20`: sections 1 and 2 and these four documents
+  - the second Patch-3.2.2 commit: section 3 (the teleporter list) and these documents
 - Merge commits: none.
 
 ---
@@ -72,14 +73,45 @@ Expected impact:
 
 ---
 
+### 3. The teleporter list is the master
+
+Files involved:
+- `scripts/include/teleporters.inc`
+
+Notable functional changes:
+- Goal (user, 2026-12-18): at launch the world is wiped and `.createdungteles` builds every dungeon teleporter from this list alone, so the list has to be complete and right by itself. A teleporter that is only in a world and not in the list is gone after the wipe. Findings from the teleporter audit, each checked on a copy of the server.
+- Added: Aetherfall Mine 7062 2108-2109 to Aetherfall Bridge 3824 1624-1625. It was on beta only; the list had the way in (line 1019, from 3823 1626) and no way out.
+- Fixed, 17 lines, each with a dated comment holding the old value:
+  - Ter Mur 1126 1076: height 15 to -117, like the one beside it. The floor is at -120; nobody could trigger it.
+  - Underworld 6736-6737 3966-3967 to Sosaria (4 lines): they landed on the Sosaria to Underworld teleporter at 178 397; now 179 397.
+  - Necropolis of Nagash: the two teleporters were one tile into the wall at 5162 2659-2660; now on the floor at 5163 (height -23). The way back (5906 1256-1257) now lands at 5164 instead of on them.
+  - Tokuno to the Yomotsu Mines (4 lines): landed at Malas 5 129, in the wall; now 5 128.
+  - The last of a row landed on a wall tile; now where its neighbour lands: Nexus to Nexus Mine 5938 1992, Wisp Dungeon 893 1451, Kaz Darak Ruins 5543 1051, Underworld to Tartarus 7111 3954.
+- Taken out, 23 lines, commented out with the reason (not deleted):
+  - Stuck in a wall while the rest of the row works: Cyclops 904 1363, Ki-rin 351 1427, Ter Mur 1079 885, Coven of the Eclipse 5332 415, Trial of the Gilded Accord 6440 2624. User rule 2026-12-18: a teleporter that does nothing in the world is removed.
+  - Rikktor's Lair 5226 620 (line 917): black. Line 1037 already has the real one at 5226 650.
+  - Ninja Event Area 330 706: inside a solid object.
+  - Nexus Outpost to and from the Underworld (8 lines, 942-949): both ends are empty map since the new map.
+  - Second copies of a tile already listed: 982 (Solen Hive), 1132 (Tartarus), 1573 (Sosaria to a Cave), 1586-1588 (Poison Dungeon), 2344 and 2346 (Ter Mur). `CreateTeleporters` skips a tile that already holds a teleporter at that height, so only the first line was ever built; the Poison Dungeon copies were 2 higher and stacked a second teleporter on each tile.
+- Lines 46-458 sit in a `/* */` block (the old britannia map) and are not built; unchanged.
+- Left for the map editor, on the teleporter audit page: the Ter Mur Underworld and Stygian Abyss links to Sosaria (no line in the list, so no link after the wipe), new spots for Nexus Outpost to the Underworld, Winterwyn's way into its mine (its lines are marked "BAD TELEPORTER - REMOVE"), the Ninja Event Area's entrance and exit, line 2358 landing on the teleporter of the last Ter Mur line, and the named dungeons with no way in.
+
+Expected impact:
+- A world built from the list has 1,660 dungeon teleporters, none in a wall or the black, none landing a player in a wall or on another teleporter (except line 2358, left open), and none twice on one tile.
+- Aetherfall Mine has a way out. The Necropolis of Nagash entrance at 5163 2659 can be used.
+- After the wipe Ter Mur has no teleporter to Sosaria, and Nexus Outpost none to the Underworld, until new lines are added.
+
+---
+
 ## Validation Notes
 
 - Diff range: `git diff --name-status 7eda2bc` on Patch-3.2.2. `config/npcdesc.cfg` also differs in the working tree; those changes are not part of this patch (not made here, left uncommitted).
 - Branch `Patch-3.2.2` was created from `origin/develop` at `7eda2bc` (PR #137 merged). Section 1 was written on Patch-3.2.1 first and moved here uncommitted.
 - Section 1, 2026-12-18, on a copy of the server: the old destinations froze it twice (Stygian Dragon Lair). With the new destinations all 38 teleporters set the player down at the new spot and the player walked away; with the old destinations and the new `dungtele` script the player stayed on the partner teleporter, no bounce and no "stopped making progress". Ordinary teleporters still fire. `dungtele.src` compiled there with 0 errors and 0 warnings; not compiled in the repo.
 - Section 2, 2026-12-18, same copy: all 24 Bonecrusher lines placed exactly as listed and walked onto; every one fired and every arrival was floor the player could walk away from. The plan was rebuilt from the new file (7 spawners, 2 gates, 0 problems) and the gates walked: Zento to the caves, the caves back to Zento (Yes/No window), and Zento to the caves again.
+- Section 3, 2026-12-18, on a copy of the server, the way launch does it: every dungeon teleporter removed from the world (a test-only sweep), then `.createdungteles` once. It built 1,660 teleporters for the 1,660 active lines, each on its listed tile with its listed destination; none missing, none extra, none stacked, no errors. The 20 changed and added lines were walked onto with a character. `createdungteles`, `deletedungteles`, `goteles` and `start` compiled there with the new list (0 errors, 0 warnings).
 - Not seen in the real client.
 - On a server:
   - The compiled `dungtele` script makes every teleporter already standing safe; nothing needs to be recreated for that.
   - `.spawnplans`, Rebuild on Bonecrusher Stronghold: removes the eight gates of 3.2.1 and builds the two of this patch. It also clears and respawns the stronghold's monsters.
-  - `.deletedungteles`, then `.createdungteles`: places the new Ter Mur destinations and the Bonecrusher teleporters. It also places every other list entry the server never got (251 on beta, 2026-12-18); the teleporter audit page shows which list entries are broken.
+  - Teleporters: `.deletedungteles` only removes teleporters standing on tiles the list names, so it can't clear what the list no longer has. Before this goes to beta, the beta data is brought over and every old dungeon teleporter is taken out of a copy of it; then `.createdungteles` builds them all from the list, as at launch.
