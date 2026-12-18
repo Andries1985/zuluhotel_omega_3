@@ -7,7 +7,7 @@
 
 ## What Changed
 
-**This patch gives new characters a proper starting area and gives every race its own strengths. Orcs, goblins, kobolds and minotaurs return as 20 clans with 267 monsters, and trolls as ten tribes with 104, all with abilities of their own. Monsters now notice who is hitting them, the reworked ones drop different coins, and spawn timers hold.**
+**This patch gives new characters a proper starting area and gives every race its own strengths. Orcs, goblins, kobolds and minotaurs return as 20 clans with 267 monsters, and trolls as ten tribes with 104, all with abilities of their own. The orcs have a stronghold of their own to raid, and Malas fills with monsters for new characters. Monsters now notice who is hitting them, the reworked ones drop different coins, and spawn timers hold.**
 
 ---
 
@@ -133,6 +133,34 @@ Trolls have been rebuilt as ten tribes from the old troll tales of Britannia: 10
 
 ---
 
+## Bonecrusher Stronghold
+
+### Player Impact
+
+- **A new orc dungeon to raid.** Bonecrusher Stronghold has four levels, and each one tells you its name when you walk in:
+  - **Caves:** rivers, rope bridges and blood pools, held by the Marrowmaw bone-eaters.
+  - **Warforge:** barracks, a mess hall and forges, held by the Pitforge smiths and Forgemaster Drozh. The Orc Brute waits in the arena pit.
+  - **Bone Pit:** a waterfall cave where the Marrowmaw feast around Great Grummuk at the bone altar.
+  - **Throne of Urgoth:** the best of both clans guard Urgoth, King Above Clans, in the hall below his throne.
+- **The way in:** a moongate in the Zento plaza, in the row of gates below the Testbed gate, takes you to the caves, and a gate there takes you back. Moongates join the levels: the Warforge leads to the other three.
+- **Tough fights:** the orcs here are tier 6 to 8, the bosses tier 8 and Urgoth a super boss.
+- **As crowded as the tougher dungeons on the live shard.** Fallen orcs come back one at a time, every 15 or 30 minutes depending on how strong they are. The bosses come back after an hour and a half, Urgoth after two hours.
+
+---
+
+## Malas: a Land for New Characters
+
+### Player Impact
+
+- **Malas is full of monsters now**, made for characters fresh out of the Race Plaza: easy ones close to Luna and Umbra, tougher ones the further you go.
+- **Close to the towns:** slimes and ratkin in the Crystal Fens, young gazers in the Crystal Cave and the Corrupted Forest, kobolds at the Umbra camp, and ratkin holding the five orc outposts.
+- **Further out:** Ophidians and Nagas in the eastern fens, Terathans in the Living Forest, the Bloodspike orcs in the Malas Orc Fort, Red Solen in the Dry Highlands, the Mirefang swamp orcs around Gravewater Lake, Black Solen east of Umbra, and kobold bands in the brigand camps.
+- **The far places:** trolls guard the Bridge of the Divide and fight in the Coliseum, elementals haunt the Forgotten Pyramid and the Grimswind Ruins, wisps float over the White Stone Platform, and goblins and kobold wolf riders hold the far camps.
+- **The Isle of the Divide** can be reached at last: a moongate on the Crystal Fens shore takes you across, and a healer waits beside the gate on the island.
+- The dungeons of Malas are not part of this yet.
+
+---
+
 ## Monsters Fight Back
 
 Until now a monster in a fight never noticed who was hitting it. It stayed on its first target until that one died, hid or got away. That is fixed for every monster on the shard.
@@ -146,6 +174,7 @@ Until now a monster in a fight never noticed who was hitting it. It stayed on it
 - **Tainted Shrines** now count as bosses: they show as one, stand their ground, and need 125 Tracking to be found.
 - Monsters that throw explosives from a bow no longer keep running from you for the rest of their life once you have scared them.
 - Monsters with a magic mirror have it up from the start of a fight. The first one used to come late.
+- **Reworked monsters recover at a steady rate by tier:** weak ones get their health and stamina back slowly, strong ones faster, and casters regain mana the same way. Bosses keep their own rates.
 
 ---
 
@@ -291,7 +320,9 @@ The 3.2.0 notes said the decorating panel (`.decorate` or an interior decorator)
 - **Race Plaza:** new characters start in a new area, meet a guide for every race and walk through a gate to that race's home city. The Omega race can no longer be chosen. `.race` brings you back there if you have no race yet.
 - **Races:** every race has a stat boost, a little extra health, mana or stamina, faster recovery and one ability against monsters. Double-click the virtue symbol to read about yours.
 - **Orc clans:** 267 orcs, goblins, kobolds and minotaurs in 20 clans, with new abilities, chiefs and four super bosses. They are in the test bed now.
+- **Bonecrusher Stronghold:** a four-level orc dungeon of tiers 6 to 8 with four bosses and Urgoth, King Above Clans, through a new moongate in the Zento plaza.
 - **Troll tribes:** 104 trolls in ten tribes, with troll blood that fire stops, new abilities, chiefs and four super bosses in place of the Finntroll and the Omega Troll. They are in the test bed now.
+- **Malas:** about 1,350 monsters for new characters, easy near Luna and Umbra and tougher further out, and a moongate with a healer to the Isle of the Divide.
 - **Monsters fight back:** they can turn on whoever hits them, run once when nearly dead, and casters heal themselves. Bosses never run.
 - **Coins:** reworked monsters drop copper at tiers 1 and 2, silver at tiers 3 and 4, and gold from tier 5 and from every boss, about a third of the gold they used to drop. Stealing follows along, and pentagrams and GM armour and weapons sell for a third.
 - **Spawn timers:** long timers hold through restarts, areas no longer overfill, some areas can refill in groups, and tamed pets no longer delay a spawn.

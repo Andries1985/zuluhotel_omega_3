@@ -1,0 +1,13 @@
+// Synopsis: Spawn plans: build, remove or rebuild whole places of area spawners and gates from the areaspawner package's spawnplans.cfg
+
+// 2026-12-18: plans are edited outside the game; "Reload the file" in the window reads the file again without a restart.
+
+use uo;
+
+include ":areaspawner:spawnplangump";
+
+program textcmd_spawnplans( who )
+
+	SP_ShowPlanList( who );
+
+endprogram

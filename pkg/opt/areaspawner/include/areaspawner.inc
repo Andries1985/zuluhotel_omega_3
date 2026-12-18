@@ -475,7 +475,35 @@ function ResolveAreaSpawnerBox(record)
 	box.+maxx := CInt(record.maxx);
 	box.+miny := CInt(record.miny);
 	box.+maxy := CInt(record.maxy);
+	box.+skip := record.skip ? record.skip : array{};	// 2026-12-18: boxes inside it where nothing is placed (spawn plans' Skip lines)
 	return box;
+endfunction
+
+
+// 2026-12-18: a random spot in the box that lies in none of its Skip boxes (a sealed pocket nobody can walk into, say).
+// After 30 rolls in a box that is nearly all skipped it gives up and returns the last roll.
+function AreaSpawnerRollSpot(box)
+	var spot := struct{ x := 0, y := 0 };
+	var skips := box.skip;
+	var tries := 0;
+	while( tries < 30 )
+		tries := tries + 1;
+		spot.x := box.minx + RandomInt(box.maxx - box.minx + 1);
+		spot.y := box.miny + RandomInt(box.maxy - box.miny + 1);
+		var inside := 0;
+		if( skips )
+			foreach skip in skips
+				if( spot.x >= CInt(skip[1]) && spot.x <= CInt(skip[2]) && spot.y >= CInt(skip[3]) && spot.y <= CInt(skip[4]) )
+					inside := 1;
+					break;
+				endif
+			endforeach
+		endif
+		if( !inside )
+			return spot;
+		endif
+	endwhile
+	return spot;
 endfunction
 
 
@@ -515,6 +543,7 @@ function ClampBoxToRealm(realm, box)
 	clamped.+maxx := box.maxx;
 	clamped.+miny := box.miny;
 	clamped.+maxy := box.maxy;
+	clamped.+skip := box.skip ? box.skip : array{};
 
 	if( clamped.minx < bounds.minx )
 		clamped.minx := bounds.minx;
@@ -730,8 +759,9 @@ function TryPlaceAreaSpawnerCritter(realm, box, template, allow_water := 0)
 
 	while( tries < AREASPAWNER_PLACEMENT_MAX_TRIES && !placed )
 		tries := tries + 1;
-		x := box.minx + RandomInt(box.maxx - box.minx + 1);
-		y := box.miny + RandomInt(box.maxy - box.miny + 1);
+		var rolled := AreaSpawnerRollSpot(box);	// 2026-12-18: re-rolls a spot that falls in one of the box's Skip boxes
+		x := rolled.x;
+		y := rolled.y;
 
 		if( allow_water )
 			// radius 0 = just this exact tile, tested against this template's
@@ -815,8 +845,9 @@ function TryPlaceAreaSpawnerItem(realm, box, template)
 
 	while( tries < AREASPAWNER_PLACEMENT_MAX_TRIES && !placed )
 		tries := tries + 1;
-		x := box.minx + RandomInt(box.maxx - box.minx + 1);
-		y := box.miny + RandomInt(box.maxy - box.miny + 1);
+		var rolled := AreaSpawnerRollSpot(box);	// 2026-12-18: re-rolls a spot that falls in one of the box's Skip boxes
+		x := rolled.x;
+		y := rolled.y;
 		z := CInt( GetWorldHeight(x, y, realm) );
 
 		var standing := GetStandingHeight(x, y, z, realm);
@@ -934,8 +965,9 @@ function TryPlaceAreaSpawnerChest(realm, box, template)
 
 	while( tries < AREASPAWNER_PLACEMENT_MAX_TRIES && !placed )
 		tries := tries + 1;
-		x := box.minx + RandomInt(box.maxx - box.minx + 1);
-		y := box.miny + RandomInt(box.maxy - box.miny + 1);
+		var rolled := AreaSpawnerRollSpot(box);	// 2026-12-18: re-rolls a spot that falls in one of the box's Skip boxes
+		x := rolled.x;
+		y := rolled.y;
 		z := CInt( GetWorldHeight(x, y, realm) );
 
 		var standing := GetStandingHeight(x, y, z, realm);
@@ -1294,8 +1326,9 @@ function TryPlaceAreaSpawnerCustomNpc(realm, box, template, overrides, allow_wat
 
 	while( tries < AREASPAWNER_PLACEMENT_MAX_TRIES && !placed )
 		tries := tries + 1;
-		x := box.minx + RandomInt(box.maxx - box.minx + 1);
-		y := box.miny + RandomInt(box.maxy - box.miny + 1);
+		var rolled := AreaSpawnerRollSpot(box);	// 2026-12-18: re-rolls a spot that falls in one of the box's Skip boxes
+		x := rolled.x;
+		y := rolled.y;
 
 		if( allow_water )
 			var candidates := GetStandingCoordinates(x, y, 0, -128, 127, realm, critter.movemode, 0);
