@@ -1,133 +1,14 @@
-// gatelist.src -- double click on a moongate of the test bed (2026-12-16). In the main center a family's gate (CProp TestBedFamily)
-// lists its monsters, and picking one brings you to the booth in front of its pen. Any other gate only says how it works.
+// gatelist.src -- double click on a moongate of the test bed. Since 2026-12-17 every one opens the test bed window
+// (include/testbedmenu.inc); the family moongates and their monster lists in the main center are gone, the window replaces them.
 
 use uo;
 use os;
-use basic;
 
-include ":testbed:testbed";
-include ":mdgumps:gumps";
-include ":mdgumps:gumps_ex";
+include ":testbed:testbedmenu";
 
-const GL_PER_PAGE  := 45;		// three columns of 15
-const GL_PER_COL   := 15;
-const GL_COL_WIDTH := 205;
-const GL_BACK      := 1;
-const GL_NEXT      := 2;
-const GL_FIRST     := 10;		// the button of the first monster
+program testbed_gatelist( who, unused gate )
 
-program testbed_gatelist( who, gate )
-
-	var gl_family := GetObjProperty( gate, "TestBedFamily" );
-	if( !gl_family )
-		SendSysMessage( who, "Step into the moongate to travel.", color := 88 );
-		return 0;
-	endif
-	var gl_list := GL_MonstersOf( gl_family );
-	if( !gl_list.size() )
-		SendSysMessage( who, "Nothing is built there right now.", color := 33 );
-		return 0;
-	endif
-
-	var gl_page := 1;
-	var gl_pages := CInt( ( gl_list.size() + GL_PER_PAGE - 1 ) / GL_PER_PAGE );
-	var gl_button := GL_BACK;
-	while( gl_button == GL_BACK or gl_button == GL_NEXT )
-		gl_button := GL_Show( who, gate.name, gl_list, gl_page, gl_pages );
-		if( gl_button == GL_BACK and gl_page > 1 )
-			gl_page := gl_page - 1;
-		elseif( gl_button == GL_NEXT and gl_page < gl_pages )
-			gl_page := gl_page + 1;
-		endif
-	endwhile
-
-	var gl_pick := gl_button - GL_FIRST + 1;
-	if( gl_pick < 1 or gl_pick > gl_list.size() )
-		return 0;
-	endif
-	// the menu may have been open for a while
-	if( TB_SquareOf( who ) != TB_LOBBY )
-		SendSysMessage( who, "You are no longer in the main center of the test bed.", color := 33 );
-		return 0;
-	endif
-	var gl_chosen := gl_list[gl_pick];
-	var gl_all := TB_Squares();
-	if( !gl_all.exists( gl_chosen.key ) )
-		SendSysMessage( who, "That pen has just been removed.", color := 33 );
-		return 0;
-	endif
-	var gl_spot := TB_PenSpot( gl_chosen.key, gl_chosen.pen );
-	if( !TB_MoveWithPets( who, gl_spot.x, gl_spot.y, 0, TB_REALM ) )
-		return 0;
-	endif
-	var gl_pen := gl_chosen.pen;
-	SendSysMessage( who, "This is the pen of: " + gl_pen.name + ".", color := 66 );
-	return 1;
+	Detach();	// a build from the window takes minutes: don't hold up every other item use meanwhile
+	return TBM_Open( who );
 
 endprogram
-
-// Every pen of a family, in the order they were built, so weak to strong with the bosses last: array of struct{ key, pen }.
-function GL_MonstersOf( gl_family )
-
-	var gl_found := array{};
-	var gl_all := TB_Squares();
-	var gl_labels := array{};
-	foreach gl_key in ( gl_all.keys() )
-		var gl_square := gl_all[gl_key];
-		if( gl_square.family == gl_family and CInt( gl_square.layout ) == TB_LAYOUT )
-			gl_labels.append( array{ CStr( gl_square.label ), gl_key } );
-		endif
-	endforeach
-	gl_labels.sort( 1 );	// "Orc 1", "Orc 2" ...
-	foreach gl_entry in gl_labels
-		var gl_square := gl_all[ gl_entry[2] ];
-		var gl_pens := gl_square.pens;
-		foreach gl_pen in gl_pens
-			gl_found.append( struct{ "key" := gl_entry[2], "pen" := gl_pen } );
-		endforeach
-	endforeach
-	return gl_found;
-
-endfunction
-
-// One page. Returns the button, 0 when the menu was closed.
-function GL_Show( who, gl_title, gl_list, gl_page, gl_pages )
-
-	var gl_width := 30 + 3 * GL_COL_WIDTH, gl_height := 96 + GL_PER_COL * 22;
-	var gl_gump := GFCreateGump( 60, 60, gl_width, gl_height );
-	GFPage( gl_gump, 0 );
-	GFResizePic( gl_gump, 0, 0, 9270, gl_width, gl_height );
-	GFTextLine( gl_gump, 24, 18, 1152, gl_title + ": where do you want to go?" );
-	GFTextLine( gl_gump, gl_width - 170, 18, 2101, "bosses are in red" );
-
-	var gl_n;
-	for( gl_n := ( gl_page - 1 ) * GL_PER_PAGE + 1; gl_n <= gl_page * GL_PER_PAGE; gl_n := gl_n + 1 )
-		if( gl_n <= gl_list.size() )
-			var gl_place := gl_n - ( gl_page - 1 ) * GL_PER_PAGE - 1;
-			var gl_x := 22 + CInt( gl_place / GL_PER_COL ) * GL_COL_WIDTH, gl_y := 46 + ( gl_place % GL_PER_COL ) * 22;
-			var gl_entry := gl_list[gl_n];
-			var gl_pen := gl_entry.pen;
-			var gl_hue := 1152;
-			if( gl_pen.boss )
-				gl_hue := 38;
-			endif
-			GFAddButton( gl_gump, gl_x, gl_y + 3, 2117, 2118, GF_CLOSE_BTN, GL_FIRST + gl_n - 1 );
-			GFTextCrop( gl_gump, gl_x + 20, gl_y, GL_COL_WIDTH - 26, 20, gl_hue, gl_pen.name );
-		endif
-	endfor
-
-	var gl_foot := gl_height - 38;
-	if( gl_pages > 1 )
-		GFTextLine( gl_gump, CInt( gl_width / 2 ) - 40, gl_foot, 1152, "Page " + gl_page + " of " + gl_pages );
-		if( gl_page > 1 )
-			GFAddButton( gl_gump, 24, gl_foot, 4014, 4015, GF_CLOSE_BTN, GL_BACK );
-		endif
-		if( gl_page < gl_pages )
-			GFAddButton( gl_gump, gl_width - 54, gl_foot, 4005, 4006, GF_CLOSE_BTN, GL_NEXT );
-		endif
-	endif
-
-	var gl_answer := GFSendGump( who, gl_gump );
-	return CInt( gl_answer[0] );
-
-endfunction

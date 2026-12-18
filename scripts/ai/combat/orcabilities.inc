@@ -70,6 +70,7 @@
 include "include/orchurt";
 include "include/orcclan";
 include ":orcs:include/clans";
+include "ai/combat/trollabilities";	// 2026-12-18: the troll tribes' own words
 
 const ORC_MIRROR := 99;			// CProp mr: turns back a spell of any circle
 
@@ -211,6 +212,8 @@ function OrcIdleTick( oa_fighting := 0 )
 					endif
 			"stepsin":	OrcStepsIn();
 			"copies":	OrcCopiesCheck();
+			"stew":		TrollStew();		// 2026-12-18: troll tribes (trollabilities.inc)
+			"theywere":	TrollTheyWere();
 		endcase
 	endforeach
 	return 1;
@@ -251,6 +254,9 @@ function OrcHitsTaken( na )
 	EraseObjProperty( me, "#HitsTaken" );
 	foreach oa_hit in oa_hits
 		var oa_by := SystemFindObjectBySerial( CInt( oa_hit[1] ) );
+		if( BroodHas( "hoardcarrier" ) )
+			TrollHoardHit( oa_by );	// 2026-12-18: a Hoardkeeper (trollabilities.inc)
+		endif
 		if( BroodHas( "mud" ) and RandomInt( 6 ) == 0 )
 			if( BroodValidPlayer( oa_by ) )
 				OrcPool( "mud", me, oa_by.x, oa_by.y, oa_by.z, me.realm, 20 );
@@ -332,6 +338,25 @@ function OrcAlways( oa_word, oa_opp )
 		"mercy":	return OrcMercy( oa_opp );
 		"scales":	if( BroodPercent() < 50 )
 					SetGlobalProperty( "#ScaleDrinker", array{ me.serial, ReadGameClock() + 5 } );	// brooddamage.inc
+				endif
+		// 2026-12-18: the troll tribes (trollabilities.inc)
+		"rime":		TrollRime();
+		"bellow":	TrollBellow( oa_opp );
+		"rally":	TrollRally( oa_opp );
+		"toll":		TrollToll( oa_opp );
+		"children":	if( BroodStage( "ChildStage", array{ 75, 50, 25 } ) )
+					TrollCall( OrcArg( oa_word, 1, 2 ), OrcWords( "Children", "calls, and trolls climb out of the ice" ), oa_opp );
+					return 1;
+				endif
+		"rubies":	if( BroodStage( "RubyStage", array{ 75, 50, 25 } ) )
+					TrollRubies();
+					return 1;
+				endif
+		"longsleep":	if( BroodStage( "SleepStage", array{ 75, 50, 25 } ) )
+					return TrollLongSleep( oa_opp );
+				endif
+		"broadside":	if( BroodStage( "BroadStage", array{ 75, 50, 25 } ) )
+					return TrollBroadside();
 				endif
 	endcase
 	return 0;
@@ -602,6 +627,48 @@ function OrcTimed( oa_word, oa_opp )
 					return OrcWail();
 				endif
 		"asterion":	return OrcAsterion( oa_opp );
+		// 2026-12-18: the troll tribes (trollabilities.inc)
+		"freezebreath":	if( oa_dist <= OrcArg( oa_word, 2, 3 ) )
+					if( BroodReady( oa_word, oa_secs ) )
+						return TrollBreath( oa_opp );
+					endif
+				endif
+		"remembersfire":	if( BroodReady( oa_word, oa_secs ) )
+					return TrollRemembersFire( oa_opp );
+				endif
+		"oath":		if( BroodPercent() < 50 )
+					if( BroodReady( oa_word, oa_secs ) )
+						return TrollOath( oa_opp );
+					endif
+				endif
+		"hoardfever":	if( BroodPercent() <= OrcArg( oa_word, 4, 50 ) )
+					if( BroodReady( oa_word, oa_secs ) )
+						return TrollHoardFever();
+					endif
+				endif
+		"everythingred":	if( BroodReady( oa_word, oa_secs ) )
+					return TrollEverythingRed();
+				endif
+		"earthshaker":	if( oa_dist <= OrcArg( oa_word, 2, 4 ) )
+					if( BroodReady( oa_word, oa_secs ) )
+						return TrollEarthshaker();
+					endif
+				endif
+		"twoatonce":	return TrollTwoAtOnce();
+		"dream":	oa_who := OrcFurthest( 1, OrcArg( oa_word, 2, 12 ) );
+				if( oa_who )
+					if( BroodReady( oa_word, oa_secs ) )
+						BroodSay( "whispers, and " + oa_who.name + " grows heavy-eyed" );
+						TrollSleep( oa_who, OrcArg( oa_word, 3, 4 ), 1, "falls asleep" );
+						return 1;
+					endif
+				endif
+		"oldmagic":	if( oa_dist <= 8 )
+					if( BroodReady( oa_word, oa_secs ) )
+						return TrollOldMagic();
+					endif
+				endif
+		"game":		return TrollGame( oa_opp );
 	endcase
 	return 0;
 
@@ -712,7 +779,14 @@ function OrcStepsIn()
 		return 0;
 	endif
 	foreach oa_mob in OrcMates( OrcArg( "stepsin", 1, 4 ) )
-		if( oa_mob.npctemplate == "orccaptain" or oa_mob.npctemplate == "orcking" )
+		// 2026-12-18: a troll bodyguard guards any chief of its tribe; the orc Elite Guard keeps its two
+		var oa_chief := 0;
+		if( GetObjProperty( me, "Type" ) == "Troll" )
+			if( GetObjProperty( oa_mob, "LesserBoss" ) or GetObjProperty( oa_mob, "Boss" ) or GetObjProperty( oa_mob, "SuperBoss" ) )
+				oa_chief := 1;
+			endif
+		endif
+		if( oa_mob.npctemplate == "orccaptain" or oa_mob.npctemplate == "orcking" or oa_chief )
 			SetObjProperty( oa_mob, "#BroodGuard", array{ me.serial, ReadGameClock() + 4, 33, OrcArg( "stepsin", 1, 4 ) } );
 		endif
 	endforeach

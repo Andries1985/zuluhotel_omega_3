@@ -7,7 +7,7 @@
 
 ## What Changed
 
-**This patch gives new characters a proper starting area and gives every race its own strengths. Orcs, goblins, kobolds and minotaurs return as 20 clans with 267 monsters and abilities of their own. Monsters now notice who is hitting them, the reworked ones drop different coins, and spawn timers hold.**
+**This patch gives new characters a proper starting area and gives every race its own strengths. Orcs, goblins, kobolds and minotaurs return as 20 clans with 267 monsters, and trolls as ten tribes with 104, all with abilities of their own. Monsters now notice who is hitting them, the reworked ones drop different coins, and spawn timers hold.**
 
 ---
 
@@ -101,6 +101,38 @@ Orcs, goblins, kobolds and minotaurs have been rebuilt from the ground up: 267 m
 
 ---
 
+## The Troll Tribes
+
+Trolls have been rebuilt as ten tribes from the old troll tales of Britannia: 104 monsters, from tier 3 up to four super bosses. Every tribe has its own colour, its own way of fighting and its own chief. Hold your mouse over one to see its tribe.
+
+### Player Impact
+
+| Tribe | Tiers | Chief | Super boss |
+|---|---|---|---|
+| **Longtooth Tribe** | 3 to 5 | Lashka Longtooth (lesser boss) | |
+| **Bridgewardens** | 3 to 5 | Old Toller of the Paws Bridge (lesser boss) | |
+| **Stonecasters** | 3 to 5 | Blogrum, Keeper of the Game (lesser boss) | |
+| **Gutgnaw Exiles** | 4 to 6 | Garr the Unforgiven | |
+| **Chainmen** | 4 to 6 | Grodd the Chainmaster | |
+| **Brigant's Crew** | 4 to 6 | Captain Bilgemaw | |
+| **Redhoard** | 5 to 7 | Rubyjaw | Rawstag the Hoarder |
+| **Rimebreath** | 5 to 7 | Skadra Rimebreath | The Frozen Mother |
+| **Strongarm** | 6 to 8 | Sethrak Strongarm | Thunderhide, Strongest on Two Legs |
+| **The Wakened** | 6 to 8 | Torva, Voice of the Sleeper | Meltzar the Sleeper |
+
+- **Troll blood.** Every troll heals itself, in a fight too. Fire stops it for 15 seconds, and fire hurts trolls more than anything else. Bring fire.
+- **They are tough.** Trolls have more health than orcs of the same tier. To make up for it, ordinary trolls of tiers 5 to 8 and the three lesser bosses find magic items at their full tier more often. Their coins are the same as the orcs'.
+- **You can meet them all in the test bed now** (`.testbed`). Some trolls still live in the old dungeons and the wild. The tribes move into the world as staff place them.
+- **They work together.** Shouts, orders and horns call the rest of the camp, and bodyguards take blows meant for their chief. The Bridgewardens shout for a toll, but never take anything.
+- **The Stonecasters play a game.** When a marker hits you, you are "it" for a while, and every thrower nearby turns on you.
+- **The cold of the Rimebreath:** a lit campfire within 3 tiles keeps their freezing air off you, Water protection softens it, and Free Action stops their breath from holding you.
+- **Some chiefs call for help.** Whatever a chief calls drops nothing and leaves when the chief dies. Some of those helpers are worth killing first.
+- Chiefs and super bosses have fights of their own. Finding out how they work is up to you.
+- **The Finntroll and the Omega Troll are gone.** The four super bosses take their place, and the treasure map guardian that used to be the Finntroll is now Rubyjaw.
+- Thieves can snoop and steal from them. Cutting up their bodies gives hides, meat, bones and vials of blood.
+
+---
+
 ## Monsters Fight Back
 
 Until now a monster in a fight never noticed who was hitting it. It stayed on its first target until that one died, hid or got away. That is fixed for every monster on the shard.
@@ -119,7 +151,7 @@ Until now a monster in a fight never noticed who was hitting it. It stayed on it
 
 ## Coins From Reworked Monsters
 
-Ratkin, Elementals, Slimes, Gazers, Broodkin and the orc clans now drop coins that fit their strength. 100 copper is 1 silver, and 100 silver is 1 gold. Bankers convert coins for you.
+Ratkin, Elementals, Slimes, Gazers, Broodkin, the orc clans and the troll tribes now drop coins that fit their strength. 100 copper is 1 silver, and 100 silver is 1 gold. Bankers convert coins for you.
 
 ### Player Impact
 
@@ -128,14 +160,20 @@ Ratkin, Elementals, Slimes, Gazers, Broodkin and the orc clans now drop coins th
 | **Tier 1** | about 75 to 150 copper | usually 22,500 to 34,000 copper (2 to 3 gold) |
 | **Tier 2** | mostly 50 silver | about 45,000 copper (4.5 gold) |
 | **Tier 3** | mostly about 195 gold | usually about 9,750 silver (97 gold) |
-| **Tier 4** | mostly about 255 gold | usually about 12,800 silver (128 gold) |
-| **Tier 5 and up** | gold | half as much gold |
-| **Lesser bosses, bosses, super bosses** | gold | half as much gold |
+| **Tier 4** | mostly about 255 gold | usually about 14,000 silver (140 gold) |
+| **Tier 5** | about 500 gold | about 180 gold |
+| **Tier 6** | about 610 gold | about 200 gold |
+| **Tier 7** | about 720 gold | about 250 gold |
+| **Tier 8** | about 900 gold | about 310 gold |
+| **Lesser bosses** | gold | about a third of the gold they used to drop |
+| **Bosses** | about 2,750 gold | about 940 gold |
+| **Super bosses** | about 5,250 gold | about 1,900 gold |
 
 - Very large piles are split into stacks of up to 60,000 coins. A full stack still weighs only 1 stone.
 - Paragons still multiply the coins, copper and silver included.
-- Stealing from these monsters follows the same change: copper from tiers 1 and 2, silver from tiers 3 and 4, and half the gold from the rest.
+- Stealing from these monsters follows the same change: copper from tiers 1 and 2, silver from tiers 3 and 4, and about a third of the old gold from the rest.
 - Stolen silver and copper now stack with your other coins and never count as stolen goods, the same as gold.
+- **Treasure sells for less.** Pentagram pieces and the GM armour and weapons now sell to vendors for a third of what they used to. How often they drop has not changed.
 - Magic items and other loot have not changed.
 
 ---
@@ -162,7 +200,25 @@ Ratkin, Elementals, Slimes, Gazers, Broodkin and the orc clans now drop coins th
 - The healer, the bank and the shops are in the main center only.
 - **Every family has a portal in its own colour**, and a white ring always leads back to the main center.
 - Travelling inside the test bed no longer makes a sound.
-- Orcs, goblins, kobolds and minotaurs have pens of their own.
+- Orcs, goblins, kobolds and minotaurs have pens of their own, and so do the troll tribes.
+- **`.testbed` opens a window** with every monster family. Go takes you to a family, and its list shows every pen with Go and Respawn. Double-clicking any moongate of the test bed opens the same window.
+- **You can respawn a pen yourself** once its monster is dead and waiting for its timer.
+
+---
+
+## Named Places
+
+### Player Impact
+
+- **More than 200 places have a name now.** Dungeons, caves, camps, shrines, towers and ruins all over Britannia, Ilshenar, Malas and Ter Mur tell you when you walk in, for example "You have entered Tartarus."
+- **A named place inside a town keeps the town's rules.** A place like the Grand Arena in Luna or a spot inside the Corrupted Forest no longer drops the guards and other rules of the area around it.
+- The Tokuno dungeons are now named one by one instead of as one big area.
+- **Smaller places win.** Where two places overlap, you always see the smaller one, so a camp, mine or room inside a bigger area shows its own name.
+- **Luna, Umbra, Royal City, Holy City, the Gargoyle Palace and the Shrine of Singularity** now tell you their name when you walk in.
+- **Stonemoor and Stonemoor Mine, the Shandalaar, Winterwyn and Faymoor mines, Ley-Forge Sanctum, Nexus Suburbs and two more mines** count as towns now. No houses can be placed there.
+- **Aetherfall Mine**, behind the teleporter on the island by Aetherfall Bridge, has a name now, and so has the **Shandalaar Bank Basement**.
+- **Janacres and Janacres Town** now cover the right part of town each, the **Isle of Dreams** covers the whole island, and the three levels of the **Deep-Forge Bastion** are named Lvl1, Lvl2 and Lvl3.
+- Staff can go to every one of these places by name with `.go`.
 
 ---
 
@@ -189,6 +245,13 @@ Ratkin, Elementals, Slimes, Gazers, Broodkin and the orc clans now drop coins th
 - **Omega Mounts:** choosing "None" as the colour gives the mount its own colour back. The white Polar Bear used to turn plain until you called it again.
 - **Barber:** the Barber Vendor is gone from the town stone upgrades. Use `.hairshop` for hair and beards.
 - **Roleplayer stone:** joining no longer says you were sent to Randorin. It never moved you.
+- **Roleplayers in the race plaza:** after joining at the ivy wall, your race gate now takes you to Randorin, the roleplayers' city, whatever race you choose. The guide says so too.
+- **Roleplayer stone and your race:** choosing a starting class there no longer takes away your race's stat boost.
+- **Begging** gives less for your skill and more for your Bard levels: at 150 skill about 5,000 gold an hour without Bard levels, and about 2,000 more an hour for every Bard level.
+- **Vendors:** a vendor whose stock was lost rebuilds it after 30 seconds instead of standing empty, and a newly placed vendor no longer starts with the stock of a vendor that stood there before.
+- **Healers:** monsters that heal others could heal themselves every 5 seconds. Now it is at most once every 10 seconds, like every other caster.
+- **Fur capes** can be enchanted.
+- **Hooded shrouds** are a real item now, so the shrouds in some gift boxes and on the race plaza guide work as they should.
 - A few old monsters that nothing spawned any more were removed.
 
 ---
@@ -228,12 +291,14 @@ The 3.2.0 notes said the decorating panel (`.decorate` or an interior decorator)
 - **Race Plaza:** new characters start in a new area, meet a guide for every race and walk through a gate to that race's home city. The Omega race can no longer be chosen. `.race` brings you back there if you have no race yet.
 - **Races:** every race has a stat boost, a little extra health, mana or stamina, faster recovery and one ability against monsters. Double-click the virtue symbol to read about yours.
 - **Orc clans:** 267 orcs, goblins, kobolds and minotaurs in 20 clans, with new abilities, chiefs and four super bosses. They are in the test bed now.
+- **Troll tribes:** 104 trolls in ten tribes, with troll blood that fire stops, new abilities, chiefs and four super bosses in place of the Finntroll and the Omega Troll. They are in the test bed now.
 - **Monsters fight back:** they can turn on whoever hits them, run once when nearly dead, and casters heal themselves. Bosses never run.
-- **Coins:** reworked monsters drop copper at tiers 1 and 2, silver at tiers 3 and 4, and gold from tier 5 and from every boss, about half as much gold as before. Stealing follows along.
+- **Coins:** reworked monsters drop copper at tiers 1 and 2, silver at tiers 3 and 4, and gold from tier 5 and from every boss, about a third of the gold they used to drop. Stealing follows along, and pentagrams and GM armour and weapons sell for a third.
 - **Spawn timers:** long timers hold through restarts, areas no longer overfill, some areas can refill in groups, and tamed pets no longer delay a spawn.
-- **Test bed:** a new layout, a list to pick any monster from, coloured portals, and no more teleport sound.
+- **Test bed:** a new layout, a window to travel to any pen and respawn it, coloured portals, and no more teleport sound.
 - **Houses:** bans work everywhere, custom houses nobody visits for a year decay, and goods from given up houses show in `.escrow`.
-- **Smaller changes:** skin colours stay right after a resurrection or a form, Broodkin cracks disappear, three elementals show their attacks, and the Barber Vendor upgrade is gone.
+- **Named places:** more than 200 dungeons, camps, shrines and other places across four lands tell you their name when you walk in, a place inside a town keeps the town's rules, and Stonemoor and eight mines and halls now count as towns.
+- **Smaller changes:** skin colours stay right after a resurrection or a form, Broodkin cracks disappear, three elementals show their attacks, the Barber Vendor upgrade is gone, roleplayers arrive in Randorin, begging pays for Bard levels, and vendors keep their stock.
 - **Item Identification:** Paladins and Mystic Archers identify with Evaluating Intelligence, Bladesingers with Anatomy, whole corpses included.
 - **Decorating panel:** Lower stops at the floor you stand on, not 5 steps below it. The 3.2.0 notes had this wrong.
 

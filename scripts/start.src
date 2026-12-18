@@ -12,6 +12,7 @@
 
 use uo;
 use os;
+use file;
 
 include "include/utility";
 include "include/teleporters";
@@ -28,8 +29,12 @@ foreach name in ( CP_ListStorageAreas() )
     Print( "Initializing "+name+" Area." );
 endforeach
 
-//Start_Script( "storageWipe" ); // disabled 2026-09-03, see project_storagewipe_needs_fixing memory
-//Print( "Wiping merchant storage (NEEDS FIXING)" );
+// 2026-12-17: removes vendor stock boxes and pet packs whose NPC is gone (replaces the old storageWipe).
+Start_Script( ":containers:storagesweep" );
+
+// 2026-12-17: LogToFile can't create folders, and the corpse loot log (ITEM_ReportText) writes log/items/<account>.log.
+// An "already exists" error here is normal.
+CreateDirectory( "::log/items" );
 
 SetGlobalProperty( "#NoNpcLooting" , 1 );
 

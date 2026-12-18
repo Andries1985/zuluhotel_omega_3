@@ -3,7 +3,8 @@
 // pkg/opt/areas/areas.cfg, the same squares and centers as regions of type City in regions/regions.cfg.
 //
 // That map is empty: squares of 226 x 226 grass with 49 tiles of blocking void between them. Square 0,0 is the main center with
-// the healer, the banker, the shops and a moongate to every family.
+// the healer, the banker, the innkeeper, the shops and the gate to Shandalaar. 2026-12-17: every family square has a small center at
+// its entry (healer, innkeeper, white ring to the main center); the family moongates are gone, the .testbed window travels instead.
 // 2026-12-16 (layout 2): a family square holds 8 rows of 14 pens side by side, 112 in all. A pen is 14 x 14. Its north, west and
 // east sides are iron bars 20 high, which nothing sees, shoots or casts through; its south side is a fence 6 high. The bars run on
 // for 8 tiles south of the fence, so the spot in front of a pen is a booth that only its own monster can see into. South of the
@@ -122,6 +123,9 @@ endfunction
 // The spot in the booth where the menu, .testbed <monster> and the pad out of the pen bring you: 4 tiles south of the fence.
 function TB_PenSpot( tb_key, tb_pen )
 
+	if( tb_pen.spotx )
+		return struct{ "x" := tb_pen.spotx, "y" := tb_pen.spoty };	// 2026-12-17: a champion arena keeps its own
+	endif
 	var tb_mid := TB_PenMiddle( tb_key, tb_pen.col, tb_pen.row );
 	return struct{ "x" := tb_mid.x, "y" := tb_mid.y + TB_PEN_HIGH + 5 };
 

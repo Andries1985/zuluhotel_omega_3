@@ -118,6 +118,17 @@ endfunction
 function TB_KeepInside( tk_mob, tk_key, tk_square )
 
 	var tk_home := TB_HomeOf( tk_mob );
+	if( !tk_home and tk_square.arena )
+		// 2026-12-17: something a champion called up: it may stay as long as it is inside one of the arenas
+		var tk_arenas := tk_square.pens;
+		foreach tk_arena in tk_arenas
+			var tk_dx := tk_mob.x - CInt( tk_arena.midx ), tk_dy := tk_mob.y - CInt( tk_arena.midy );
+			var tk_half := CInt( tk_arena.half );
+			if( tk_dx >= -tk_half and tk_dx < tk_half and tk_dy >= -tk_half and tk_dy < tk_half )
+				return 0;
+			endif
+		endforeach
+	endif
 	if( !tk_home )
 		// nobody's: it belongs to the pen it stands in front of
 		var tk_stall := TB_StallAt( tk_key, tk_mob.x, tk_mob.y );
@@ -136,8 +147,13 @@ function TB_KeepInside( tk_mob, tk_key, tk_square )
 			return 0;
 		endif
 	endif
-	if( tk_mob.x >= tk_home.x - TB_PEN_LOW and tk_mob.x <= tk_home.x + TB_PEN_HIGH )
-		if( tk_mob.y >= tk_home.y - TB_PEN_LOW and tk_mob.y <= tk_home.y + TB_PEN_HIGH )
+	var tk_low := TB_PEN_LOW, tk_high := TB_PEN_HIGH;
+	if( tk_home.half )
+		tk_low := tk_home.half;		// 2026-12-17: a champion roams its whole arena
+		tk_high := tk_home.half - 1;
+	endif
+	if( tk_mob.x >= tk_home.x - tk_low and tk_mob.x <= tk_home.x + tk_high )
+		if( tk_mob.y >= tk_home.y - tk_low and tk_mob.y <= tk_home.y + tk_high )
 			return 0;
 		endif
 	endif
@@ -163,6 +179,6 @@ function TB_HomeOf( tk_mob )
 	if( GetObjProperty( tk_point, "TestBed" ) != "pen" )
 		return 0;
 	endif
-	return struct{ "x" := tk_point.x, "y" := tk_point.y };
+	return struct{ "x" := tk_point.x, "y" := tk_point.y, "half" := CInt( GetObjProperty( tk_point, "TestBedHalf" ) ) };
 
 endfunction

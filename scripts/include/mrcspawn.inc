@@ -143,6 +143,10 @@ function Create_Node_Merc( merchanttype, name, point )
 	//Print("Merchant Type: "+merchanttype);
 	//Print("Location: "+point.x+ ", " + point.y + ", " + point.z + ", " + point.realm );
 
+	// 2026-12-17: only ever called for a brand-new NPC, so any boxes already under its serial belong to an
+	// earlier NPC (the engine reuses serials after an NPC file wipe). Clear them, or the new vendor sells the old one's stock.
+	Destroy_Node_Merc( name );
+
 	var shop_sell := CP_GetStorageAreaContainer( name+" ShopSell", CP_MERCHANT_AREA, CP_CREATE );
 	var shop_resale := CP_GetStorageAreaContainer( name+" ShopResale", CP_MERCHANT_AREA, CP_CREATE );
 	var shop_buy := CP_GetStorageAreaContainer( name+" ShopBuy", CP_MERCHANT_AREA, CP_CREATE );

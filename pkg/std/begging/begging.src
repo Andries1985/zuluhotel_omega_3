@@ -50,9 +50,11 @@ program begging ( character )
 		var delay2:=7;
 		var delay3:=3;
 		var delay4:=2;
-		var money := CInt((GetEffectiveSkill( character , SKILLID_BEGGING )/3)+Random(51));
+		// 2026-12-17: skill/4 (was /3) and 25 coins a Bard level (was 10): at 150 skill ~5k gold an hour with no Bard bonus,
+		// +~2k an hour per Bard level, ~17k at level 6 (level with a level 6 Crafter mining with Omeros)
+		var money := CInt((GetEffectiveSkill( character , SKILLID_BEGGING )/4)+Random(51));
 		var level := GetClasseLevel(character);
-		var bonus := level * 10;
+		var bonus := level * 25;
 
 		if(money < 1)
 			money := 1;

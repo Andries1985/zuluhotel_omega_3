@@ -136,6 +136,9 @@ function ApplyTheDamage( who, by_who, dmg, attack_type := DMGID_PHYSICAL, pvp_cu
 	if( attack_type & DMGID_FIRE )
 		if( who.isA(POLCLASS_NPC) )
 			SetObjProperty( who, "#FireHit", ReadGameClock() );
+			if( GetObjProperty( who, "RemembersFire" ) )
+				TrollNoteFire( who, by_who, dmg );	// 2026-12-18: the Frozen Mother (include/orcdamage.inc)
+			endif
 			if( ( attack_type & DMGID_MAGIC ) and OrcPlayerOf( by_who ) )
 				OrcScaleDrinker( who, dmg );	// 2026-12-17: fire spells near Vessik feed her (include/orcdamage.inc)
 			endif

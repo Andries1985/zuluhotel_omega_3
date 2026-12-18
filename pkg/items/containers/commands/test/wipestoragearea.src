@@ -71,6 +71,6 @@ function WipeStorageArea( byref mobile, byref storage_area_name )
 		DestroyRootItemInStorageArea( area_obj, CStr( box.name ) );
 	endforeach
 
-	LogToFile( ":containers:wipedStorageArea", mobile.name+" wiped "+storage_area_name, LOG_DATETIME );
+	LogToFile( ":containers:wipedStorageArea.log", mobile.name+" wiped "+storage_area_name, LOG_DATETIME );	// 2026-12-17: .log added, fileaccess.cfg only allows .log files
 	Broadcast( mobile.name+" has wiped "+storage_area_name, 0x3, 0x22, 3 );
 endfunction

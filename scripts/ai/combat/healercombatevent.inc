@@ -98,6 +98,12 @@ endif
 		TurnToward(mobile);
 		CastSpell(me,mobile,"cure");
 	elseif( (GetHP(mobile) < (GetMaxHP(mobile)/2)) and (CheckLineOfSight(me,mobile))  )
+		// 2026-12-18: the healer is in its own friend list; healing itself here skipped the 10 s self-heal limit (healed every 5 s)
+		if( mobile.serial == me.serial )
+			if( !MayHealItself( me ) )
+				return;
+			endif
+		endif
 		TurnToward(mobile);
 		CastSpell(me,mobile,"gheal");
 	endif

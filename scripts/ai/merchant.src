@@ -114,8 +114,17 @@ program merchantai()
 	shop_sell := CP_GetStorageAreaContainer( spawnname+" ShopSell", CP_MERCHANT_AREA, CP_NOCREATE );
 	shop_resale := CP_GetStorageAreaContainer( spawnname+" ShopResale", CP_MERCHANT_AREA, CP_NOCREATE );
 	shop_buy := CP_GetStorageAreaContainer( spawnname+" ShopBuy", CP_MERCHANT_AREA, CP_NOCREATE );
+	var box_waits := 0;
 	while((!shop_sell) || (!shop_resale) || (!shop_buy))
 		sleep(5);
+		// 2026-12-17: the spawner makes the boxes at once; still none after 30 s means they were lost
+		// (an early storage sweep removed 3 vendors' boxes), so build them here instead of waiting forever.
+		box_waits := box_waits + 1;
+		if( box_waits == 6 )
+			if( merchant_type )
+				Create_Node_Merc( merchant_type, spawnname, me );
+			endif
+		endif
 		shop_sell := CP_GetStorageAreaContainer( spawnname+" ShopSell", CP_MERCHANT_AREA, CP_NOCREATE );
 		shop_resale := CP_GetStorageAreaContainer( spawnname+" ShopResale", CP_MERCHANT_AREA, CP_NOCREATE );
 		shop_buy := CP_GetStorageAreaContainer( spawnname+" ShopBuy", CP_MERCHANT_AREA, CP_NOCREATE );

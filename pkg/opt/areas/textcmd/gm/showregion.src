@@ -1,0 +1,298 @@
+// Synopsis: Show the region you stand in (regions.cfg and areas.cfg) and outline its edges near you; .showregion off clears
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// .showregion (2026-12-18)
+//
+// Checks a region in game against the files: names the region the engine has at your spot, prints its
+// regions.cfg block (Range, Id, Type, MIDI, Guarded) and the areas.cfg entry that holds your spot, warns when
+// they disagree, and lays temporary markers along the box edges within SHOWREGION_RADIUS tiles of you.
+// Green = the region as the engine paints it (whole 4x4 zones, so an off-grid Range shows its real reach),
+// red = the areas.cfg box when it differs. 2026-12-18: markers are field walls turned along each edge and
+// named after it (single-click one: "Luna: west edge, x 872") - the first worldgem markers were too small to see. Markers go after SHOWREGION_SECONDS, on .showregion off, on the
+// next .showregion, and on a restart (SaveOnExit 0).
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+use uo;
+use os;
+use basic;
+use cfgfile;
+
+include "include/constants/cfgfiles";
+
+const SHOWREGION_MARKER := 0x6902;		// pkg/opt/areas/itemdesc.cfg
+const GRAPHIC_EDGE_EW := 0x3967;		// paralysis field wall running east-west (north and south edges)
+const GRAPHIC_EDGE_NS := 0x3979;		// running north-south (west and east edges)
+const SHOWREGION_RADIUS := 40;		// 2026-12-18: was 20, too short to reach the edges of a mid-sized area
+const SHOWREGION_SECONDS := 180;
+const SHOWREGION_PROP := "#ShowRegionMarkers";
+const SHOWREGION_PID_PROP := "#ShowRegionPid";
+const HUE_REGION := 68;
+const HUE_AREA := 38;
+const MSG_INFO := 1153;
+const MSG_OK := 68;
+const MSG_WARN := 38;
+
+program textcmd_showregion( who, text )
+	ClearRegionMarkers( who );
+	if( Lower( text ) == "off" )
+		SendSysMessage( who, "Region markers removed.", 3, MSG_INFO );
+		return 1;
+	endif
+
+	var px := who.x;
+	var py := who.y;
+	var realm_name := who.realm;
+	SendSysMessage( who, "You are at "+px+" "+py+" "+who.z+" in "+realm_name+".", 3, MSG_INFO );
+
+	// ---- regions.cfg: the region the engine has here ----
+	var region_name := GetRegionNameAtLocation( px, py, realm_name );
+	var label := region_name;
+	var region_box := 0;
+	var region_id := "";
+	if( !region_name )
+		SendSysMessage( who, "The engine has no named region here.", 3, MSG_WARN );
+	else
+		var regions_cfg := ReadConfigFile( "::regions/regions" );
+		var region_elem := 0;
+		if( regions_cfg )
+			region_elem := FindConfigElem( regions_cfg, region_name );
+		endif
+		if( !region_elem )
+			SendSysMessage( who, "Region: "+region_name+" (no regions.cfg block found by that name).", 3, MSG_WARN );
+		else
+			region_id := CfgText( region_elem, "Id" );
+			SendSysMessage( who, "Region: "+region_name+"   Id "+region_id+"   Type "+CfgText( region_elem, "Type" )+"   MIDI "+CfgText( region_elem, "MIDI" )+"   Guarded "+CfgText( region_elem, "Guarded" )+"   EnterText "+CfgText( region_elem, "EnterText" ), 3, MSG_INFO );
+			if( Lower( GetConfigString( region_elem, "Realm" ) ) != Lower( realm_name ) )
+				SendSysMessage( who, "The regions.cfg block named "+region_name+" is for realm "+GetConfigString( region_elem, "Realm" )+": the name is used by more than one block.", 3, MSG_WARN );
+			endif
+			var ranges := GetConfigStringArray( region_elem, "Range" );
+			foreach range_line in ranges
+				var rb := ParseRangeLine( range_line, 0 );
+				if( rb && px >= rb[1] && px <= rb[3] && py >= rb[2] && py <= rb[4] )
+					region_box := rb;
+				endif
+				SendSysMessage( who, "regions.cfg Range: "+range_line, 3, MSG_INFO );
+			endforeach
+			if( !region_box )
+				region_box := ZoneBoxHolding( ranges, px, py );
+			endif
+			if( !region_box )
+				SendSysMessage( who, "None of this block's Ranges holds your spot: another Region block with the same name is the one painted here.", 3, MSG_WARN );
+			endif
+		endif
+	endif
+
+	if( region_box )
+		var zone_box := ZoneBox( region_box );
+		if( !SameBox( zone_box, region_box ) )
+			SendSysMessage( who, "Off the 4x4 grid: the engine really covers "+BoxText( zone_box )+".", 3, MSG_WARN );
+		else
+			SendSysMessage( who, "On the 4x4 grid.", 3, MSG_OK );
+		endif
+		SendSysMessage( who, "Edges from you: west "+( px - zone_box[1] )+", north "+( py - zone_box[2] )+", east "+( zone_box[3] - px )+", south "+( zone_box[4] - py )+" tiles.", 3, MSG_INFO );
+	endif
+
+	// ---- areas.cfg: first entry holding this spot (the area policy lookup is first-match too) ----
+	var area_hit := FindAreaLineAt( realm_name, px, py );
+	var area_box := 0;
+	if( !area_hit )
+		SendSysMessage( who, "areas.cfg: no area here.", 3, MSG_WARN );
+	else
+		area_box := area_hit.box;
+		if( !label )
+			label := area_hit.name;
+		endif
+		SendSysMessage( who, "areas.cfg: id="+area_hit.id+" "+area_hit.name+"   box "+BoxText( area_box )+" (x1 y1 x2 y2)", 3, MSG_INFO );
+		if( region_id && Lower( area_hit.id ) != Lower( region_id ) )
+			SendSysMessage( who, "areas.cfg id "+area_hit.id+" is not the region's Id "+region_id+".", 3, MSG_WARN );
+		elseif( region_box && !SameBox( area_box, region_box ) )
+			SendSysMessage( who, "The areas.cfg box is not the regions.cfg Range.", 3, MSG_WARN );
+		elseif( region_box )
+			SendSysMessage( who, "regions.cfg and areas.cfg agree.", 3, MSG_OK );
+		endif
+	endif
+
+	// ---- outline ----
+	var serials := array{};
+	if( region_box )
+		DrawRegionBox( who, ZoneBox( region_box ), HUE_REGION, label, serials );
+	endif
+	if( area_box && ( !region_box || !SameBox( area_box, region_box ) ) )
+		DrawRegionBox( who, area_box, HUE_AREA, "areas.cfg "+area_hit.name, serials );
+	endif
+	if( !serials.size() )
+		SendSysMessage( who, "No edge within "+SHOWREGION_RADIUS+" tiles of you to mark.", 3, MSG_INFO );
+		return 1;
+	endif
+	SetObjProperty( who, SHOWREGION_PROP, serials );
+	SetObjProperty( who, SHOWREGION_PID_PROP, GetPid() );
+	SendSysMessage( who, serials.size()+" edge markers placed (green = region, red = areas.cfg). They go in "+SHOWREGION_SECONDS/60+" minutes or with .showregion off.", 3, MSG_INFO );
+
+	Detach();
+	Sleep( SHOWREGION_SECONDS );
+	if( GetObjProperty( who, SHOWREGION_PID_PROP ) == GetPid() )
+		ClearRegionMarkers( who );
+	endif
+	return 1;
+endprogram
+
+// 2026-12-18: arrays have no join method in this engine (it gave <uninitialized object> and every box compare passed)
+function BoxText( b )
+	return CStr( b[1] )+" "+CStr( b[2] )+" "+CStr( b[3] )+" "+CStr( b[4] );
+endfunction
+
+function SameBox( a, b )
+	if( !a || !b )
+		return 0;
+	endif
+	return ( a[1] == b[1] && a[2] == b[2] && a[3] == b[3] && a[4] == b[4] );
+endfunction
+
+// A missing property reads as an error; show "none" instead.
+function CfgText( elem, prop_name )
+	var value := GetConfigString( elem, prop_name );
+	if( value == error || value == "" )
+		return "none";
+	endif
+	return value;
+endfunction
+
+// "x1 y1 x2 y2" (regions.cfg) or, with area_order, "x1 x2 y1 y2" (areas.cfg) -> {x1, y1, x2, y2}
+function ParseRangeLine( range_line, area_order )
+	var parts := SplitWords( range_line );
+	if( parts.size() < 4 )
+		return 0;
+	endif
+	if( area_order )
+		return array{ CInt( parts[1] ), CInt( parts[3] ), CInt( parts[2] ), CInt( parts[4] ) };
+	endif
+	return array{ CInt( parts[1] ), CInt( parts[2] ), CInt( parts[3] ), CInt( parts[4] ) };
+endfunction
+
+// The engine paints regions in 4x4 zones (pol-core zone.h ZONE_SIZE 4): a Range reaches the whole zones it touches.
+function ZoneBox( rb )
+	return array{ rb[1] - ( rb[1] % 4 ), rb[2] - ( rb[2] % 4 ), rb[3] - ( rb[3] % 4 ) + 3, rb[4] - ( rb[4] % 4 ) + 3 };
+endfunction
+
+// An off-grid Range can paint your spot without holding it: match on the zone box instead.
+function ZoneBoxHolding( ranges, px, py )
+	foreach range_line in ranges
+		var rb := ParseRangeLine( range_line, 0 );
+		if( rb )
+			var zb := ZoneBox( rb );
+			if( px >= zb[1] && px <= zb[3] && py >= zb[2] && py <= zb[4] )
+				return rb;
+			endif
+		endif
+	endforeach
+	return 0;
+endfunction
+
+function FindAreaLineAt( realm_name, px, py )
+	var areas_cfg := ReadConfigFile( CFGFILE_AREAS );
+	if( !areas_cfg )
+		return 0;
+	endif
+	var realm_elem := FindConfigElem( areas_cfg, Lower( realm_name ) );
+	if( !realm_elem )
+		return 0;
+	endif
+	var area_lines := GetConfigStringArray( realm_elem, "Area" );
+	foreach area_line in area_lines
+		var ab := ParseRangeLine( area_line, 1 );
+		if( ab && px >= ab[1] && px <= ab[3] && py >= ab[2] && py <= ab[4] )
+			var parts := SplitWords( area_line );
+			var hit := struct{ "box" := ab, "id" := "", "name" := "" };
+			var first_name := 5;
+			if( parts.size() >= 5 && Find( Lower( parts[5] ), "id=", 1 ) == 1 )
+				hit.id := parts[5][4, len( parts[5] )];
+				first_name := 6;
+			endif
+			var i;
+			for( i := first_name; i <= parts.size(); i := i + 1 )
+				hit.name := hit.name + ( hit.name ? " " : "" ) + parts[i];
+			endfor
+			return hit;
+		endif
+	endforeach
+	return 0;
+endfunction
+
+function DrawRegionBox( who, rb, hue, label, byref serials )
+	var lo_x := who.x - SHOWREGION_RADIUS;
+	var hi_x := who.x + SHOWREGION_RADIUS;
+	var lo_y := who.y - SHOWREGION_RADIUS;
+	var hi_y := who.y + SHOWREGION_RADIUS;
+	var tx;
+	var ty;
+	for( tx := rb[1]; tx <= rb[3]; tx := tx + 1 )
+		if( tx >= lo_x && tx <= hi_x )
+			if( rb[2] >= lo_y && rb[2] <= hi_y )
+				PlaceRegionMarker( who, tx, rb[2], hue, GRAPHIC_EDGE_EW, label+": north edge, y "+rb[2], serials );
+			endif
+			if( rb[4] != rb[2] && rb[4] >= lo_y && rb[4] <= hi_y )
+				PlaceRegionMarker( who, tx, rb[4], hue, GRAPHIC_EDGE_EW, label+": south edge, y "+rb[4], serials );
+			endif
+		endif
+	endfor
+	for( ty := rb[2] + 1; ty < rb[4]; ty := ty + 1 )
+		if( ty >= lo_y && ty <= hi_y )
+			if( rb[1] >= lo_x && rb[1] <= hi_x )
+				PlaceRegionMarker( who, rb[1], ty, hue, GRAPHIC_EDGE_NS, label+": west edge, x "+rb[1], serials );
+			endif
+			if( rb[3] != rb[1] && rb[3] >= lo_x && rb[3] <= hi_x )
+				PlaceRegionMarker( who, rb[3], ty, hue, GRAPHIC_EDGE_NS, label+": east edge, x "+rb[3], serials );
+			endif
+		endif
+	endfor
+endfunction
+
+function PlaceRegionMarker( who, tx, ty, hue, edge_graphic, edge_label, byref serials )
+	var tz := who.z;
+	var stand := GetStandingHeight( tx, ty, who.z, who.realm );
+	if( stand )
+		tz := stand.z;
+	else
+		tz := LandTopZ( tx, ty, who.realm, who.z );
+	endif
+	var marker := CreateItemAtLocation( tx, ty, tz, SHOWREGION_MARKER, 1, who.realm );
+	if( marker )
+		marker.graphic := edge_graphic;
+		marker.color := hue;
+		marker.name := edge_label;
+		marker.saveonexit := 0;
+		serials.append( marker.serial );
+	endif
+endfunction
+
+// 2026-12-18: nobody can stand on a steep mountain tile, so GetStandingHeight fails there and the marker sank
+// under the slope at the caller's height. A land tile is drawn between its four corner heights: sit on the highest.
+function LandTopZ( tx, ty, realm_name, fallback_z )
+	var top_z := error;
+	var corners := array{ array{ tx, ty }, array{ tx + 1, ty }, array{ tx, ty + 1 }, array{ tx + 1, ty + 1 } };
+	foreach corner in corners
+		var info := GetMapInfo( corner[1], corner[2], realm_name );
+		if( info )
+			if( top_z == error || info.z > top_z )
+				top_z := info.z;
+			endif
+		endif
+	endforeach
+	if( top_z == error )
+		return fallback_z;
+	endif
+	return top_z;
+endfunction
+
+function ClearRegionMarkers( who )
+	var serials := GetObjProperty( who, SHOWREGION_PROP );
+	if( serials )
+		foreach marker_serial in serials
+			var marker := SystemFindObjectBySerial( marker_serial );
+			if( marker && marker.objtype == SHOWREGION_MARKER )
+				DestroyItem( marker );
+			endif
+		endforeach
+	endif
+	EraseObjProperty( who, SHOWREGION_PROP );
+	EraseObjProperty( who, SHOWREGION_PID_PROP );
+endfunction

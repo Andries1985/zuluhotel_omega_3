@@ -395,7 +395,7 @@ function ResolveAreaMatchAtLocation(x, y, realm)
 		return 0;
 	endif
 
-	var mask := GetPolicyMask(realm, area_key);
+	var mask := ResolveInheritedMask(x, y, realm, area_key);
 	if (mask == error)
 		return mask;
 	endif
@@ -404,6 +404,50 @@ function ResolveAreaMatchAtLocation(x, y, realm)
 	match.+area_id := area_key;
 	match.+mask := mask;
 	return match;
+endfunction
+
+// 2026-12-18: an area with no rules of its own (mask 0) takes the rules of the next area
+// around it, in the same first-match order: a name-only area inside a city (the Grand
+// Arena in Luna, the Tomb of Maabus in the Corrupted Forest) keeps the city's rules.
+// The catch: a deliberately rule-free spot inside a ruled area is no longer possible.
+// first_key is the id ResolveAreaKeyAtLocation already found; its own mask is used when set.
+function ResolveInheritedMask(x, y, realm, first_key)
+	var mask := GetPolicyMask(realm, first_key);
+	if (mask == error || CInt(mask))
+		return mask;
+	endif
+
+	var ready := SelectParsedRealmAreas(realm);
+	if (ready == error)
+		return ready;
+	endif
+
+	var px := CInt(x);
+	var py := CInt(y);
+	var passed_first := 0;
+	foreach area_info in gAreaParsedList
+		if (area_info == error)
+			return area_info;
+		endif
+		if (px >= area_info[AREA_IDX_MIN_X])
+			if (px <= area_info[AREA_IDX_MAX_X])
+				if (py >= area_info[AREA_IDX_MIN_Y])
+					if (py <= area_info[AREA_IDX_MAX_Y])
+						if (passed_first)
+							var outer_mask := GetPolicyMask(realm, area_info[AREA_IDX_ID]);
+							if (outer_mask == error || CInt(outer_mask))
+								return outer_mask;
+							endif
+						elseif (area_info[AREA_IDX_ID] == first_key)
+							passed_first := 1;
+						endif
+					endif
+				endif
+			endif
+		endif
+	endforeach
+
+	return 0;
 endfunction
 
 function ResolvePolicyAtLocation(x, y, realm)
@@ -420,7 +464,7 @@ function ResolvePolicyAtLocation(x, y, realm)
 		return 0;
 	endif
 
-	var mask := GetPolicyMask(realm, area_key);
+	var mask := ResolveInheritedMask(x, y, realm, area_key); // 2026-12-18: inherits from the enclosing area when 0
 	if (mask != error)
 		if (AREA_POLICY_TRACE_RESOLVE)
 			if (IsAreaPolicyDebugEnabled(realm))

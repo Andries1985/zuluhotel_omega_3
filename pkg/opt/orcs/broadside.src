@@ -1,0 +1,35 @@
+// broadside.src -- Captain Bilgemaw's broadside (2026-12-18): three rounds of cannonballs in 6 seconds, two marked spots around every player
+// within 12 tiles of him, 8 spots a round at most. parms: array{ Bilgemaw, lowest, highest }
+
+use uo;
+use os;
+use util;
+
+include "include/orchurt";
+
+program broadside( parms )
+
+	var bs_by := parms[1], bs_lo := CInt( parms[2] ), bs_hi := CInt( parms[3] );
+	var bs_round;
+	for( bs_round := 1; bs_round <= 3; bs_round := bs_round + 1 )
+		if( !bs_by )
+			return 0;
+		endif
+		if( bs_by.dead )
+			return 0;
+		endif
+		var bs_spots := array{};
+		foreach bs_mob in OrcReached( bs_by.x, bs_by.y, bs_by.z, 12, bs_by.realm, 0, 0 )
+			if( bs_spots.size() < 8 )
+				bs_spots.append( array{ bs_mob.x, bs_mob.y, bs_mob.z } );
+				bs_spots.append( array{ bs_mob.x + RandomInt( 5 ) - 2, bs_mob.y + RandomInt( 5 ) - 2, bs_mob.z } );
+			endif
+		endforeach
+		if( bs_spots.size() )
+			Start_Script( ":broodkin:cavein", array{ bs_by, bs_spots, bs_by.realm, bs_lo, bs_hi, "cannonballs!", 0x0E73, 0 } );
+		endif
+		Sleep( 2 );
+	endfor
+	return 1;
+
+endprogram

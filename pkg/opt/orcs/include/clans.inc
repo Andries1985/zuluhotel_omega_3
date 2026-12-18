@@ -1,4 +1,4 @@
-// clans.inc -- the orc clans (2026-12-17). Every template of the type carries CProp Clan with one of these words.
+// clans.inc -- the orc clans (2026-12-17), and the troll tribes (2026-12-18). Every template of the type carries CProp Clan with one of these words.
 // The name is shown under the monster's name on mouse-over (pkg/packethooks/megacliloc/mobiledata.src).
 
 use uo;
@@ -31,6 +31,17 @@ function OrcClan( cl_word )
 		"bronzehorn":	return struct{ "name" := "Bronzehorn Herd", "colour" := "#C2B394", "race" := "minotaur" };
 		"bloodmad":	return struct{ "name" := "Bloodmad Herd", "colour" := "#E88280", "race" := "minotaur" };
 		"asterion":	return struct{ "name" := "First of the Minotaurs", "colour" := "#F3E2B3", "race" := "minotaur" };
+		// 2026-12-18: the troll tribes (Trolls designer)
+		"longtooth":	return struct{ "name" := "Longtooth Tribe", "colour" := "#C9C2B2", "race" := "troll" };
+		"bridgewardens":	return struct{ "name" := "Bridgewardens", "colour" := "#8FBD6A", "race" := "troll" };
+		"stonecasters":	return struct{ "name" := "Stonecasters", "colour" := "#C9B98A", "race" := "troll" };
+		"gutgnaw":	return struct{ "name" := "Gutgnaw Exiles", "colour" := "#D79A86", "race" := "troll" };
+		"chainmen":	return struct{ "name" := "Chainmen", "colour" := "#8F98A8", "race" := "troll" };
+		"brigantscrew":	return struct{ "name" := "Brigant's Crew", "colour" := "#5FB09A", "race" := "troll" };
+		"redhoard":	return struct{ "name" := "Redhoard", "colour" := "#E06A5A", "race" := "troll" };
+		"rimebreath":	return struct{ "name" := "Rimebreath", "colour" := "#BCD3EE", "race" := "troll" };
+		"strongarm":	return struct{ "name" := "Strongarm", "colour" := "#B0A08A", "race" := "troll" };
+		"wakened":	return struct{ "name" := "The Wakened", "colour" := "#C58ADF", "race" := "troll" };
 	endcase
 	return 0;
 

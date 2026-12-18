@@ -81,6 +81,11 @@ function OrcDamageTaken( od_who, od_by, od_dmg, od_type )
 		return od_dmg;
 	endif
 
+	// 2026-12-18: Meltzar asleep (trollabilities.inc, longsleep): nothing reaches him
+	if( ReadGameClock() <= CInt( GetObjProperty( od_who, "#SleepUntil" ) ) )
+		return 0;
+	endif
+
 	var od_physical := ( CInt( od_type ) & 0x0100 );
 
 	// shield wall or closed ranks, the better of the two; over 100 = it takes more (winding down, stunned)
@@ -179,6 +184,33 @@ function OrcNoteHit( od_who, od_by, od_type )
 	endif
 	od_hits.append( array{ od_serial, CInt( od_type ) } );
 	SetObjProperty( od_who, "#HitsTaken", od_hits );
+	return 1;
+
+endfunction
+
+// 2026-12-18: the Frozen Mother (CProp RemembersFire i1): who burned her, how much and when, the last 10 seconds. Read by
+// trollabilities.inc TrollRemembersFire. Called by damages.inc for fire damage.
+function TrollNoteFire( od_who, od_by, od_dmg )
+
+	var od_player := OrcPlayerOf( od_by );
+	if( !od_player )
+		return 0;
+	endif
+	var od_now := ReadGameClock();
+	var od_list := GetObjProperty( od_who, "#FireBy" );
+	var od_keep := array{};
+	if( TypeOf( od_list ) == "Array" )
+		foreach od_hit in od_list
+			if( od_now - CInt( od_hit[3] ) <= 10 )
+				od_keep.append( od_hit );
+			endif
+		endforeach
+	endif
+	if( od_keep.size() >= 40 )
+		od_keep.erase( 1 );
+	endif
+	od_keep.append( array{ CInt( od_player.serial ), CInt( od_dmg ), od_now } );
+	SetObjProperty( od_who, "#FireBy", od_keep );
 	return 1;
 
 endfunction
