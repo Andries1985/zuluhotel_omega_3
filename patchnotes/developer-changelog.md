@@ -1,6 +1,6 @@
 # Developer Changelog - v3.2.1
 
-Range: `335e104f`..the latest commit on Patch-3.2.1 (`335e104f` = the v3.2.0 merge, PR #134). Sections 1 and 2 went into develop with PR #135 (`eae0ee4`); sections 3 to 15 are in `a675de1` (PR #136); sections 16 to 21 come after it.
+Range: `335e104f`..the latest commit on Patch-3.2.1 (`335e104f` = the v3.2.0 merge, PR #134). Sections 1 and 2 went into develop with PR #135 (`eae0ee4`); sections 3 to 15 are in `a675de1` (PR #136); sections 16 to 21 are in `e825dae`; sections 22 and 23 come after it.
 Branch: Patch-3.2.1
 Date: 2026-12-16
 
@@ -8,7 +8,7 @@ Date: 2026-12-16
 
 ## Scope Summary
 
-- Total files changed: 217 (65 added, 150 modified, 2 deleted, 0 renamed). One binary: `pkg/opt/townstones/upgrades.xlsx`. Compiled script output (`.ecl`, `.lst`, `.dbg`, `.dep`) is not counted.
+- Total files changed: 221 (69 added, 150 modified, 2 deleted, 0 renamed). One binary: `pkg/opt/townstones/upgrades.xlsx`. Compiled script output (`.ecl`, `.lst`, `.dbg`, `.dep`) is not counted.
 - Net textual delta: about +94,500 / -37,400 lines in tracked files (`git diff --shortstat 335e104f`), plus the new files; these documents included
 - Largest shifts:
   - The orc clans: `config/npcdesc.cfg` (about +19,000, a new "Slayer Type sOrc" section), `pkg/systems/combat/config/itemdesc.cfg` (274 weapons), `config/nlootgroup.cfg` (267 loot groups), `stealme.cfg`, `corpses.cfg`, `equip.cfg`, `areagroups.cfg` and `groups.cfg` (80 groups each), and the new `scripts/ai/combat/orcabilities.inc` (about 2,300 lines)
@@ -17,6 +17,7 @@ Date: 2026-12-16
   - `config/nlootgroup.cfg` and `pkg/std/snooping/stealme.cfg`: coin lines of the reworked monsters
   - `config/npcdesc.cfg`: 11 retired templates out, 8 guides in, 1 renamed
   - `pkg/opt/areaspawner`: creatures per timer, saved due times, no more lost updates
+  - Spawn plans (section 22): `pkg/opt/areaspawner/include/spawnplans.inc` and `spawnplangump.inc` (new), `pkg/opt/areaspawner/config/spawnplans.cfg` (new, the Bonecrusher Stronghold plan with 47 Skip boxes)
   - The troll tribes (section 16): `config/npcdesc.cfg` (a rebuilt "Slayer Type sTroll" section, 104 templates), `pkg/systems/combat/config/itemdesc.cfg` (104 weapons), `config/nlootgroup.cfg` (104 loot groups), `equip.cfg`, `stealme.cfg`, `corpses.cfg`, `areagroups.cfg` and `groups.cfg` (42 groups each), and the new `scripts/ai/combat/trollabilities.inc`
 - Non-merge commits already in develop:
   - `c157aa2`: starts the 3.2.1 documents
@@ -40,6 +41,10 @@ Legend: A = added, M = modified, D = deleted, R = renamed.
 | A | `pkg/items/containers/storagesweep.src` |
 | A | `pkg/multis/customhousing/designwatch.src` |
 | A | `pkg/opt/areas/textcmd/gm/showregion.src` |
+| A | `pkg/opt/areaspawner/config/spawnplans.cfg` |
+| A | `pkg/opt/areaspawner/include/spawnplangump.inc` |
+| A | `pkg/opt/areaspawner/include/spawnplans.inc` |
+| A | `pkg/opt/areaspawner/textcmd/admin/spawnplans.src` |
 | A | `pkg/opt/broodkin/crack.src` |
 | A | `pkg/opt/orcs/blast.src` |
 | A | `pkg/opt/orcs/broadside.src` |
@@ -655,6 +660,54 @@ Expected impact:
 
 ---
 
+### 22. Spawn plans, and Bonecrusher Stronghold filled
+
+Files involved:
+- `pkg/opt/areaspawner/config/spawnplans.cfg` (new): the plan file, with the Bonecrusher Stronghold plan
+- `pkg/opt/areaspawner/include/spawnplans.inc` (new): reading, checking, building and removing plans
+- `pkg/opt/areaspawner/include/spawnplangump.inc` (new): the `.spawnplans` windows
+- `pkg/opt/areaspawner/textcmd/admin/spawnplans.src` (new): `.spawnplans` (Admin), `config/command_synopses.cfg` regenerated
+- `pkg/opt/areaspawner/include/areaspawner.inc`: Skip boxes
+- `regions/regions.cfg`, `pkg/opt/areas/areas.cfg`, `config/golocs_by_id.cfg`: the four Bonecrusher Stronghold areas renamed
+
+Notable functional changes:
+- A spawn plan fills a whole place with area spawners and moongates from `spawnplans.cfg`, which staff edit outside the game. Blocks: `SpawnPlan <plan>` (Title), `PlanArea <plan>_<area>` (Plan, Title, Order, Realm, then `Area <areas.cfg id>`, `Box <min_x> <max_x> <min_y> <max_y>` or `Point <x> <y>`, any number of `Skip` boxes, and `Line <group|npc> <ref> <fewest> <most> <minutes> <at once>`), `PlanGate <plan>_<gate>` (Plan, Name, `At` and `To` as `<realm> <x> <y> <z>`, optional Color). The file header explains every line.
+- A plan's spawners are ordinary area spawners named `plan_<block name>` (`.areaspawner` shows and edits them), of the Area kind, or Individual for a `Point`. Their records carry two new fields, `plan` and `plan_area`. Build creates the record, sets the box, adds the lines (minutes stored as seconds), switches it on and starts `:areaspawner:areaspawnerfullrespawn`, so every line fills at once and the timers take over from there.
+- Gates are blue moongates (0x7010, `bluemoongate2`), the same item and CProps (`GateDestX/Y/Z/Realm`, `IgnoreCheck 1`) as the staff gates in the Zento plaza, plus `SpawnPlan` and `SpawnPlanGate`. A pair is two gates whose `To` stands on the other gate: `scripts/items/moongate.src`'s JustGated flag stops the bounce, which only clears when the gate's z is the real ground height, so every gate stands at the height a character stands at there.
+- What a plan built is kept in the datafile `:areaspawner:spawnplans` (one element per plan: spawners, gate serials, a signature of the plan's text, when and by whom). Remove takes exactly that away (spawners with their monsters through `DeleteAreaSpawner()`, gates only when they carry the plan's name), also parts no longer in the file. Nothing a plan did not build is touched.
+- A plan is checked before anything is built: unknown realm, area id, group or npc template, a bad Box, Point, Skip or Line, all listed in red in the window; a plan with any problem builds nothing.
+- `.spawnplans` (Admin): the list of plans with their state (not built, or areas built, monsters up and gates placed), "the file changed since it was built" when the plan's text no longer matches the signature, and Build, Remove, Rebuild (remove, then build from the current file, with a yes/no question) and "Reload the file" (`UnloadConfigFile`, so an edit needs no restart). The plan window lists every area with its box, Skip count, lines and how many are up, with Build, Remove and Go each, and every gate with Go.
+- `areaspawner.inc`: `ResolveAreaSpawnerBox()` and `ClampBoxToRealm()` carry the record's `skip` boxes; the new `AreaSpawnerRollSpot()` rolls a spot again (up to 30 times) when it falls in one, and all four placement routines (critters, items, chests, custom NPCs) use it. A record without `skip` behaves as before.
+- The Bonecrusher Stronghold plan, from the plan page picks of 2026-12-18: Caves (Marrowmaw harder medium 41-46 every 15 min, harder high 14-16 every 30), Warforge (Pitforge harder medium 28-31, harder high 9-10, Forgemaster Drozh every 90), the arena (The Orc Brute every 90, box 7012-7022 x 706-718 on the arena floor), Bone Pit (Marrowmaw harder high 16-18), the altar (Great Grummuk every 90, beside the altar platform), Throne of Urgoth (both clans' harder high, 7-8 each) and Urgoth (every 120, in the hall at the foot of the throne stairs). Head counts: one ordinary monster per 75 floor tiles, as in live's tougher dungeons (measured on the live save of 2026-12-18); timers follow the area spawner rules, a harder rung timing like rung 1, 2 or 3.
+- Gates: Zento plaza 743 1264 30 (tokuno, in the row of staff gates below the Testbed gate) and the caves at 6762 609 -20; caves 6869 570 -40 and the Warforge at 7050 733 -19; Warforge 7094 689 -65 and the Bone Pit at 6824 670 0; Warforge 7014 743 -40 and the throne room at 6933 742 -20. The cave end of the Warforge pair is on the cave floor: the opening at 6869 567 is a sealed nook.
+- 47 Skip boxes keep monsters out of sealed pockets (rock seams, the blood-pool hollow, the fort's back room, nooks in the pit), found by comparing every walkable piece of the map with the server's pathfinding.
+- Area names: Bonecrusher Stronghold: Caves / Warforge / Bone Pit / Throne of Urgoth (ids `bonecrusherstronghold4`, `bonecrusherstronghold`, `bonecrusherstronghold3`, `bonecrusherstronghold2` unchanged), with their enter and leave texts, also on the Regions page.
+
+Expected impact:
+- Bonecrusher Stronghold is a full orc dungeon once `.spawnplans` builds it on a server: about 135 monsters of tier 6 to 8, four bosses and Urgoth, reached by a moongate in the Zento plaza.
+- No change to any existing area spawner.
+
+---
+
+### 23. Malas filled for new characters
+
+Files involved:
+- `pkg/opt/areaspawner/config/spawnplans.cfg`: the `malas` plan (31 areas, 2 gates)
+
+Notable functional changes:
+- From the Malas plan page picks of 2026-12-18. Only reworked families, tier by distance from Luna and Umbra: tier 1 near the towns (330 to 368 monsters), tier 2 further out (789 to 877), tier 3 in the far places (173 to 192); 1,292 to 1,437 in all. Dungeons (Doom, the Labyrinth, Bedlam, the Citadel, the Tokuno and Ninja areas), the Tomb of Maabus, Hanse's Hostel and the places inside Luna are not part of it, and the Luna and Umbra outskirts were left out by the user's pick.
+- Tier 1: Crystal Fens west of 1475 (Slime and Ratkin Peons), the Crystal Cave (Beholder Peons, 30), Albino Tree (Slime Peons), the Corrupted Forest west of 2183 (Slime and Beholder Peons, Ratkin Warband), the Umbra Brigand Camp (Deepdelve kobolds), and the five orc outposts (Ratkin Peons, group 400: Crystal Fens 9-10, Northern 14-16, Desert 12-13, Orc Fort 3-4, Crags 2; one per 75 floor tiles, every 5 minutes). Tier 2: Crystal Fens east (Ophidian and Naga Peons), the Isle of the Divide (Naga Peons and Warband), the Living Forest (Terathan Peons, Ratkin Horde), the Malas Orc Fort (Bloodspike 2000-2002), the Dry Highlands (Red Solen), Gravewater Lake (Mirefang), the Corrupted Forest east of Umbra (Black Solen), the Crags, Broken Mountains and Desert brigand camps (Deepdelve and Rattletrap kobolds). Tier 3: the Corrupted Forest east of 2184 (Beholder and Slime Warbands), the Bridge of the Divide (Bridgewarden trolls), the Coliseum (Longtooth and Stonecaster trolls), the Pyramid camp (Gutterknife goblins), the Eastern camp (Ridge Riders), the Forgotten Pyramid and the Grimswind Ruins (Elemental Peons), the White Stone Platform (Elemental Lights).
+- Counts: open land one monster per 650 tiles of area (the median of live's surface regions on the 18 December save), with every town and named place inside the area skipped; camps, the fort and the cave one per 75 floor tiles; open-air ruins (Coliseum, Pyramid, Grimswind, the bridge) one per 150. Timers by the area spawner rules (rung 1 5 minutes, rung 2 15, rung 3 30, one at a time).
+- Gravewater Lake west is nearly all water (13% of its box can be stood on), so its two shores have boxes of their own, 26 monsters together.
+- The Isle of the Divide had no way across: a moongate pair joins the Crystal Fens shore (1692 736 -90) and the island (1710 989 -77), and an Individual spawner keeps the town healer (`healer`, invulnerable, never a paragon) beside the island's gate. Small Skip boxes keep both gate spots clear.
+- 55 Skip boxes: the nested places and towns, the Dry Highlands' sand shelves cut off by rock and the mountainside on its north edge, the snow plateau over the Crystal Cave, and a nook in the Grimswind Ruins.
+
+Expected impact:
+- Malas fills with about 1,350 monsters once `.spawnplans` builds the plan: easy ones near Luna and Umbra, harder ones further out.
+- The Isle of the Divide can be reached by moongate, with a healer there.
+
+---
+
 ## Validation Notes
 
 - Diff range: `git diff --name-status 335e104f` on Patch-3.2.1, plus `git ls-files -o --exclude-standard` for files not committed yet. Sections 3 to 15 were written from the working tree, before their commit.
@@ -675,3 +728,7 @@ Expected impact:
 - 2026-12-18: the complete working tree compiled with `ecompile -b -A -f`: 1,484 scripts, 0 errors, the same 4 warnings. A copy of it started without config or script errors, and all 104 troll templates could be created with their weapons. The trolls were not played (user: implement only).
 - Section 21: the overlaps and masks are settled (size order, the box fixes above, `ResolveInheritedMask`). The area files are generated from the Regions page; not compiled, and in game only `.showregion`, Luna, Doom Gauntlet and the Malas markers were tried. After areas change on a server that has area rules set, refresh the area policy cache (`AreaPolicyCache_<realm>`).
 - Before this patch goes to a server that has run an earlier one: also the retired trolls (section 16) need the cleaning script, and `.testbed build troll` adds their pens.
+- Section 22, 2026-12-18: the area spawner package and every script including `areaspawner.inc` compiled in a copy of the server (0 errors, 0 warnings), and the plan was played there: built and rebuilt ten times (131 to 138 monsters, 7 spawners, 8 gates), Remove and Rebuild, the plan file changed and reloaded, the windows read by a scripted Admin with Build, Remove and Go of one area, and all eight gates walked in a row. After the Skip boxes, the last four builds had no monster that the server's pathfinding (both ways, chained from the arrival gate, as `FindPath` stops at 50 tiles) could not reach. Not seen in the real client.
+- Before building Bonecrusher on a server: the server needs this patch's `areas.cfg` (the four ids). Then `.spawnplans`, Build. A server where the plan was built before keeps its spawners and gates; after editing the file, Reload and Rebuild.
+- Section 23, 2026-12-18: the Malas plan was built and rebuilt on a copy of the server (1,322 to 1,334 monsters, every line full, 26 spawners, 2 gates) and checked for reachability: every monster chained by `FindPath` to its area's `.go` spot through a grid of standable points every 12 tiles, 60 tiles past the box. The last build found none stuck except 5 trolls on the Bridge of the Divide, where direct paths along the bridge and onto both shores work both ways (the grid points there are over water). Both island gates walked both ways, and the healer stands. The five orc outposts were added afterwards and the plan rebuilt (1,371 monsters, every line full); all 43 ratkin in them reach open ground. Not seen in the real client.
+- 2026-12-18, last: the complete working tree compiled with `ecompile -b -r -f`: 1,500 scripts, 0 errors, the same 4 warnings (`HALT_THRESHOLD` in `townsfolk.inc`).
