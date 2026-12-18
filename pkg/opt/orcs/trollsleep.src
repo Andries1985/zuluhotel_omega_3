@@ -1,0 +1,79 @@
+// trollsleep.src -- asleep or stunned for a while (2026-12-18, troll tribes): Torva's dream, Meltzar's long sleep, Thunderhide's blows.
+// parms: array{ who, seconds, wake, words }. wake 1: any damage wakes them (a friend's hit too). Free Action does not help.
+// A longer sleep that starts meanwhile is left alone: only the one that ends last lets them go. 2026-12-18 (code review): it never
+// frees anyone another paralysis holds (a Paralyze spell, a field, the freezing breath's hold, a "p" temp mod), and when such a mod
+// runs out in the middle of the sleep the sleeper stays down.
+
+use uo;
+use os;
+
+include "include/attributes";
+
+program trollsleep( parms )
+
+	var ts_who := parms[1], ts_secs := CInt( parms[2] ), ts_wake := CInt( parms[3] );
+	if( !ts_who or ts_secs < 1 )
+		return 0;
+	endif
+	if( ts_who.dead or ts_who.cmdlevel )
+		return 0;
+	endif
+	var ts_until := ReadGameClock() + ts_secs;
+	if( CInt( GetObjProperty( ts_who, "#Asleep" ) ) >= ts_until )
+		return 0;
+	endif
+	SetObjProperty( ts_who, "#Asleep", ts_until );
+	PrintTextAbove( ts_who, "*" + ts_who.name + " " + CStr( parms[4] ) + "*" );
+	var ts_mine := 0;		// 1 when this script made them unable to move
+	if( !ts_who.paralyzed )
+		ts_who.paralyzed := 1;
+		ts_mine := 1;
+	endif
+	var ts_hp := GetHp( ts_who );
+	while( ReadGameClock() < ts_until )
+		Sleepms( 200 );
+		if( !ts_who )
+			return 0;
+		endif
+		if( ts_who.dead )
+			break;
+		endif
+		if( GetHp( ts_who ) < ts_hp and ts_wake )
+			PrintTextAbove( ts_who, "*" + ts_who.name + " wakes up*" );
+			break;
+		endif
+		if( GetHp( ts_who ) > ts_hp )
+			ts_hp := GetHp( ts_who );	// a heal does not wake them, and is not a hit later
+		endif
+		if( !ts_who.paralyzed )		// a "p" temp mod ran out and let go: still asleep
+			ts_who.paralyzed := 1;
+			ts_mine := 1;
+		endif
+	endwhile
+	if( CInt( GetObjProperty( ts_who, "#Asleep" ) ) <= ts_until )
+		EraseObjProperty( ts_who, "#Asleep" );
+		if( ts_mine and !ts_who.dead and !TsHeldByMod( ts_who ) )
+			ts_who.paralyzed := 0;
+		endif
+	endif
+	return 1;
+
+endprogram
+
+// Is a paralysis temp mod ("p", include/dotempmods.inc) still running on them?
+function TsHeldByMod( ts_who )
+
+	var ts_mods := GetObjProperty( ts_who, "#mods" );
+	if( TypeOf( ts_mods ) != "Array" )
+		return 0;
+	endif
+	foreach ts_mod in ts_mods
+		if( TypeOf( ts_mod ) == "Array" )
+			if( ts_mod[1] == "p" )
+				return 1;
+			endif
+		endif
+	endforeach
+	return 0;
+
+endfunction

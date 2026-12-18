@@ -297,6 +297,8 @@ endfunction
 
 function WarnSpawnPointManager( the_creature )
 
-	WarnManagerOfNpcDeath(the_creature);
+	// 2026-12-17: also drops the spawner marks. A pet that kept them reported itself gone a second time when it
+	// died, which restarted the timer of a one-creature spawnpoint.
+	LeaveSpawnersForGood(the_creature);
 
 endfunction

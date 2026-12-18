@@ -1,0 +1,22 @@
+/*
+ * storagesweep.src
+ *
+ * 2026-12-17: started once at boot by scripts/start.src. Removes vendor stock boxes and pet packs whose
+ * NPC no longer exists (see include/storageSweep.inc), so a deleted npcs.txt or a vanished vendor
+ * doesn't leave its stock in storage.txt forever. Totals go to the console, each box to log/storagesweep.log.
+ */
+
+use uo;
+use os;
+
+include ":containers:storageSweep";
+
+program storagesweep()
+
+	var result := StorageSweep_Run( 0 );
+	StorageSweep_Log( result, 0, "Boot sweep" );
+
+	Print( "Storage sweep: checked " + result.checked + " boxes, removed " + result.removed + " orphans, left " + result.unknown + " with unknown names." );
+
+	return 1;
+endprogram

@@ -12,6 +12,7 @@ use os;
 use math;
 
 include "include/omegacache_utils";
+include "include/racepowers";	// 2026-12-17: RaceFreeCraft
 //include ":omegacache:omegacache";
 include "../pkg/opt/omegacache/omegacache";
 
@@ -176,6 +177,14 @@ function HasCraftingResources(who, req1, amt1, req2 := 0, amt2 := 0, req3 := 0, 
 		endif
 	endif
 	return 1;
+endfunction
+
+// 2026-12-17: what a finished craft charges. free = RaceFreeCraft( who ), asked once per craft: the dwarves' Master Craftsman.
+function CraftCharge(who, byref resourceRequest, amount, free)
+	if(free)
+		return 1;
+	endif
+	return ConsumeResource(who, resourceRequest, amount);
 endfunction
 
 // Consumes from physical backpack items via SubtractAmount.

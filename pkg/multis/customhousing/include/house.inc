@@ -221,6 +221,7 @@ function DemolishAbandonedCustomHouse (sign)
 		UnregisterAccountHouseSign (sign, demolished_acct);
 	endif
 	UnregisterCustomHouseSign (sign);
+	var sign_serial := sign.serial; // 2026-12-17: for the log line; the sign is one of the parts removed below
 
 	if (owner)
 		ReleaseAll (owner, sign);
@@ -289,7 +290,7 @@ function DemolishAbandonedCustomHouse (sign)
 	// longer exists.
 	DeleteOmegaCacheStore (house_serial);
 
-	Print ("Custom house demolished due to decay: sign=" + sign.serial + " house=" + house_serial);
+	Print ("Custom house demolished due to decay: sign=" + sign_serial + " house=" + house_serial);
 endfunction
 
 

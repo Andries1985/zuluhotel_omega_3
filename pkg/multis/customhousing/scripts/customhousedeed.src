@@ -87,27 +87,34 @@ program usehousedeed (character, deed)
 		return;
 	endif
 
+	// 2026-12-17: asked before anything is built. The house used to stand there during the question, and logging out at it
+	// stopped this script and left a foundation without owner or sign in the world for good.
+	var must_pay := (extracharges > 0 && character.cmdlevel == 0);
+	if (must_pay)
+		SendSysMessage (character, "The cost of buying this foundation is " + extracharges + " gold!");
+		if (!YesNo(character, "Buy it?"))
+			SendSysMessage(character, "Canceled.");
+			return;
+		endif
+		// 2026-12-15 (review): asked again; somebody could hand over a house in the meantime. 2026-12-17: the spot too.
+		if (!IsAccountUnderHouseCap (character.acctname))
+			SendSysMessage (character, "You already own the maximum number of houses allowed on this account.", color := 33);
+			return;
+		endif
+		blocked_reason := GetHousePlacementBlock (character, housetype, where);
+		if (blocked_reason)
+			SendSysMessage (character, blocked_reason, color := 33);
+			return;
+		endif
+	endif
+
 	set_critical( 1 );
 	var created := CreateHouseAndKeys ( character, housetype, where.x, where.y, where.z, where.realm );
 	if (!created)
 		return;
 	endif
-	if (extracharges > 0 && character.cmdlevel == 0)
-		SendSysMessage (character, "The cost of buying this foundation is " + extracharges + " gold!");
-		if (!YesNo(character, "Buy it?"))
-			SendSysMessage(character, "Canceled.");
-			DestroyItem(created.packkey);
-			DestroyItem(created.bankkey);
-			DestroyMulti(created.house);
-			return;
-		// 2026-12-15 (review): asked again; somebody could hand over a house in the meantime.
-		elseif (!IsAccountUnderHouseCap (character.acctname))
-			SendSysMessage (character, "You already own the maximum number of houses allowed on this account.", color := 33);
-			DestroyItem(created.packkey);
-			DestroyItem(created.bankkey);
-			DestroyMulti(created.house);
-			return;
-		elseif (!character.spendgold (extracharges))
+	if (must_pay)
+		if (!character.spendgold (extracharges))
 			SendSysMessage (character, "You don't have enough money");
 			DestroyItem(created.packkey);
 			DestroyItem(created.bankkey);

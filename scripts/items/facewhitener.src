@@ -30,6 +30,7 @@ for (i := 1; i <= GetHP(character) -1; i := I + 1)
 endfor
 
 character.color := 0;
+character.truecolor := 0;	// 2026-12-17: it was gone at the next death or dispel
 
 
 endprogram

@@ -1,0 +1,45 @@
+// Nature's Blessing, started by RaceDamage (include/racepowers.inc) when a monster takes an elf or an elf's pet below 30% health:
+// the elf gets 10% of their max health back, every pet of theirs within 10 tiles 25% of its own. 2026-12-17.
+
+use uo;
+use os;
+
+include "include/racepowers";
+
+const BLESS_SELF  := 10;	// %
+const BLESS_PET   := 25;	// %
+const BLESS_RANGE := 10;
+
+program raceplaza_blessing( who )
+
+	SleepMS( 50 );		// the blow lands first
+	if( !who )
+		return 0;
+	endif
+	if( who.dead )
+		return 0;
+	endif
+
+	Bless( who, BLESS_SELF );
+	foreach bless_mob in ( ListMobilesNearLocation( who.x, who.y, who.z, BLESS_RANGE, who.realm ) )
+		if( bless_mob.script == "tamed" and !bless_mob.dead )
+			var bless_owner := RaceOwner( bless_mob );
+			if( bless_owner )
+				if( bless_owner.serial == who.serial )
+					Bless( bless_mob, BLESS_PET );
+				endif
+			endif
+		endif
+	endforeach
+	PlaySoundEffect( who, 0x1F2 );
+	SendSysMessage( who, "Nature's Blessing mends you and your pets.", 3, 67 );
+	return 1;
+
+endprogram
+
+function Bless( bless_who, bless_pct )
+
+	SetHP( bless_who, GetHP( bless_who ) + CInt( GetMaxHP( bless_who ) * bless_pct / 100 ) );
+	return PlayObjectCenteredEffect( bless_who, 0x376A, 10, 15 );
+
+endfunction

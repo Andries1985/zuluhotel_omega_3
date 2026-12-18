@@ -1,0 +1,98 @@
+// Synopsis: Go to the race plaza to choose your race, if you have none yet. Stand still for 30 seconds
+//
+// 2026-12-17. For a player who left the plaza without a race (a bug, staff, or staff took the race away). The plaza's own
+// gates are the only way back out, so this is no free teleport.
+
+use uo;
+use os;
+
+include ":raceplaza:raceplaza";
+include "include/attributes";
+include "include/constants/propids";
+include "include/jailcheck";
+
+const RACE_STILL_SECONDS := 30;
+
+program textcmd_race( who )
+
+	if( who.title_race )
+		SendSysMessage( who, "You already have a race: " + who.title_race + ".", 3, 33 );
+		return 0;
+	endif
+	if( !PLAZA_IsReady() )
+		SendSysMessage( who, "The race plaza is closed. Please page the staff.", 3, 33 );
+		return 0;
+	endif
+	if( PLAZA_Contains( who ) )		// here already: back to the stone circle at once, in case they are stuck
+		PLAZA_SendToStart( who );
+		SendSysMessage( who, "Talk to the guides to choose your race.", 3, 67 );
+		return 1;
+	endif
+
+	var busy_pid := CInt( GetObjProperty( who, "#PlazaRace" ) );
+	if( busy_pid )
+		var busy_script := GetProcess( busy_pid );
+		if( !busy_script.errortext )
+			SendSysMessage( who, "You are already on your way. Stand still.", 3, 88 );
+			return 0;
+		endif
+	endif
+	SetObjProperty( who, "#PlazaRace", GetPid() );
+	var race_ready := RaceMayTravel( who );
+	EraseObjProperty( who, "#PlazaRace" );
+	if( !race_ready )
+		return 0;
+	endif
+
+	if( !PLAZA_SendToStart( who ) )
+		SendSysMessage( who, "That did not work. Please page the staff.", 3, 33 );
+		return 0;
+	endif
+	PlaySoundEffect( who, 0x1FE );
+	SendSysMessage( who, "Welcome back to the race plaza. Talk to the guides to choose your race.", 3, 67 );
+	return 1;
+
+endprogram
+
+// Not from jail, not while dead or busy, and not out of a fight: the same rules as .testbed.
+function RaceMayTravel( who )
+
+	var race_acct := who.acct;
+	if( Jailcheck( who ) or CInt( race_acct.GetProp( PROPID_ACCOUNT_RELEASE_TIME ) ) )
+		SendSysMessage( who, "You can't leave jail that way.", 3, 33 );
+		return 0;
+	endif
+	if( who.dead )
+		SendSysMessage( who, "You can't do that while you are dead.", 3, 33 );
+		return 0;
+	endif
+	if( GetObjProperty( who, "pvping" ) or GetObjProperty( who, "bmPlayer" ) or GetObjProperty( who, "cwarring" ) or who.house_editing )
+		SendSysMessage( who, "Finish what you are doing first.", 3, 33 );
+		return 0;
+	endif
+
+	SendSysMessage( who, "Stand still for " + RACE_STILL_SECONDS + " seconds...", 3, 88 );
+	var still_x := who.x;
+	var still_y := who.y;
+	var still_realm := who.realm;
+	var still_health := GetHP( who );
+	var still_count := 0;
+	while( still_count < RACE_STILL_SECONDS )
+		Sleep( 1 );
+		still_count += 1;
+		if( !who or who.dead )
+			return 0;
+		endif
+		if( who.x != still_x or who.y != still_y or who.realm != still_realm )
+			SendSysMessage( who, "You moved, so you stay here.", 3, 33 );
+			return 0;
+		endif
+		if( GetHP( who ) < still_health )
+			SendSysMessage( who, "You were hurt, so you stay here.", 3, 33 );
+			return 0;
+		endif
+		still_health := GetHP( who );
+	endwhile
+	return 1;
+
+endfunction

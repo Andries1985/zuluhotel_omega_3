@@ -1,6 +1,7 @@
 // keeper.src -- the keeper of the test bed (2026-12-15), started by start.src. Every 3 seconds, and only in squares with a player in them:
 //   - a monster outside its pen (it dug, teleported or was called up by another one) goes back inside
-//   - the name of a moongate shows above it when you are close
+//   - once at the start every moongate gets the colour of where it leads (TB_PaintGate)
+//   - the name of a moongate shows above it when you are close, and the name of a monster above the pad of its pen when you walk by
 
 use uo;
 use os;
@@ -9,10 +10,12 @@ use basic;
 include ":testbed:testbed";
 
 const TB_ROUND_SECONDS := 3;
+const TB_SIGN_RANGE    := 9;	// from the walkway to the pads of the two or three nearest booths
 
 program testbed_keeper()
 
 	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	TB_PaintAllGates();
 	var tk_round := 0;
 	while( 1 )
 		Sleep( TB_ROUND_SECONDS );
@@ -45,26 +48,52 @@ program testbed_keeper()
 
 endprogram
 
+// Once at every start (2026-12-17): gates from before the colours, and a family whose colour was changed, get the right look without
+// building anything again.
+function TB_PaintAllGates()
+
+	var tk_all := TB_Squares();
+	foreach tk_key in ( tk_all.keys() )
+		var tk_corner := TB_CornerOf( tk_key );
+		foreach tk_gate in ListItemsInBoxOfObjType( TB_GATE, tk_corner.x, tk_corner.y, -128, tk_corner.x + TB_SIZE - 1, tk_corner.y + TB_SIZE - 1, 127, TB_REALM )
+			TB_PaintGate( tk_gate );
+		endforeach
+		SleepMS( 20 );
+	endforeach
+
+endfunction
+
 function TB_ShowLabels( tk_player )
 
 	foreach tk_gate in ListItemsNearLocationOfType( tk_player.x, tk_player.y, tk_player.z, 3, TB_GATE, tk_player.realm )
 		PrintTextAbovePrivate( tk_gate, tk_gate.name, tk_player );
+	endforeach
+	foreach tk_pad in ListItemsNearLocationOfType( tk_player.x, tk_player.y, tk_player.z, TB_SIGN_RANGE, TB_PAD, tk_player.realm )
+		var tk_sign := GetObjProperty( tk_pad, "TestBedSign" );
+		if( tk_sign )
+			PrintTextAbovePrivate( tk_pad, tk_sign, tk_player );
+		endif
 	endforeach
 
 endfunction
 
 function TB_KeepSquare( tk_key )
 
+	var tk_all := TB_Squares();
+	var tk_square := tk_all[tk_key];
+	if( CInt( tk_square.layout ) != TB_LAYOUT )
+		return 0;	// 2026-12-16: built the old way, its pens are somewhere else
+	endif
 	var tk_corner := TB_CornerOf( tk_key );
 	foreach tk_mob in ListMobilesInBox( tk_corner.x, tk_corner.y, -128, tk_corner.x + TB_SIZE - 1, tk_corner.y + TB_SIZE - 1, 127, TB_REALM )
 		if( TB_IsPenMonster( tk_mob ) )
-			TB_KeepInside( tk_mob, tk_key );
+			TB_KeepInside( tk_mob, tk_key, tk_square );
 		endif
 	endforeach
 
 endfunction
 
-// Not a player, a pet, a hireling or one of the people in the center.
+// Not a player, a pet, a hireling or one of the people in the main center.
 function TB_IsPenMonster( tk_mob )
 
 	if( !tk_mob.isA( POLCLASS_NPC ) )
@@ -86,29 +115,45 @@ function TB_IsPenMonster( tk_mob )
 
 endfunction
 
-function TB_KeepInside( tk_mob, tk_key )
+function TB_KeepInside( tk_mob, tk_key, tk_square )
 
 	var tk_home := TB_HomeOf( tk_mob );
+	if( !tk_home and tk_square.arena )
+		// 2026-12-17: something a champion called up: it may stay as long as it is inside one of the arenas
+		var tk_arenas := tk_square.pens;
+		foreach tk_arena in tk_arenas
+			var tk_dx := tk_mob.x - CInt( tk_arena.midx ), tk_dy := tk_mob.y - CInt( tk_arena.midy );
+			var tk_half := CInt( tk_arena.half );
+			if( tk_dx >= -tk_half and tk_dx < tk_half and tk_dy >= -tk_half and tk_dy < tk_half )
+				return 0;
+			endif
+		endforeach
+	endif
 	if( !tk_home )
-		// nobody's: it belongs to the pen it stands nearest to
-		var tk_corner := TB_CornerOf( tk_key );
-		var tk_col := CInt( ( tk_mob.x - tk_corner.x ) / TB_CELL );
-		var tk_row := CInt( ( tk_mob.y - tk_corner.y ) / TB_CELL );
-		if( tk_col > 4 )
-			tk_col := 4;
+		// nobody's: it belongs to the pen it stands in front of
+		var tk_stall := TB_StallAt( tk_key, tk_mob.x, tk_mob.y );
+		if( tk_stall )
+			var tk_pens := tk_square.pens;
+			foreach tk_pen in tk_pens
+				if( tk_pen.col == tk_stall.col and tk_pen.row == tk_stall.row )
+					tk_home := TB_PenMiddle( tk_key, tk_stall.col, tk_stall.row );
+					break;
+				endif
+			endforeach
 		endif
-		if( tk_row > 4 )
-			tk_row := 4;
-		endif
-		if( tk_col == 2 and tk_row == 2 )
-			SetObjProperty( tk_mob, "guardkill", 1 );	// loose in the center: gone, without loot
+		if( !tk_home )
+			SetObjProperty( tk_mob, "guardkill", 1 );	// loose in the main center, the lane or an empty stall: gone, without loot
 			tk_mob.kill();
 			return 0;
 		endif
-		tk_home := TB_CellMiddle( tk_key, tk_col, tk_row );
 	endif
-	if( tk_mob.x >= tk_home.x - TB_PEN_LOW and tk_mob.x <= tk_home.x + TB_PEN_HIGH )
-		if( tk_mob.y >= tk_home.y - TB_PEN_LOW and tk_mob.y <= tk_home.y + TB_PEN_HIGH )
+	var tk_low := TB_PEN_LOW, tk_high := TB_PEN_HIGH;
+	if( tk_home.half )
+		tk_low := tk_home.half;		// 2026-12-17: a champion roams its whole arena
+		tk_high := tk_home.half - 1;
+	endif
+	if( tk_mob.x >= tk_home.x - tk_low and tk_mob.x <= tk_home.x + tk_high )
+		if( tk_mob.y >= tk_home.y - tk_low and tk_mob.y <= tk_home.y + tk_high )
 			return 0;
 		endif
 	endif
@@ -134,6 +179,6 @@ function TB_HomeOf( tk_mob )
 	if( GetObjProperty( tk_point, "TestBed" ) != "pen" )
 		return 0;
 	endif
-	return struct{ "x" := tk_point.x, "y" := tk_point.y };
+	return struct{ "x" := tk_point.x, "y" := tk_point.y, "half" := CInt( GetObjProperty( tk_point, "TestBedHalf" ) ) };
 
 endfunction

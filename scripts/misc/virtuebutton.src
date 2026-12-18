@@ -1,0 +1,12 @@
+// The engine starts this when a player double-clicks the virtue symbol on their own paperdoll. 2026-12-17: it opens the race book.
+
+use uo;
+use os;
+
+include ":raceplaza:racebook";
+
+program core_virtueButton( who )
+
+	ShowRaceBook( who );
+
+endprogram

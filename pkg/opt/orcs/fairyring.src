@@ -1,0 +1,58 @@
+// fairyring.src -- Auntie Spore's fairy ring (2026-12-17): mushrooms in a ring 5 tiles around her. After 6 seconds everyone outside it
+// within 12 tiles takes 120 to 160 and poison at level 4; inside you are safe. parms: array{ caster }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include "include/dotempmods";
+
+program fairyring( parms )
+
+	var fr_by := parms[1];
+	var fr_x := fr_by.x, fr_y := fr_by.y, fr_z := fr_by.z, fr_realm := fr_by.realm;
+	var fr_ring := array{ { 0, -5 }, { 2, -5 }, { 4, -4 }, { 5, -2 }, { 5, 0 }, { 5, 2 }, { 4, 4 }, { 2, 5 }, { 0, 5 }, { -2, 5 }, { -4, 4 }, { -5, 2 }, { -5, 0 }, { -5, -2 }, { -4, -4 }, { -2, -5 } };
+
+	var fr_caps := array{};
+	foreach fr_spot in fr_ring
+		var fr_info := GetStandingHeight( fr_x + fr_spot[1], fr_y + fr_spot[2], fr_z, fr_realm );
+		if( fr_info )
+			var fr_cap := CreateItemAtLocation( fr_x + fr_spot[1], fr_y + fr_spot[2], fr_info.z, 0x4000D4, 1, fr_realm );
+			if( fr_cap )
+				fr_cap.graphic := 0x0D16 + RandomInt( 4 );
+				fr_cap.color := 2207;
+				SetName( fr_cap, "a fairy ring" );
+				fr_caps.append( fr_cap );
+			endif
+		endif
+	endforeach
+	Sleep( 5 );
+	if( fr_by )
+		if( !fr_by.dead )
+			PrintTextAbove( fr_by, "*the mushrooms swell*" );
+		endif
+	endif
+	Sleepms( 900 );
+	foreach fr_cap in fr_caps
+		if( fr_cap.serial )
+			PlayStationaryEffect( fr_cap.x, fr_cap.y, fr_cap.z, 0x113A, 10, 20, 0, fr_realm );
+			DestroyItem( fr_cap );
+		endif
+	endforeach
+	if( !fr_by )
+		return 0;
+	endif
+	if( fr_by.dead )
+		return 0;
+	endif
+	PlaySoundEffectXYZ( fr_x, fr_y, fr_z, SFX_SPELL_EXPLOSION, fr_realm );
+	foreach fr_mob in OrcReached( fr_x, fr_y, fr_z, 12, fr_realm, 0, 0 )
+		if( CoordinateDistance( fr_x, fr_y, fr_mob.x, fr_mob.y ) > 5 )
+			PlayObjectCenteredEffect( fr_mob, 0x113A, 10, 20 );
+			OrcHurt( fr_mob, fr_by, 120, 160 );
+			SetPoison( fr_mob, 4, "The spores have poisoned you." );
+		endif
+	endforeach
+	return 1;
+
+endprogram

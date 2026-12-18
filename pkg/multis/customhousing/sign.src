@@ -391,6 +391,8 @@ function CustomizeHouse (character, sign, house)
 	if (!character.concealed)
 		character.concealed := 1;
 	endif
+	// 2026-12-17: cleans up if something moves the player out while the tool is open.
+	Start_Script (":customhousing:designwatch", array {character, house});
 	return 1;
 endfunction
 

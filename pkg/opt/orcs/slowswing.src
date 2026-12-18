@@ -1,0 +1,21 @@
+// slowswing.src -- slows a player's swing for a few seconds and always gives it back (2026-12-17), also when they log out or die
+// meanwhile. The bonus is the engine's own swing_speed_increase_mod, which is not saved. parms: array{ who, percent, seconds }
+
+use uo;
+use os;
+
+program slowswing( parms )
+
+	set_script_option( SCRIPTOPT_CAN_ACCESS_OFFLINE_MOBILES, 1 );
+	var sw_who := parms[1], sw_percent := CInt( parms[2] );
+	if( GetObjProperty( sw_who, "#SlowSwing" ) )
+		return 0;	// it does not stack
+	endif
+	SetObjProperty( sw_who, "#SlowSwing", sw_percent );
+	sw_who.swing_speed_increase_mod := CInt( sw_who.swing_speed_increase_mod ) - sw_percent;
+	Sleep( CInt( parms[3] ) );
+	sw_who.swing_speed_increase_mod := CInt( sw_who.swing_speed_increase_mod ) + sw_percent;
+	EraseObjProperty( sw_who, "#SlowSwing" );
+	return 1;
+
+endprogram

@@ -49,6 +49,12 @@ endfunction
 
 function RecallWithCharges( who, runebook, byref charges, byref runes_def, index )
 
+	// 2026-12-17: checked before anything is paid; the book may have been open before the house design tool was.
+	if( who.house_editing )
+		SendSysMessage( who, "Close the house design tool first.", color := 33 );
+		return 0;
+	endif
+
 	if( !runes_def[index] )
 		SendSysMessage( who, "Error 1: Rune not found." );
 		return 0;

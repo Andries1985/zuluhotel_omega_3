@@ -1,0 +1,41 @@
+// chillhit.src -- one hit in four (CProp ChanceOfEffect) slows a player's swing by a third for 3 seconds (2026-12-17, orc clans).
+// The Whitepelt's cold: a lit campfire within 3 tiles keeps it away. With CProp ChillKind "mud" the Mirefang Mudling's mud in the
+// eyes, which no fire helps against.
+
+use uo;
+use os;
+
+include ":combat:hitscriptinc";
+include "include/random";
+include "include/orchurt";
+
+program chillhit( attacker, defender, weapon, armor, basedamage, rawdamage )
+
+	if( TypeOf( attacker ) == "Array" )
+		defender   := attacker[2];
+		weapon     := attacker[3];
+		armor      := attacker[4];
+		basedamage := attacker[5];
+		rawdamage  := attacker[6];
+		attacker   := attacker[1];
+	endif
+	if( !attacker or !defender )
+		return;
+	endif
+
+	var chance := CInt( GetObjProperty( weapon, "ChanceOfEffect" ) );
+	if( !chance )
+		chance := 25;
+	endif
+	if( RandomInt( 100 ) < chance )
+		if( GetObjProperty( weapon, "ChillKind" ) == "mud" )
+			OrcSlow( defender, ORC_SLOW_THIRD, 3, "Mud in your eyes! Your swing slows." );
+		elseif( !OrcCampfire( defender ) )
+			OrcSlow( defender, ORC_SLOW_THIRD, 3, "The cold numbs your arms. A campfire would help." );
+		endif
+	endif
+
+	rawdamage := RecalcDmg( attacker, defender, weapon, armor, basedamage );
+	DealDamage( attacker, defender, weapon, armor, basedamage, rawdamage );
+
+endprogram

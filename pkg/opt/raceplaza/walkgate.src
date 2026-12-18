@@ -1,0 +1,74 @@
+// Somebody steps onto a hidden gate in the race plaza. Only a player for whom a guide has opened this very gate goes
+// through: they get their race, for good, and wake up in its home city (an [RPer] in Randorin, 2026-12-18). 2026-12-16.
+
+use uo;
+use os;
+use cfgfile;
+
+include ":raceplaza:guides";
+include ":zuluitems:raceset";
+
+const RANDORIN_X := 6292;	// 2026-12-18: the GoLoc of Region Randorin (regions.cfg), britannia_alt
+const RANDORIN_Y := 2623;
+const RANDORIN_Z := 35;
+
+program raceplaza_walkgate( who, gate )
+
+	if( who.isA( POLCLASS_NPC ) )
+		return 0;
+	endif
+	var gate_state := PLAZA_GateState( who );
+	if( !gate_state )
+		return 0;
+	endif
+	var guide_id := GetObjProperty( gate, "PlazaGuide" );
+	if( gate_state.guide != guide_id )
+		return 0;
+	endif
+	PLAZA_CloseGate( who );		// first, so a second step cannot run this twice
+	if( who.title_race )
+		SendSysMessage( who, "You already have a race." );
+		return 0;
+	endif
+	var guide_elem := PLAZA_GuideElem( guide_id );
+	var race_name := GetConfigString( guide_elem, "Race" );
+	if( !race_name )
+		return 0;
+	endif
+
+	var open_talk := GetObjProperty( who, "#PlazaTalk" );
+	if( open_talk )
+		CloseGump( who, CInt( open_talk.pid ) );
+	endif
+	PLAZA_ArrowOff( who );
+
+	var home_place := PLAZA_Place( guide_elem, "Home" );
+	var wake_text := GetConfigString( guide_elem, "End" );
+	if( GetObjProperty( who, "IsRPer" ) )		// 2026-12-18: roleplayers wake up in their own city, whatever their race
+		home_place := struct{ "x" := RANDORIN_X, "y" := RANDORIN_Y, "z" := RANDORIN_Z };
+		wake_text := "You wake up in Randorin, the city of the roleplayers. Stay in character, and welcome home.";
+	endif
+	var travelled := MoveObjectToLocation( who, home_place.x, home_place.y, home_place.z, PLAZA_HOME_REALM, MOVEOBJECT_FORCELOCATION );
+	if( !travelled )
+		SendSysMessage( who, "The gate does not work. Please page the staff." );
+		Print( "raceplaza: could not send " + who.name + " to " + GetConfigString( guide_elem, "City" ) + ": " + travelled.errortext );
+		return 0;
+	endif
+
+	SetRace( who, race_name );
+	SetRaceColour( who, race_name, CInt( GetConfigString( guide_elem, "Hue" ) ) );
+	EraseObjProperty( who, "Converted" );
+	PlayObjectCenteredEffect( who, 0x373A, 10, 10 );
+	PlaySoundEffect( who, 0x244 );
+
+	var article := "a ";
+	if( race_name == "Elf" or race_name == "Orc" )
+		article := "an ";
+	endif
+	SendSysMessage( who, "You are now " + article + race_name + "!", 3, 67 );
+	RaceStatsGive( who );	// 2026-12-17
+	SendSysMessage( who, wake_text, 3, 1153 );
+	SendSysMessage( who, "Double-click the virtue symbol at the top of your paperdoll to read what your race can do.", 3, 88 );
+	return 1;
+
+endprogram

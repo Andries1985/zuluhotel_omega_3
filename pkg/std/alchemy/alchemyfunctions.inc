@@ -193,11 +193,12 @@ function Alchemy_Brew( user, mortar, via_station, product, element, detail )
 
 		// Reagent and bottle confirmed right before charging; the reagent is
 		// spent now, the bottle only if the roll succeeds.
+		var free_craft := RaceFreeCraft( user );	// 2026-12-17
 		if( !HasCraftingResources( user, regRequest, amount_needed, bottleRequest, 1 ) )
 			SendSysMessage( user, "You no longer have the materials for that." );
 			break;
 		endif
-		if( !ConsumeResource( user, regRequest, amount_needed ) )
+		if( !CraftCharge( user, regRequest, amount_needed, free_craft ) )
 			SendSysMessage( user, "You no longer have the materials for that." );
 			break;
 		endif
@@ -205,7 +206,7 @@ function Alchemy_Brew( user, mortar, via_station, product, element, detail )
 		sendDiff( user, difficulty );
 
 		if( CheckSkill( user, SKILLID_ALCHEMY, difficulty, difficulty * ALCH_POINT_MULTIPLIER ) )
-			if( !ConsumeResource( user, bottleRequest, 1 ) )
+			if( !CraftCharge( user, bottleRequest, 1, free_craft ) )
 				if( !via_station )
 					SendSysMessage( user, "With no bottles, you are forced to store the mixture in your mortar" );
 					SetObjProperty( mortar, "contents", make_what );

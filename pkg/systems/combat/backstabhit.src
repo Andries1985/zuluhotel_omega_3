@@ -1,0 +1,38 @@
+// backstabhit.src -- the Gutterknife Cutpurse (2026-12-17): half again as much damage to somebody who is not facing it. The direction
+// from them to it, against the way they look, one step of the compass either way counts as facing.
+
+use uo;
+use os;
+use math;
+
+include ":combat:hitscriptinc";
+
+program backstabhit( attacker, defender, weapon, armor, basedamage, rawdamage )
+
+	if( TypeOf( attacker ) == "Array" )
+		defender   := attacker[2];
+		weapon     := attacker[3];
+		armor      := attacker[4];
+		basedamage := attacker[5];
+		rawdamage  := attacker[6];
+		attacker   := attacker[1];
+	endif
+	if( !attacker or !defender )
+		return;
+	endif
+
+	if( attacker.x != defender.x or attacker.y != defender.y )
+		var off := Abs( CInt( defender.facing ) - OrcCompass( attacker.x - defender.x, attacker.y - defender.y ) );	// orcdamage.inc
+		if( off > 4 )
+			off := 8 - off;
+		endif
+		if( off > 1 )
+			basedamage := basedamage * 1.5;
+			PrintTextAbove( attacker, "*" + attacker.name + " strikes from behind*" );
+		endif
+	endif
+
+	rawdamage := RecalcDmg( attacker, defender, weapon, armor, basedamage );
+	DealDamage( attacker, defender, weapon, armor, basedamage, rawdamage );
+
+endprogram

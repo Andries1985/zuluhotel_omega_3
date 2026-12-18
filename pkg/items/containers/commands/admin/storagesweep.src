@@ -1,0 +1,39 @@
+// Synopsis: Report the vendor stock boxes and pet packs in storage whose NPC no longer exists. .storagesweep only reports, .storagesweep now removes them. The same sweep runs at every boot; the list goes to log/storagesweep.log
+
+/*
+ * 2026-12-17: GM side of the boot storage sweep (include/storageSweep.inc). Plain = dry run.
+ */
+
+use uo;
+use os;
+
+include ":containers:storageSweep";
+
+program textcmd_storagesweep( who, text )
+
+	var dry_run := 1;
+	if( Lower( text ) == "now" )
+		dry_run := 0;
+	endif
+
+	if( dry_run )
+		SendSysMessage( who, "Checking storage, nothing will be removed..." );
+	else
+		SendSysMessage( who, "Removing orphaned storage boxes..." );
+	endif
+
+	var result := StorageSweep_Run( dry_run );
+	StorageSweep_Log( result, dry_run, who.name );
+
+	SendSysMessage( who, "Checked " + result.checked + " boxes: " + result.kept + " still have their owner, " + result.unknown + " have names the sweep doesn't know (left alone)." );
+	if( dry_run )
+		SendSysMessage( who, result.removed + " orphaned boxes would be removed. Type .storagesweep now to remove them.", color := 53 );
+	else
+		SendSysMessage( who, result.removed + " orphaned boxes removed.", color := 66 );
+	endif
+	if( result.removed )
+		SendSysMessage( who, "The list is in log/storagesweep.log." );
+	endif
+
+	return 1;
+endprogram

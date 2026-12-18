@@ -1,0 +1,16 @@
+// A player without a race is told about .race after login. 2026-12-17.
+
+use uo;
+use os;
+
+include ":zuluitems:raceset";	// 2026-12-17: RaceStatsGive
+
+program raceplaza_logon( who )
+
+	RaceStatsGive( who );	// 2026-12-17: for somebody who chose their race before it gave stats; does nothing a second time
+	if( !who.title_race and !who.cmdlevel )
+		Start_Script( ":raceplaza:racereminder", who );
+	endif
+	return 1;
+
+endprogram

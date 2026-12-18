@@ -93,6 +93,13 @@ function GetSongInstrument(singer, npc_cast)
 	if (!instrument && npc_cast)
 		instrument := struct;
 		instrument.+graphic := UOBJ_HARP;
+		// 2026-12-17: CProp Instrument on the template: drum, lute, tambourine or flute
+		case (CStr(GetObjProperty(singer, "Instrument")))
+			"drum":		instrument.graphic := UOBJ_DRUM;
+			"lute":		instrument.graphic := UOBJ_LUTE;
+			"tambourine":	instrument.graphic := UOBJ_TAMB;
+			"flute":	instrument.graphic := UOBJ_FLUTE;
+		endcase
 	endif
 	return instrument;
 endfunction

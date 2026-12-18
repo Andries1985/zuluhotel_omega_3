@@ -1,0 +1,48 @@
+// markhit.src -- a scout's hit marks a player for 10 seconds (2026-12-17, orc clans): the Sandjaw bombers within 12 tiles throw at
+// them first and twice as often (ai/combat/explosioncombatevent.inc), the Ridge Riders turn on them. It changes none of their stats.
+
+use uo;
+use os;
+
+include ":combat:hitscriptinc";
+include "include/orcclan";
+include "include/eventid";
+
+program markhit( attacker, defender, weapon, armor, basedamage, rawdamage )
+
+	if( TypeOf( attacker ) == "Array" )
+		defender   := attacker[2];
+		weapon     := attacker[3];
+		armor      := attacker[4];
+		basedamage := attacker[5];
+		rawdamage  := attacker[6];
+		attacker   := attacker[1];
+	endif
+	if( !attacker or !defender )
+		return;
+	endif
+
+	if( !defender.isA( POLCLASS_NPC ) )
+		var clan := GetObjProperty( attacker, "Clan" );
+		if( clan )
+			SetObjProperty( defender, "#OrcMark", array{ clan, ReadGameClock() + 10 } );
+			Start_Script( ":orcs:markflash", array{ defender } );
+			foreach mate in OrcMatesOf( clan, defender.x, defender.y, defender.z, 12, defender.realm )
+				if( mate.script == "explosionkillpcs" or mate.script == "alchemistkillpcs" or mate.script == "archerkillpcs" )
+					if( mate.warmode )
+						SetObjProperty( mate, "#NewTarget", array{ defender.serial, ReadGameClock() + 4 } );	// fight.inc
+					else
+						var order := struct;
+						order.+type := EVID_ALL_ATTACK_CMD;
+						order.+source := defender;
+						SendEvent( mate, order );
+					endif
+				endif
+			endforeach
+		endif
+	endif
+
+	rawdamage := RecalcDmg( attacker, defender, weapon, armor, basedamage );
+	DealDamage( attacker, defender, weapon, armor, basedamage, rawdamage );
+
+endprogram

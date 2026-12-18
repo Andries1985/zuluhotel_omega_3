@@ -218,15 +218,16 @@ function CraftLogRecipe( character, what, element, logRequest, reagentRequest )
 			// HasCraftingResources in resourcemanager.inc). This used to create
 			// the item, then consume with the result ignored, so logs lifted out
 			// of the pack during the Sleep()s above gave a free item.
+			var free_craft := RaceFreeCraft( character );	// 2026-12-17
 			if( !HasCraftingResources( character, logRequest, material, reagentRequest, material2 ) )
 				SendSysMessage( character, "You no longer have the materials for that." );
 				break;
 			endif
-			if( !ConsumeResource( character, logRequest, material ) )
+			if( !CraftCharge( character, logRequest, material, free_craft ) )
 				break;
 			endif
 			if( reagentRequest )
-				if( !ConsumeResource( character, reagentRequest, material2 ) )
+				if( !CraftCharge( character, reagentRequest, material2, free_craft ) )
 					break;
 				endif
 			endif
@@ -388,18 +389,19 @@ function CraftAmmoRecipe( character, what, element, shaftsRequest, feathersReque
 			// 2026-10-03: consume first and honour the result (see HasCraftingResources in
 			// resourcemanager.inc). It used to create the item and then consume without checking,
 			// so moving the shafts or feathers away mid-loop gave free ammo.
+			var free_craft := RaceFreeCraft( character );	// 2026-12-17
 			if( !HasCraftingResources( character, shaftsRequest, shafts_cost, feathersRequest, feathers_cost, reagentRequest, reagent_cost ) )
 				SendSysMessage( character, "You no longer have the materials for that." );
 				break;
 			endif
-			if( !ConsumeResource( character, shaftsRequest, shafts_cost ) )
+			if( !CraftCharge( character, shaftsRequest, shafts_cost, free_craft ) )
 				break;
 			endif
-			if( !ConsumeResource( character, feathersRequest, feathers_cost ) )
+			if( !CraftCharge( character, feathersRequest, feathers_cost, free_craft ) )
 				break;
 			endif
 			if( reagentRequest )
-				if( !ConsumeResource( character, reagentRequest, reagent_cost ) )
+				if( !CraftCharge( character, reagentRequest, reagent_cost, free_craft ) )
 					break;
 				endif
 			endif
@@ -482,15 +484,16 @@ function CraftLogBulk( character, what, element, logRequest, reagentRequest, qty
 		// HasCraftingResources in resourcemanager.inc). qty was capped against
 		// materials counted BEFORE the "Make how many" prompt and never
 		// re-checked, so moving them away while it was open made a free batch.
+		var free_craft := RaceFreeCraft( character );	// 2026-12-17
 		if( !HasCraftingResources( character, logRequest, material, reagentRequest, material2 ) )
 			SendSysMessage( character, "You no longer have the materials for that." );
 			return;
 		endif
-		if( !ConsumeResource( character, logRequest, material ) )
+		if( !CraftCharge( character, logRequest, material, free_craft ) )
 			return;
 		endif
 		if( reagentRequest )
-			if( !ConsumeResource( character, reagentRequest, material2 ) )
+			if( !CraftCharge( character, reagentRequest, material2, free_craft ) )
 				return;
 			endif
 		endif
@@ -575,18 +578,19 @@ function CraftAmmoBulk( character, what, element, shaftsRequest, feathersRequest
 			feathers_needed := CInt(Ceil(feathers_needed/2.0));
 			reagents_needed := CInt(Ceil(reagents_needed/2.0));
 		endif
+		var free_craft := RaceFreeCraft( character );	// 2026-12-17
 		if( !HasCraftingResources( character, shaftsRequest, shafts_needed, feathersRequest, feathers_needed, reagentRequest, reagents_needed ) )
 			SendSysMessage( character, "You no longer have the materials for that." );
 			return;
 		endif
-		if( !ConsumeResource( character, shaftsRequest, shafts_needed ) )
+		if( !CraftCharge( character, shaftsRequest, shafts_needed, free_craft ) )
 			return;
 		endif
-		if( !ConsumeResource( character, feathersRequest, feathers_needed ) )
+		if( !CraftCharge( character, feathersRequest, feathers_needed, free_craft ) )
 			return;
 		endif
 		if( reagentRequest )
-			if( !ConsumeResource( character, reagentRequest, reagents_needed ) )
+			if( !CraftCharge( character, reagentRequest, reagents_needed, free_craft ) )
 				return;
 			endif
 		endif

@@ -203,6 +203,7 @@ function APlus_Brew( character, station, at_machine, element, detail, divider )
 			reqs[s] := slots[s].req;
 			costs[s] := APlus_SlotCost( character, slots[s].type, slots[s].amount, slots[s].req, divider, element.Category );
 		endfor
+		var free_craft := RaceFreeCraft( character );	// 2026-12-17
 		if( !HasCraftingResources( character, reqs[1], costs[1], reqs[2], costs[2], reqs[3], costs[3], reqs[4], costs[4] ) )
 			SendSysMessage( character, "You no longer have the materials for that." );
 			break;
@@ -213,7 +214,7 @@ function APlus_Brew( character, station, at_machine, element, detail, divider )
 		for( s := 1; s <= len(slots); s := s + 1 )
 			if( CInt(slots[s].req.objtype) == UOBJ_EMPTY_BOTTLE )
 				bottle_slot := s;
-			elseif( !ConsumeResource( character, reqs[s], costs[s] ) )
+			elseif( !CraftCharge( character, reqs[s], costs[s], free_craft ) )
 				spent_ok := 0;
 				break;
 			endif
@@ -231,7 +232,7 @@ function APlus_Brew( character, station, at_machine, element, detail, divider )
 			endif
 
 			if( bottle_slot )
-				if( !ConsumeResource( character, reqs[bottle_slot], 1 ) )
+				if( !CraftCharge( character, reqs[bottle_slot], 1, free_craft ) )
 					SendSysMessage( character, "You have no empty bottle to pour it into, and the mixture is lost." );
 					break;
 				endif

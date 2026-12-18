@@ -1,7 +1,8 @@
 // broodabilities.inc -- the Broodkin abilities (2026-12-15, Broodkin rework part two).
 //
 // Included by ai/combat/npcabilities.inc, so every AI on the shared fight and idle loops runs it. A template switches abilities
-// on with ONE CProp, Tricks, a comma separated list in lower case, e.g. "CProp Tricks seggs,deathfeeds":
+// on with ONE CProp, Tricks, a comma separated list in lower case, e.g. "CProp Tricks seggs,deathfeeds". 2026-12-17: a word may carry
+// numbers behind colons ("sburrow:30:45"), read with OrcArg; the words of the orc clans are in orcabilities.inc:
 //
 //   eggs           an egg every 20 s, four at most; each hatches two solenhatchling after 10 s (pkg/opt/broodkin egg.src)
 //   eggselem       with eggs: every egg and its hatchlings have an element
@@ -9,8 +10,8 @@
 //   raisesdead     every 40 s up to four dead Solen within 10 tiles rise as solenhusk; a carved corpse cannot
 //   withering      below half health: players within 5 tiles keep only half of what they are healed
 //   turning        changes to fire, cold, lightning or stone every 30 s: hue, spells, own element, and double damage from its opposite
-//   cavein         below half health: three rocks every 8 s (broodkin:cavein)
-//   burrow         every 25 s: digs in and bursts up under a player within 10 tiles
+//   cavein lo hi   below half health: three rocks every 8 s (broodkin:cavein), 85 to 115 damage unless it says otherwise
+//   burrow lo hi   every 25 s: digs in and bursts up under a player within 10 tiles, 75 to 105 damage unless it says otherwise
 //   groundonce     the same once, below half health, under whoever it is fighting
 //   gathers        three Anlorzen within 4 tiles for 20 s melt into one Anlorlem
 //   voidspread     a Terathan that dies within 8 tiles rises as an Anlorzen, two at most (broodkin:brooddeath)
@@ -62,6 +63,7 @@ const BROOD_EGG_OBJTYPE := 0x4000D2;
 const BROOD_SIGHT       := 12;
 
 var brood_list   := array{};
+var brood_args   := dictionary;		// 2026-12-17: word -> array of the numbers behind its colons
 var brood_next   := dictionary;		// ability -> game clock of its next use, for this script start
 var brood_health := dictionary;		// withering: player serial -> health last time
 var brood_ends   := dictionary;		// noholds: effect key -> when it ends now
@@ -79,7 +81,15 @@ function BroodLoad()
 	if( !bk_text )
 		return 0;
 	endif
-	brood_list := SplitWords( CStr( bk_text ), "," );
+	// 2026-12-17: "gores:20:3" is the word gores with the numbers 20 and 3
+	var bk_parts := SplitWords( CStr( bk_text ), "," );
+	foreach bk_part in bk_parts
+		var bk_split := SplitWords( bk_part, ":" );
+		var bk_word := bk_split[1];
+		bk_split.erase( 1 );
+		brood_list.append( bk_word );
+		brood_args[bk_word] := bk_split;
+	endforeach
 	return brood_list.size();
 
 endfunction
@@ -296,7 +306,7 @@ function BroodCombatTick( bk_opponent )
 	endif
 	if( BroodPercent() <= 50 )
 		if( BroodHas( "blooddance" ) )
-			BroodFaster( 25, "dances in her own blood" );
+			BroodFaster( 25, OrcWords( "Dance", "dances in her own blood" ) );	// 2026-12-17: CProp SayDance
 		endif
 		if( BroodHas( "zeal" ) )
 			BroodFaster( 33, "is seized by zeal" );
@@ -565,8 +575,13 @@ function BroodCaveIn()
 			bk_spots.append( array{ bk_mob.x + RandomInt( 5 ) - 2, bk_mob.y + RandomInt( 5 ) - 2, bk_mob.z } );
 		endif
 	endfor
-	BroodSay( "shakes the tunnel" );
-	Start_Script( ":broodkin:cavein", array{ me, bk_spots, me.realm } );
+	// 2026-12-17: its own damage and words (CProps SayCave, CaveMark, CaveHue)
+	BroodSay( OrcWords( "Cave", "shakes the tunnel" ) );
+	var bk_mark := GetObjProperty( me, "CaveMark" );
+	if( !bk_mark )
+		bk_mark := "rocks creak above";
+	endif
+	Start_Script( ":broodkin:cavein", array{ me, bk_spots, me.realm, OrcArg( "cavein", 1, 85 ), OrcArg( "cavein", 2, 115 ), bk_mark, 0x1363, CInt( GetObjProperty( me, "CaveHue" ) ) } );
 	return 1;
 
 endfunction
@@ -580,11 +595,24 @@ function BroodBurrow( bk_target )
 	if( me.paralyzed or me.frozen )
 		return 0;
 	endif
-	BroodSay( "digs into the ground" );
+	// 2026-12-17: dust and cracks where it sinks, a trail of dust on its way, a burst where it comes up (CProps SayDig, DigHue)
+	var bk_hue := CInt( GetObjProperty( me, "DigHue" ) );
+	BroodSay( OrcWords( "Dig", "digs into the ground" ) );
 	PlaySoundEffect( me, SFX_SPELL_EARTHQUAKE );
+	var bk_hole := CreateItemAtLocation( me.x, me.y, me.z, 0x4000D4, 1, me.realm );	// goes by itself (crack.src)
+	if( bk_hole and bk_hue )
+		bk_hole.color := bk_hue;
+	endif
+	PlayStationaryEffectEx( me.x, me.y, me.z, me.realm, 0x3728, 10, 15, bk_hue );
 	SetObjProperty( me, "BroodDug", 1 );
 	me.hidden := 1;
-	Sleep( 2 );
+	var bk_n;
+	for( bk_n := 1; bk_n <= 5; bk_n := bk_n + 1 )
+		Sleepms( 400 );
+		if( bk_target )
+			PlayStationaryEffectEx( me.x + CInt( ( bk_target.x - me.x ) * bk_n / 5 ), me.y + CInt( ( bk_target.y - me.y ) * bk_n / 5 ), bk_target.z, me.realm, 0x3728, 10, 10, bk_hue );
+		endif
+	endfor
 	var bk_x := me.x, bk_y := me.y, bk_z := me.z;
 	if( bk_target )
 		if( !bk_target.dead and bk_target.realm == me.realm and Distance( me, bk_target ) <= 15 and !IsInSafeArea( bk_target ) )
@@ -595,6 +623,9 @@ function BroodBurrow( bk_target )
 	endif
 	var bk_crack := CreateItemAtLocation( bk_x, bk_y, bk_z, 0x4000D4, 1, me.realm );
 	if( bk_crack )
+		if( bk_hue )
+			bk_crack.color := bk_hue;
+		endif
 		PrintTextAbove( bk_crack, "*the ground cracks!*" );
 	endif
 	Sleep( 1 );
@@ -604,10 +635,12 @@ function BroodBurrow( bk_target )
 	if( bk_crack )
 		DestroyItem( bk_crack );
 	endif
+	PlayStationaryEffectEx( me.x, me.y, me.z, me.realm, 0x3728, 10, 20, bk_hue );
 	PlayStationaryEffect( me.x, me.y, me.z, FX_SPELL_EXPLOSION, 10, 10, 0, me.realm );
 	PlaySoundEffect( me, SFX_SPELL_EXPLOSION );
+	var bk_low := OrcArg( "burrow", 1, 75 );
 	foreach bk_mob in BroodPlayers( 1 )
-		BroodHurt( bk_mob, RandomInt( 31 ) + 75 );
+		BroodHurt( bk_mob, RandomInt( OrcArg( "burrow", 2, 105 ) - bk_low + 1 ) + bk_low );
 	endforeach
 	return 1;
 
@@ -1263,7 +1296,7 @@ endfunction
 
 function BroodSixBlades()
 
-	BroodSay( "hisses and coils" );
+	BroodSay( OrcWords( "Coil", "hisses and coils" ) );	// 2026-12-17: CProps SayCoil, SayBlades
 	Sleepms( 1500 );
 	if( me.dead )
 		return 0;
@@ -1272,7 +1305,7 @@ function BroodSixBlades()
 	foreach bk_mob in BroodPlayers( 2 )
 		BroodHurt( bk_mob, RandomInt( 41 ) + 90 );
 	endforeach
-	BroodSay( "spins with six blades" );
+	BroodSay( OrcWords( "Blades", "spins with six blades" ) );
 	return 1;
 
 endfunction

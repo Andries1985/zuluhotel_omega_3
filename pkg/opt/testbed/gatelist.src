@@ -1,0 +1,14 @@
+// gatelist.src -- double click on a moongate of the test bed. Since 2026-12-17 every one opens the test bed window
+// (include/testbedmenu.inc); the family moongates and their monster lists in the main center are gone, the window replaces them.
+
+use uo;
+use os;
+
+include ":testbed:testbedmenu";
+
+program testbed_gatelist( who, unused gate )
+
+	Detach();	// a build from the window takes minutes: don't hold up every other item use meanwhile
+	return TBM_Open( who );
+
+endprogram

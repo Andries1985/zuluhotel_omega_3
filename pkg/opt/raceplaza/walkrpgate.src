@@ -1,0 +1,30 @@
+// The roleplayers' gate in the race plaza: the same two steps as the roleplayer stone (join, then a starting class),
+// one after the other. The player stays in the plaza and chooses a race afterwards. 2026-12-16.
+
+use uo;
+use os;
+
+program raceplaza_walkrpgate( who, unused gate )
+
+	if( who.isA( POLCLASS_NPC ) )
+		return 0;
+	endif
+	var busy_pid := CInt( GetObjProperty( who, "#PlazaRP" ) );
+	if( busy_pid )
+		var busy_script := GetProcess( busy_pid );
+		if( !busy_script.errortext )
+			return 0;	// the window is already open
+		endif
+	endif
+	SetObjProperty( who, "#PlazaRP", GetPid() );
+
+	if( !GetObjProperty( who, "IsRPer" ) )
+		Run_Script( ":roleplaying:rperstone", who );
+	endif
+	if( GetObjProperty( who, "IsRPer" ) )
+		Run_Script( ":roleplaying:rperstone", who );
+	endif
+	EraseObjProperty( who, "#PlazaRP" );
+	return 1;
+
+endprogram

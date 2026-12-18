@@ -70,6 +70,15 @@ program npcdeath(corpse)
 		Start_Script( ":broodkin:brooddeath", array{ corpse.x, corpse.y, corpse.z, corpse.realm, npctemplate, brood_side, CInt( GetObjProperty( corpse, "#Swallowed" ) ), CInt( GetObjProperty( corpse, "KilledBySerial" ) ), CInt( GetObjProperty( corpse, "LeaderSerial" ) ) } );
 	endif
 	
+	// 2026-12-17: an orc, goblin, kobold or minotaur died: who rises, what blows up, who feeds on it (:orcs:orcdeath)
+	if( GetObjProperty( corpse, "Clan" ) and !GetObjProperty( corpse, "guardkill" ) and !GetObjProperty( corpse, "master" ) and !GetObjProperty( corpse, "summoned" ) )
+		var orc_tricks := GetObjProperty( corpse, "Tricks" );
+		if( !orc_tricks )
+			orc_tricks := "";
+		endif
+		Start_Script( ":orcs:orcdeath", array{ corpse, corpse.x, corpse.y, corpse.z, corpse.realm, npctemplate, GetObjProperty( corpse, "Clan" ), orc_tricks, CInt( GetObjProperty( corpse, "LeaderSerial" ) ) } );
+	endif
+
 	// For now we destory the horse.  
 	// This will just make it a boat piece, destroy it down 
 	if (GetObjProperty(corpse, "DismountOnDeath"))
@@ -301,6 +310,9 @@ program npcdeath(corpse)
 		endif
 	else
 		MakeLoot(corpse);
+		if( GetObjProperty( corpse, "GoldDropped" ) )	// 2026-12-17: what Nix lost on the run comes off his own purse
+			ConsumeSubstance( corpse, 0x0EED, CInt( GetObjProperty( corpse, "GoldDropped" ) ) );
+		endif
 		RegisterNPC(corpse);
 	endif
 

@@ -16,7 +16,8 @@
 //                     they are in its pack, so they drop with its corpse. At most 25 in its life.
 //   Devours i1        absorbs a monster corpse within 2 tiles (not a player's, a pet's or a hireling's): heals 10% of max HP and max HP
 //                     rises 10% of its original value, up to +50%. The corpse's loot drops on the ground.
-//   AcidPools i1      1 in 6 per hit taken: a pool of acid where it stands (pkg/opt/slimes, 30 seconds)
+//   AcidPools i1      1 in 6 per hit taken: a pool of acid where it stands (pkg/opt/slimes, 30 seconds); i2 = under whoever hit it
+//                     (2026-12-17, needs HitHook i1)
 //   ShedsSlimes i1    at 75% HP two tier 3 slimes, at 50% and at 25% two tier 7 slimes; they drop nothing and
 //                     die off after 5 minutes
 //   LesserCopies iN   creates N lesserparoxysmus beside it once; each carries CProp LeaderSerial and removes
@@ -30,7 +31,9 @@
 //                     when it is gone
 //   Eyes i1           the Matriarch: its gaze is one of its eyes (include/gazereyes.inc, through its spell casts),
 //                     so the timed gaze here is skipped
-//   ReflectEvery iN   reflects the next spell cast at it (CProp mr), renewed N seconds after the last one is used
+//   ReflectEvery iN   reflects the next spell cast at it (CProp mr), renewed N seconds after the last one is used; ready from the
+//                     first second (2026-12-17)
+// 2026-12-17 (orc clans): CProp Tricks also takes the words of orcabilities.inc, and CProp SayThralls gives Thralls its own words
 //
 // The including AI provides the global `me` (the NPC) as every AI script here does.
 
@@ -50,6 +53,7 @@ include ":attributes:npcvitals";	// SetNpcVitalOverride (Devours)
 include ":plaguebeast:include/plaguelord";	// PlagueLordTick (PlaguePuzzle)
 include "include/gazergaze";		// 2026-12-14: GazerGaze (GazeEvery)
 include "ai/combat/broodabilities";	// 2026-12-15: CProp Tricks, the Broodkin abilities
+include "ai/combat/orcabilities";	// 2026-12-17: the words of the orc clans
 
 const NPCABIL_SPIT_ROLL      := 25;
 const NPCABIL_SPIT_RANGE     := 2;
@@ -89,6 +93,7 @@ function NpcAbil()
 	npcabil_flags.+eyes      := CInt( GetObjProperty( me, "Eyes" ) );
 	npcabil_flags.+reflect   := CInt( GetObjProperty( me, "ReflectEvery" ) );
 	npcabil_flags.+brood     := BroodLoad();	// 2026-12-15: how many Tricks it has
+	npcabil_flags.+hithook   := CInt( GetObjProperty( me, "HitHook" ) );	// 2026-12-17
 	npcabil_flags.+any       := 0;
 	if( npcabil_flags.spit or npcabil_flags.ranged or npcabil_flags.fleesfire or npcabil_flags.swallows or npcabil_flags.devours )
 		npcabil_flags.any := 1;
@@ -131,11 +136,15 @@ function NpcAbilityCombatTick( na_opponent )
 	if( na.thralls )
 		NpcAbilThralls( na );
 	endif
+	if( na.hithook )
+		OrcHitsTaken( na );	// 2026-12-17
+	endif
 	if( na.reflect )
 		NpcAbilReflect( na );
 	endif
 	if( na.brood )
 		BroodCombatTick( na_opponent );	// 2026-12-15
+		OrcCombatTick( na_opponent );	// 2026-12-17
 	endif
 	if( !na_opponent )
 		return 1;
@@ -176,9 +185,9 @@ function NpcAbilityDamaged( na_ev )
 			endif
 		endif
 	endif
-	if( na.pools )
+	if( na.pools == 1 )	// 2026-12-17: i2 = OrcHitsTaken
 		if( RandomInt( NPCABIL_POOL_ROLL ) == 0 )
-			NpcAbilPool();
+			NpcAbilPool( me );
 		endif
 	endif
 	if( na.sheds )
@@ -223,8 +232,12 @@ function NpcAbilityIdleTick()
 	if( na.swallows )
 		NpcAbilSwallow();
 	endif
+	if( na.reflect )
+		NpcAbilReflect( na );	// 2026-12-17: the mirror is up before the fight starts
+	endif
 	if( na.brood )
 		BroodIdleTick();	// 2026-12-15
+		OrcIdleTick();		// 2026-12-17
 	endif
 	return 1;
 
@@ -303,15 +316,15 @@ function NpcAbilFleeFire( na_source )
 endfunction
 
 // ---- AcidPools
-function NpcAbilPool()
+function NpcAbilPool( na_where )
 
-	var na_here := ListItemsAtLocation( me.x, me.y, me.z, me.realm );
+	var na_here := ListItemsAtLocation( na_where.x, na_where.y, na_where.z, me.realm );
 	foreach na_item in na_here
 		if( na_item.objtype == 0x4000CF )
 			return 0;	// one pool a tile
 		endif
 	endforeach
-	var na_pool := CreateItemAtLocation( me.x, me.y, me.z, "acidpool", 1, me.realm );
+	var na_pool := CreateItemAtLocation( na_where.x, na_where.y, na_where.z, "acidpool", 1, me.realm );
 	if( !na_pool )
 		return 0;
 	endif
@@ -387,7 +400,7 @@ function NpcAbilDevour()
 				if( GetObjProperty( na_item, "master" ) or GetObjProperty( na_item, "WarriorForHire" ) or GetObjProperty( na_item, "OmegaMountOwner" ) )
 					na_owned := 1;
 				endif
-				if( !GetObjProperty( na_item, "rise" ) and !na_owned )
+				if( !GetObjProperty( na_item, "rise" ) and !GetObjProperty( na_item, "#Stirring" ) and !na_owned )	// 2026-12-17: #Stirring, an orc about to rise again
 					if( na_clock - CInt( GetObjProperty( na_item, "DeathTime" ) ) >= 3 )
 						var na_inside := EnumerateItemsInContainer( na_item );
 						foreach na_thing in na_inside
@@ -533,6 +546,9 @@ function NpcAbilThralls( na )
 		na_template := "seekerthrall";
 		na_call := " calls its thralls!*";
 	endif
+	if( GetObjProperty( me, "SayThralls" ) )	// 2026-12-17
+		na_call := " " + GetObjProperty( me, "SayThralls" ) + "*";
+	endif
 	PrintTextAbove( me, "*" + me.name + na_call );
 	var na_made := 0;
 	var na_n;
@@ -555,6 +571,12 @@ function NpcAbilReflect( na )
 	if( GetObjProperty( me, "mr" ) )
 		EraseObjProperty( me, "#ReflectGone" );
 		return 0;
+	endif
+	// 2026-12-17: the first one is there at once (it used to come N seconds into the first fight)
+	if( !GetObjProperty( me, "#ReflectUp" ) )
+		SetObjProperty( me, "#ReflectUp", 1 );
+		SetObjProperty( me, "mr", NPCABIL_REFLECT_CIRCLE );
+		return 1;
 	endif
 	var na_clock := ReadGameClock();
 	var na_gone := CInt( GetObjProperty( me, "#ReflectGone" ) );

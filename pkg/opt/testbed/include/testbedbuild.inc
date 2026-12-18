@@ -15,14 +15,18 @@ include "include/managers";
 include "include/constants/propids";
 
 const TB_SPAWNPOINT      := 0xA300;
-const TB_PER_SQUARE      := 24;
 const TB_RESPAWN_MINUTES := 5;		// counted from the monster's death (spawnpoint:spawndeath)
 
 // the low wooden fence, 6 high: nothing walks or flies through, arrows and spells pass over it
-const TB_FENCE_CORNER := 0x085C;	// south-east corner
-const TB_FENCE_EW     := 0x085D;	// north and south sides
-const TB_FENCE_NS     := 0x085E;	// west and east sides
-const TB_FENCE_POST   := 0x085F;	// north-west corner
+const TB_FENCE_EW := 0x085D;
+// iron bars, 20 high: they block sight for the server, yet you can look through them (the fence of .testarena)
+const TB_BARS_EW  := 0x0823;	// north sides
+const TB_BARS_NS  := 0x0821;	// west and east sides
+
+// 2026-12-17: champion arenas, 4 to a square in 2 x 2, each 40 x 40 inside, walled all round with the bars, 65 tiles apart
+const TB_ARENA_HALF := 20;		// the inside reaches from the middle -20 to +19
+const TB_ARENA_NEAR := 60;		// the middle of the first arena, from the corner of the square
+const TB_ARENA_FAR  := 165;		// the middle of the second
 
 // Squares the old city rules do not cover (they ignore the map), in the order they are used. Row 0 is free all along; in rows 1
 // and 2 columns 8 and 9 lie on old Minoc. From column 18 on the light rules make it dark.
@@ -64,14 +68,37 @@ endfunction
 function TB_SectionsFor( tb_word )
 
 	tb_word := Lower( tb_word );
+	// 2026-12-17: a slay type first, as the designers group them: "orc" = orcs, goblins, kobolds and minotaurs together
+	var tb_type := TB_TypeOfWord( tb_word );
+	if( tb_type != "" )
+		var tb_types := TB_SectionTypes();
+		var tb_typed := array{};
+		foreach tb_section in ( TB_AllSections() )
+			if( tb_types[tb_section] == tb_type )
+				tb_typed.append( tb_section );
+			endif
+		endforeach
+		return tb_typed;
+	endif
+	// one part of a slay type; a clan's own name works too (.testbed build pitforge)
 	case( tb_word )
-		"broodkin":	return array{ "Terathan", "Ophidian", "RedSolen", "BlackSolen", "Naga" };
 		"solen":	return array{ "RedSolen", "BlackSolen" };
+		"orcclans":	return array{ "Bloodspike", "Mirefang", "Whitepelt", "Sandjaw", "Fangbreaker", "Gravechant", "Redmask", "Pitforge", "Marrowmaw", "OrcKing" };
+		"goblin":
+		"goblins":	return array{ "Gutterknife", "Sootfinger", "Howlpack", "Rotcap", "GoblinMother" };
+		"kobold":
+		"kobolds":	return array{ "Deepdelve", "Rattletrap", "RidgeRiders", "Wyrmsworn", "KoboldVoice" };
+		"minotaur":
+		"minotaurs":	return array{ "Mazewarden", "Bronzehorn", "Bloodmad", "Asterion" };
 		"gazer":
 		"gazers":	return array{ "Beholder" };
 		"demon":
 		"demons":	return array{ "Daemon" };
+		// 2026-12-17: every template with CProp Type sChampion, in arenas (TB_BuildArenas)
+		"champion":
+		"champions":	return array{ "Champion" };
 	endcase
+
 	foreach tb_section in ( TB_AllSections() )
 		var tb_low := Lower( tb_section );
 		if( tb_low == tb_word or tb_low + "s" == tb_word )
@@ -79,6 +106,81 @@ function TB_SectionsFor( tb_word )
 		endif
 	endforeach
 	return array{};
+
+endfunction
+
+// 2026-12-17: the slay type of every section: the most common CProp Type of its monsters in npcdesc.cfg (a section without one keeps
+// its own name). Worked out once per script: the window asks often.
+var tb_section_types := 0;
+
+function TB_SectionTypes()
+
+	if( TypeOf( tb_section_types ) == "Dictionary" )
+		return tb_section_types;
+	endif
+	var tb_counts := dictionary;	// "section|type" -> how many monsters
+	var tb_order := array{};
+	foreach tb_group in ( TB_AllGroups() )
+		var tb_section := tb_group.section;
+		if( !( tb_section in tb_order ) )
+			tb_order.append( tb_section );
+		endif
+		var tb_spawns := tb_group.spawns;
+		foreach tb_line in tb_spawns
+			var tb_words := SplitWords( CStr( tb_line ) );
+			var tb_type := TB_SlayTypeOf( tb_words[1] );
+			if( tb_type != "" )
+				var tb_pair := tb_section + "|" + tb_type;
+				tb_counts[tb_pair] := CInt( tb_counts[tb_pair] ) + 1;
+			endif
+		endforeach
+	endforeach
+
+	var tb_result := dictionary;
+	var tb_best := dictionary;
+	foreach tb_known in tb_order
+		tb_result[tb_known] := tb_known;
+		tb_best[tb_known] := 0;
+	endforeach
+	foreach tb_pair in ( tb_counts.keys() )
+		var tb_cut := Find( tb_pair, "|", 1 );
+		var tb_owner := SubStr( tb_pair, 1, tb_cut - 1 );
+		if( tb_counts[tb_pair] > tb_best[tb_owner] )
+			tb_best[tb_owner] := tb_counts[tb_pair];
+			tb_result[tb_owner] := SubStr( tb_pair, tb_cut + 1, Len( tb_pair ) - tb_cut );
+		endif
+	endforeach
+	tb_section_types := tb_result;
+	return tb_result;
+
+endfunction
+
+// Every slay type the test bed can build, in the order of areagroups.cfg.
+function TB_SlayTypes()
+
+	var tb_types := TB_SectionTypes();
+	var tb_found := array{};
+	foreach tb_section in ( TB_AllSections() )
+		var tb_type := tb_types[tb_section];
+		if( !( tb_type in tb_found ) )
+			tb_found.append( tb_type );
+		endif
+	endforeach
+	return tb_found;
+
+endfunction
+
+// "orc" or "orcs" -> "Orc"; "" when the word is no slay type.
+function TB_TypeOfWord( tb_word )
+
+	tb_word := Lower( tb_word );
+	foreach tb_type in ( TB_SlayTypes() )
+		var tb_low := Lower( tb_type );
+		if( tb_low == tb_word or tb_low + "s" == tb_word )
+			return tb_type;
+		endif
+	endforeach
+	return "";
 
 endfunction
 
@@ -114,9 +216,12 @@ function TB_AllGroups()
 
 endfunction
 
-// The monsters of a section, weak to strong, each once: array of struct{ template, name }.
+// The monsters of a section, weak to strong, each once: array of struct{ template, name, boss }.
 function TB_MonstersOf( tb_section )
 
+	if( tb_section == "Champion" )
+		return TB_Champions();
+	endif
 	var tb_npcs := ReadConfigFile( "::npcdesc" );
 	var tb_seen := dictionary;
 	var tb_list := array{};
@@ -131,7 +236,7 @@ function TB_MonstersOf( tb_section )
 					tb_seen[tb_low] := 1;
 					var tb_elem := FindConfigElem( tb_npcs, tb_template );
 					if( tb_elem )
-						tb_list.append( struct{ "template" := tb_template, "name" := TB_ShortName( CStr( GetConfigString( tb_elem, "Name" ) ), tb_template ) } );
+						tb_list.append( struct{ "template" := tb_template, "name" := TB_ShortName( CStr( GetConfigString( tb_elem, "Name" ) ), tb_template ), "boss" := TB_IsBoss( tb_elem ) } );
 					endif
 				endif
 			endforeach
@@ -141,12 +246,75 @@ function TB_MonstersOf( tb_section )
 
 endfunction
 
-// "a Ratman Warrior" -> "Ratman Warrior". A personal name ("<random> ...") says nothing, so then the template's.
+// 2026-12-17: every champion, by the CProp Type sChampion of its template, by name: array of struct{ template, name, boss }.
+function TB_Champions()
+
+	var tb_npcs := ReadConfigFile( "::npcdesc" );
+	var tb_found := array{};
+	foreach tb_elem in tb_npcs
+		foreach tb_prop in ( GetConfigStringArray( tb_elem, "CProp" ) )
+			var tb_words := SplitWords( tb_prop );
+			if( tb_words.size() >= 2 )
+				if( tb_words[1] == "Type" and tb_words[2] == "sChampion" )
+					var tb_template := CStr( _tb_elem_iter );
+					var tb_name := TB_ShortName( CStr( GetConfigString( tb_elem, "Name" ) ), tb_template );
+					tb_found.append( array{ tb_name, tb_template } );
+				endif
+			endif
+		endforeach
+	endforeach
+	tb_found.sort( 1 );
+	var tb_list := array{};
+	foreach tb_entry in tb_found
+		tb_list.append( struct{ "template" := tb_entry[2], "name" := tb_entry[1], "boss" := 1 } );
+	endforeach
+	return tb_list;
+
+endfunction
+
+// A lesser boss, boss or super boss, by the CProps of its template.
+
+function TB_IsBoss( tb_elem )
+
+	var tb_props := GetConfigStringArray( tb_elem, "CProp" );
+	foreach tb_prop in tb_props
+		var tb_low := Lower( CStr( tb_prop ) );
+		if( Find( tb_low, "boss", 1 ) == 1 or Find( tb_low, "lesserboss", 1 ) == 1 or Find( tb_low, "superboss", 1 ) == 1 )
+			return 1;
+		endif
+	endforeach
+	return 0;
+
+endfunction
+
+// "a Ratman Warrior" -> "Ratman Warrior", and "<random> the Orc Archer" -> "Orc Archer (orcarcher)": several templates share such a
+// name, so the template tells them apart. A bare "<random>" says nothing, so then the template alone.
 function TB_ShortName( tb_name, tb_template )
 
-	if( Find( tb_name, "<", 1 ) or tb_name == "" )
+	var tb_at := Find( tb_name, "<random>", 1 );
+	if( !tb_at )
+		tb_name := TB_WithoutArticle( tb_name );
+		if( tb_name == "" )
+			return tb_template;
+		endif
+		return tb_name;
+	endif
+	var tb_before := "", tb_after := "";
+	if( tb_at > 1 )
+		tb_before := SubStr( tb_name, 1, tb_at - 1 );
+	endif
+	if( Len( tb_name ) > tb_at + 8 )
+		tb_after := TB_WithoutArticle( SubStr( tb_name, tb_at + 9, Len( tb_name ) - tb_at - 8 ) );	// 8 letters and a space
+	endif
+	if( tb_before + tb_after == "" )
 		return tb_template;
 	endif
+	return tb_before + tb_after + " (" + tb_template + ")";
+
+endfunction
+
+function TB_WithoutArticle( tb_name )
+
 	var tb_low := Lower( tb_name );
 	foreach tb_article in ( array{ "a ", "an ", "the " } )
 		var tb_len := Len( tb_article );
@@ -188,6 +356,7 @@ function TB_PlaceGate( tb_objtype, tb_x, tb_y, tb_kind, tb_name, tb_to_x, tb_to_
 	SetObjProperty( tb_gate, "DestY", tb_to_y );
 	SetObjProperty( tb_gate, "DestZ", tb_to_z );
 	SetObjProperty( tb_gate, "DestRealm", tb_to_realm );
+	TB_PaintGate( tb_gate );	// 2026-12-17
 	return tb_gate;
 
 endfunction
@@ -205,54 +374,71 @@ function TB_PlaceSpawnpoint( tb_template, tb_x, tb_y, tb_kind, tb_spread, tb_wan
 
 endfunction
 
-// The healer, the banker and the shops, 13 tiles south of the middle.
+// The healer, the banker, the innkeeper and the shops, 13 tiles south of the middle. 2026-12-17: innkeeper added (user).
 function TB_PlaceServices( tb_mx, tb_my )
 
-	var tb_people := array{ "healer", "Banker", "mage", "alchemist", "bowyer", "provisioner", "AnimalTrainer" };
+	var tb_people := array{ "healer", "Banker", "innkeeper", "mage", "alchemist", "bowyer", "provisioner", "AnimalTrainer" };
 	foreach tb_person in tb_people
 		TB_PlaceSpawnpoint( tb_person, tb_mx + ( _tb_person_iter - 4 ) * 4, tb_my + 13, "service", 0, 5, 1 );
 	endforeach
 
 endfunction
 
-// One pen: the fence, the monster, a pad in, a pad out, and the gate back to the center. Returns its record.
-function TB_PlacePen( tb_key, tb_col, tb_row, tb_monster )
+// 2026-12-17: the small center of a family square, in the lane just north of where you arrive: a healer and an innkeeper, for a
+// ghost or a quick logout. The shops and the banker stay in the main center only (every vendor is a running NPC).
+function TB_PlaceSquareCenter( tb_key )
 
-	var tb_mid := TB_CellMiddle( tb_key, tb_col, tb_row );
-	var tb_hub := TB_CellMiddle( tb_key, 2, 2 );
+	var tb_entry := TB_EntryOf( tb_key );
+	TB_PlaceSpawnpoint( "healer", tb_entry.x - 3, tb_entry.y - 6, "service", 0, 2, 1 );
+	TB_PlaceSpawnpoint( "innkeeper", tb_entry.x + 3, tb_entry.y - 6, "service", 0, 2, 1 );
+
+endfunction
+
+// One stall: its walls, the low fence, the monster, a pad in and a pad out. Returns the pen's record.
+// 2026-12-17: no more gate back to the main center at every pen (112 a square): the .testbed window does that.
+// tb_used holds TB_StallNumber of every stall in this square: neighbours share the wall between them, and the west one leaves it out.
+function TB_PlacePen( tb_key, tb_col, tb_row, tb_monster, tb_used )
+
+	var tb_mid := TB_PenMiddle( tb_key, tb_col, tb_row );
 	var tb_x0 := tb_mid.x - TB_PEN_LOW - 1, tb_x1 := tb_mid.x + TB_PEN_HIGH + 1;
 	var tb_y0 := tb_mid.y - TB_PEN_LOW - 1, tb_y1 := tb_mid.y + TB_PEN_HIGH + 1;
+	var tb_west := 0, tb_east := 0;
+	if( tb_col > 0 )
+		tb_west := tb_used.exists( TB_StallNumber( tb_col - 1, tb_row ) );
+	endif
+	if( tb_col < TB_COLS - 1 )
+		tb_east := tb_used.exists( TB_StallNumber( tb_col + 1, tb_row ) );
+	endif
 
 	var tb_n;
+	if( !tb_west )
+		TB_Place( TB_BARS_EW, tb_x0, tb_y0, "fence" );
+	endif
 	for( tb_n := tb_x0 + 1; tb_n <= tb_x1; tb_n := tb_n + 1 )
-		TB_Place( TB_FENCE_EW, tb_n, tb_y0, "fence" );
+		TB_Place( TB_BARS_EW, tb_n, tb_y0, "fence" );
 		if( tb_n < tb_x1 )
 			TB_Place( TB_FENCE_EW, tb_n, tb_y1, "fence" );
 		endif
 	endfor
-	for( tb_n := tb_y0 + 1; tb_n <= tb_y1; tb_n := tb_n + 1 )
-		TB_Place( TB_FENCE_NS, tb_x0, tb_n, "fence" );
-		if( tb_n < tb_y1 )
-			TB_Place( TB_FENCE_NS, tb_x1, tb_n, "fence" );
+	for( tb_n := tb_y0 + 1; tb_n <= tb_y1 + TB_BOOTH; tb_n := tb_n + 1 )
+		TB_Place( TB_BARS_NS, tb_x0, tb_n, "fence" );
+		if( !tb_east )
+			TB_Place( TB_BARS_NS, tb_x1, tb_n, "fence" );
 		endif
 	endfor
-	TB_Place( TB_FENCE_POST, tb_x0, tb_y0, "fence" );
-	TB_Place( TB_FENCE_CORNER, tb_x1, tb_y1, "fence" );
 
-	TB_PlaceGate( TB_PAD, tb_mid.x, tb_y1 + 2, "pad", "Into the pen: " + tb_monster.name, tb_mid.x + 3, tb_mid.y + 5 );
+	var tb_pad := TB_PlaceGate( TB_PAD, tb_mid.x, tb_y1 + 2, "pad", "Into the pen: " + tb_monster.name, tb_mid.x + 3, tb_mid.y + 5 );
+	SetObjProperty( tb_pad, "TestBedSign", tb_monster.name );	// the keeper shows it to whoever walks by
 	TB_PlaceGate( TB_PAD, tb_mid.x, tb_mid.y + TB_PEN_HIGH, "pad", "Out of the pen", tb_mid.x, tb_y1 + 4 );
-	TB_PlaceGate( TB_GATE, tb_mid.x + 3, tb_y1 + 4, "gate", "Back to the center", tb_hub.x, tb_hub.y );
 
 	var tb_point := TB_PlaceSpawnpoint( tb_monster.template, tb_mid.x, tb_mid.y, "pen", 3, 5, TB_RESPAWN_MINUTES );
-	return struct{ "template" := tb_monster.template, "name" := tb_monster.name, "col" := tb_col, "row" := tb_row, "point" := CInt( tb_point.serial ) };
+	return struct{ "template" := tb_monster.template, "name" := tb_monster.name, "boss" := tb_monster.boss, "col" := tb_col, "row" := tb_row, "point" := CInt( tb_point.serial ) };
 
 endfunction
 
-// The spot outside a pen where its gate and .testbed <monster> bring you: 4 tiles south of the fence.
-function TB_PenSpot( tb_key, tb_pen )
+function TB_StallNumber( tb_col, tb_row )
 
-	var tb_mid := TB_CellMiddle( tb_key, tb_pen.col, tb_pen.row );
-	return struct{ "x" := tb_mid.x, "y" := tb_mid.y + TB_PEN_HIGH + 5 };
+	return tb_row * TB_COLS + tb_col;
 
 endfunction
 
@@ -267,81 +453,194 @@ function TB_Note( tb_key, tb_square )
 
 endfunction
 
-// Builds one square with up to 24 monsters. Returns its key, or "" when no square is free.
-function TB_BuildSquare( tb_family, tb_label, tb_monsters )
+// Which monster goes where: an array of squares, each an array of struct{ monster, col, row }. The weak ones start at the entry, in
+// the southern row, and go from west to east and then north. The bosses come last, in rows of their own with an empty stall between
+// them: some of their attacks (cave-ins, floods ...) do not care about walls.
+function TB_PlanSquares( tb_monsters )
+
+	var tb_plan := array{}, tb_cells := array{};
+	var tb_col := 0, tb_row := TB_ROWS - 1;
+	var tb_pass;
+	for( tb_pass := 0; tb_pass <= 1; tb_pass := tb_pass + 1 )
+		if( tb_col > 0 )
+			tb_col := 0;	// the bosses start a new row
+			tb_row := tb_row - 1;
+		endif
+		foreach tb_monster in tb_monsters
+			if( tb_monster.boss == tb_pass )
+				if( tb_row < 0 )
+					tb_plan.append( tb_cells );
+					tb_cells := array{};
+					tb_row := TB_ROWS - 1;
+				endif
+				tb_cells.append( struct{ "monster" := tb_monster, "col" := tb_col, "row" := tb_row } );
+				tb_col := tb_col + 1 + tb_pass;
+				if( tb_col >= TB_COLS )
+					tb_col := 0;
+					tb_row := tb_row - 1;
+				endif
+			endif
+		endforeach
+	endfor
+	if( tb_cells.size() )
+		tb_plan.append( tb_cells );
+	endif
+	return tb_plan;
+
+endfunction
+
+// Builds one square from its part of the plan. Returns its key, or "" when no square is free.
+function TB_BuildSquare( tb_family, tb_label, tb_sections, tb_cells )
 
 	var tb_key := TB_FreeSquare();
 	if( tb_key == "" )
 		return "";
 	endif
 	// noted first, so that .testbed remove can clear up after a build that was cut short
-	TB_Note( tb_key, struct{ "family" := tb_family, "label" := tb_label, "pens" := array{} } );
+	TB_Note( tb_key, struct{ "family" := tb_family, "label" := tb_label, "layout" := TB_LAYOUT, "sections" := tb_sections, "pens" := array{} } );
 
-	var tb_hub := TB_CellMiddle( tb_key, 2, 2 );
-	TB_PlaceServices( tb_hub.x, tb_hub.y );
+	var tb_used := dictionary;
+	foreach tb_cell in tb_cells
+		tb_used[ TB_StallNumber( tb_cell.col, tb_cell.row ) ] := 1;
+	endforeach
 	var tb_pens := array{};
-	var tb_cell := 0;
-	foreach tb_monster in tb_monsters
-		if( tb_cell == 12 )
-			tb_cell := 13;	// the center itself
-		endif
-		var tb_col := tb_cell % 5;
-		var tb_row := CInt( tb_cell / 5 );
-		tb_cell := tb_cell + 1;
-		var tb_pen := TB_PlacePen( tb_key, tb_col, tb_row, tb_monster );
-		tb_pens.append( tb_pen );
-		// the gates in the center stand like the pens around it
-		var tb_spot := TB_PenSpot( tb_key, tb_pen );
-		TB_PlaceGate( TB_GATE, tb_hub.x + ( tb_col - 2 ) * 4, tb_hub.y + ( tb_row - 2 ) * 4, "gate", tb_monster.name, tb_spot.x, tb_spot.y );
+	foreach tb_cell in tb_cells
+		tb_pens.append( TB_PlacePen( tb_key, tb_cell.col, tb_cell.row, tb_cell.monster, tb_used ) );
 		SleepMS( 20 );
 	endforeach
+	TB_PlaceSquareCenter( tb_key );	// 2026-12-17
 
-	TB_Note( tb_key, struct{ "family" := tb_family, "label" := tb_label, "pens" := tb_pens } );
+	TB_Note( tb_key, struct{ "family" := tb_family, "label" := tb_label, "layout" := TB_LAYOUT, "sections" := tb_sections, "pens" := tb_pens } );
 	return tb_key;
 
 endfunction
 
-// Builds every square of a family. Returns struct{ squares, monsters, missing }.
-function TB_BuildFamily( tb_family, tb_sections )
+// Builds every square of a family, all its sections together. Returns struct{ squares, monsters, missing }.
+function TB_BuildFamily( tb_family, tb_title, tb_sections )
 
 	TB_BuildLobby();
 	var tb_done := struct{ "squares" := 0, "monsters" := 0, "missing" := 0 };
+	var tb_monsters := array{};
 	foreach tb_section in tb_sections
-		var tb_monsters := TB_MonstersOf( tb_section );
-		var tb_count := CInt( ( tb_monsters.size() + TB_PER_SQUARE - 1 ) / TB_PER_SQUARE );
-		var tb_part;
-		for( tb_part := 1; tb_part <= tb_count; tb_part := tb_part + 1 )
-			var tb_some := array{};
-			var tb_n;
-			for( tb_n := ( tb_part - 1 ) * TB_PER_SQUARE + 1; tb_n <= tb_part * TB_PER_SQUARE; tb_n := tb_n + 1 )
-				if( tb_n <= tb_monsters.size() )
-					tb_some.append( tb_monsters[tb_n] );
-				endif
-			endfor
-			var tb_label := TB_SectionName( tb_section );
-			if( tb_count > 1 )
-				tb_label := tb_label + " " + tb_part;
-			endif
-			if( TB_BuildSquare( tb_family, tb_label, tb_some ) == "" )
-				tb_done.missing := tb_done.missing + tb_some.size();
-			else
-				tb_done.squares := tb_done.squares + 1;
-				tb_done.monsters := tb_done.monsters + tb_some.size();
-			endif
-		endfor
+		var tb_some := TB_MonstersOf( tb_section );
+		foreach tb_monster in tb_some
+			tb_monsters.append( tb_monster );
+		endforeach
+	endforeach
+	if( tb_sections.size() == 1 and tb_sections[1] == "Champion" )
+		tb_done := TB_BuildArenas( tb_family, tb_title, tb_sections, tb_monsters );
+		TB_PlaceCenterGates();
+		return tb_done;
+	endif
+	var tb_plan := TB_PlanSquares( tb_monsters );
+	foreach tb_cells in tb_plan
+
+		var tb_label := tb_title;
+		if( tb_plan.size() > 1 )
+			tb_label := tb_label + " " + _tb_cells_iter;
+		endif
+		if( TB_BuildSquare( tb_family, tb_label, tb_sections, tb_cells ) == "" )
+			tb_done.missing := tb_done.missing + tb_cells.size();
+		else
+			tb_done.squares := tb_done.squares + 1;
+			tb_done.monsters := tb_done.monsters + tb_cells.size();
+		endif
 	endforeach
 	TB_PlaceCenterGates();
 	return tb_done;
 
 endfunction
 
+// 2026-12-17: the champions, four arenas to a square. Returns struct{ squares, monsters, missing }.
+function TB_BuildArenas( tb_family, tb_title, tb_sections, tb_monsters )
+
+	var tb_done := struct{ "squares" := 0, "monsters" := 0, "missing" := 0 };
+	var tb_square_count := CInt( ( tb_monsters.size() + 3 ) / 4 );
+	var tb_n;
+	for( tb_n := 1; tb_n <= tb_square_count; tb_n := tb_n + 1 )
+		var tb_key := TB_FreeSquare();
+		var tb_first := ( tb_n - 1 ) * 4 + 1;
+		var tb_last := tb_n * 4;
+		if( tb_last > tb_monsters.size() )
+			tb_last := tb_monsters.size();
+		endif
+		if( tb_key == "" )
+			tb_done.missing := tb_done.missing + tb_last - tb_first + 1;
+		else
+			var tb_label := tb_title;
+			if( tb_square_count > 1 )
+				tb_label := tb_label + " " + tb_n;
+			endif
+			// noted first, so that .testbed remove can clear up after a build that was cut short
+			TB_Note( tb_key, struct{ "family" := tb_family, "label" := tb_label, "layout" := TB_LAYOUT, "arena" := 1, "sections" := tb_sections, "pens" := array{} } );
+			var tb_pens := array{};
+			var tb_m;
+			for( tb_m := tb_first; tb_m <= tb_last; tb_m := tb_m + 1 )
+				tb_pens.append( TB_PlaceArena( tb_key, tb_m - tb_first, tb_monsters[tb_m] ) );
+				SleepMS( 20 );
+			endfor
+			TB_PlaceSquareCenter( tb_key );
+			TB_Note( tb_key, struct{ "family" := tb_family, "label" := tb_label, "layout" := TB_LAYOUT, "arena" := 1, "sections" := tb_sections, "pens" := tb_pens } );
+			tb_done.squares := tb_done.squares + 1;
+			tb_done.monsters := tb_done.monsters + tb_pens.size();
+		endif
+	endfor
+	return tb_done;
+
+endfunction
+
+// One arena (slot 0 to 3: north-west, north-east, south-west, south-east): bars all round, a pad in from the south and a pad out.
+// The pen record carries its middle, its half size and the spot in front of it (TB_PenSpot, TB_PenAround, the keeper).
+function TB_PlaceArena( tb_key, tb_slot, tb_monster )
+
+	var tb_corner := TB_CornerOf( tb_key );
+	var tb_mx := tb_corner.x + TB_ARENA_NEAR, tb_my := tb_corner.y + TB_ARENA_NEAR;
+	if( tb_slot % 2 )
+		tb_mx := tb_corner.x + TB_ARENA_FAR;
+	endif
+	if( tb_slot >= 2 )
+		tb_my := tb_corner.y + TB_ARENA_FAR;
+	endif
+	var tb_x0 := tb_mx - TB_ARENA_HALF - 1, tb_x1 := tb_mx + TB_ARENA_HALF;
+	var tb_y0 := tb_my - TB_ARENA_HALF - 1, tb_y1 := tb_my + TB_ARENA_HALF;
+
+	var tb_n;
+	for( tb_n := tb_x0; tb_n <= tb_x1; tb_n := tb_n + 1 )
+		TB_Place( TB_BARS_EW, tb_n, tb_y0, "fence" );
+		TB_Place( TB_BARS_EW, tb_n, tb_y1, "fence" );
+	endfor
+	for( tb_n := tb_y0 + 1; tb_n < tb_y1; tb_n := tb_n + 1 )
+		TB_Place( TB_BARS_NS, tb_x0, tb_n, "fence" );
+		TB_Place( TB_BARS_NS, tb_x1, tb_n, "fence" );
+	endfor
+
+	var tb_pad := TB_PlaceGate( TB_PAD, tb_mx, tb_y1 + 2, "pad", "Into the arena: " + tb_monster.name, tb_mx + 3, tb_y1 - 5 );
+	SetObjProperty( tb_pad, "TestBedSign", tb_monster.name );	// the keeper shows it to whoever walks by
+	TB_PlaceGate( TB_PAD, tb_mx, tb_y1 - 1, "pad", "Out of the arena", tb_mx, tb_y1 + 4 );
+
+	var tb_point := TB_PlaceSpawnpoint( tb_monster.template, tb_mx, tb_my, "pen", 3, 15, TB_RESPAWN_MINUTES );
+	SetObjProperty( tb_point, "TestBedHalf", TB_ARENA_HALF );	// the keeper lets it roam the whole arena
+	return struct{ "template" := tb_monster.template, "name" := tb_monster.name, "boss" := tb_monster.boss, "col" := tb_slot, "row" := -1,
+		"point" := CInt( tb_point.serial ), "midx" := tb_mx, "midy" := tb_my, "half" := TB_ARENA_HALF, "spotx" := tb_mx, "spoty" := tb_y1 + 5 };
+
+endfunction
+
 function TB_SectionName( tb_section )
+
 
 	case( tb_section )
 		"RedSolen":	return "Red Solen";
 		"BlackSolen":	return "Black Solen";
 		"Beholder":	return "Gazers";
+		"RidgeRiders":	return "Ridge Riders";
+		"OrcKing":	return "King of the orcs";
+		"GoblinMother":	return "Mother of the goblins";
+		"KoboldVoice":	return "Voice of the kobolds";
+		"Champion":	return "Champions";
+		"BrigantsCrew":	return "Brigant's Crew";	// 2026-12-18: troll tribes
+		"Wakened":	return "The Wakened";
 	endcase
+
 	return tb_section;
 
 endfunction
@@ -353,16 +652,17 @@ function TB_BuildLobby()
 	if( tb_all.exists( TB_LOBBY ) )
 		return 0;
 	endif
-	TB_Note( TB_LOBBY, struct{ "family" := "lobby", "label" := "Main center", "pens" := array{} } );
-	var tb_mid := TB_CellMiddle( TB_LOBBY, 2, 2 );
+	TB_Note( TB_LOBBY, struct{ "family" := "lobby", "label" := "Main center", "layout" := TB_LAYOUT, "sections" := array{}, "pens" := array{} } );
+	var tb_mid := TB_EntryOf( TB_LOBBY );
 	TB_PlaceServices( tb_mid.x, tb_mid.y );
 	TB_PlaceGate( TB_GATE, tb_mid.x, tb_mid.y + 6, "gate", "To Shandalaar", TB_EXIT_X, TB_EXIT_Y, TB_EXIT_Z, TB_EXIT_REALM );
 	return 1;
 
 endfunction
 
-// The gates between the squares, all new: in the main center one to every square, in rows of 9 north of where you arrive; in
-// each square one to the main center and one to every other square of its family.
+// The gates between the squares, all new: at the entry of each square one white ring to the main center. 2026-12-17: the moongate
+// to every family in the main center and the gates between the squares of one family are gone; the .testbed window (or a double
+// click on any moongate) goes everywhere. The main center keeps only its gate to Shandalaar (kind "gate").
 function TB_PlaceCenterGates()
 
 	var tb_all := TB_Squares();
@@ -372,33 +672,36 @@ function TB_PlaceCenterGates()
 			tb_used.append( tb_key );
 		endif
 	endforeach
-	var tb_lobby := TB_CellMiddle( TB_LOBBY, 2, 2 );
+	var tb_home := TB_EntryOf( TB_LOBBY );
 
-	TB_ClearKind( TB_LOBBY, "link" );
-	foreach tb_key in tb_used
-		var tb_there := TB_CellMiddle( tb_key, 2, 2 );
-		var tb_n := _tb_key_iter - 1;
-		var tb_square := tb_all[tb_key];
-		TB_PlaceGate( TB_GATE, tb_lobby.x + ( tb_n % 9 - 4 ) * 4, tb_lobby.y - 4 - CInt( tb_n / 9 ) * 4, "link", tb_square.label, tb_there.x, tb_there.y );
-	endforeach
-
+	TB_ClearKind( TB_LOBBY, "link" );	// the family moongates of a test bed built before 2026-12-17
 	foreach tb_key in tb_used
 		TB_ClearKind( tb_key, "link" );
-		var tb_mid := TB_CellMiddle( tb_key, 2, 2 );
-		var tb_square := tb_all[tb_key];
-		TB_PlaceGate( TB_GATE, tb_mid.x - 4, tb_mid.y - 12, "link", "Main center", tb_lobby.x, tb_lobby.y );
-		var tb_step := 0;
-		foreach tb_other_key in tb_used
-			var tb_other := tb_all[tb_other_key];
-			if( tb_other_key != tb_key and tb_other.family == tb_square.family and tb_step < 8 )
-				var tb_there := TB_CellMiddle( tb_other_key, 2, 2 );
-				// four to the east of it, then a second row behind those
-				TB_PlaceGate( TB_GATE, tb_mid.x + ( tb_step % 4 ) * 4, tb_mid.y - 12 - CInt( tb_step / 4 ) * 4, "link", tb_other.label, tb_there.x, tb_there.y );
-				tb_step := tb_step + 1;
-			endif
-		endforeach
+		var tb_corner := TB_CornerOf( tb_key );
+		TB_PlaceGate( TB_GATE, tb_corner.x + 1, tb_corner.y + TB_ENTRY_Y + 4, "link", "Main center", tb_home.x, tb_home.y );
 	endforeach
 	return tb_used.size();
+
+endfunction
+
+// "Broodkin 2" -> "Broodkin": the label without the number of the square.
+function TB_FamilyTitle( tb_square )
+
+	var tb_words := SplitWords( CStr( tb_square.label ) );
+	var tb_last := tb_words.size();
+	if( tb_last > 1 )
+		if( CInt( tb_words[tb_last] ) )
+			tb_words.erase( tb_last );
+		endif
+	endif
+	var tb_title := "";
+	foreach tb_word in tb_words
+		if( tb_title != "" )
+			tb_title := tb_title + " ";
+		endif
+		tb_title := tb_title + tb_word;
+	endforeach
+	return tb_title;
 
 endfunction
 
@@ -425,7 +728,7 @@ function TB_ClearSquare( tb_key )
 			if( tb_key == TB_LOBBY )
 				TB_SendOut( tb_mob );
 			else
-				TB_SendToCenter( tb_mob, TB_LOBBY );
+				TB_SendToCenter( tb_mob );
 			endif
 		endif
 	endforeach
@@ -476,21 +779,37 @@ function TB_RemoveFamily( tb_family )
 
 endfunction
 
-// The pen of the cell somebody stands in, or 0.
+// The pen whose stall somebody stands in, or 0.
 function TB_PenAround( tb_who )
 
 	var tb_key := TB_SquareOf( tb_who );
 	if( tb_key == "" )
 		return 0;
 	endif
-	var tb_corner := TB_CornerOf( tb_key );
-	var tb_col := CInt( ( tb_who.x - tb_corner.x ) / TB_CELL );
-	var tb_row := CInt( ( tb_who.y - tb_corner.y ) / TB_CELL );
 	var tb_all := TB_Squares();
 	var tb_square := tb_all[tb_key];
+	if( tb_square.arena )
+		// 2026-12-17: inside an arena or just in front of it
+		var tb_arenas := tb_square.pens;
+		foreach tb_arena in tb_arenas
+			var tb_reach := CInt( tb_arena.half ) + 8;
+			var tb_dx := tb_who.x - CInt( tb_arena.midx ), tb_dy := tb_who.y - CInt( tb_arena.midy );
+			if( tb_dx >= -tb_reach and tb_dx <= tb_reach and tb_dy >= -tb_reach and tb_dy <= tb_reach )
+				return tb_arena;
+			endif
+		endforeach
+		return 0;
+	endif
+	var tb_stall := TB_StallAt( tb_key, tb_who.x, tb_who.y );
+	if( !tb_stall )
+		return 0;
+	endif
+	if( CInt( tb_square.layout ) != TB_LAYOUT )
+		return 0;
+	endif
 	var tb_pens := tb_square.pens;
 	foreach tb_pen in tb_pens
-		if( tb_pen.col == tb_col and tb_pen.row == tb_row )
+		if( tb_pen.col == tb_stall.col and tb_pen.row == tb_stall.row )
 			return tb_pen;
 		endif
 	endforeach

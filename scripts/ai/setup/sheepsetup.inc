@@ -15,6 +15,7 @@ if (!me.backpack)
 	EquipItem(me, newbackpack);
 	if (!Random(100) )
 		me.color := 1109;
+		me.truecolor := 1109;	// 2026-12-17: a dispel turned it back into a white sheep
 		setobjproperty(me,"color",1109);
 	endif
 if (GetObjProperty(me, "customnpc"))

@@ -1,5 +1,5 @@
 // banwatch.src -- one background script that keeps banned players out of every
-// kind of house. Started once at boot by scripts/misc/runalways.src.
+// kind of house. Started once at boot by scripts/start.src.
 //
 // 2026-12-14: replaces the invisible ban tiles. A deed or custom house already
 // puts a banned player out the moment they step in (walkOn.src, through the

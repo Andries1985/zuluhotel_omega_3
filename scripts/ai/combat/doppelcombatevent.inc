@@ -10,10 +10,12 @@ function process_combat_event(ev)
 			check_for_change();
                        	if (will_cast)
                        		if ( (GetHP(me) < (GetMaxHP(me)/2)) and !(GetObjProperty( me , "Type" ) == "Undead" ) )
-                                	CastSpell(me,me,"gheal");
-					if( me.poisoned )
-						CastSpell(me,me,"cure");
-                       			endif
+                                	if( MayHealItself( me ) )	// 2026-12-17 (npcboosts.inc)
+	                                	CastSpell(me,me,"gheal");
+						if( me.poisoned )
+							CastSpell(me,me,"cure");
+	                       			endif
+                                	endif
                        		endif
                        	endif
                         if ((GetHP(me) * 100/GetMaxHP(me)) < flee_point)

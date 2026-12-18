@@ -18,6 +18,7 @@ include "include/starteqp";
 include "include/NameChecker";
 include "include/client";
 include "include/time";
+include ":raceplaza:raceplaza";	// 2026-12-16: new characters start in the race plaza
 
 program oncreate(who,skillids)
 
@@ -61,16 +62,27 @@ program oncreate(who,skillids)
     SetObjProperty(who, "DiscordID", who.acct.getprop("DiscordID"));
     // The starting area
 
-	var move := MoveObjectToLocation( who, 1261, 1841, 61, "britannia_alt", MOVEOBJECT_FORCELOCATION);
+	// 2026-12-16: the race plaza, once its map is there and .raceplaza build has placed the guides; the old race room until then
+	var in_plaza := PLAZA_IsReady();
+	var move;
+	if( in_plaza )
+		move := MoveObjectToLocation( who, PLAZA_START_X, PLAZA_START_Y, 0, PLAZA_REALM, MOVEOBJECT_FORCELOCATION );
+	else
+		move := MoveObjectToLocation( who, 1261, 1841, 61, "britannia_alt", MOVEOBJECT_FORCELOCATION);
+	endif
 	if(!move)
 		Print("Move errortext " + move);
 	endif
 	
     SendSysMessage(who, "Welcome to Zuluhotel Omega!", 3, 67);
 	sleep(2);
-    SendSysMessage(who, "Please read the rules and then walk into a racegate in order to start playing.", 3, 67);
-    sleep(2);
-    SendSysMessage(who, "Do not forget to use the boost stone in front of you!", 3, 2595);
+    if( in_plaza )
+        SendSysMessage(who, "Talk to the shade beside you, or follow a path to one of the squares and choose your race.", 3, 67);
+    else
+        SendSysMessage(who, "Please read the rules and then walk into a racegate in order to start playing.", 3, 67);
+        sleep(2);
+        SendSysMessage(who, "Do not forget to use the boost stone in front of you!", 3, 2595);
+    endif
 
     // For the hair system
     SetObjProperty(who, "HairColour", CInt((GetEquipmentByLayer(who, LAYER_HAIR).color)));	

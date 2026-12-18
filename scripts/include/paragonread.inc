@@ -81,10 +81,17 @@ function ParagonKarmaFameMultiplier( pr_obj )
 
 endfunction
 
-// A paragon never flees: its flee point is 0% of its hit points.
+// A paragon never flees: its flee point is 0% of its hit points. 2026-12-17: nor does a boss of any rank, and anybody else flees once
+// (CProp "#HasFled", set by flee() in fight.inc / chaosfight.inc).
 function ParagonFleePoint( pr_npc, pr_flee_point )
 
 	if( ParagonInfo( pr_npc ) )
+		return 0;
+	endif
+	if( GetObjProperty( pr_npc, "#HasFled" ) )
+		return 0;
+	endif
+	if( GetObjProperty( pr_npc, "LesserBoss" ) or GetObjProperty( pr_npc, "Boss" ) or GetObjProperty( pr_npc, "SuperBoss" ) or GetObjProperty( pr_npc, "Champion" ) )
 		return 0;
 	endif
 	return pr_flee_point;

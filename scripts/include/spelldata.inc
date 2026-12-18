@@ -331,6 +331,12 @@ function can_cast( me, circle )
 
 	if(me.dead) return 0; endif
 
+	// 2026-12-17: no casting with the house design tool open; a recall out of it left the player concealed or stuck.
+	if( me.house_editing )
+		SendSysMessage( me, "Close the house design tool first.", color := 33 );
+		return 0;
+	endif
+
 	// 2026-09-22: a wand cast (magicwands.src sets #WandCast for 30 s) skips the
 	// circle limit: classic wands, any character, the charge is the cost.
 	if( CInt( GetObjProperty( me, "#WandCast" ) ) >= ReadGameClock() )

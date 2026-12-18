@@ -5,6 +5,7 @@ include "include/client";
 include "include/classes";
 include "rper";
 include ":adminpanel:include/adminpanel";
+include ":zuluitems:raceset";	// 2026-12-18: RaceStatsGive, so a starting class keeps the race's stat boost
 
 program OnUse_RPerFactionStone(who, unused newstone)
 
@@ -122,6 +123,13 @@ program OnUse_RPerFactionStone(who, unused newstone)
         SetBaseIntelligence(who, 100);
 	    SetBaseDexterity(who, 100);
 
+        // 2026-12-18: the 100s above wiped the race's +10 while "RaceStats" still said it was given, so it never came back.
+        // Give it again on top of the new 100s.
+        if( who.title_race )
+            EraseObjProperty( who, "RaceStats" );
+            RaceStatsGive( who );
+        endif
+
         AssignClasse( who );
 
         selectedclass := GetObjProperty(who, "RPerStartClass");
@@ -215,8 +223,8 @@ program OnUse_RPerFactionStone(who, unused newstone)
                 "If you choose to be insane, do so, but then you have to kill everyone, you can't make exceptions.",
                 "If you choose to kill, choose a reason and don't kill people that don't satisfy those reasons.",
                 "TLDR: Pick a role and stick with it. Stay in character and don't AFK macro!",
-                "Roleplayers have their own town [Randorin]",
-                "This town is only accessible to [RPers].",
+                "Roleplayers have their own city: Randorin.",
+                "New [RPers] wake up there once they choose a race.",
                 "Remember to always stay in character or use,",
                 "[OoC] Out of character tags when necessary.",
                 "For more info head over to the Discord,",
@@ -241,7 +249,7 @@ program OnUse_RPerFactionStone(who, unused newstone)
                     who.name := who.name + " [RPer]";
                     //Needs to be fixed for new maps
                     //MoveObjectToLocation( who, 5227, 461, 16, "britannia", MOVEOBJECT_FORCELOCATION );
-                    SendSysMessage( who, "You have joined the [RPer] faction and have been sent to the town of Randorin!", FONT_NORMAL, 2595 );
+                    SendSysMessage( who, "You have joined the [RPer] faction!", FONT_NORMAL, 2595 );
                     break;
             endcase
         else

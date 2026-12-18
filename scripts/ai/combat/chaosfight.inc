@@ -4,8 +4,16 @@ include "include/random";
 include "ai/main/npcinfo";
 include "ai/main/lootblockers";
 include "include/npcboosts";
+include "ai/combat/heldtarget";	// 2026-12-17: HeldTarget
 
 function Fight( opponent )
+
+	// 2026-12-17: held by a taunt: whatever started this fight, it goes for that player (heldtarget.inc)
+	var hit_by;
+	var held := HeldTarget();
+	if (held)
+		opponent := held;
+	endif
 
 	if ((opponent.cmdlevel > 0) or (opponent.serial == me.serial))
         	setwarmode(0);
@@ -64,7 +72,7 @@ function Fight( opponent )
 				grabblocker();
 			endif
 
-		if (Random(50) == 1)
+		if (Random(50) == 1 and !HeldTarget())	// 2026-12-17: not under a taunt
 			PeaceMade();
 			look_around ();
 			return;
@@ -140,6 +148,22 @@ function Fight( opponent )
 		wasmoving := 1;
 	endcase
 
+	// 2026-12-17: a taunt holds it to one player (heldtarget.inc)
+	held := HeldTarget();
+	if (held)
+		if (held.serial != opponent.serial)
+			opponent := held;
+			SetOpponent(opponent);
+			turntoward(opponent);
+			oldx := opponent.x;
+			oldy := opponent.y;
+			oldd := distance(me,opponent);
+			loops := 0;
+			steps := 0;
+			wasmoving := 1;
+		endif
+	endif
+
 	in_combat_event_loop(opponent);
 
 	ev := wait_for_event( waittime );
@@ -147,8 +171,13 @@ function Fight( opponent )
 		SYSEVENT_DAMAGED:
 		SYSEVENT_ENGAGED:
 			if (ev.source)
+			  hit_by := ev.source;	// 2026-12-17: under a taunt its answer to a hit (a spell) goes to the taunter
+			  if (held)
+				ev.source := held;
+			  endif
 			  process_combat_event(ev);
-			  if (Random(6)==1)
+			  ev.source := hit_by;
+			  if (Random(6)==1 and !held)
 				if ((!ev.source.npctemplate) or (ev.source.script == "tamed") || GetObjProperty(ev.source, "NPCAttack"))
 					opponent := ev.source;
 			  		SetOpponent( opponent );
@@ -157,6 +186,7 @@ function Fight( opponent )
 			  endif
 			endif
 		        EVID_PEACEMADE:
+			EraseObjProperty(me, "#HeldBy");	// 2026-12-17
 			PeaceMade();
 			return;
 	endcase
@@ -169,19 +199,28 @@ endfunction
 
 function EnableCombatEvents()
 
-    EnableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED + EVID_PEACEMADE );
+    // 2026-12-17: EVID_PEACEMADE was added in here; its bits (0x206) overlap the other two, so the sum switched SYSEVENT_DAMAGED
+    // off and no monster noticed being hit while it fought. Our own EVID_ events arrive without being switched on
+    EnableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED );
 
 endfunction
 
 function DisableCombatEvents()
 
-    DisableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED + EVID_PEACEMADE );
+    DisableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED );
 
 endfunction
 
 function flee(opponent)
 
-	EraseObjProperty(me,"killme");
+	// 2026-12-17: at low health it runs away once, then fights to the end (flee_point stays 0, ParagonFleePoint). Also no longer
+	// erases "killme" here: a split slime that ran off could split again and never died off
+	if ( (GetHP(me) * 100/GetMaxHP(me)) < flee_point )
+		if ( !me.frozen and !me.paralyzed )
+			SetObjProperty(me,"#HasFled",1);
+			flee_point := 0;
+		endif
+	endif
 
 	if ( (me.script == "immobile") or (me.script == "immobilespell") or (me.frozen) or (me.paralyzed) )
 		sleep(1);
@@ -286,7 +325,9 @@ function runrandom(opponent, numruns := 2)
 		ev := wait_for_event(0);
 		if (ev)
 			case (ev.type)
-			EVID_PEACEMADE: return 1;
+			EVID_PEACEMADE:
+				EraseObjProperty(me, "#HeldBy");	// 2026-12-17
+				return 1;
 			SYSEVENT_DAMAGED:
 				process_combat_event(ev);
 				if (ev.source.serial == opponent.serial)

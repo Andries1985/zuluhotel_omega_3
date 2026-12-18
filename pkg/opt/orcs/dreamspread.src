@@ -1,0 +1,41 @@
+// dreamspread.src -- Meltzar's long sleep (2026-12-18): while he sleeps, one player near him falls asleep every second, and his troll
+// blood keeps working unless fire reached him in the last 15 seconds. parms: array{ Meltzar, range, seconds, seconds each one sleeps }
+
+use uo;
+use os;
+use util;
+
+include "include/attributes";
+include "include/orchurt";
+
+program dreamspread( parms )
+
+	var ds_by := parms[1], ds_range := CInt( parms[2] ), ds_secs := CInt( parms[3] ), ds_each := CInt( parms[4] );
+	var ds_n;
+	for( ds_n := 1; ds_n <= ds_secs; ds_n := ds_n + 1 )
+		if( !ds_by )
+			return 0;
+		endif
+		if( ds_by.dead )
+			return 0;
+		endif
+		var ds_awake := array{};
+		foreach ds_mob in OrcReached( ds_by.x, ds_by.y, ds_by.z, ds_range, ds_by.realm, 0, 0 )
+			if( !ds_mob.isA( POLCLASS_NPC ) and CInt( GetObjProperty( ds_mob, "#Asleep" ) ) < ReadGameClock() )
+				ds_awake.append( ds_mob );
+			endif
+		endforeach
+		if( ds_awake.size() )
+			Start_Script( ":orcs:trollsleep", array{ ds_awake[RandomInt( ds_awake.size() ) + 1], ds_each, 1, "falls into Meltzar's dream" } );
+		endif
+		if( ds_n % 2 == 0 )
+			if( ReadGameClock() - CInt( GetObjProperty( ds_by, "#FireHit" ) ) >= 15 )
+				HealDamage( ds_by, CInt( GetMaxHp( ds_by ) / 100 ) );
+			endif
+		endif
+		Sleep( 1 );
+	endfor
+	PrintTextAbove( ds_by, "*" + ds_by.name + " wakes*" );
+	return 1;
+
+endprogram

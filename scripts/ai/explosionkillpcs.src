@@ -32,47 +32,78 @@ program KillPlayers()
         
 endprogram
 
+// 2026-12-17: rewritten. It used to read "theammo", which is only set the first time the AI starts: after one scare (the AI restarts)
+// it ran from anybody within 4 tiles for good and made a new halberd with every step. Now: it backs off, and cornered for 50 steps it
+// takes a halberd (one, kept in its pack); when they leave it alone again it takes its bow back.
 function CloseDistance( opponent )
 
-    if ( (runaway < 100) or (!theammo) )
-    	if (distance(me, opponent) <= 4)
-		RunAwayFrom(opponent);
-		runaway := runaway +1;
-		if (runaway > 50)
-			runaway := 100;
-			var weaponone := GetEquipmentByLayer( me,  LAYER_HAND1 );
-			var weapontwo := GetEquipmentByLayer( me,  LAYER_HAND2 );
+	var apart := distance(me, opponent);
+	if (GetObjProperty(me, "#StowedBow"))
+		if (apart > 4)
+			DrawBow();
+			runaway := 0;
+			return 1;
+		elseif (apart > 1)
+			WalkToward( opponent );
+			return 0;
+		endif
+		return 1;
+	endif
 
-			var mypack := 0;
-			if (!getobjproperty(me,"serial"))
-				setobjproperty(me, "serial", me.serial);
-			endif
-			mypack := FindMyPack(me.serial);
-			if (weaponone)
-				moveitemtocontainer(weaponone,mypack);
-			endif
-			if (weapontwo)
-				moveitemtocontainer(weapontwo,mypack);
-			endif
-			weaponone := CreateItemInInventory(me.backpack,0x143e,1);
-			SetObjProperty(weaponone, "noloot", 1);
-			EquipItem(me,weaponone);
-            		RunToward( opponent );
+	if (apart <= 4)
+		RunAwayFrom(opponent);
+		runaway := runaway + 1;
+		if (runaway > 50)
+			runaway := 0;
+			DrawHalberd();
 		endif
 		return 0;
-    	else
-		runaway := 0;
-		return 1;
-    	endif
-    else
-	case (Distance( me, opponent ))
-        	1:
-        	0:
-            		return 1;
-        	default:
-            		WalkToward( opponent );
-            		return 0;
-    	endcase
-    endif
+	endif
+	runaway := 0;
+	return 1;
+
+endfunction
+
+function DrawHalberd()
+
+	var stowed := array{};
+	var weaponone := GetEquipmentByLayer( me, LAYER_HAND1 );
+	var weapontwo := GetEquipmentByLayer( me, LAYER_HAND2 );
+	if (weaponone)
+		if (MoveItemToContainer( weaponone, me.backpack ))
+			stowed.append( weaponone.serial );
+		endif
+	endif
+	if (weapontwo)
+		if (MoveItemToContainer( weapontwo, me.backpack ))
+			stowed.append( weapontwo.serial );
+		endif
+	endif
+	var halberd := FindObjtypeInContainer( me.backpack, 0x143e );
+	if (!halberd)
+		halberd := CreateItemInInventory( me.backpack, 0x143e, 1 );
+		SetObjProperty( halberd, "noloot", 1 );
+	endif
+	EquipItem( me, halberd );
+	SetObjProperty( me, "#StowedBow", stowed );
+	return 1;
+
+endfunction
+
+function DrawBow()
+
+	var halberd := GetEquipmentByLayer( me, LAYER_HAND2 );
+	if (halberd.objtype == 0x143e)
+		MoveItemToContainer( halberd, me.backpack );
+	endif
+	var stowed := GetObjProperty( me, "#StowedBow" );
+	foreach stowed_serial in stowed
+		var stowed_item := SystemFindObjectBySerial( CInt(stowed_serial) );
+		if (stowed_item)
+			EquipItem( me, stowed_item );
+		endif
+	endforeach
+	EraseObjProperty( me, "#StowedBow" );
+	return 1;
 
 endfunction

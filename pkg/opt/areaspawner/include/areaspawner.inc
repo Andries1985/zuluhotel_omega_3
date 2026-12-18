@@ -29,6 +29,7 @@ const AREASPAWNER_EVENT_CHESTS_CFG		:= ":areaspawner:eventareachests";
 
 const AREASPAWNER_ENTRY_MIN_CAP		:= 1;
 const AREASPAWNER_ENTRY_MAX_CAP		:= 200;
+const AREASPAWNER_BATCH_MAX_CAP		:= 50;	// 2026-12-17: most creatures one entry may bring back per timer
 const AREASPAWNER_PLACEMENT_MAX_TRIES		:= 20;
 const AREASPAWNER_PLACEMENT_RETRY_DELAY	:= 100;	// ms between placement tries, keeps a bad box from hammering the shard
 
@@ -48,6 +49,10 @@ const AREASPAWNER_HOME_Y			:= 1581;
 // catch-all in case a kick chain died or drifted, mirroring spawnpoint's
 // allspawner.src TimeBetweenAllSpawn (default there is 5 hours).
 const AREASPAWNER_SAFETYNET_INTERVAL		:= 4 * 3600;
+
+// 2026-12-17: an entry still marked refilling this many seconds after its due
+// time has lost its script; the sweep only restarts those, healthy timers run on.
+const AREASPAWNER_STUCK_GRACE			:= 300;
 
 // 2026-12-10: debug helper commented out with all its calls (no longer needed); uncomment the const, this function and the calls to trace again.
 //function AreaSpawnerDebug(msg)
@@ -120,15 +125,18 @@ function AreaSpawnerKindUsesBox(kind)
 endfunction
 
 
+// The last tile of each map: width and height from realm/<name>/realm.cfg, minus 1.
+// 2026-12-17: Ter Mur is 1280 x 4096. It had Ilshenar's 2304 x 1600 here, so ClampBoxToRealm
+// squeezed every box south of y 1600 onto the single row y = 1600.
 function AreaSpawnerRealmBounds(realm)
 	var bounds := struct;
 	case( Lower(realm) )
-		"britannia":		bounds := struct{"minx":=0,"maxx":=7167,"miny":=0,"maxy":=4094};
-		"britannia_alt":	bounds := struct{"minx":=0,"maxx":=7167,"miny":=0,"maxy":=4094};
-		"malas":		bounds := struct{"minx":=0,"maxx":=2560,"miny":=0,"maxy":=2048};
-		"tokuno":		bounds := struct{"minx":=0,"maxx":=1448,"miny":=0,"maxy":=1448};
-		"ilshenar":		bounds := struct{"minx":=0,"maxx":=2304,"miny":=0,"maxy":=1600};
-		"termur":		bounds := struct{"minx":=0,"maxx":=2304,"miny":=0,"maxy":=1600};
+		"britannia":		bounds := struct{"minx":=0,"maxx":=7167,"miny":=0,"maxy":=4095};
+		"britannia_alt":	bounds := struct{"minx":=0,"maxx":=7167,"miny":=0,"maxy":=4095};
+		"malas":		bounds := struct{"minx":=0,"maxx":=2559,"miny":=0,"maxy":=2047};
+		"tokuno":		bounds := struct{"minx":=0,"maxx":=1447,"miny":=0,"maxy":=1447};
+		"ilshenar":		bounds := struct{"minx":=0,"maxx":=2303,"miny":=0,"maxy":=1599};
+		"termur":		bounds := struct{"minx":=0,"maxx":=1279,"miny":=0,"maxy":=4095};
 		default:		bounds := struct{"minx":=0,"maxx":=0,"miny":=0,"maxy":=0};
 	endcase
 	return bounds;
@@ -208,6 +216,11 @@ function CreateAreaSpawner(realm, name, who, prefix := "areaspawner")
 endfunction
 
 
+// The whole spawner is one property, so SaveAreaSpawner writes every entry at once. 2026-12-17: never
+// hold a loaded record across anything that waits (a gump, a target, a Sleep - placing a creature can
+// sleep too) and then save it: whatever other scripts saved in between is lost. Load again after the
+// wait, and keep load + change + save inside set_critical( 1 ) so no other script runs between them.
+// set_critical does not help across a wait: the engine runs other scripts while this one sleeps.
 function LoadAreaSpawner(realm, name, prefix := "areaspawner")
 	var df := OpenAreaSpawnerDataFile(realm, DF_NO_CREATE, prefix);
 	if( !df || df == error )
@@ -277,12 +290,35 @@ function ClampEntryCount(value)
 endfunction
 
 
+// 2026-12-17: how many creatures an entry brings back each time its timer goes
+// off. Entries saved before this setting existed have no per_spawn and count as 1.
+function ClampEntryBatch(value)
+	value := CInt(value);
+	if( value < 1 )
+		value := 1;
+	elseif( value > AREASPAWNER_BATCH_MAX_CAP )
+		value := AREASPAWNER_BATCH_MAX_CAP;
+	endif
+	return value;
+endfunction
+
+
+// Seconds until this entry may spawn again (at least 1, for use as a Sleep).
+function AreaSpawnerEntryWait(entry)
+	var wait_left := CInt(entry.next_spawn_time) - ReadGameClock();
+	if( wait_left < 1 )
+		wait_left := 1;
+	endif
+	return wait_left;
+endfunction
+
+
 // overrides is only meaningful for source=="customnpc" - the full field set
 // is NewCustomNpcOverrides()'s shape (stats/appearance/protections/etc),
 // captured/edited via the Custom NPC editor and applied on top of the
 // scaffold template at placement time. Every other kind leaves it an empty
 // struct, unused.
-function AddAreaSpawnerEntry(byref record, source, ref, min_count, max_count, frequency, overrides := 0)
+function AddAreaSpawnerEntry(byref record, source, ref, min_count, max_count, frequency, overrides := 0, per_spawn := 1)
 	min_count := ClampEntryCount(min_count);
 	max_count := ClampEntryCount(max_count);
 	if( max_count < min_count )
@@ -301,12 +337,13 @@ function AddAreaSpawnerEntry(byref record, source, ref, min_count, max_count, fr
 	entry.+min		:= min_count;
 	entry.+max		:= max_count;
 	entry.+frequency	:= frequency;
+	entry.+per_spawn	:= ClampEntryBatch(per_spawn);	// creatures per timer
 	entry.+target		:= min_count + RandomInt(max_count-min_count+1);
 	entry.+serials		:= array{};
 	entry.+next_spawn_time	:= 0;
 	entry.+last_fail_time	:= 0;
 	entry.+refilling	:= 0;	// 1 while a areaspawnerentrytick chain is already in flight for this entry
-	entry.+config_error	:= "";	// set by TickAreaSpawnerEntry/FullRespawn when the problem won't fix itself by retrying (bad template, etc.)
+	entry.+config_error	:= "";	// set by areaspawnerentrytick/FullRespawn when the problem won't fix itself by retrying (bad template, etc.)
 	entry.+fail_cycles	:= 0;	// consecutive full-cycle placement failures - resets to 0 on any success
 	entry.+paused_reason	:= "";	// set once fail_cycles crosses AREASPAWNER_ENTRY_FAIL_THRESHOLD - pauses just this entry, not the whole spawner
 	entry.+overrides	:= overrides ? overrides : struct;	// customnpc stat overrides, see comment above
@@ -341,7 +378,7 @@ function FindAreaSpawnerEntryIndex(record, entry_id)
 endfunction
 
 
-function UpdateAreaSpawnerEntry(byref record, entry_id, source, ref, min_count, max_count, frequency, overrides := 0)
+function UpdateAreaSpawnerEntry(byref record, entry_id, source, ref, min_count, max_count, frequency, overrides := 0, per_spawn := 1)
 	var idx := FindAreaSpawnerEntryIndex(record, entry_id);
 	if( !idx )
 		return record;
@@ -364,6 +401,12 @@ function UpdateAreaSpawnerEntry(byref record, entry_id, source, ref, min_count, 
 	entry.min	:= min_count;
 	entry.max	:= max_count;
 	entry.frequency	:= frequency;
+	// entries saved before 2026-12-17 don't have the field yet; ".+" fails on one that exists
+	if( CInt(entry.per_spawn) > 0 )
+		entry.per_spawn := ClampEntryBatch(per_spawn);
+	else
+		entry.+per_spawn := ClampEntryBatch(per_spawn);
+	endif
 	if( overrides )
 		entry.overrides := overrides;
 	endif
@@ -383,32 +426,42 @@ function UpdateAreaSpawnerEntry(byref record, entry_id, source, ref, min_count, 
 	// a GM expects it to actually start trying again.
 	entry.fail_cycles := 0;
 	entry.paused_reason := "";
+	entry.config_error := "";	// 2026-12-17: a fixed template kept its old error, which could switch the spawner off again
 	entry.refilling := 0;
+	entry.next_spawn_time := 0;	// 2026-12-17: a staff edit fills right away, then the new timer applies
 
 	record.entries[idx] := entry;
 	return record;
 endfunction
 
 
-function DespawnAreaSpawnerEntryByIndex(byref record, idx)
-	var serials := record.entries[idx].serials;
+// 2026-12-17: empties the list of one entry (entry_id 0 = of all entries) and returns the serials that were in
+// it. Save the record before handing them to DespawnAreaSpawnerSerials: a chest reports itself gone while
+// DestroyItem is still running, and must find its serial already off the list, or it starts a refill.
+function TakeAreaSpawnerSerials(byref record, entry_id := 0)
+	var taken := array{};
+	var i;
+	for( i := 1; i <= record.entries.size(); i := i + 1 )
+		if( !entry_id || record.entries[i].id == entry_id )
+			var serials := record.entries[i].serials;
+			foreach serial in serials
+				taken.append(serial);
+			endforeach
+			record.entries[i].serials := array{};
+		endif
+	endfor
+	return taken;
+endfunction
+
+
+function DespawnAreaSpawnerSerials(serials)
 	foreach serial in serials
 		var obj := SystemFindObjectBySerial(serial);
 		if( obj )
 			AreaSpawnerDespawnObject(obj);
 		endif
 	endforeach
-	record.entries[idx].serials := array{};
-	return record;
-endfunction
-
-
-function RemoveAreaSpawnerEntryAndDespawn(byref record, entry_id)
-	var idx := FindAreaSpawnerEntryIndex(record, entry_id);
-	if( idx )
-		record := DespawnAreaSpawnerEntryByIndex(record, idx);
-	endif
-	return RemoveAreaSpawnerEntry(record, entry_id);
+	return 1;
 endfunction
 
 
@@ -570,7 +623,7 @@ endfunction
 // TEMPLATES is spawnpoint's forbidden NPC template list, keyed by npc template
 // name. Checking it against an item/chest template would just be a coincidental
 // name collision, never an intentional exclusion, so item/chestgroup sources
-// skip this entirely (see call sites in TickAreaSpawnerEntry/FullRespawn).
+// skip this entirely (see PlaceAreaSpawnerBatch).
 function IsAreaSpawnerTemplateForbidden(template)
 	var forbidden := GetGlobalProperty( PROPID_GLOBAL_SPAWNPOINTS_FORBIDDEN_TEMPLATES );
 	if( !forbidden )
@@ -1295,8 +1348,8 @@ endfunction
 
 // Dispatches to the NPC, custom-npc, or item placement path based on
 // entry.source, and normalizes each struct's differently-named payload field
-// (critter/item) to a common .obj - lets TickAreaSpawnerEntry/
-// FullRespawnAreaSpawner stay source-agnostic instead of branching at every
+// (critter/item) to a common .obj - lets
+// PlaceAreaSpawnerBatch stay source-agnostic instead of branching at every
 // call site. overrides is only read for source=="customnpc".
 function TryPlaceAreaSpawnerEntity(realm, box, source, template, allow_water := 0, overrides := 0)
 	if( source == "chestgroup" )
@@ -1316,72 +1369,98 @@ function TryPlaceAreaSpawnerEntity(realm, box, source, template, allow_water := 
 endfunction
 
 
-function TickAreaSpawnerEntry(realm, name, entry, box, prefix := "areaspawner", allow_water := 0)
-	// prune serials that no longer resolve (death, capture, taming, GM removal, etc.)
+// The serials that still exist (a death, capture or GM removal may not have been reported).
+function LiveAreaSpawnerSerials(serials)
 	var alive := array{};
-	var current_serials := entry.serials;
-	foreach serial in current_serials
+	foreach serial in serials
 		if( serial && SystemFindObjectBySerial(serial) )
 			alive.append(serial);
 		endif
 	endforeach
-	//if( alive.size() != current_serials.size() )
-		//AreaSpawnerDebug("'"+name+"' entry #"+CStr(entry.id)+" pruned "+CStr(current_serials.size()-alive.size())+" dead/gone serial(s), "+CStr(alive.size())+" remain");
-	//endif
-	entry.serials := alive;
+	return alive;
+endfunction
 
-	if( entry.serials.size() >= entry.target )
-		return entry;
+
+// 2026-12-17: puts one freshly placed creature/item on its entry's list, on a freshly loaded record, so nothing that
+// was saved while the placement slept is overwritten. Returns how many more the entry has room for, or -1 when it is
+// not wanted any more (spawner or entry deleted, entry full) - the caller then despawns it.
+// due is the next_spawn_time the caller claimed. If that has changed, or the spawner was switched off, staff stepped in
+// while the creature was being placed and the batch is void. 0 = a full respawn, which answers to neither.
+function RegisterAreaSpawnerObject(realm, name, prefix, entry_id, obj, due)
+	var record := LoadAreaSpawner(realm, name, prefix);
+	if( !record )
+		return -1;
+	endif
+	var idx := FindAreaSpawnerEntryIndex(record, entry_id);
+	if( !idx )
+		return -1;
 	endif
 
-	var clock := ReadGameClock();
-	if( clock < entry.next_spawn_time )
-		return entry;
-	endif
-
-	var template := ResolveAreaSpawnerTemplate(entry, prefix);
-	// forbidden-template check only means anything for npc/group sources -
-	// see IsAreaSpawnerTemplateForbidden's comment
-	var isnpcsource := (entry.source == "group" || entry.source == "npc" || entry.source == "customnpc");
-	if( !template || (isnpcsource && IsAreaSpawnerTemplateForbidden(template)) )
-		//AreaSpawnerDebug("'"+name+"' entry #"+CStr(entry.id)+" ("+entry.source+":"+CStr(entry.ref)+") could not resolve a template - forbidden or missing group/npc");
-		entry.last_fail_time := clock;
-		entry.next_spawn_time := clock + entry.frequency;
-		// won't fix itself by retrying - the group/npc has to actually exist
-		// in areagroups.cfg/npcdesc.cfg, or the entry has to be edited
-		entry.config_error := "could not resolve a template for "+entry.source+":"+CStr(entry.ref)+" - missing/forbidden";
-		return entry;
-	endif
-
-	var result := TryPlaceAreaSpawnerEntity(realm, box, entry.source, template, allow_water, entry.overrides);
-	if( !result.obj )
-		entry.last_fail_time := clock;
-		entry.next_spawn_time := clock + entry.frequency;
-		entry.config_error := result.config_error;
-
-		// only a genuine "couldn't find room" failure counts toward the
-		// pause threshold - a bad template is already handled (and won't
-		// get any less bad by retrying) via config_error above
-		if( !result.config_error )
-			entry.fail_cycles := entry.fail_cycles + 1;
-			if( entry.fail_cycles >= AREASPAWNER_ENTRY_FAIL_THRESHOLD )
-				entry.paused_reason := "couldn't place '"+template+"' after "+CStr(entry.fail_cycles)+" cycles in a row - box may not suit this template's MoveMode";
-				//AreaSpawnerDebug("'"+name+"' entry #"+CStr(entry.id)+" pausing - "+entry.paused_reason);
-			endif
+	var entry := record.entries[idx];
+	if( due )
+		if( !record.enabled || CInt(entry.next_spawn_time) != due )
+			return -1;
 		endif
-
-		return entry;
+	endif
+	if( entry.serials.size() >= entry.target )
+		return -1;
 	endif
 
+	TagAreaSpawnerObject(obj, realm, name, entry_id, prefix);
+	entry.serials.append(obj.serial);
 	entry.config_error := "";
 	entry.fail_cycles := 0;
 	entry.paused_reason := "";
-	TagAreaSpawnerObject(result.obj, realm, name, entry.id, prefix);
-	entry.serials.append(result.obj.serial);
-	entry.next_spawn_time := clock + entry.frequency;
-	//AreaSpawnerDebug("'"+name+"' entry #"+CStr(entry.id)+" now "+CStr(entry.serials.size())+"/"+CStr(entry.target));
+	record.entries[idx] := entry;
+	SaveAreaSpawner(realm, name, record, 0, prefix);
 
-	return entry;
+	return entry.target - entry.serials.size();
+endfunction
+
+
+// 2026-12-17: places up to how_many creatures/items for one entry, never past its target. Each rolls its own template
+// and spot, and is registered (and saved) the moment it stands in the world. entry is only read here: the caller loads
+// the record again afterwards. Run it inside set_critical( 1 ); it waits between placement tries, so other scripts run.
+// Returns struct{ placed, config_error, no_room_for }: config_error = will not fix itself by retrying (missing or
+// forbidden template), no_room_for = the template that found no spot.
+function PlaceAreaSpawnerBatch(realm, name, prefix, entry, box, allow_water, how_many, due, pause_ms := 0)
+	var outcome := struct{ placed := 0, config_error := "", no_room_for := "" };
+
+	// forbidden-template check only means anything for npc/group sources -
+	// see IsAreaSpawnerTemplateForbidden's comment
+	var isnpcsource := (entry.source == "group" || entry.source == "npc" || entry.source == "customnpc");
+
+	while( outcome.placed < how_many )
+		var template := ResolveAreaSpawnerTemplate(entry, prefix);
+		if( !template || (isnpcsource && IsAreaSpawnerTemplateForbidden(template)) )
+			outcome.config_error := "could not resolve a template for "+entry.source+":"+CStr(entry.ref)+" - missing/forbidden";
+			break;
+		endif
+
+		var result := TryPlaceAreaSpawnerEntity(realm, box, entry.source, template, allow_water, entry.overrides);
+		if( !result.obj )
+			outcome.config_error := result.config_error;
+			if( !result.config_error )
+				outcome.no_room_for := template;
+			endif
+			break;
+		endif
+
+		var room := RegisterAreaSpawnerObject(realm, name, prefix, entry.id, result.obj, due);
+		if( room < 0 )
+			AreaSpawnerDespawnObject(result.obj);
+			break;
+		endif
+		outcome.placed := outcome.placed + 1;
+		if( !room )
+			break;
+		endif
+		if( pause_ms )
+			SleepMs(pause_ms);
+		endif
+	endwhile
+
+	return outcome;
 endfunction
 
 
@@ -1435,7 +1514,7 @@ function AreaSpawnerMarkAndKickEntry(realm, name, prefix, byref record, entry_id
 endfunction
 
 
-// TickAreaSpawnerEntry paces itself with next_spawn_time = last attempt +
+// areaspawnerentrytick paces itself with next_spawn_time = last attempt +
 // frequency, set on both success AND failure - so a run of failed attempts
 // (e.g. an invalid/zero box) leaves a cooldown sitting in the future. A kick
 // that's meant to retry right now (re-enabling, or saving a just-fixed box)
@@ -1454,12 +1533,40 @@ endfunction
 // sure this is actually running" - the ideal, and only, place to break that
 // stuck state loose again, at the small cost of possibly firing a second
 // concurrent kick for an entry whose chain genuinely was still healthy and
-// mid-Sleep (harmless - it just tries one extra placement).
+// mid-Sleep (harmless - both chains wait for the same due time).
+//
+// 2026-12-17: staff actions only. The safety-net sweep and the boot priming
+// used to call this too, which threw away every running timer (a 6 hour boss
+// came back at the next 4 hour sweep or restart); they now go through
+// AreaSpawnerReleaseStuckEntries below.
 function AreaSpawnerResetEntryCooldowns(byref record)
 	var i;
 	for( i := 1; i <= record.entries.size(); i := i + 1 )
 		record.entries[i].next_spawn_time := 0;
 		record.entries[i].refilling := 0;
+		// 2026-12-17: staff said "try again", so old errors go too. One left on an entry that was already
+		// full made the next tick switch the whole spawner off again for a problem that was fixed.
+		record.entries[i].config_error := "";
+		record.entries[i].paused_reason := "";
+		record.entries[i].fail_cycles := 0;
+	endfor
+	return 1;
+endfunction
+
+
+// Clears refilling where no script can still be working on the entry, and
+// leaves next_spawn_time alone, so a kick afterwards waits out what is left of
+// the timer. At boot that is every entry (no script survives a restart);
+// otherwise only an entry well past its due time.
+function AreaSpawnerReleaseStuckEntries(byref record, at_boot)
+	var clock := ReadGameClock();
+	var i;
+	for( i := 1; i <= record.entries.size(); i := i + 1 )
+		if( at_boot )
+			record.entries[i].refilling := 0;
+		elseif( clock > CInt(record.entries[i].next_spawn_time) + AREASPAWNER_STUCK_GRACE )
+			record.entries[i].refilling := 0;
+		endif
 	endfor
 	return 1;
 endfunction
@@ -1481,10 +1588,11 @@ endfunction
 // entry of every enabled spawner - cheap no-ops for anything already at target
 // (areaspawnerentrytick checks and doesn't reschedule), real work only for
 // anything that's actually short. Also the one place a permanently-stuck
-// refilling flag (see AreaSpawnerResetEntryCooldowns) gets a chance to
+// refilling flag (see AreaSpawnerReleaseStuckEntries) gets a chance to
 // recover on its own, without a GM having to notice and manually touch the
 // spawner - this sweep exists specifically to catch things that drifted.
-function AreaSpawnerKickAllEnabled(delay)
+// 2026-12-17: running timers are kept, at boot too (at_boot = 1).
+function AreaSpawnerKickAllEnabled(delay, at_boot := 0)
 	var arealms := AreaSpawnerRealms();
 	var kinds := AreaSpawnerKinds();
 	var eventflags := array{ 0, 1 };
@@ -1494,11 +1602,13 @@ function AreaSpawnerKickAllEnabled(delay)
 				var prefix := AreaSpawnerKindPrefix(kind, is_event);
 				var names := GetAreaSpawnerNames(realm, prefix);
 				foreach name in names
+					set_critical(1);	// 2026-12-17: a death between the load and the save was lost
 					var record := LoadAreaSpawner(realm, name, prefix);
 					if( record && record.enabled )
-						AreaSpawnerResetEntryCooldowns(record);
+						AreaSpawnerReleaseStuckEntries(record, at_boot);
 						AreaSpawnerKickAllEntries(realm, name, prefix, record, delay);
 					endif
+					set_critical(0);
 				endforeach
 			endforeach
 		endforeach
@@ -1561,99 +1671,83 @@ function CountAreaSpawnerAutoDisabled()
 endfunction
 
 
-function DespawnAllAreaSpawner(record)
-	var i;
-	for( i := 1; i <= record.entries.size(); i := i + 1 )
-		var serials := record.entries[i].serials;
-		foreach serial in serials
-			var obj := SystemFindObjectBySerial(serial);
-			if( obj )
-				AreaSpawnerDespawnObject(obj);
-			endif
-		endforeach
-		record.entries[i].serials := array{};
-	endfor
-	return record;
-endfunction
-
-
 // Deliberately ignores record.enabled - Full Respawn is a manual, one-shot GM
 // action, not the passive automatic tick, so it shouldn't be silently gated by
 // the same toggle that governs whether the manager keeps this spawner topped up.
+// 2026-12-17: runs inside set_critical( 1 ) (areaspawnerfullrespawn.src) and loads the record again after every wait.
+// It used to fill everything from one copy and save that at the end, which brought back creatures killed meanwhile
+// and undid any edit made in between.
 function FullRespawnAreaSpawner(realm, name, prefix := "areaspawner")
-	//AreaSpawnerDebug("full respawn starting for '"+name+"' ("+realm+") ["+prefix+"]");
 	var record := LoadAreaSpawner(realm, name, prefix);
-	if( !record )
-		//AreaSpawnerDebug("full respawn ABORTED - '"+name+"' ("+realm+") not found in datafile");
+	if( !record || !record.entries.size() )
 		return 0;
 	endif
 
-	if( !record.entries.size() )
-		//AreaSpawnerDebug("full respawn ABORTED - '"+name+"' ("+realm+") has no entries configured");
+	var box := ClampBoxToRealm(realm, ResolveAreaSpawnerBox(record));
+	if( box.minx > box.maxx || box.miny > box.maxy )
 		return 0;
 	endif
 
-	//if( !record.enabled )
-		//AreaSpawnerDebug("'"+name+"' ("+realm+") is not Enabled - full respawn will still place mobs, but the passive tick won't maintain them afterward");
-	//endif
-
-	record := DespawnAllAreaSpawner(record);
-
+	// refilling stays 1 until the end: a death meanwhile then only takes its serial off the list,
+	// and the timer keeps a tick that wakes up now from filling along
+	var entry_ids := array{};
 	var i;
 	for( i := 1; i <= record.entries.size(); i := i + 1 )
-		record.entries[i].target := record.entries[i].min + RandomInt(record.entries[i].max - record.entries[i].min + 1);
-		record.entries[i].next_spawn_time := 0;
+		var fresh := record.entries[i];
+		fresh.target := fresh.min + RandomInt(fresh.max - fresh.min + 1);
+		fresh.next_spawn_time := ReadGameClock() + fresh.frequency;
+		fresh.refilling := 1;
+		fresh.config_error := "";
+		fresh.paused_reason := "";
+		fresh.fail_cycles := 0;
+		record.entries[i] := fresh;
+		entry_ids.append(fresh.id);
 	endfor
-
+	var old_serials := TakeAreaSpawnerSerials(record);
 	SaveAreaSpawner(realm, name, record, 0, prefix);
-
-	var box := ResolveAreaSpawnerBox(record);
-	box := ClampBoxToRealm(realm, box);
-	//AreaSpawnerDebug("'"+name+"' ("+realm+") box after clamp: "+CStr(box.minx)+","+CStr(box.maxx)+","+CStr(box.miny)+","+CStr(box.maxy));
-	if( box.minx > box.maxx || box.miny > box.maxy )
-		//AreaSpawnerDebug("full respawn ABORTED - '"+name+"' ("+realm+") box is degenerate after realm-bounds clamp");
-		return 0;
-	endif
-	//if( box.minx == box.maxx && box.miny == box.maxy && box.minx == 0 && box.miny == 0 )
-		//AreaSpawnerDebug("'"+name+"' ("+realm+") box looks unset (0,0,0,0) - did you Pick an area or enter coords?");
-	//endif
+	DespawnAreaSpawnerSerials(old_serials);
 
 	var config_error := "";
-	for( i := 1; i <= record.entries.size(); i := i + 1 )
-		var entry := record.entries[i];
-		//AreaSpawnerDebug("'"+name+"' entry #"+CStr(entry.id)+" ("+entry.source+":"+CStr(entry.ref)+") filling toward target="+CStr(entry.target));
-		var isnpcsource := (entry.source == "group" || entry.source == "npc" || entry.source == "customnpc");
-		while( entry.serials.size() < entry.target )
-			var template := ResolveAreaSpawnerTemplate(entry, prefix);
-			if( !template || (isnpcsource && IsAreaSpawnerTemplateForbidden(template)) )
-				//AreaSpawnerDebug("'"+name+"' entry #"+CStr(entry.id)+" giving up - could not resolve a template for source='"+entry.source+"' ref='"+CStr(entry.ref)+"' (missing group/npc in areagroups.cfg, or forbidden)");
-				entry.last_fail_time := ReadGameClock();
-				entry.config_error := "could not resolve a template for "+entry.source+":"+CStr(entry.ref)+" - missing/forbidden";
-				config_error := entry.config_error;
-				break;
-			endif
+	var idx;
+	foreach entry_id in entry_ids
+		record := LoadAreaSpawner(realm, name, prefix);
+		if( !record )
+			return 0;	// deleted meanwhile
+		endif
+		idx := FindAreaSpawnerEntryIndex(record, entry_id);
+		if( !idx )
+			continue;
+		endif
 
-			var result := TryPlaceAreaSpawnerEntity(realm, box, entry.source, template, record.allow_water, entry.overrides);
-			if( !result.obj )
-				//AreaSpawnerDebug("'"+name+"' entry #"+CStr(entry.id)+" giving up - could not place '"+template+"' anywhere in the box");
-				entry.last_fail_time := ReadGameClock();
-				entry.config_error := result.config_error;
-				if( result.config_error )
-					config_error := result.config_error;
-				endif
-				break;
-			endif
+		var filling := record.entries[idx];
+		var outcome := PlaceAreaSpawnerBatch(realm, name, prefix, filling, box, record.allow_water, filling.target, 0, AREASPAWNER_PLACEMENT_RETRY_DELAY);
 
-			entry.config_error := "";
-			entry.fail_cycles := 0;
-			entry.paused_reason := "";
-			TagAreaSpawnerObject(result.obj, realm, name, entry.id, prefix);
-			entry.serials.append(result.obj.serial);
-			SleepMs(AREASPAWNER_PLACEMENT_RETRY_DELAY);
-		endwhile
-		entry.next_spawn_time := ReadGameClock() + entry.frequency;
-		record.entries[i] := entry;
-	endfor
+		record := LoadAreaSpawner(realm, name, prefix);
+		if( !record )
+			return 0;
+		endif
+		idx := FindAreaSpawnerEntryIndex(record, entry_id);
+		if( !idx )
+			continue;
+		endif
+		var filled := record.entries[idx];
+		filled.next_spawn_time := ReadGameClock() + filled.frequency;
+		if( outcome.config_error || outcome.no_room_for )
+			filled.last_fail_time := ReadGameClock();
+		endif
+		if( outcome.config_error )
+			filled.config_error := outcome.config_error;
+			config_error := outcome.config_error;
+		endif
+		record.entries[idx] := filled;
+		SaveAreaSpawner(realm, name, record, 0, prefix);
+	endforeach
+
+	// nothing waits from here on
+	record := LoadAreaSpawner(realm, name, prefix);
+	if( !record )
+		return 0;
+	endif
 
 	// same reasoning as areaspawnerentrytick's zero-box case: a bad/missing
 	// template won't fix itself by retrying, so surface it in the list
@@ -1661,36 +1755,49 @@ function FullRespawnAreaSpawner(realm, name, prefix := "areaspawner")
 	if( config_error )
 		record.enabled := 0;
 		record.disabled_reason := config_error;
-		//AreaSpawnerDebug("'"+name+"' ("+realm+") disabling - "+config_error);
 	elseif( record.disabled_reason )
 		// a previous run auto-disabled this (bad template, etc.) and this
 		// run completed clean - whatever was broken got fixed, so clear the
 		// stale flag instead of leaving it stuck OFF with an outdated reason
-		//AreaSpawnerDebug("'"+name+"' ("+realm+") re-enabling - full respawn succeeded, previous auto-disable reason no longer applies");
 		record.enabled := 1;
 		record.disabled_reason := "";
 	endif
-
+	for( i := 1; i <= record.entries.size(); i := i + 1 )
+		record.entries[i].refilling := 0;
+	endfor
 	SaveAreaSpawner(realm, name, record, 0, prefix);
-	//AreaSpawnerDebug("full respawn complete for '"+name+"' ("+realm+"): "+AreaSpawnerPopulationSummary(record));
+
+	// 2026-12-17: an entry that is still short (no room, or already hunted) used to wait for the next death or sweep
+	if( record.enabled )
+		for( i := 1; i <= record.entries.size(); i := i + 1 )
+			if( record.entries[i].serials.size() < record.entries[i].target )
+				AreaSpawnerMarkAndKickEntry(realm, name, prefix, record, record.entries[i].id, AreaSpawnerEntryWait(record.entries[i]));
+			endif
+		endfor
+	endif
+
 	return 1;
 endfunction
 
 
+// 2026-12-17: the record goes first, so nothing it despawns can start a refill for it
 function DeleteAreaSpawner(realm, name, prefix := "areaspawner")
-	//AreaSpawnerDebug("deleting '"+name+"' ("+realm+") ["+prefix+"]");
+	set_critical(1);
+	var serials := array{};
 	var record := LoadAreaSpawner(realm, name, prefix);
 	if( record )
-		record := DespawnAllAreaSpawner(record);
-		SaveAreaSpawner(realm, name, record, 0, prefix);
+		serials := TakeAreaSpawnerSerials(record);
 	endif
-	return DeleteAreaSpawnerRecord(realm, name, prefix);
+	var deleted := DeleteAreaSpawnerRecord(realm, name, prefix);
+	DespawnAreaSpawnerSerials(serials);
+	set_critical(0);
+	return deleted;
 endfunction
 
 
 // Plain items (the "item" kind) still have no on-demand refill kick - nothing
 // hooks generic item destruction the way scripts/misc/death.src hooks NPC
-// death, so those only get topped up eventually via TickAreaSpawnerEntry's
+// death, so those only get topped up eventually via areaspawnerentrytick's
 // serial-liveness pruning, whenever something else kicks that entry (an
 // edit, an Enable toggle, or the coarse AreaSpawnerManager safety-net sweep -
 // AREASPAWNER_SAFETYNET_INTERVAL, currently 4 hours). Chest kind entries DO
@@ -1744,14 +1851,16 @@ function RemoveAreaSpawnerSerial(area_info, mobile_serial)
 	if( !record.enabled )
 		//AreaSpawnerDebug("death report: '"+CStr(area_info.name)+"' not Enabled - not kicking a refill");
 		SaveAreaSpawner(area_info.realm, area_info.name, record, 0, prefix);
-	elseif( AreaSpawnerMarkAndKickEntry(area_info.realm, area_info.name, prefix, record, area_info.entry_id, record.entries[idx].frequency) )
-		// AreaSpawnerMarkAndKickEntry already saved record (with both the
-		// pruned serials above and its own refilling flag) right before
-		// kicking - saving again here would just be a redundant second
-		// datafile write for the exact same data, on every single death
-	else
+	elseif( record.entries[idx].refilling )
 		//AreaSpawnerDebug("death report: '"+CStr(area_info.name)+"' entry #"+CStr(area_info.entry_id)+" already has a refill chain running - letting it continue");
 		SaveAreaSpawner(area_info.realm, area_info.name, record, 0, prefix);
+	else
+		// 2026-12-17: the timer starts at the death and its due time is saved,
+		// so the safety-net sweep and a restart can wait out the rest of it.
+		// AreaSpawnerMarkAndKickEntry saves record (pruned serials, due time
+		// and refilling flag together) right before kicking.
+		record.entries[idx].next_spawn_time := ReadGameClock() + record.entries[idx].frequency;
+		AreaSpawnerMarkAndKickEntry(area_info.realm, area_info.name, prefix, record, area_info.entry_id, record.entries[idx].frequency);
 	endif
 
 	return 1;
@@ -1780,5 +1889,8 @@ function NotifyAreaSpawnerChestGone(chest)
 	if( !area_info )
 		return 0;
 	endif
-	return RemoveAreaSpawnerSerial(area_info, chest.serial);
+	set_critical(1);	// 2026-12-17: RemoveAreaSpawnerSerial loads, changes and saves the record
+	var removed := RemoveAreaSpawnerSerial(area_info, chest.serial);
+	set_critical(0);
+	return removed;
 endfunction

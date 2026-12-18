@@ -1627,6 +1627,13 @@ function CreateFromStackString( who, str )
 					stack_amount := CInt( count * paragon_coins + 0.5 );
 				endif
 			endif
+			// 2026-12-17: silver and copper drops can be more than one stack holds (60000), more so from a paragon
+			while( stack_amount > 60000 )
+				if( !CreateItemInContainer( who , objname , 60000 ) )
+					return;
+				endif
+				stack_amount := stack_amount - 60000;
+			endwhile
 			item := CreateItemInContainer( who , objname , stack_amount );
         	if (!item)
 				return;

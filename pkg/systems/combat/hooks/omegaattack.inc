@@ -4,11 +4,13 @@ use uo;
 use os;
 use util;
 use cfgfile;
+use vitals;
 
 include "include/classes";
 include ":combat:hitscriptinc";
 include ":armor:armorZones";
 include "include/random";
+include "include/racepowers";	// 2026-12-17: RaceSlips
 
 // 2026-12-06: graphic -> array of attack actions it can play, built on the first swing (OmegaSwingAction). Literal here
 // on purpose: this include is also pulled in by warrior.src, spellonhit.src and spellstrikescript.src.
@@ -24,6 +26,12 @@ function OmegaAttack(attacker, defender)
 	// damage forced to "1d1". GetShieldAbsorption already reads ":*:itemdesc".
 	var weapfile := ReadConfigFile( ":*:itemdesc" );
 	var attackerweaponType := weapfile[attacker.weapon.objtype];
+
+	// 2026-12-17: a thing that can be attacked (itemdesc Attackable 1: the orc clans' banners, kegs, fire bowls and walls)
+	if( defender.isA( POLCLASS_ITEM ) )
+		OmegaAttackItem( attacker, defender, attackerweaponType );
+		return;
+	endif
 
 //	var listofanim	:=	GetConfigIntArray( attackerweaponType, "Anim" );
 
@@ -47,7 +55,10 @@ function OmegaAttack(attacker, defender)
 		endif
 		PerformAction( attacker, OmegaSwingAction( attacker, attackerweaponType.Anim ) );	// 2026-12-06: the swing this body can play
 		if(attacker.weapon.attribute == ATTRIBUTEID_ARCHERY)
-			PlayArcheryAnimation(attacker, defender, attackerweaponType);
+			// 2026-12-17: no flying picture at arm's length for a monster that throws and then fights (ai/throwkillpcs)
+			if( attacker.script != "throwkillpcs" or Distance( attacker, defender ) > 1 )
+				PlayArcheryAnimation(attacker, defender, attackerweaponType);
+			endif
 		else
 			PlayThrowAnimation(attacker, defender, attackerweaponType);
 		endif
@@ -146,6 +157,30 @@ function OmegaAttack(attacker, defender)
 endfunction
 
 
+// 2026-12-17: a swing at a thing. It always lands and takes 1 of its health whatever the weapon; no skill gain, no hit script, no wear.
+// A bow still needs its arrow. The thing's control script sees to the rest (pkg/opt/orcs/thing.src).
+function OmegaAttackItem( attacker, defender, attackerweaponType )
+
+	if(attacker.weapon.attribute == ATTRIBUTEID_ARCHERY || attacker.weapon.attribute == ATTRIBUTEID_THROWING)
+		if (!checkForAndDecrementAmmunition( attacker, attackerweaponType))
+			return 0;
+		endif
+		PerformAction( attacker, OmegaSwingAction( attacker, attackerweaponType.Anim ) );
+		if(attacker.weapon.attribute == ATTRIBUTEID_ARCHERY)
+			PlayArcheryAnimation(attacker, defender, attackerweaponType);
+		else
+			PlayThrowAnimation(attacker, defender, attackerweaponType);
+		endif
+	else
+		PerformAction( attacker, OmegaSwingAction( attacker, attackerweaponType.Anim ) );
+	endif
+	if(attackerweaponType.HitSound)
+		PlaySoundEffect( attacker, attackerweaponType.HitSound );
+	endif
+	return ApplyRawDamage( defender, 1 );
+
+endfunction
+
 // 2026-12-14 (Beholders rework, Ultima Underworld II): a player's melee miss against any gazer (CProp Type "Beholder")
 // wears the weapon 1 in 10: 1 durability, never below 2. Wrestling, newbie and no-durability weapons are left alone.
 function GazerMissWear( gm_attacker, gm_defender )
@@ -243,6 +278,9 @@ function CheckHitChance(attacker, defender)
 	var landed := 0;
 	if( chance < hit_chance )
 		landed := 1;
+		if( RaceSlips( attacker, defender ) )	// 2026-12-17: the goblins' Slippery (include/racepowers.inc)
+			landed := 0;
+		endif
 	endif
 	CLogSwing( attacker, defender, hit_chance, landed );
 	return landed;

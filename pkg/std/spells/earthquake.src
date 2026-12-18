@@ -104,6 +104,14 @@ program earthquake( parms, spell_id )
 
 	PlaySoundEffect( caster, SFX_SPELL_EARTHQUAKE2 );
 
+	// 2026-12-17: a player's Earthquake brings down the whole ring of the Threadcutter's walls (the Maze Seer casts Earthquake too)
+	if( !caster.isA( POLCLASS_NPC ) )
+		foreach piece in ListItemsNearLocationOfType( CInt( chklos.x ), CInt( chklos.y ), CInt( chklos.z ), CInt( range ), 0x4000F4, chklos.realm )
+			PlayStationaryEffect( piece.x , piece.y , piece.z , FX_SPELL_DISPEL_FIELD , SPEED_SPELL_DISPEL_FIELD , LOOP_SPELL_DISPEL_FIELD, 0, piece.realm );
+			DestroyItem( piece );
+		endforeach
+	endif
+
         foreach item in ListItemsNearLocationOfType (cint(chklos.x), cint(chklos.y), cint(chklos.z), cint(range), UOBJ_STONEWALL_NS, chklos.realm)
 			if( GetObjProperty(item, "f") )
 				PlayStationaryEffect( item.x , item.y , item.z , FX_SPELL_DISPEL_FIELD , SPEED_SPELL_DISPEL_FIELD , LOOP_SPELL_DISPEL_FIELD, 0, item.realm );

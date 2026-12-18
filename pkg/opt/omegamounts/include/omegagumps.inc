@@ -621,9 +621,11 @@ function OM_ApplyHue( who, id, hue )
 
 	var live := OM_GetLiveMount( who );
 	if( live and CInt(GetObjProperty(live, "OmegaMountId")) == CInt(id) )
-		live.color := hue;
+		// 2026-12-17: "None" goes back to the type's own colour (the white Polar Bear turned plain until resummoned)
+		var shown_hue := OM_EffectiveHue( entry );
+		live.color := shown_hue;
 		if( !live.isa(POLCLASS_ITEM) )
-			SetObjProperty( live, "color", hue );
+			SetObjProperty( live, "color", shown_hue );
 		endif
 	endif
 	set_critical( 0 );

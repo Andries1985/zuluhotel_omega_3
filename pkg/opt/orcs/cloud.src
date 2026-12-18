@@ -1,0 +1,35 @@
+// cloud.src -- the spore flask (2026-12-17): a cloud 2 tiles wide for 8 seconds, damage every second and poison.
+// parms: array{ who threw it, x, y, z, realm, lowest, highest }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include "include/dotempmods";
+
+const CLOUD_SECONDS := 8;
+const CLOUD_REACH   := 2;
+const CLOUD_POISON  := 4;
+
+program cloud( parms )
+
+	var cd_by := parms[1], cd_x := CInt( parms[2] ), cd_y := CInt( parms[3] ), cd_z := CInt( parms[4] ), cd_realm := parms[5];
+	var cd_spots := array{ { 0, 0 }, { 2, 0 }, { -2, 0 }, { 0, 2 }, { 0, -2 }, { 1, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 } };
+	foreach cd_spot in cd_spots
+		OrcPool( "spores", cd_by, cd_x + cd_spot[1], cd_y + cd_spot[2], cd_z, cd_realm, CLOUD_SECONDS );
+	endforeach
+	PlaySoundEffectXYZ( cd_x, cd_y, cd_z, 0x0231, cd_realm );
+
+	var cd_n;
+	for( cd_n := 1; cd_n <= CLOUD_SECONDS; cd_n := cd_n + 1 )
+		Sleep( 1 );
+		foreach cd_mob in OrcReached( cd_x, cd_y, cd_z, CLOUD_REACH, cd_realm )
+			OrcHurt( cd_mob, cd_by, parms[6], parms[7] );
+			if( !cd_mob.poisoned )
+				SetPoison( cd_mob, CLOUD_POISON, "The spores have poisoned you." );
+			endif
+		endforeach
+	endfor
+	return 1;
+
+endprogram

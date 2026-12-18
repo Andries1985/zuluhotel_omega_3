@@ -1,0 +1,117 @@
+// thing.src -- control script of the things the orc clans put down that you can attack, and of the jack in the box (2026-12-17).
+// A swing takes 1 of its health (combat hook). It goes when it is broken, when its maker dies and when its time is up.
+// CProps: ThingKind, ThingOwner (serial), ThingSecs; ThingLo, ThingHi, ThingReach for the blasts.
+//   banner   every Fangbreaker within 8 tiles hits 25% harder, and the Warlord heals 1% every 2 seconds
+//   keg      blows up when its time is up
+//   bowl     only stands there: Phalaris counts them
+//   wall     a piece of the Threadcutter's walls
+//   box      opened, or somebody beside it for 3 seconds: it goes off. Left alone it goes away.
+
+use uo;
+use os;
+use basic;
+use vitals;
+
+include "include/orchurt";
+include "include/orcclan";
+include "include/attributes";
+
+program thing( th_item )
+
+	var th_kind := CStr( GetObjProperty( th_item, "ThingKind" ) );
+	var th_by := SystemFindObjectBySerial( CInt( GetObjProperty( th_item, "ThingOwner" ) ) );
+	var th_left := CInt( GetObjProperty( th_item, "ThingSecs" ) ) * 1000;
+	var th_turn := 0, th_near := 0;
+	if( th_left < 1000 )
+		th_left := 1000;
+	endif
+
+	while( th_left > 0 )
+		Sleepms( 500 );
+		th_left := th_left - 500;
+		th_turn := th_turn + 1;
+		if( !th_item.serial )
+			return 0;
+		endif
+		if( !th_by or th_by.dead )
+			DestroyItem( th_item );
+			return 0;
+		endif
+		if( th_kind != "box" and CInt( th_item.hp ) <= 0 )
+			ThingBreaks( th_item, th_kind );
+			return 1;
+		endif
+
+		case( th_kind )
+			"banner":
+				if( th_turn % 4 == 1 )
+					ThingBanner( th_item, th_by );
+				endif
+			"keg":	if( th_turn % 2 == 0 and th_left <= 3000 and th_left > 0 )
+					PrintTextAbove( th_item, "*" + CStr( CInt( th_left / 1000 ) ) + "*" );
+				endif
+			"bowl":	if( th_turn % 4 == 1 )
+					PlayStationaryEffect( th_item.x, th_item.y, th_item.z + 8, FX_SPELL_FLAME_STRIKE, 10, 20, 0, th_item.realm );
+				endif
+			"box":	if( GetObjProperty( th_item, "Opened" ) )
+					ThingBlast( th_item, th_by );
+					return 1;
+				endif
+				var th_beside := OrcReached( th_item.x, th_item.y, th_item.z, 1, th_item.realm );
+				if( th_beside.size() )
+					th_near := th_near + 1;
+					if( th_near % 2 == 1 )
+						PrintTextAbove( th_item, "*tick*" );
+					endif
+					if( th_near >= 6 )
+						ThingBlast( th_item, th_by );
+						return 1;
+					endif
+				else
+					th_near := 0;
+				endif
+		endcase
+	endwhile
+
+	if( th_kind == "keg" )
+		ThingBlast( th_item, th_by );
+	elseif( th_item.serial )
+		DestroyItem( th_item );
+	endif
+	return 1;
+
+endprogram
+
+function ThingBreaks( th_item, th_kind )
+
+	PlaySoundEffect( th_item, 0x0133 );
+	case( th_kind )
+		"banner":	PrintTextAbove( th_item, "*the banner falls!*" );
+		"keg":		PrintTextAbove( th_item, "*the fuse goes out*" );
+		"bowl":		PrintTextAbove( th_item, "*the fire goes out*" );
+		"wall":		PrintTextAbove( th_item, "*the wall gives way*" );
+	endcase
+	DestroyItem( th_item );
+	return 1;
+
+endfunction
+
+function ThingBlast( th_item, th_by )
+
+	Start_Script( ":orcs:blast", array{ th_by, th_item.x, th_item.y, th_item.z, th_item.realm, CInt( GetObjProperty( th_item, "ThingLo" ) ), CInt( GetObjProperty( th_item, "ThingHi" ) ), CInt( GetObjProperty( th_item, "ThingReach" ) ), 0, "" } );
+	DestroyItem( th_item );
+	return 1;
+
+endfunction
+
+function ThingBanner( th_item, th_by )
+
+	if( GetHp( th_by ) < GetMaxHp( th_by ) )
+		HealDamage( th_by, CInt( GetMaxHp( th_by ) / 100 ) );
+	endif
+	foreach th_mob in OrcMatesOf( "fangbreaker", th_item.x, th_item.y, th_item.z, 8, th_item.realm )
+		OrcBoost( th_mob, 125, 4 );
+	endforeach
+	return 1;
+
+endfunction

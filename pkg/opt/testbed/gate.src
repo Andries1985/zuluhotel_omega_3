@@ -15,9 +15,8 @@ program testbed_gate( who, gate )
 	if( !gt_realm )
 		return 0;
 	endif
-	if( TB_MoveWithPets( who, CInt( GetObjProperty( gate, "DestX" ) ), CInt( GetObjProperty( gate, "DestY" ) ), CInt( GetObjProperty( gate, "DestZ" ) ), gt_realm ) )
-		PlaySoundEffect( who, 0x1FE );
-	endif
+	// 2026-12-17: no teleport sound anywhere in the test bed (user)
+	TB_MoveWithPets( who, CInt( GetObjProperty( gate, "DestX" ) ), CInt( GetObjProperty( gate, "DestY" ) ), CInt( GetObjProperty( gate, "DestZ" ) ), gt_realm );
 	return 1;
 
 endprogram

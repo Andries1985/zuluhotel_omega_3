@@ -1,0 +1,53 @@
+// strip.src -- a line or strip of ground that shows first and then hits everyone standing on it, once (2026-12-17): Drozh's forge
+// hammer, the Hammer Lord's shock wave, Vessik's dragon flight.
+// parms: array{ caster, array of { x, y, z }, realm, milliseconds, lowest, highest, "Fire" or "", colour of the marks }
+
+use uo;
+use os;
+
+include "include/orchurt";
+
+program strip( parms )
+
+	var st_by := parms[1], st_tiles := parms[2], st_realm := parms[3];
+	var st_element := CStr( parms[7] );
+
+	var st_marks := array{};
+	foreach st_tile in st_tiles
+		var st_mark := CreateItemAtLocation( st_tile[1], st_tile[2], st_tile[3], 0x4000D4, 1, st_realm );
+		if( st_mark )
+			st_mark.color := CInt( parms[8] );
+			st_marks.append( st_mark );
+		endif
+	endforeach
+	Sleepms( CInt( parms[4] ) );
+	foreach st_mark in st_marks
+		DestroyItem( st_mark );
+	endforeach
+	if( !st_by )
+		return 0;
+	endif
+	if( st_by.dead )
+		return 0;
+	endif
+
+	var st_done := dictionary;
+	var st_effect := FX_SPELL_FLAME_STRIKE;
+	if( st_element == "" )
+		st_effect := 0x3728;
+	endif
+	foreach st_tile in st_tiles
+		PlayStationaryEffect( st_tile[1], st_tile[2], st_tile[3], st_effect, 10, 20, 0, st_realm );
+		if( _st_tile_iter % 4 == 1 )
+			PlaySoundEffectXYZ( st_tile[1], st_tile[2], st_tile[3], SFX_SPELL_EXPLOSION, st_realm );
+		endif
+		foreach st_mob in OrcReached( st_tile[1], st_tile[2], st_tile[3], 0, st_realm, 0, 0 )
+			if( !st_done.exists( st_mob.serial ) )
+				st_done[st_mob.serial] := 1;
+				OrcHurt( st_mob, st_by, parms[5], parms[6], st_element );
+			endif
+		endforeach
+	endforeach
+	return 1;
+
+endprogram

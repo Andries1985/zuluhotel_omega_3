@@ -21,6 +21,8 @@ include ":karmafame:karmafame";
 
 const STACK_CAP := 60000;
 
+var STEAL_COINS := array{ 0x0EED, 0x0EF0, 0x0EEA };	// gold, silver, copper
+
 
 program stealing(who)
 
@@ -48,12 +50,15 @@ program stealing(who)
 	if (CheckSkill(who, SKILLID_STEALING, difficulty, thepoints))
 	// they succeed
 	
-	if(itemtaken.objtype != 0xeed )
+	// 2026-12-17: silver and copper coins are money too, low tiers carry those now. Coins lose every theft mark, or they would
+	// never stack with clean ones and a merchant would treat them as stolen goods
+	if( !( itemtaken.objtype in STEAL_COINS ) )
 		setobjproperty(itemtaken,"cansteal",0);
 		setobjproperty(itemtaken,"stolen",1);
 	else
 		eraseobjproperty(itemtaken,"cansteal");
 		eraseobjproperty(itemtaken,"stealdiff");
+		eraseobjproperty(itemtaken,"victimserial");
 	endif
 		itemtaken.movable:= 1;
 		StealIntoContainer(itemtaken, who.backpack);

@@ -1,0 +1,55 @@
+// blast.src -- a blast on a spot after a wait (2026-12-17): the fire pots and explosive bolts of every bomber with CProp PotDamage,
+// the boulder, the kegs and what is left of a Fuse Runner. The one who made it may be dead by then.
+// parms: array{ who made it, x, y, z, realm, lowest, highest, reach, seconds, kind }
+//   kind ""        counts down over the spot, fire
+//        "boulder" a shadow on the ground, then a rock nothing resists
+//        "friends" hurts monsters of the Orc type as well (the Fuse Runner)
+
+use uo;
+use os;
+
+include "include/orchurt";
+
+program blast( parms )
+
+	var bl_by := parms[1], bl_x := CInt( parms[2] ), bl_y := CInt( parms[3] ), bl_z := CInt( parms[4] ), bl_realm := parms[5];
+	var bl_secs := CInt( parms[9] );
+	var bl_kind := CStr( parms[10] );
+
+	if( bl_secs > 0 )
+		var bl_mark := 0;
+		if( bl_kind == "boulder" )
+			bl_mark := CreateItemAtLocation( bl_x, bl_y, bl_z, 0x4000D4, 1, bl_realm );
+			PrintTextAbove( bl_mark, "*a shadow grows*" );
+			Sleepms( 1500 );
+		else
+			bl_mark := CreateItemAtLocation( bl_x, bl_y, bl_z, 0x4000D4, 1, bl_realm );
+			if( bl_mark )
+				bl_mark.graphic := 0x0F0D;
+				SetName( bl_mark, "a lit fuse" );
+			endif
+			while( bl_secs > 0 )
+				PrintTextAbove( bl_mark, CStr( bl_secs ) );
+				Sleep( 1 );
+				bl_secs := bl_secs - 1;
+			endwhile
+		endif
+		if( bl_mark.serial )
+			DestroyItem( bl_mark );
+		endif
+	endif
+
+	var bl_element := "Fire";
+	if( bl_kind == "boulder" )
+		bl_element := "";
+		PlayMovingEffectXYZ( bl_x, bl_y, bl_z + 60, bl_x, bl_y, bl_z, 0x1363, 10, 0, 0, bl_realm );
+	endif
+	PlayStationaryEffect( bl_x, bl_y, bl_z, FX_SPELL_EXPLOSION, 10, 10, 0, bl_realm );
+	PlaySoundEffectXYZ( bl_x, bl_y, bl_z, SFX_SPELL_EXPLOSION, bl_realm );
+	foreach bl_mob in OrcReached( bl_x, bl_y, bl_z, CInt( parms[8] ), bl_realm, ( bl_kind == "friends" ) )
+		PlayObjectCenteredEffect( bl_mob, FX_SPELL_EXPLOSION, 10, 10 );
+		OrcHurt( bl_mob, bl_by, parms[6], parms[7], bl_element );
+	endforeach
+	return 1;
+
+endprogram

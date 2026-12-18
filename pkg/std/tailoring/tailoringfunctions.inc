@@ -295,7 +295,8 @@ function TryToMakeItem( character, resourceRequest, item, station := 0 )
 			// item used to be created first with ConsumeResource's return value
 			// ignored, so materials lifted out of the pack during _Play_Sound
 			// above gave a free item.
-			if( !ConsumeResource( character, resourceRequest, consume_amount ) )
+			var free_craft := RaceFreeCraft( character );	// 2026-12-17
+			if( !CraftCharge( character, resourceRequest, consume_amount, free_craft ) )
 				break;
 			endif
 
@@ -485,7 +486,8 @@ function CraftClothBulk( character, item, element, resourceRequest, qty )
 		// 2026-09-21: consume first and honour the result, same reasoning as
 		// TryToMakeItem -- this used to create the batch, then consume with the
 		// return value ignored.
-		if( !ConsumeResource( character, resourceRequest, material ) )
+		var free_craft := RaceFreeCraft( character );	// 2026-12-17
+		if( !CraftCharge( character, resourceRequest, material, free_craft ) )
 			return;
 		endif
 

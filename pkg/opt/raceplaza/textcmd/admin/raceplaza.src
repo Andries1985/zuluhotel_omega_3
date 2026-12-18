@@ -1,0 +1,99 @@
+// Synopsis: Go to the race plaza where new characters start. .raceplaza build places its doors, guides and gates, .raceplaza remove takes them away, .raceplaza reset makes you raceless again for a test, .raceplaza send takes a player without a race there
+//
+// 2026-12-16. The scenery is part of the britannia map; this command is for everything else in it.
+
+use uo;
+use os;
+use basic;
+
+include ":raceplaza:placing";
+include "include/jailcheck";
+include ":zuluitems:raceset";	// 2026-12-17: RemoveRace
+
+program textcmd_raceplaza( who, text )
+
+	if( !PLAZA_IsInstalled() )
+		SendSysMessage( who, "The race plaza is not on this server's britannia map." );
+		return 0;
+	endif
+
+	var plaza_word := "";
+	if( text )
+		plaza_word := Lower( CStr( text ) );
+	endif
+
+	if( plaza_word == "" )
+		MoveObjectToLocation( who, PLAZA_START_X, PLAZA_START_Y, 0, PLAZA_REALM, MOVEOBJECT_FORCELOCATION );
+	elseif( plaza_word == "build" )
+		var plaza_wanted := PLAZA_Items();
+		var plaza_people := PLAZA_GuideIds();
+		var plaza_placed := PLAZA_Build();
+		SendSysMessage( who, "Race plaza: " + plaza_placed + " of " + ( plaza_wanted.size() + plaza_people.size() ) + " things are in place." );
+		if( PLAZA_IsReady() )
+			SendSysMessage( who, "New characters start here from now on." );
+		else
+			SendSysMessage( who, "A guide or a gate is missing, so new characters start in the old race room. See the console." );
+		endif
+	elseif( plaza_word == "remove" )
+		var plaza_removed := PLAZA_Remove();
+		SendSysMessage( who, "Race plaza: removed " + plaza_removed + " things. New characters start in the old race room again." );
+	elseif( plaza_word == "reset" )
+		PlazaForgetMe( who );
+		SendSysMessage( who, "You have no race, and the guides have never met you." );
+	elseif( plaza_word == "send" )
+		PlazaSendPlayer( who );
+	else
+		SendSysMessage( who, "Usage: .raceplaza, or .raceplaza build, remove, reset or send" );
+	endif
+	return 1;
+
+endprogram
+
+// 2026-12-17: takes a player who has no race to the plaza. One with a race is refused: no guide would open a gate for them.
+function PlazaSendPlayer( who )
+
+	if( !PLAZA_IsReady() )
+		SendSysMessage( who, "The guides are not in place. Run .raceplaza build first." );
+		return 0;
+	endif
+	SendSysMessage( who, "Which player should go to the race plaza?" );
+	var targetted := Target( who, TGTOPT_NEUTRAL );
+	if( !targetted )
+		SendSysMessage( who, "Canceled." );
+		return 0;
+	endif
+	if( !targetted.isA( POLCLASS_MOBILE ) or targetted.isA( POLCLASS_NPC ) )
+		SendSysMessage( who, "That is not a player." );
+		return 0;
+	endif
+	if( targetted.title_race )
+		SendSysMessage( who, targetted.name + " already has a race (" + targetted.title_race + ")." );
+		return 0;
+	endif
+	if( Jailcheck( targetted ) )
+		SendSysMessage( who, targetted.name + " is in jail." );
+		return 0;
+	endif
+	if( !PLAZA_SendToStart( targetted ) )
+		SendSysMessage( who, "That did not work. See the console." );
+		return 0;
+	endif
+	SendSysMessage( targetted, "You have been sent to the race plaza. Talk to the guides to choose your race.", 3, 67 );
+	SendSysMessage( who, targetted.name + " is in the race plaza now." );
+	return 1;
+
+endfunction
+
+// For testing the conversations again: no race, and nothing the guides remember.
+function PlazaForgetMe( who )
+
+	PLAZA_ArrowOff( who );
+	RemoveRace( who );	// 2026-12-17: gives the skin back too
+	var prop_names := GetObjPropertyNames( who );
+	foreach prop_name in prop_names
+		if( Find( prop_name, "#Plaza", 1 ) == 1 )
+			EraseObjProperty( who, prop_name );
+		endif
+	endforeach
+
+endfunction

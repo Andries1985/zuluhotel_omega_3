@@ -6,8 +6,15 @@ use uo;
 use os;
 use vitals;
 
+include "include/orcdamage";	// 2026-12-17: the orc clans' rules
+
 // What is left of dmg for a Broodkin boss, 0 for nothing.
 function BroodDamageTaken( bd_who, bd_by, bd_dmg, bd_type )
+
+	bd_dmg := OrcDamageTaken( bd_who, bd_by, bd_dmg, bd_type );	// 2026-12-17
+	if( bd_dmg < 1 )
+		return 0;
+	endif
 
 	// the Great Hierophant (0 while a serpent lives), the Broodlord (50 while a broodling lives)
 	var bd_take := GetObjProperty( bd_who, "#BroodTake" );
@@ -21,14 +28,20 @@ function BroodDamageTaken( bd_who, bd_by, bd_dmg, bd_type )
 	endif
 
 	// the Knight-Errant takes 40% of it: array{ serial, until }. Never his last hit point, so a kill is always credited.
+	// 2026-12-17: two more values say how many percent and within how many tiles (the orc Elite Guard: 33, 4)
 	var bd_guard := GetObjProperty( bd_who, "#BroodGuard" );
 	if( TypeOf( bd_guard ) == "Array" )
 		if( ReadGameClock() <= CInt( bd_guard[2] ) )
 			var bd_knight := SystemFindObjectBySerial( CInt( bd_guard[1] ) );
 			if( bd_knight )
 				if( !bd_knight.dead )
-					if( Distance( bd_knight, bd_who ) <= 8 )
-						var bd_share := CInt( bd_dmg * 4 / 10 );
+					var bd_part := 40, bd_near := 8;
+					if( bd_guard.size() >= 4 )
+						bd_part := CInt( bd_guard[3] );
+						bd_near := CInt( bd_guard[4] );
+					endif
+					if( Distance( bd_knight, bd_who ) <= bd_near )
+						var bd_share := CInt( bd_dmg * bd_part / 100 );
 						var bd_left := CInt( GetHP( bd_knight ) ) - 1;
 						if( bd_share > bd_left )
 							bd_share := bd_left;
@@ -123,8 +136,9 @@ endfunction
 
 // An NPC attacker with #BroodHit (the Insect Lord) or #HiveHit (the Matriarch's hive) does that percentage of its damage until
 // #BroodHitUntil or #HiveHitUntil; both count when it has both.
-function BroodDamageDealt( bd_by, bd_dmg )
+function BroodDamageDealt( bd_by, bd_dmg, bd_who )
 
+	bd_dmg := OrcDamageDealt( bd_by, bd_dmg, bd_who );	// 2026-12-17
 	bd_dmg := BroodDamageShare( bd_by, bd_dmg, "#BroodHit" );
 	return BroodDamageShare( bd_by, bd_dmg, "#HiveHit" );
 

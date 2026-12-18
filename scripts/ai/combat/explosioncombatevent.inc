@@ -39,6 +39,8 @@ function prepare_for_fight(unused opponent)
 
 endfunction
 
+// 2026-12-17 (orc clans): CProp PotDamage sLOW-HIGH = its own damage to everyone within 2 tiles (:orcs:blast) instead of a potion, and
+// CProp PotCloud i1 = a cloud of spores (:orcs:cloud). A player a scout of its clan has marked within 12 tiles comes first, every time.
 function ThrowPotion(you)
 
 	if (!GetObjProperty(me,"#lastbreath"))
@@ -51,7 +53,32 @@ function ThrowPotion(you)
 
 	SetObjProperty(me,"#lastbreath",ReadGameClock() + 5);
 
-	if ( (distance(me,you)>2) and Random(2) )
+	var marked := MarkedPrey();
+	var goes := Random(2);
+	if (marked)
+		you := marked;
+		goes := 1;
+	endif
+
+	if ( (distance(me,you)>2) and goes )
+
+		var potdamage := GetObjProperty(me,"PotDamage");
+		var potcloud := GetObjProperty(me,"PotCloud");
+		if (potdamage or potcloud)
+			if (!CheckLineOfSight(me, you))
+				return;
+			endif
+		endif
+		if (potdamage)
+			var potrange := SplitWords(CStr(potdamage), "-");
+			PlayMovingEffectXYZ( me.x, me.y, me.z+15, you.x, you.y, you.z, 0x0f0d, 8, 0, 0, you.realm );
+			start_script( ":orcs:blast", array{ me, you.x, you.y, you.z, you.realm, CInt(potrange[1]), CInt(potrange[2]), 2, 3, "" } );
+			return;
+		elseif (potcloud)
+			PlayMovingEffectXYZ( me.x, me.y, me.z+15, you.x, you.y, you.z, 0x0f0e, 8, 0, 0, you.realm );
+			start_script( ":orcs:cloud", array{ me, you.x, you.y, you.z, you.realm, 20, 30 } );
+			return;
+		endif
 
 		var potiontype := GetObjProperty(me,"ExplosionPotionType");
 		if (!potiontype)
@@ -83,5 +110,26 @@ function ThrowPotion(you)
 		start_script( ":alchemy:exploder", parms );
 
 	endif
+
+endfunction
+
+// 2026-12-17: a player marked by a scout of my clan (:combat:markhit), in sight within 12 tiles, or 0
+function MarkedPrey()
+
+	var myclan := GetObjProperty(me,"Clan");
+	if (!myclan)
+		return 0;
+	endif
+	foreach prey in ListMobilesInLineOfSight(me, 12)
+		if (!prey.npctemplate and !prey.dead)
+			var mark := GetObjProperty(prey,"#OrcMark");
+			if (TypeOf(mark) == "Array")
+				if (mark[1] == myclan and ReadGameClock() <= CInt(mark[2]))
+					return prey;
+				endif
+			endif
+		endif
+	endforeach
+	return 0;
 
 endfunction

@@ -135,6 +135,10 @@ endfunction
 
 function IsForbiddenAreaToRecallFrom( byref who )
 
+	// 2026-12-17: near the Threadcutter nobody travels out (ai/combat/orcabilities.inc, OrcNoTravel)
+	if( ReadGameClock() < CInt( GetObjProperty( who, "#NoTravelUntil" ) ) )
+		return 1;
+	endif
 	return HasPolicy(GetAreaPolicyMaskForWho(who), AREA_POLICY_NO_RECALL_FROM);
 	
 endfunction

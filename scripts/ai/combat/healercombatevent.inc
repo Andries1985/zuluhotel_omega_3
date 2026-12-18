@@ -11,9 +11,11 @@ function process_combat_event(ev)
 	case (ev.type)
 		SYSEVENT_DAMAGED:
 			if ( (GetHP(me) < (GetMaxHP(me)/2)) and !(GetObjProperty( me , "Type" ) == "Undead" ) )
-				CastSpell(me,me,"gheal");
-				if( me.poisoned )
-					CastSpell(me,me,"cure");
+				if( MayHealItself( me ) )	// 2026-12-17 (npcboosts.inc)
+					CastSpell(me,me,"gheal");
+					if( me.poisoned )
+						CastSpell(me,me,"cure");
+					endif
 				endif
 			endif
                         if ((GetHP(me) * 100/GetMaxHP(me)) < flee_point)
@@ -96,6 +98,12 @@ endif
 		TurnToward(mobile);
 		CastSpell(me,mobile,"cure");
 	elseif( (GetHP(mobile) < (GetMaxHP(mobile)/2)) and (CheckLineOfSight(me,mobile))  )
+		// 2026-12-18: the healer is in its own friend list; healing itself here skipped the 10 s self-heal limit (healed every 5 s)
+		if( mobile.serial == me.serial )
+			if( !MayHealItself( me ) )
+				return;
+			endif
+		endif
 		TurnToward(mobile);
 		CastSpell(me,mobile,"gheal");
 	endif

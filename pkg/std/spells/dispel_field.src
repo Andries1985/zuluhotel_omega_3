@@ -56,6 +56,12 @@ program dispel_field( parms, spell_id )
 	// caster and destroyed any fields at the same coordinates in Britannia.
 	var items := ListItemsNearLocation (cast_area.x, cast_area.y, cast_area.z, therange, caster.realm);
 	PlaySoundEffect( caster, SFX_SPELL_DISPEL_FIELD );
+	// 2026-12-17: of the Threadcutter's walls it takes one piece, the nearest to the spot
+	foreach piece in ListItemsNearLocationOfType( cast_area.x, cast_area.y, cast_area.z, 3, 0x4000F4, caster.realm )
+		PlayStationaryEffect( piece.x , piece.y , piece.z , FX_SPELL_DISPEL_FIELD , SPEED_SPELL_DISPEL_FIELD , LOOP_SPELL_DISPEL_FIELD, 0, piece.realm );
+		DestroyItem( piece );
+		break;
+	endforeach
     var count := 0;
 	foreach item in items
 		count := count+1;

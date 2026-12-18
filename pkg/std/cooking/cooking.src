@@ -81,11 +81,15 @@ program cook ( character, ingredient )
 		if ( checkskill(character, SKILLID_COOKING, current_recipe.skill, (current_recipe.skill*15)) )
 
 			//success, so destroy the ingredients and create the product
-			destroy_all_ingredients(character, current_recipe);
+			// 2026-12-17: a dwarf's free craft keeps the ingredients, so nothing is handed back for them either
+			var free_craft := RaceFreeCraft( character );
+			if (!free_craft)
+				destroy_all_ingredients(character, current_recipe);
+			endif
 			create_product(character, current_recipe);
 
 			//check to see if the recipe returns an item other than the product, and if so, create it
-			if (current_recipe.extra_returns)
+			if (current_recipe.extra_returns and !free_craft)
 				create_extra_returns(character, current_recipe);
 			endif
 

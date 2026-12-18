@@ -1,0 +1,42 @@
+// shockrings.src -- Asterion breaks the ground (2026-12-17): three rings roll outward a second apart, 1 to 2 tiles from where he
+// stands, then 3 to 4, then 5 to 6. Each does 120 to 160; a ring that has passed is safe. parms: array{ caster }
+
+use uo;
+use os;
+
+include "include/orchurt";
+
+program shockrings( parms )
+
+	var sr_by := parms[1];
+	var sr_x := sr_by.x, sr_y := sr_by.y, sr_z := sr_by.z, sr_realm := sr_by.realm;
+	var sr_n, sr_dx, sr_dy;
+	for( sr_n := 1; sr_n <= 3; sr_n := sr_n + 1 )
+		var sr_low := sr_n * 2 - 1, sr_high := sr_n * 2;
+		PlaySoundEffectXYZ( sr_x, sr_y, sr_z, SFX_SPELL_EARTHQUAKE, sr_realm );
+		for( sr_dx := 0 - sr_high; sr_dx <= sr_high; sr_dx := sr_dx + sr_high )
+			for( sr_dy := 0 - sr_high; sr_dy <= sr_high; sr_dy := sr_dy + sr_high )
+				if( sr_dx or sr_dy )
+					PlayStationaryEffect( sr_x + sr_dx, sr_y + sr_dy, sr_z, 0x3728, 10, 10, 0, sr_realm );
+				endif
+			endfor
+		endfor
+		foreach sr_mob in OrcReached( sr_x, sr_y, sr_z, sr_high, sr_realm )
+			if( CoordinateDistance( sr_x, sr_y, sr_mob.x, sr_mob.y ) >= sr_low )
+				PlayObjectCenteredEffect( sr_mob, 0x3728, 10, 10 );
+				OrcHurt( sr_mob, sr_by, 120, 160 );
+			endif
+		endforeach
+		if( sr_n < 3 )
+			Sleep( 1 );
+			if( !sr_by )
+				return 0;
+			endif
+			if( sr_by.dead )
+				return 0;
+			endif
+		endif
+	endfor
+	return 1;
+
+endprogram

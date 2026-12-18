@@ -37,6 +37,12 @@ const GATE_DELAY_MS	:= 8000;
 
 function CustomRecall( caster, x, y, z, realm, from_charge := 0 )
 
+	// 2026-12-17: checked before anything is paid; the book may have been open before the house design tool was.
+	if( caster.house_editing )
+		SendSysMessage( caster, "Close the house design tool first.", color := 33 );
+		return 0;
+	endif
+
 	var shp	:= GetHP(caster);
 	var sx	:= caster.x;
 	var sy	:= caster.y;
@@ -210,6 +216,12 @@ endfunction
 
 
 function CustomGate( caster, x, y, z, realm, guild_only := 0 )
+
+	// 2026-12-17: checked before anything is paid; the book may have been open before the house design tool was.
+	if( caster.house_editing )
+		SendSysMessage( caster, "Close the house design tool first.", color := 33 );
+		return 0;
+	endif
 
 	if( guild_only and !caster.guild )
 		SendSysMessage( caster, "You must be in a guild to use Guild Travel." );

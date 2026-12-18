@@ -2,6 +2,7 @@ use os;
 use uo;
 
 include ":mdgumps:include/gumps";
+include ":zuluitems:raceset";	// 2026-12-16: SetRace and SetRaceColour, shared with the race plaza
 
 
 Program walkon_racegate(who, gate)
@@ -41,7 +42,6 @@ case (race)
 "Elf": GFGumpPic(gump, 20, 38, 50935, 0); // bladed staff
 "Dark Elf": GFGumpPic(gump, 20, 38, 50937, 0); // pitchfork
 "Barbarian": GFGumpPic(gump, 20, 38, 50612, 0); // daxe
-"Omega": GFGumpPic(gump, 20, 38, 50626, 0); // spear
 endcase
 //GFGumpPic(gump, 20, 38, 12, 1036);
 
@@ -55,65 +55,22 @@ GFAddBUtton(gump, 325, 280, 2119, 2120, 1, 0);
 var result := GFSendGump(who, gump);
 
 if (result[0] == 10)
-	if(race == "Omega" && !who.acct.GetProp("FirstGen"))
-		SendSysMessage(who, "This race is only for first generation players!", 3, 67);
-	else
-		SetRace(who, race);
-		SetColour(who, gate);
-		//Need to fix for new map
-		//MoveObjectToLocation(who, 3648, 2672, -2, "britannia", 1);
-		PlayObjectCenteredEffect( who, 0x373a, 10,10);
-		playsoundeffect(who, 0x244);
-		SendSysMessage(who, "You are now a "+race+"!", 3, 67);
-		EraseObjProperty(who, "Converted");
-		who.setfacing(4,1);
-	endif
+	// 2026-12-16: the Omega race is gone (and with it the first generation check)
+	SetRace(who, race);
+	SetRaceColour(who, race, GetObjProperty(gate, "RaceColour"));
+	//Need to fix for new map
+	//MoveObjectToLocation(who, 3648, 2672, -2, "britannia", 1);
+	PlayObjectCenteredEffect( who, 0x373a, 10,10);
+	playsoundeffect(who, 0x244);
+	SendSysMessage(who, "You are now a "+race+"!", 3, 67);
+	RaceStatsGive(who);	// 2026-12-17
+	EraseObjProperty(who, "Converted");
+	who.setfacing(4,1);
 endif
 
 who.paralyzed := 0;
 
 endprogram
-
-function SetRace(who, race)
-
-var age := GetGlobalProperty("Age");
-var agename := "";
-
-if(who.acct.GetProp("FirstGen"))
-	age := 1;
-endif
-
-case (CInt(age))
-	1: agename := " - 1st Age";
-	2: agename := " - 2nd Age";
-	3: agename := " - 3rd Age";
-	4: agename := " - 4th Age";
-	5: agename := " - 5th Age";
-default: agename := "";
-endcase
-
-who.title_race := race+agename;
-
-
-endfunction
-
-function SetColour(who, gate)
-
-var colour := GetObjProperty(gate, "RaceColour");
-
-// Human
-if (GetObjProperty(gate, "Race") == "Human" )
-	// Player is NOT white
-	if (who.color != 0)
-		// Set his current colour
-		colour := who.color;
-	endif
-endif
-	
-who.color := colour;
-who.truecolor := colour;
-
-endfunction
 
 function RaceInfo()
 
