@@ -131,6 +131,16 @@ function OrcDamageTaken( od_who, od_by, od_dmg, od_type )
 		return od_dmg;
 	endif
 
+	// 2026-12-19: stone skin (the Kin of Lithos, CProp StoneSkin i1): swords, axes, spears and arrows do a quarter less
+	if( od_physical )
+		if( GetObjProperty( od_who, "StoneSkin" ) )
+			var od_skill := CStr( od_by.weapon.attribute );
+			if( od_skill in array{ "Swordsmanship", "Swords", "Fencing", "Archery", "Throwing" } )
+				od_dmg := CInt( od_dmg * 3 / 4 );
+			endif
+		endif
+	endif
+
 	// the plug in the Automaton's heel: weapons from behind do double
 	if( od_physical )
 		if( GetObjProperty( od_who, "#HeelPlug" ) )

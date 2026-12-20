@@ -242,7 +242,8 @@ program merchantai()
 					elseif((Find(txt, "vendor train", 1)) || (Find(txt, "vendor teach", 1)) || (Find(txt, "merchant train", 1)) || (Find(txt, "merchant teach", 1)))
 						TurnToward(ev.source);
 						MerchantTrain(me, ev.source, ev.text);
-					elseif ( Find(txt, "identify", 1) && (me.npctemplate == "mage" || me.npctemplate == "scribe") )
+					// 2026-12-19: by MerchantType, not template name, so every race's mage and scribe identify too
+					elseif ( Find(txt, "identify", 1) && (lower(merchant_type) == "mage" || lower(merchant_type) == "scribe") )
 						// Check if player already has id window open
 						if (GetObjProperty(ev.source, "#MerchantID") != 1)
 							TurnToward( ev.source );
@@ -373,7 +374,7 @@ function setmeup()
 	SetObjProperty(me, "noloot", 1);
 
 	me.gender := Random(2);
-	me.graphic := 400+me.gender;
+	TFR_SetBody( me );	// 2026-12-19: gargoyle body for gargoyle merchants (CProp Race), the human body for the rest
 
 	me.name := RandomName( me );
 

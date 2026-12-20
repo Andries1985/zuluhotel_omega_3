@@ -119,7 +119,7 @@ endfunction
 // the window lists these first, in gold, and Build all builds only these. The rest still have their old monsters.
 function TBM_ReworkedTypes()
 
-	return array{ "broodkin", "orc", "ratkin", "elemental", "slime", "beholder", "champion", "troll" };	// champion: ready to test, user 2026-12-17; troll 2026-12-18
+	return array{ "broodkin", "orc", "ratkin", "elemental", "slime", "beholder", "champion", "troll", "giantkin", "animated" };	// champion: ready to test, user 2026-12-17; troll 2026-12-18; giantkin 2026-12-19; animated 2026-12-20
 
 endfunction
 

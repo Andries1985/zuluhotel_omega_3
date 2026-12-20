@@ -4,6 +4,7 @@ use uo;
 include ":mdgumps:include/gumps";
 include ":mdgumps:include/gumps_ex";
 include "include/areas";
+include "include/racebody";	// 2026-12-19: RB_FamilyOfBody
 
 const CID_HUMAN_MALE := 0x190;
 const CID_HUMAN_FEMALE := 0x191;
@@ -12,13 +13,16 @@ const CID_ELF_FEMALE := 0x025e;
 const CID_GARGOYLE_MALE := 0x029a;
 const CID_GARGOYLE_FEMALE := 0x029b;
 
+// 2026-12-19: from the real body (trueobjtype), so somebody in a spell or racial form still gets their own body's styles
 function raceProfile(who)
-	if((who.graphic == CID_GARGOYLE_MALE) || (who.graphic == CID_GARGOYLE_FEMALE))
-		return "gargoyle";
-	elseif((who.graphic == CID_ELF_MALE) || (who.graphic == CID_ELF_FEMALE))
-		return "elf";
+	var profile_family := RB_FamilyOfBody(who.trueobjtype);
+	if(profile_family == "")
+		profile_family := RB_FamilyOfBody(who.graphic);
 	endif
-	return "human";
+	if(profile_family == "")
+		return "human";
+	endif
+	return profile_family;
 endfunction
 
 function hasValue(arr, needle)
@@ -30,13 +34,10 @@ function hasValue(arr, needle)
 	return 0;
 endfunction
 
+// 2026-12-19: human and elf bodies both get every human and elf style (all tested in TazUO on both bodies).
+// 60889 (0x2FD2) stays out for women: OSI art bug, that picture is the women's Breastplate of Justice.
 function hairOptions(race, sex)
-	if(race == "elf")
-		if(sex == 0)
-			return {0, 999, 50916, 50917, 50918, 50919, 50890, 50891, 50892, 50893, 50894, 50895, 50889, 51459, 51460, 51461, 51462};
-		endif
-		return {0, 999, 60916, 60917, 60918, 60919, 60890, 60891, 60892, 60893, 60894, 60895, 60889, 61463, 61464, 61465, 61466};
-	elseif(race == "gargoyle")
+	if(race == "gargoyle")
 		if(sex == 0)
 			return {0, 999, 50483, 50485, 50843, 50499, 50696, 50697, 50698, 50699, 51467, 51468, 51469, 51470};
 		endif
@@ -44,18 +45,15 @@ function hairOptions(race, sex)
 	endif
 
 	if(sex == 0)
-		return {0, 999, 50700, 50701, 50702, 50703, 50710, 50900, 50901, 50903, 51447, 51448, 51449, 51450};
+		return {0, 999, 50700, 50701, 50702, 50703, 50710, 50900, 50901, 50903, 51447, 51448, 51449, 51450,
+			50916, 50917, 50918, 50919, 50890, 50891, 50892, 50893, 50894, 50895, 50889, 51459, 51460, 51461, 51462};
 	endif
-	return {0, 999, 60700, 60701, 60702, 60703, 60710, 60712, 60900, 60902, 60903, 61455, 61456, 61457, 61458};
+	return {0, 999, 60700, 60701, 60702, 60703, 60710, 60712, 60900, 60902, 60903, 61455, 61456, 61457, 61458,
+		60916, 60917, 60918, 60919, 60890, 60891, 60892, 60893, 60894, 60895, 61463, 61464, 61465, 61466};
 endfunction
 
 function hairNames(race, sex)
-	if(race == "elf")
-		if(sex == 0)
-			return {"Current", "Shaved", "Elf Hair 1", "Elf Hair 2", "Elf Hair 3", "Elf Hair 4", "Elf Hair 5", "Elf Hair 6", "Elf Hair 7", "Elf Hair 8", "Elf Hair 9", "Elf Hair 10", "Elf Hair 11", "Elf Modern 1", "Elf Modern 2", "Elf Modern 3", "Elf Modern 4"};
-		endif
-		return {"Current", "Shaved", "Elf Hair 1", "Elf Hair 2", "Elf Hair 3", "Elf Hair 4", "Elf Hair 5", "Elf Hair 6", "Elf Hair 7", "Elf Hair 8", "Elf Hair 9", "Elf Hair 10", "Elf Hair 11", "Elf Modern 1", "Elf Modern 2", "Elf Modern 3", "Elf Modern 4"};
-	elseif(race == "gargoyle")
+	if(race == "gargoyle")
 		if(sex == 0)
 			return {"Current", "Shaved", "Horns 1", "Horns 2", "Horns 3", "Horns 4", "Horns 5", "Horns 6", "Horns 7", "Horns 8", "Modern Horns 1", "Modern Horns 2", "Modern Horns 3", "Modern Horns 4"};
 		endif
@@ -63,15 +61,16 @@ function hairNames(race, sex)
 	endif
 
 	if(sex == 0)
-		return {"Current", "Shaved", "Short", "Long", "Pony Tail", "Mohawk", "Pageboy", "Curly", "Receding", "Topknot", "Modern 1", "Modern 2", "Modern 3", "Modern 4"};
+		return {"Current", "Shaved", "Short", "Long", "Pony Tail", "Mohawk", "Pageboy", "Curly", "Receding", "Topknot", "Modern 1", "Modern 2", "Modern 3", "Modern 4",
+			"Elf Hair 1", "Elf Hair 2", "Elf Hair 3", "Elf Hair 4", "Elf Hair 5", "Elf Hair 6", "Elf Hair 7", "Elf Hair 8", "Elf Hair 9", "Elf Hair 10", "Elf Hair 11", "Elf Modern 1", "Elf Modern 2", "Elf Modern 3", "Elf Modern 4"};
 	endif
-	return {"Current", "Shaved", "Short", "Long", "Pony Tail", "Mohawk", "Pageboy", "Buns", "Curly", "2 Tails", "Topknot", "Modern 1", "Modern 2", "Modern 3", "Modern 4"};
+	return {"Current", "Shaved", "Short", "Long", "Pony Tail", "Mohawk", "Pageboy", "Buns", "Curly", "2 Tails", "Topknot", "Modern 1", "Modern 2", "Modern 3", "Modern 4",
+		"Elf Hair 1", "Elf Hair 2", "Elf Hair 3", "Elf Hair 4", "Elf Hair 5", "Elf Hair 6", "Elf Hair 7", "Elf Hair 8", "Elf Hair 9", "Elf Hair 10", "Elf Modern 1", "Elf Modern 2", "Elf Modern 3", "Elf Modern 4"};
 endfunction
 
+// 2026-12-19: elf men get the human beards (they draw fine on the elf body)
 function beardOptions(race, sex)
-	if(race == "elf")
-		return {0, 999};
-	elseif(race == "gargoyle")
+	if(race == "gargoyle")
 		if(sex == 0)
 			return {0, 999, 50665, 50652, 50650, 50647, 50534, 51471, 51472, 51473, 51474};
 		endif
@@ -85,9 +84,7 @@ function beardOptions(race, sex)
 endfunction
 
 function beardNames(race, sex)
-	if(race == "elf")
-		return {"Current", "Shaved"};
-	elseif(race == "gargoyle")
+	if(race == "gargoyle")
 		if(sex == 0)
 			return {"Current", "Shaved", "Facial Horns 1", "Facial Horns 2", "Facial Horns 3", "Facial Horns 4", "Facial Horns 5", "Modern Facial Horns 1", "Modern Facial Horns 2", "Modern Facial Horns 3", "Modern Facial Horns 4"};
 		endif
@@ -100,7 +97,19 @@ function beardNames(race, sex)
 	return {"Current", "Shaved"};
 endfunction
 
+// 2026-12-19: human and elf bodies share every human and elf style, so a choice is looked up in both tables
 function normalizeHairChoice(race, sex, hairChoice)
+	if(race == "gargoyle")
+		return normalizeHairByRace("gargoyle", sex, hairChoice);
+	endif
+	var hair_item := normalizeHairByRace("human", sex, hairChoice);
+	if(hair_item == hairChoice)
+		hair_item := normalizeHairByRace("elf", sex, hairChoice);
+	endif
+	return hair_item;
+endfunction
+
+function normalizeHairByRace(race, sex, hairChoice)
 	if((hairChoice == 0) || (hairChoice == 999))
 		return hairChoice;
 	endif
@@ -267,8 +276,6 @@ function normalizeHairChoice(race, sex, hairChoice)
 				return 0x2fd0;
 			elseif(hairChoice == 60895)
 				return 0x2fd1;
-			elseif(hairChoice == 60889)
-				return 0x2fd2;
 			elseif(hairChoice == 61463)
 				return 0xa1b4;
 			elseif(hairChoice == 61464)
@@ -289,9 +296,13 @@ function normalizeBeardChoice(race, unused sex, beardChoice)
 		return beardChoice;
 	endif
 
-	if(race == "human")
+	if(race == "human" || race == "elf")	// 2026-12-19: elf men can have beards too
 		if(beardChoice == 50800)
 			return 0x2040;
+		elseif(beardChoice == 50801)	// 2026-12-19: Long and Short were never mapped (the old "< 0x4000" test could not match), the shop tried to create item 50801/50802
+			return 0x203E;
+		elseif(beardChoice == 50802)
+			return 0x203F;
 		elseif(beardChoice == 50803)
 			return 0x2041;
 		elseif(beardChoice == 50806)
@@ -308,8 +319,6 @@ function normalizeBeardChoice(race, unused sex, beardChoice)
 			return 0xa1aa;
 		elseif(beardChoice == 51454)
 			return 0xa1ab;
-		elseif(beardChoice < 0x4000)
-			return beardChoice-42547;
 		endif
 	elseif(race == "gargoyle")
 		if(beardChoice == 50665)
@@ -344,7 +353,7 @@ function hairdye(who, hair := 0, beard := 0, hairColor := 0, beardColor := 0, ba
 	
 	var hairChoice := hair, beardChoice := beard, hairColorChoice := hairColor, beardColorChoice := beardColor, backpackColorChoice := backpackColor, sex;
 	var race := raceProfile(who);
-	var x := 640, y := 390;
+	var x := 640, y := 620;	// 2026-12-19: was 390; human and elf hair now share one list of 29 rows
 	var gump := GFCreateGump(0, 0, x, y);
 	GFResizePic(gump, 50, 30, 9250, x, y);
 	var previewX := 50 + x - 20 - 180;
@@ -353,8 +362,8 @@ function hairdye(who, hair := 0, beard := 0, hairColor := 0, beardColor := 0, ba
 	GFResizePic(gump, (x/2)-35, 35, 9200, 170, 25);
 	GFTextLine(gump, (x/2), 35, 67, "Hair Color Menu");
 	var cost := calcCost(hair, beard, hairColor, beardColor, backpackColor);
-	GFTextLine(gump, (x/2)-38, 350, 53, "Current Cost: "+cost);
-	GFTextLine(gump, (x/2)-38, 368, 67, "Buy the selected hair/color?");
+	GFTextLine(gump, (x/2)-38, y-40, 53, "Current Cost: "+cost);
+	GFTextLine(gump, (x/2)-38, y-22, 67, "Buy the selected hair/color?");
 	
 	if( who.gender == 0)
 		sex := 0;
@@ -528,9 +537,9 @@ function hairdye(who, hair := 0, beard := 0, hairColor := 0, beardColor := 0, ba
 	GFTextLine(gump, hX, hY, choiceColor, "Backpack");
 
 	//OKAY
-	GFAddButton(gump, (x/2)-110, 372, 2128, 2129, 1, 1212);
+	GFAddButton(gump, (x/2)-110, y-18, 2128, 2129, 1, 1212);
 	//Cancel
-	GFAddButton(gump, (x/2)+140, 372, 2121, 2120, 1, 1313);
+	GFAddButton(gump, (x/2)+140, y-18, 2121, 2120, 1, 1313);
 	
 	var data := GFSEndGump(who, gump);
 	var color;

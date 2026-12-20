@@ -68,19 +68,22 @@ me.hidden := 0;
 
 //New Storage Area System
 var shop_sell, shop_buy, shop_resale;
-var merchant_type := FindMerchantType("AnimalTrainer");
+var merchant_type := FindMerchantType( me.npctemplate );	// 2026-12-19: its own template; every race has one (humantownsfolkanimaltrainer, dwarftownsfolkanimaltrainer, ...)
 var spawnname := Hex(me.serial);
 shop_sell := CP_GetStorageAreaContainer( spawnname+" ShopSell", CP_MERCHANT_AREA, CP_NOCREATE );
 shop_buy := CP_GetStorageAreaContainer( spawnname+" ShopBuy", CP_MERCHANT_AREA, CP_NOCREATE );
 shop_resale := CP_GetStorageAreaContainer( spawnname+" ShopResale", CP_MERCHANT_AREA, CP_NOCREATE );
 
 if( me.name["<random>"] )
-  case( Random(2) )
-    0: me.graphic := 400; me.gender := 0;
-    1: me.graphic := 401; me.gender := 1;
-  endcase
-  SetName ( me , RandomName( me ) + " the Animal Trainer");
-  Habille( me , "AnimalTrainer" );
+  // 2026-12-19: race copies (CProp Race): gargoyle body and gargish clothes for gargoyles, the race word in the title
+  me.gender := Random(2);
+  TFR_SetBody( me );
+  SetName ( me , RandomName( me ) + TFR_Worded( me , " the Animal Trainer" ) );
+  if( TFR_IsGargoyle( me ) )
+    TFR_Dress( me , "poor" );
+  else
+    Habille( me , "AnimalTrainer" );
+  endif
 endif
 
 var wanders := 0;

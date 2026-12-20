@@ -18,6 +18,7 @@ include "include/attributes";
 include "include/random";
 include "include/canstack";
 include ":karmafame:karmafame";
+include "include/racebody";	// 2026-12-19 (review): RB_FamilyOfBody, elf and gargoyle townsfolk
 
 const STACK_CAP := 60000;
 
@@ -199,7 +200,7 @@ function callguard(who)
 
 var postarget:=ListMobilesNearLocation(who.x, who.y, who.z, 10, who.realm);
 	foreach mobile in postarget
-		if ((mobile.serial!=who.serial) and (mobile.npctemplate) and ((mobile.graphic == 400) or (mobile.graphic == 401)))
+		if ((mobile.serial!=who.serial) and (mobile.npctemplate) and (RB_FamilyOfBody(mobile.graphic) != ""))	// 2026-12-19 (review): elf and gargoyle townsfolk call the guards too
 			printtextaboveprivate(mobile, "Guards! Stop "+who.name+" you thief!", who);
 		endif
 	endforeach

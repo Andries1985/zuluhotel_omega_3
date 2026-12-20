@@ -44,9 +44,12 @@ const BOD_MATERIAL_FLOOR     := 1.19;
 // ---- Reward constants ----
 const BOD_POINTS_PER_SMALL      := 10;     // flat, Phase 4
 const BOD_POINTS_PER_TOKEN      := 36;     // Phase 4
-const BOD_LARGE_REWARD_MULT     := 3.0;    // Points/Gold only, Phase 3+
-const BOD_GOLD_BASE             := 350;    // material-tiered crafts, x QualityMultiplier
-const BOD_GOLD_FLAT             := 1000;   // Cooking/Alchemy, no material axis
+// 2026-12-19: gold cut 20% and Large gold 3x -> 1.5x (points stay 3x) to fit the gold-per-hour
+// rates (no daily gold limit): mining + bulk orders ~15k/h, ~22k/h through Larges.
+const BOD_LARGE_GOLD_MULT       := 1.5;    // Large pays this x the gold its Smalls accrued
+const BOD_LARGE_POINTS_MULT     := 3.0;    // Large pays this x the points its Smalls accrued
+const BOD_GOLD_BASE             := 280;    // material-tiered crafts, x QualityMultiplier (was 350)
+const BOD_GOLD_FLAT             := 800;    // Cooking/Alchemy, no material axis (was 1000)
 const BOD_FAMEKARMA_MIN         := 1;
 const BOD_FAMEKARMA_MAX         := 25;
 

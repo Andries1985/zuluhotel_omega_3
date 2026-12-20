@@ -10,10 +10,17 @@ use cfgfile;
 
 include "include/randname_util";
 include "include/random";
+include "include/townsfolkrace";	// 2026-12-19: CProp Race picks the name list
 
 function RandomName( me )
 
 	var newname := " ";
+	// 2026-12-19: a townsperson of a race (CProp Race) takes that race's names, whatever body it uses
+	var race_list := TFR_NameList( me );
+	if( race_list )
+		return AssignName( me , race_list );
+	endif
+
 	case( me.graphic )
 	    OBJ_BIRD:		newname := AssignName( me , BIRD_IDX );
 	    OBJ_DAEMON:		newname := AssignName( me , DAEMON_IDX );

@@ -377,7 +377,7 @@ endfunction
 // The healer, the banker, the innkeeper and the shops, 13 tiles south of the middle. 2026-12-17: innkeeper added (user).
 function TB_PlaceServices( tb_mx, tb_my )
 
-	var tb_people := array{ "healer", "Banker", "innkeeper", "mage", "alchemist", "bowyer", "provisioner", "AnimalTrainer" };
+	var tb_people := array{ "healer", "humantownsfolkbanker", "humanmerchantinnkeeper", "humanmerchantmage", "humanmerchantalchemist", "humanmerchantbowyer", "humanmerchantprovisioner", "humantownsfolkanimaltrainer" };	// 2026-12-19: renamed merchants and townsfolk
 	foreach tb_person in tb_people
 		TB_PlaceSpawnpoint( tb_person, tb_mx + ( _tb_person_iter - 4 ) * 4, tb_my + 13, "service", 0, 5, 1 );
 	endforeach
@@ -390,7 +390,7 @@ function TB_PlaceSquareCenter( tb_key )
 
 	var tb_entry := TB_EntryOf( tb_key );
 	TB_PlaceSpawnpoint( "healer", tb_entry.x - 3, tb_entry.y - 6, "service", 0, 2, 1 );
-	TB_PlaceSpawnpoint( "innkeeper", tb_entry.x + 3, tb_entry.y - 6, "service", 0, 2, 1 );
+	TB_PlaceSpawnpoint( "humanmerchantinnkeeper", tb_entry.x + 3, tb_entry.y - 6, "service", 0, 2, 1 );
 
 endfunction
 
@@ -639,6 +639,16 @@ function TB_SectionName( tb_section )
 		"Champion":	return "Champions";
 		"BrigantsCrew":	return "Brigant's Crew";	// 2026-12-18: troll tribes
 		"Wakened":	return "The Wakened";
+		"Stoneflank":	return "Stoneflank's Host";	// 2026-12-19: giant tribes
+		"Bonecrusher":	return "Bonecrusher Ogres";
+		"Lithos":	return "Kin of Lithos";
+		"Everwinter":	return "Everwinter Yeti";
+		"Valley":	return "Valley Cyclopes";
+		"Ironheart":	return "Ironheart Clan";
+		"Hydros":	return "Kin of Hydros";
+		"Stratos":	return "Kin of Stratos";
+		"Stormcrown":	return "Stormcrown Titans";
+		"Pyros":	return "Kin of Pyros";
 	endcase
 
 	return tb_section;

@@ -547,8 +547,8 @@ var teleporters := {
     {5844,  1858,  0,  3553,  1454,  20,     "britannia_alt",    "britannia_alt"}, //Faymoor Mining
 
     //Winterwyn
-    {1068,  629,  20,  5184,  1160,  0,     "britannia_alt",    "britannia_alt"},   //Winterwyn Mining - Need added back to map
-    {1069,  629,  20,  5183,  1160,  0,     "britannia_alt",    "britannia_alt"},   //Winterwyn Mining
+    // {1068,  629,  20,  5184,  1160,  0,     "britannia_alt",    "britannia_alt"},   //Winterwyn Mining - Need added back to map // 2026-12-19 taken out: lands in the Lair of Golaroth, player stuck (Nagash: no longer valid); Winterwyn -> Winterwyn Mine is further down
+    // {1069,  629,  20,  5183,  1160,  0,     "britannia_alt",    "britannia_alt"},   //Winterwyn Mining // 2026-12-19 taken out: see the line above
     // //BAD TELEPORTER - REMOVE
     // {5183,  1161,  0,  1068,  630,  20,     "britannia_alt",    "britannia_alt"},   //Winterwyn Mining
     // //BAD TELEPORTER - REMOVE
@@ -582,7 +582,7 @@ var teleporters := {
     ///////////////////////////////
 
     //Great Maze
-    { 2785, 1956, 8, 2784, 1985, 7, "britannia_alt", "britannia_alt" }, //Great Maze  - Fixed for New Map
+    { 2785, 1956, 8, 2783, 1985, 7, "britannia_alt", "britannia_alt" }, //Great Maze  - Fixed for New Map // 2026-12-19 lands at 2783 (was 2784, the way-back tile; Nagash's sheet)
 
     //Waygate of Khaz Darak
     { 3005, 1920, 85, 3127, 1923, 87, "britannia_alt", "britannia_alt" }, //Mainland to Faymoor Island  - Fixed for New Map
@@ -1077,10 +1077,8 @@ var teleporters := {
     { 5240, 1763, 19, 5230, 1787, 25, "britannia_alt", "britannia_alt" }, //Plane of Shadow -> Plane of Shadow
     { 5539, 2111, 0, 1068, 630, 21, "britannia_alt", "britannia_alt" }, //Winterwyn Mine -> Winterwyn
     { 5540, 2111, 0, 1069, 630, 21, "britannia_alt", "britannia_alt" }, //Winterwyn Mine -> Winterwyn
-    // //BAD TELEPORTER - REMOVE
-    // { 1068, 629, 21, 5539, 2110, 0, "britannia_alt", "britannia_alt" }, //Winterwyn -> Winterwyn Mine
-    // //BAD TELEPORTER - REMOVE
-    // { 1069, 629, 21, 5540, 2110, 0, "britannia_alt", "britannia_alt" }, //Winterwyn -> Winterwyn Mine
+    { 1068, 629, 21, 5539, 2110, 0, "britannia_alt", "britannia_alt" }, //Winterwyn -> Winterwyn Mine // 2026-12-19 back in (Nagash's sheet); was marked BAD TELEPORTER - REMOVE
+    { 1069, 629, 21, 5540, 2110, 0, "britannia_alt", "britannia_alt" }, //Winterwyn -> Winterwyn Mine // 2026-12-19 back in (Nagash's sheet)
     { 5592, 2739, -15, 6983, 3586, 0, "britannia_alt", "britannia_alt" }, //Gloom-Vault -> Underworld
     { 5593, 2739, -15, 6984, 3586, -1, "britannia_alt", "britannia_alt" }, //Gloom-Vault -> Underworld
     { 5594, 2739, -15, 6985, 3586, -2, "britannia_alt", "britannia_alt" }, //Gloom-Vault -> Underworld
@@ -1652,6 +1650,98 @@ var teleporters := {
     { 6691, 220, 5, 6279, 1523, 45, "britannia_alt", "britannia_alt" }, //Alryc's Hellfire Abyss to Alryc's Inferno
     { 6691, 221, 5, 6279, 1524, 45, "britannia_alt", "britannia_alt" }, //Alryc's Hellfire Abyss to Alryc's Inferno
 
+    // 2026-12-19: new teleporters from Nagash's teleporter sheet (Sunken Ship 7001 526 held back: two rows on one tile)
+    //Great Maze
+    { 2784, 1985, 7, 2786, 1955, 8, "britannia_alt", "britannia_alt" }, //Great Maze to Sosaria
+
+    //Nexus Outpost
+    { 5793, 457, 1, 5489, 64, 1, "britannia_alt", "britannia_alt" }, //Nexus Outpost to Underdark
+    { 5794, 457, 1, 5490, 64, 1, "britannia_alt", "britannia_alt" }, //Nexus Outpost to Underdark
+    { 5795, 457, 0, 5491, 64, 0, "britannia_alt", "britannia_alt" }, //Nexus Outpost to Underdark
+    { 5796, 457, 0, 5492, 64, 1, "britannia_alt", "britannia_alt" }, //Nexus Outpost to Underdark
+
+    //Sosaria <-> Mine
+    { 1888, 2424, 0, 5709, 562, 4, "britannia_alt", "britannia_alt" }, //Sosaria to Mine
+    { 1888, 2425, 0, 5709, 563, 4, "britannia_alt", "britannia_alt" }, //Sosaria to Mine
+    { 1888, 2426, 0, 5709, 564, 4, "britannia_alt", "britannia_alt" }, //Sosaria to Mine
+    { 5708, 562, 4, 1887, 2424, 0, "britannia_alt", "britannia_alt" }, //Mine to Sosaria
+    { 5708, 563, 4, 1887, 2425, 0, "britannia_alt", "britannia_alt" }, //Mine to Sosaria
+    { 5708, 564, 4, 1887, 2426, 0, "britannia_alt", "britannia_alt" }, //Mine to Sosaria
+
+    //Sosaria <-> Cave
+    { 7048, 1954, 0, 3846, 3149, 30, "britannia_alt", "britannia_alt" }, //Cave to Sosaria
+    { 7049, 1954, 0, 3847, 3149, 30, "britannia_alt", "britannia_alt" }, //Cave to Sosaria
+    { 3846, 3148, 30, 7048, 1953, 0, "britannia_alt", "britannia_alt" }, //Sosaria to Cave
+    { 3847, 3148, 30, 7049, 1953, 0, "britannia_alt", "britannia_alt" }, //Sosaria to Cave
+
+    //Fangbreaker Cave <-> Rebellion Island
+    { 6325, 1308, -2, 426, 2633, 5, "britannia_alt", "britannia_alt" }, //Fangbreaker Cave to Rebellion Island
+    { 6325, 1309, -2, 426, 2634, 5, "britannia_alt", "britannia_alt" }, //Fangbreaker Cave to Rebellion Island
+    { 427, 2633, 0, 6326, 1308, -1, "britannia_alt", "britannia_alt" }, //Rebellion Island to Fangbreaker Cave
+    { 427, 2634, 0, 6326, 1309, -1, "britannia_alt", "britannia_alt" }, //Rebellion Island to Fangbreaker Cave
+
+    //Sunken Ship / The Bone Siren
+    { 6958, 590, 0, 2892, 1745, 2, "britannia_alt", "britannia_alt" }, //Sunken Ship to The Bone Siren
+    { 2893, 1745, -3, 6959, 590, 0, "britannia_alt", "britannia_alt" }, //The Bone Siren to Sunken Ship
+    { 2893, 1746, -3, 6959, 590, 0, "britannia_alt", "britannia_alt" }, //The Bone Siren to Sunken Ship
+    { 7127, 558, 1, 7002, 526, -35, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 7127, 559, 1, 7002, 527, -35, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 6982, 487, 0, 7112, 516, 0, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 6982, 488, 0, 7112, 516, 0, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 6983, 489, 0, 7111, 515, 0, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 6984, 489, 0, 7111, 515, 0, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 6985, 488, 0, 7110, 516, 0, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 6985, 487, 0, 7110, 516, 0, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 6984, 486, 0, 7111, 517, 0, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 6983, 486, 0, 7111, 517, 0, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 7111, 516, 0, 6983, 485, 0, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 6983, 524, 10, 7084, 456, 0, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 7085, 456, 0, 6984, 524, 10, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+
+    //The Ash-Sunken Oubliette
+    { 6184, 3769, 0, 7109, 977, -8, "britannia_alt", "britannia_alt" }, //Underworld to The Ash-Sunken Oubliette Lvl1
+    { 6184, 3770, 0, 7109, 978, -8, "britannia_alt", "britannia_alt" }, //Underworld to The Ash-Sunken Oubliette Lvl1
+    { 6184, 3771, 0, 7109, 979, -8, "britannia_alt", "britannia_alt" }, //Underworld to The Ash-Sunken Oubliette Lvl1
+    { 7110, 977, -13, 6185, 3769, -1, "britannia_alt", "britannia_alt" }, //The Ash-Sunken Oubliette Lvl1 to Underworld
+    { 7110, 978, -13, 6185, 3770, -1, "britannia_alt", "britannia_alt" }, //The Ash-Sunken Oubliette Lvl1 to Underworld
+    { 7110, 979, -13, 6185, 3771, 0, "britannia_alt", "britannia_alt" }, //The Ash-Sunken Oubliette Lvl1 to Underworld
+    { 7008, 956, 22, 7070, 857, -13, "britannia_alt", "britannia_alt" }, //The Ash-Sunken Oubliette Lvl1 to The Ash-Sunken Oubliette Lvl2
+    { 7008, 957, 22, 7070, 858, -13, "britannia_alt", "britannia_alt" }, //The Ash-Sunken Oubliette Lvl1 to The Ash-Sunken Oubliette Lvl2
+    { 7008, 958, 22, 7070, 859, -13, "britannia_alt", "britannia_alt" }, //The Ash-Sunken Oubliette Lvl1 to The Ash-Sunken Oubliette Lvl2
+    { 7071, 857, -18, 7009, 956, 17, "britannia_alt", "britannia_alt" }, //The Ash-Sunken Oubliette Lvl2 to The Ash-Sunken Oubliette Lvl1
+    { 7071, 858, -18, 7009, 957, 17, "britannia_alt", "britannia_alt" }, //The Ash-Sunken Oubliette Lvl2 to The Ash-Sunken Oubliette Lvl1
+    { 7071, 859, -18, 7009, 958, 17, "britannia_alt", "britannia_alt" }, //The Ash-Sunken Oubliette Lvl2 to The Ash-Sunken Oubliette Lvl1
+    { 5673, 850, -1, 6988, 842, 0, "britannia_alt", "britannia_alt" }, //Cave to The Ash-Sunken Oubliette Lvl2
+    { 6988, 843, 0, 5670, 849, 1, "britannia_alt", "britannia_alt" }, //The Ash-Sunken Oubliette Lvl2 to Cave
+
+    //Ash-Skin Sanctum
+    { 6356, 3966, 0, 6683, 953, 0, "britannia_alt", "britannia_alt" }, //Underworld to Ash-Skin Sanctum Lvl1
+    { 6356, 3967, 0, 6683, 954, 0, "britannia_alt", "britannia_alt" }, //Underworld to Ash-Skin Sanctum Lvl1
+    { 6684, 953, 0, 6357, 3966, 0, "britannia_alt", "britannia_alt" }, //Ash-Skin Sanctum Lvl1 to Underworld
+    { 6684, 954, 0, 6357, 3967, 0, "britannia_alt", "britannia_alt" }, //Ash-Skin Sanctum Lvl1 to Underworld
+    { 6586, 897, 0, 6608, 995, 0, "britannia_alt", "britannia_alt" }, //Ash-Skin Sanctum Lvl1 to Ash-Skin Sanctum Lvl2
+    { 6586, 898, 0, 6608, 996, 0, "britannia_alt", "britannia_alt" }, //Ash-Skin Sanctum Lvl1 to Ash-Skin Sanctum Lvl2
+    { 6609, 995, 0, 6587, 897, 0, "britannia_alt", "britannia_alt" }, //Ash-Skin Sanctum Lvl2 to Ash-Skin Sanctum Lvl1
+    { 6609, 996, 0, 6587, 898, 0, "britannia_alt", "britannia_alt" }, //Ash-Skin Sanctum Lvl2 to Ash-Skin Sanctum Lvl1
+
+    //Mountain Town <-> Cave
+    { 4654, 2358, 0, 6121, 2804, 0, "britannia_alt", "britannia_alt" }, //Mountain Town to Cave
+    { 4654, 2359, 0, 6121, 2805, 0, "britannia_alt", "britannia_alt" }, //Mountain Town to Cave
+    { 6122, 2804, 0, 4655, 2358, 0, "britannia_alt", "britannia_alt" }, //Cave to Mountain Town
+    { 6122, 2805, 0, 4655, 2359, 0, "britannia_alt", "britannia_alt" }, //Cave to Mountain Town
+
+    //Underdark <-> Cave
+    // { 6080, 2852, 0, 5235, 108, 51, "britannia_alt", "britannia_alt" }, //Cave to Underdark // 2026-12-19 taken out: 2852 is wall, nobody can step on it (walk-tested); the corridor ends at 2851 (Nagash: move it there, way in to 2850?)
+    // { 6081, 2852, 0, 5236, 108, 50, "britannia_alt", "britannia_alt" }, //Cave to Underdark // 2026-12-19 taken out: 2852 is wall, nobody can step on it (walk-tested); the corridor ends at 2851 (Nagash: move it there, way in to 2850?)
+    { 5235, 107, 60, 6080, 2851, 0, "britannia_alt", "britannia_alt" }, //Underdark to Cave
+    { 5236, 107, 59, 6081, 2851, 0, "britannia_alt", "britannia_alt" }, //Underdark to Cave
+
+    //Wayfarer's Abyss <-> Cave
+    { 6745, 1198, 11, 6050, 2805, 0, "britannia_alt", "britannia_alt" }, //Wayfarer's Abyss to Cave
+    { 6745, 1199, 11, 6050, 2806, 0, "britannia_alt", "britannia_alt" }, //Wayfarer's Abyss to Cave
+    { 6051, 2805, 0, 6746, 1198, 8, "britannia_alt", "britannia_alt" }, //Cave to Wayfarer's Abyss
+    { 6051, 2806, 0, 6746, 1199, 8, "britannia_alt", "britannia_alt" }, //Cave to Wayfarer's Abyss
+
     ////////////////////////////////
     ////////////////////////////////
     // Malas and Tokuno
@@ -1666,10 +1756,10 @@ var teleporters := {
     { 6, 128, -1, 259, 785, 64, "malas", "tokuno" }, //Yomotsu Mines To Tokuno
     { 7, 128, -1, 259, 785, 64, "malas", "tokuno" }, //Yomotsu Mines To Tokuno
     { 8, 128, -1, 259, 785, 64, "malas", "tokuno" }, //Yomotsu Mines To Tokuno
-    { 257, 783, 63, 5, 128, -1, "tokuno", "malas" }, //Tokuno To Yomotsu Mines // 2026-12-18 was 5, 129, -1: landed in the wall; the floor ends at row 128
-    { 258, 783, 63, 5, 128, -1, "tokuno", "malas" }, //Tokuno To Yomotsu Mines // 2026-12-18 was 5, 129, -1: landed in the wall; the floor ends at row 128
-    { 259, 783, 63, 5, 128, -1, "tokuno", "malas" }, //Tokuno To Yomotsu Mines // 2026-12-18 was 5, 129, -1: landed in the wall; the floor ends at row 128
-    { 260, 783, 63, 5, 128, -1, "tokuno", "malas" }, //Tokuno To Yomotsu Mines // 2026-12-18 was 5, 129, -1: landed in the wall; the floor ends at row 128
+    { 257, 783, 63, 5, 127, -1, "tokuno", "malas" }, //Tokuno To Yomotsu Mines // 2026-12-19 was 5, 128 (18 Dec fix landed on the Yomotsu -> Tokuno row 3-8 128); 5, 129 was wall
+    { 258, 783, 63, 5, 127, -1, "tokuno", "malas" }, //Tokuno To Yomotsu Mines // 2026-12-19 was 5, 128 (18 Dec fix landed on the Yomotsu -> Tokuno row 3-8 128); 5, 129 was wall
+    { 259, 783, 63, 5, 127, -1, "tokuno", "malas" }, //Tokuno To Yomotsu Mines // 2026-12-19 was 5, 128 (18 Dec fix landed on the Yomotsu -> Tokuno row 3-8 128); 5, 129 was wall
+    { 260, 783, 63, 5, 127, -1, "tokuno", "malas" }, //Tokuno To Yomotsu Mines // 2026-12-19 was 5, 128 (18 Dec fix landed on the Yomotsu -> Tokuno row 3-8 128); 5, 129 was wall
 
     //Fan Dancer Dojo
     { 64, 336, 11, 983, 195, 24, "malas", "tokuno" }, //Fan Dancer Dojo to Tokuno
@@ -2334,12 +2424,7 @@ var teleporters := {
     { 442, 153, -38, 850, 273, -11, "termur", "termur" },
     { 442, 166, -38, 850, 286, -11, "termur", "termur" },
     { 442, 167, -38, 850, 287, -11, "termur", "termur" },
-    // 2026-09-29: destination realm was "Felucca" and was retagged "termur" on 2026-09-23 by mistake. X 6992 is beyond
-    // Ter Mur's 1280-wide map; Felucca on this shard is britannia_alt.
-    // { 511, 584, 11, 6992, 1367, -15, "termur", "britannia_alt" },
-    // { 512, 584, 11, 6992, 1367, -15, "termur", "britannia_alt" },
-    // { 513, 584, 11, 6993, 1367, -15, "termur", "britannia_alt" },
-    // { 514, 584, 11, 6993, 1367, -15, "termur", "britannia_alt" },
+    // 2026-12-19: Ter Mur <-> Sosaria lines removed for good (user): their Sosaria ends (6992 1367, 4194 3260-3261, 7149-7153 756) are on map that no longer exists.
     { 519, 919, 39, 1125, 1075, -117, "termur", "termur" },
     // { 519, 919, 39, 1125, 1076, -117, "termur", "termur" }, // 2026-12-18 taken out: same tile as line 2343; only the first line for a tile is ever built (it would land on the teleporter at 1125 1076)
     { 520, 919, 39, 1125, 1075, -117, "termur", "termur" },
@@ -2367,21 +2452,7 @@ var teleporters := {
     { 1081, 974, -20, 1081, 883, -5, "termur", "termur" },
     { 1081, 975, -20, 1081, 883, -5, "termur", "termur" },
     { 1125, 1076, -117, 520, 920, 39, "termur", "termur" },
-    // { 1125, 1215, 5, 4194, 3261, 5, "termur", "britannia_alt" },
-    // { 1125, 1215, 5, 4194, 3261, 5, "termur", "britannia_alt" },
     { 1126, 1076, -117, 521, 920, 39, "termur", "termur" }, // 2026-12-18 was { 1126, 1076, 15: the floor is at -120, nobody could trigger it at 15
-    // { 1126, 1215, 5, 4194, 3261, 5, "termur", "britannia_alt" },
-    // { 1126, 1215, 5, 4194, 3261, 5, "termur", "britannia_alt" },
-    // { 1127, 1215, 5, 4194, 3261, 5, "termur", "britannia_alt" },
-    // { 1127, 1215, 5, 4194, 3261, 5, "termur", "britannia_alt" },
-    // { 1128, 1215, 5, 4194, 3261, 5, "termur", "britannia_alt" },
-    // { 1128, 1215, 5, 4194, 3261, 5, "termur", "britannia_alt" },
-    // { 1129, 1215, 5, 4194, 3261, 5, "termur", "britannia_alt" },
-    // { 1129, 1215, 5, 4195, 3261, 5, "termur", "britannia_alt" },
-    // { 1130, 1215, 5, 4194, 3261, 5, "termur", "britannia_alt" },
-    // { 1130, 1215, 5, 4195, 3261, 5, "termur", "britannia_alt" },
-    // { 1131, 1215, 5, 4194, 3261, 5, "termur", "britannia_alt" },
-    // { 1131, 1215, 5, 4195, 3261, 5, "termur", "britannia_alt" },
     { 1162, 1120, -42, 1147, 1089, -42, "termur", "termur" },
     { 1180, 885, 0, 1187, 1127, -42, "termur", "termur" },
     { 1183, 1180, -45, 1183, 1183, -45, "termur", "termur" }, // 2026-12-18 was 1183,1182,-47: landed on its partner teleporter (endless bounce froze the server)
@@ -2404,16 +2475,7 @@ var teleporters := {
     { 1203, 1190, -74, 1201, 1190, -73, "termur", "termur" },
     { 1206, 1181, -47, 1204, 1181, -45, "termur", "termur" },
     { 1238, 1151, -42, 1140, 951, -42, "termur", "termur" }
-    // 2026-09-29: source X 4194+ and 7149+ are beyond Ter Mur's 1280-wide map; these are britannia_alt entrances into
-    // Ter Mur. Tagged "termur" they never created (GetWorldHeight returned an error for the Z).
-    // { 4194, 3260, 5, 1128, 1213, -2, "britannia_alt", "termur" },
-    // { 4195, 3260, 5, 1129, 1213, -2, "britannia_alt", "termur" },
-    // { 7149, 756, 25, 511, 585, 11, "britannia_alt", "termur" },
-    // { 7149, 756, 25, 511, 585, 9, "britannia_alt", "termur" },
-    // { 7150, 756, 25, 511, 585, 9, "britannia_alt", "termur" },
-    // { 7151, 756, 25, 511, 585, 9, "britannia_alt", "termur" },
-    // { 7152, 756, 25, 511, 585, 9, "britannia_alt", "termur" },
-    // { 7153, 756, 25, 511, 585, 9, "britannia_alt", "termur" }
+    // 2026-12-19: Ter Mur <-> Sosaria lines removed for good (user): their Sosaria ends (6992 1367, 4194 3260-3261, 7149-7153 756) are on map that no longer exists.
     
 
 };	

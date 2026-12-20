@@ -71,6 +71,7 @@ include "include/orchurt";
 include "include/orcclan";
 include ":orcs:include/clans";
 include "ai/combat/trollabilities";	// 2026-12-18: the troll tribes' own words
+include "ai/combat/giantabilities";	// 2026-12-19: the giant tribes' own words
 
 const ORC_MIRROR := 99;			// CProp mr: turns back a spell of any circle
 
@@ -357,6 +358,20 @@ function OrcAlways( oa_word, oa_opp )
 				endif
 		"broadside":	if( BroodStage( "BroadStage", array{ 75, 50, 25 } ) )
 					return TrollBroadside();
+				endif
+		// 2026-12-19: the giant tribes (giantabilities.inc)
+		"oneeye":	GiantOneEye();
+		"tidesrise":	if( BroodStage( "TideStage", array{ 75, 50, 25 } ) )
+					return GiantTidesRise();
+				endif
+		"healingword":	if( BroodStage( "WordStage", array{ 75, 50, 25 } ) )
+					return GiantHealingWord();
+				endif
+		"eyeofstorm":	if( BroodStage( "StormStage", array{ 75, 50, 25 } ) )
+					return GiantEyeOfStorm();
+				endif
+		"burningground":	if( BroodStage( "BurnStage", array{ 75, 50, 25 } ) )
+					return GiantBurningGround();
 				endif
 	endcase
 	return 0;
@@ -669,6 +684,21 @@ function OrcTimed( oa_word, oa_opp )
 					endif
 				endif
 		"game":		return TrollGame( oa_opp );
+		// 2026-12-19: the giant tribes (giantabilities.inc)
+		"twominds":	if( BroodReady( oa_word, oa_secs ) )
+					return GiantTwoMinds( oa_opp );
+				endif
+		"rockfall":	if( BroodReady( oa_word, oa_secs ) )
+					return GiantRockfall();
+				endif
+		"tideline":	if( oa_dist <= 6 )
+					if( BroodReady( oa_word, oa_secs ) )
+						return GiantTideLine( oa_opp );
+					endif
+				endif
+		"stormcrown":	if( BroodReady( oa_word, oa_secs ) )
+					return GiantStormCrown();
+				endif
 	endcase
 	return 0;
 
@@ -779,9 +809,9 @@ function OrcStepsIn()
 		return 0;
 	endif
 	foreach oa_mob in OrcMates( OrcArg( "stepsin", 1, 4 ) )
-		// 2026-12-18: a troll bodyguard guards any chief of its tribe; the orc Elite Guard keeps its two
+		// 2026-12-18: a troll bodyguard guards any chief of its tribe; the orc Elite Guard keeps its two. 2026-12-19: a giant one too
 		var oa_chief := 0;
-		if( GetObjProperty( me, "Type" ) == "Troll" )
+		if( GetObjProperty( me, "Type" ) == "Troll" or GetObjProperty( me, "Type" ) == "Giantkin" )
 			if( GetObjProperty( oa_mob, "LesserBoss" ) or GetObjProperty( oa_mob, "Boss" ) or GetObjProperty( oa_mob, "SuperBoss" ) )
 				oa_chief := 1;
 			endif

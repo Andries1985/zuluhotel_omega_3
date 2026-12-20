@@ -1,4 +1,4 @@
-// clans.inc -- the orc clans (2026-12-17), and the troll tribes (2026-12-18). Every template of the type carries CProp Clan with one of these words.
+// clans.inc -- the orc clans (2026-12-17), the troll tribes (2026-12-18) and the giant tribes (2026-12-19). Every template of the type carries CProp Clan with one of these words.
 // The name is shown under the monster's name on mouse-over (pkg/packethooks/megacliloc/mobiledata.src).
 
 use uo;
@@ -42,6 +42,17 @@ function OrcClan( cl_word )
 		"rimebreath":	return struct{ "name" := "Rimebreath", "colour" := "#BCD3EE", "race" := "troll" };
 		"strongarm":	return struct{ "name" := "Strongarm", "colour" := "#B0A08A", "race" := "troll" };
 		"wakened":	return struct{ "name" := "The Wakened", "colour" := "#C58ADF", "race" := "troll" };
+		// 2026-12-19: the giant tribes (Giantkin designer)
+		"stoneflank":	return struct{ "name" := "Stoneflank's Host", "colour" := "#B9A88E", "race" := "giant" };
+		"bonecrusher":	return struct{ "name" := "Bonecrusher Ogres", "colour" := "#D8CFB0", "race" := "giant" };
+		"lithos":	return struct{ "name" := "Kin of Lithos", "colour" := "#9C9C98", "race" := "giant" };
+		"everwinter":	return struct{ "name" := "Everwinter Yeti", "colour" := "#E6EEFA", "race" := "giant" };
+		"valley":	return struct{ "name" := "Valley Cyclopes", "colour" := "#9DAA6A", "race" := "giant" };
+		"ironheart":	return struct{ "name" := "Ironheart Clan", "colour" := "#C0804A", "race" := "giant" };
+		"hydros":	return struct{ "name" := "Kin of Hydros", "colour" := "#5F98D0", "race" := "giant" };
+		"stratos":	return struct{ "name" := "Kin of Stratos", "colour" := "#A8CDF0", "race" := "giant" };
+		"stormcrown":	return struct{ "name" := "Stormcrown Titans", "colour" := "#939BBC", "race" := "giant" };
+		"pyros":	return struct{ "name" := "Kin of Pyros", "colour" := "#E08339", "race" := "giant" };
 	endcase
 	return 0;
 

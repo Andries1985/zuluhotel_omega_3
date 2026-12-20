@@ -4,6 +4,7 @@ use os;
 use npc;
 include "include/npcspawncolor";	// 2026-12-09: colorlist / colorrange spawn hue (ApplySpawnHue)
 include "include/paragonread";	// 2026-12-11: ParagonFleePoint / ParagonCasts
+include "include/townsfolkrace";	// 2026-12-19: gargoyle townsfolk (CProp Race) for the actor and artist copies
 
 
 set_critical(0);
@@ -49,7 +50,10 @@ flee_point := ParagonFleePoint( me, flee_point );	// 2026-12-11: a paragon never
 var mybow := npccfg[me.npctemplate].missileweapon;
 if (!me.backpack)
 	if( me.name["<random>"] )
-		if ((me.graphic == 400) or (me.graphic == 401))
+		if( TFR_Race( me ) )	// 2026-12-19: a townsperson with a race (CProp Race): the race's body, elf or gargoyle or human, male or female
+			me.gender := Random(2);
+			TFR_SetBody( me );
+		elseif ((me.graphic == 400) or (me.graphic == 401))
 			me.gender := Random(2);
 			me.graphic := 400 + me.gender;
 		endif
@@ -57,7 +61,13 @@ if (!me.backpack)
 	var newbackpack := CreateItemAtLocation(me.x, me.y, me.z, 0xe75,1,me.realm);
 	EquipItem(me, newbackpack);
 	ApplySpawnHue( me, npccfg[me.npctemplate] );	// 2026-12-09: colorlist / colorrange, also sets truecolor (include/npcspawncolor)
-	if (npccfg[me.npctemplate].dress)
+	if( TFR_IsGargoyle( me ) )	// 2026-12-19: gargish clothes in the template's dress style; a human outfit would not show on the gargoyle body
+		var tfr_style := npccfg[me.npctemplate].dress;
+		if( !tfr_style )
+			tfr_style := "rich";
+		endif
+		TFR_Dress( me, tfr_style );
+	elseif (npccfg[me.npctemplate].dress)
 		var parms := {};
 		parms[1]:= me;
 		parms[2]:= npccfg[me.npctemplate].dress;
@@ -113,7 +123,9 @@ if( me.name["<random>"] )
 	endif
 endif
 
-if ((me.graphic == 400) or (me.graphic == 401))
+if( TFR_Race( me ) )	// 2026-12-19: keeps a townsperson's race body (elf, gargoyle or human) and gender
+	TFR_SetBody( me );
+elseif ((me.graphic == 400) or (me.graphic == 401))
 	me.graphic := 400 + me.gender;
 else
 	me.graphic := me.trueobjtype;

@@ -12,7 +12,7 @@ include "../pkg/multis/house/include/utility";
 
 program cast_recall( caster, spell_id )
 
-	var shp	:= GetHP(caster);
+	// 2026-12-19: unused GetHP(caster) removed; it ran before the scroll array unpack and logged an operator error.
 		// For scrolls, StartSpellScript isn't working >:(
 		if (TypeOf(caster) == "Array")
 					spell_id := caster[2];

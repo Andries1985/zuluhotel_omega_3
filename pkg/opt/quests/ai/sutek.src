@@ -91,9 +91,9 @@ function SummonWithPortal()
 		"glutton",           "chiefparoxysmus",  "worldtree",
 		"monstrousgrizzle",  "spiderlord",        "remorhaz",
 		"wizardfrog",        "kraken",            "vrykollakas",
-		"blueslaad",         "hulk",              "thor",
-		"loke",              "scourgegladiator",  "scourgecommander",
-		"titanwarmaster",    "worldpillar",	// 2026-12-09: hyperion + buran deleted, merged into worldpillar
+		"blueslaad",         "hydrael",           "aeolon",	// 2026-12-19: the giant super bosses take the places of the deleted
+		"laststormcrown",    "ignarr",		// hulk, thor, loke, scourgegladiator, scourgecommander and titanwarmaster
+		"worldpillar",	// 2026-12-09: hyperion + buran deleted, merged into worldpillar
 		"summonboss",        "balrongeneral",      "dreadhorn",
 		"ladymelisande",     "darkfather",         "tiamat",
 		"scourgewyrm",       "dragonqueen",        "dragonking",

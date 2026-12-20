@@ -589,15 +589,17 @@ function AP_DoRename(staff, mob, newname)
 endfunction
 
 function AP_DoChangeSex(staff, mob)
-	if(mob.trueobjtype == 401)
-		mob.trueobjtype := 400;
-		mob.gender := 0;
-		mob.graphic := 400;
-	else
-		mob.trueobjtype := 401;
-		mob.gender := 1;
-		mob.graphic := 401;
+	// 2026-12-19: keeps the body family (an elf stays an elf); any other body becomes human as before
+	var sex_family := RB_FamilyOfBody(mob.trueobjtype);
+	if(sex_family == "")
+		sex_family := "human";
 	endif
+	if(mob.gender == 1)
+		mob.gender := 0;
+	else
+		mob.gender := 1;
+	endif
+	RB_SetBody(mob, RB_BodyFor(sex_family, mob.gender));
 	SendSysMessage(staff, mob.name + "'s sex has been changed.");
 	AP_Record(staff, mob, "Sex changed");
 	return 1;
@@ -617,8 +619,12 @@ function AP_DoBodyGraphic(staff, mob, body)
 	if(!body)
 		return 0;
 	endif
-	mob.trueobjtype := body;
-	mob.graphic := body;
+	if(RB_FamilyOfBody(body) != "")	// 2026-12-19: a human, elf or gargoyle body also sets .race (and a ghost gets its ghost)
+		RB_SetBody(mob, body);
+	else
+		mob.trueobjtype := body;
+		mob.graphic := body;
+	endif
 	SendSysMessage(staff, mob.name + "'s body is now " + Hex(body) + ".");
 	AP_Record(staff, mob, "Body graphic set to " + Hex(body));
 	return 1;

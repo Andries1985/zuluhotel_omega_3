@@ -322,8 +322,9 @@ function BOD_TurnIn(byref deed, byref who, merchant_type)
 	var points;
 	if( CInt(BOD_GetSize(deed)) )
 		// Large: must always outpay cashing in its consumed Smalls piecemeal.
-		gold := Cint( BOD_LARGE_REWARD_MULT * CInt(GetObjProperty(deed, "BODAccruedGold")) );
-		points := Cint( BOD_LARGE_REWARD_MULT * CInt(GetObjProperty(deed, "BODAccruedPoints")) );
+		// 2026-12-19: gold and points have their own multipliers now (1.5x gold, 3x points).
+		gold := Cint( BOD_LARGE_GOLD_MULT * CInt(GetObjProperty(deed, "BODAccruedGold")) );
+		points := Cint( BOD_LARGE_POINTS_MULT * CInt(GetObjProperty(deed, "BODAccruedPoints")) );
 	else
 		gold := BOD_GoldReward(difficulty, has_material_axis);
 		points := BOD_POINTS_PER_SMALL;

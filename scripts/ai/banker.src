@@ -37,8 +37,17 @@ const UOBJ_BANKERS_ORDER := 0x14000;
 	var my_speech_color := me.speech_color;
 
 	if( me.name["<random>"] )
+		// 2026-12-19 (review): gender and race body first, as the other townsfolk do (bankers were always human men)
+		me.gender := Random(2);
+		TFR_SetBody( me );
 		SetName( me , RandomName( me ) );
-		EquipFromTemplate( me , "Banker" );
+		// 2026-12-19: gargoyle bankers (CProp Race) wear gargish clothes; the human outfit would not show on that body.
+		// 2026-12-19 (review): one fixed gargish banker outfit, like the fixed Banker set the others wear
+		if( TFR_IsGargoyle( me ) )
+			TFR_Dress( me , "banker" );
+		else
+			EquipFromTemplate( me , "Banker" );
+		endif
 	endif
 
 program banker();

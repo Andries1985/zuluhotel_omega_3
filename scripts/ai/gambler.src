@@ -130,12 +130,15 @@ var data := array(
 
 
 if( me.name["<random>"] )
-case( Random(2) )
-0: me.graphic := 400; me.gender := 0;
-1: me.graphic := 401; me.gender := 1;
-endcase
-SetName ( me , RandomName( me ) + " the gambler");
-Habille( me, "Clothes" );
+// 2026-12-19: race copies (CProp Race): gargoyle body and gargish clothes for gargoyles, the race word in the title
+me.gender := Random(2);
+TFR_SetBody( me );
+SetName ( me , RandomName( me ) + TFR_Worded( me , " the gambler" ) );
+if( TFR_IsGargoyle( me ) )
+	TFR_Dress( me , "rich" );
+else
+	Habille( me, "Clothes" );
+endif
 dealmoney := createitematlocation(me.x, me.y, me.z, 0x0e75, 1, me.realm);
 equipitem(me, dealmoney);
 CreateItemInBackpack(me, MONEY, (Random(100)+1)*300);

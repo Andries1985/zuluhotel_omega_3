@@ -6,6 +6,7 @@ include "include/attributes";
 include "include/client";
 include "include/random";
 include "include/constants/locations";
+include "include/racebody";	// 2026-12-19: RB_HairItems, RB_BeardItems
 
 const CID_ELF_MALE := 0x025d;
 const CID_ELF_FEMALE := 0x025e;
@@ -37,6 +38,12 @@ program Dress (parms)
 
 	PlaceHair(me, gender);
 
+	// 2026-12-19: a gargoyle body cannot show human clothes; every style gets its gargish outfit instead
+	if (raceProfile(me) == "gargoyle")
+		DressGargoyle(me, gender, text);
+		return;
+	endif
+
 	if (text=="poor")
 		DressPoor(me,gender);
 		return;
@@ -54,6 +61,9 @@ program Dress (parms)
 		return;
 	elseif (text=="mage")
 		DressMage(me,gender);
+		return;
+	elseif (text=="healer")
+		DressHealer(me);
 		return;
 	endif
 
@@ -82,20 +92,18 @@ function PlaceHair(me,gender)
 	var race := raceProfile(me);
 	if (!gender)
 		PlaceBeard(me, haircolor);
-		if (race == "elf")
-			hair := pickFrom({0x2fbf, 0x2fc0, 0x2fc1, 0x2fc2, 0x2fcc, 0x2fcd, 0x2fce, 0x2fcf, 0x2fd0, 0x2fd1, 0x2fd2, 0xa1b0, 0xa1b1, 0xa1b2, 0xa1b3});
-		elseif (race == "gargoyle")
+	endif
+	if (race == "gargoyle")
+		if (!gender)
 			hair := pickFrom({0x4258, 0x4259, 0x425a, 0x425b, 0x425c, 0x425d, 0x425e, 0x425f, 0xa1b8, 0xa1b9, 0xa1ba, 0xa1bb});
 		else
-			hair := pickFrom({0, 0x203b, 0x203b, 0x203c, 0x203d, 0x2044, 0x2045, 0x2047, 0x2048, 0x204a, 0xa1a4, 0xa1a5, 0xa1a6, 0xa1a7});
+			hair := pickFrom({0x4261, 0x4262, 0x4273, 0x4274, 0x4275, 0x42aa, 0x42ab, 0xa1c0, 0xa1c1, 0xa1c2, 0xa1c3});
 		endif
 	else
-		if (race == "elf")
-			hair := pickFrom({0x2fbf, 0x2fc0, 0x2fc1, 0x2fc2, 0x2fcc, 0x2fcd, 0x2fce, 0x2fcf, 0x2fd0, 0x2fd1, 0x2fd2, 0xa1b4, 0xa1b5, 0xa1b6, 0xa1b7});
-		elseif (race == "gargoyle")
-			hair := pickFrom({0x4261, 0x4262, 0x4273, 0x4274, 0x4275, 0x42aa, 0x42ab, 0xa1c0, 0xa1c1, 0xa1c2, 0xa1c3});
-		else
-			hair := pickFrom({0x203b, 0x203c, 0x203c, 0x203d, 0x2045, 0x2046, 0x2047, 0x2049, 0x204a, 0xa1ac, 0xa1ad, 0xa1ae, 0xa1af});
+		// 2026-12-19: human and elf bodies pick from every human and elf style (racebody.inc, no 0x2FD2 for women); some men stay bald
+		hair := pickFrom(RB_HairItems(gender));
+		if (!gender && !Random(14))
+			hair := 0;
 		endif
 	endif
 
@@ -109,10 +117,15 @@ function PlaceBeard(me,haircolor)
 	var hair;
 	var Beard := 0;
 	var race := raceProfile(me);
+	// 2026-12-19: the 0 at the front keeps some men clean-shaven now that pickFrom no longer drops a pick by accident
 	if (race == "gargoyle")
-		Beard := pickFrom({0x42ad, 0x42ae, 0x42af, 0x42b0, 0x42b1, 0xa1bc, 0xa1bd, 0xa1be, 0xa1bf});
-	elseif (race == "human")
-		Beard := pickFrom({0x203e, 0x203f, 0x2040, 0x2041, 0x204b, 0x204c, 0x204d, 0x2041, 0x204b, 0x204d, 0xa1a8, 0xa1a9, 0xa1aa, 0xa1ab});
+		Beard := pickFrom({0, 0x42ad, 0x42ae, 0x42af, 0x42b0, 0x42b1, 0xa1bc, 0xa1bd, 0xa1be, 0xa1bf});
+	else
+		// 2026-12-19: human and elf men alike (racebody.inc); about one in twelve clean-shaven, as the old list's 0 did
+		Beard := pickFrom(RB_BeardItems());
+		if (!Random(12))
+			Beard := 0;
+		endif
 	endif
 
 	CreateAndEquip(me,Beard,haircolor);
@@ -662,6 +675,30 @@ function DressMage(me, unused gender)
 
 endfunction
 
+// 2026-12-19: town healers: a robe in a random colour, a wizard hat of the same colour, a staff and footwear
+function DressHealer(me)
+
+	var robe_colour := MakeClothColor();
+	CreateAndEquip(me,0x1F03,robe_colour);	// robe
+	CreateAndEquip(me,0x1718,robe_colour);	// wizard hat
+
+	var item := 0;
+	case (Random(3))
+		0:	item := 0x170F;	// shoes
+		1:	item := 0x170B;	// leather boots
+		2:	item := 0x1711;	// thigh boots
+	endcase
+	CreateAndEquip(me,item,MakeClothColor());
+
+	case (Random(3))
+		0:	item := 0x0df0;	// black staff
+		1:	item := 0x13f9;	// gnarled staff
+		2:	item := 0x0e8a;	// quarterstaff
+	endcase
+	CreateAndEquip(me,item,0);
+
+endfunction
+
 function DressLeather(me,gender)
 
 	var item;
@@ -795,6 +832,90 @@ function DressLeather(me,gender)
 
 endfunction
 
+// 2026-12-19: gargish outfits for gargoyle townsfolk, one per dress style (pkg/std/tailoring/itemdesc.cfg has the pieces).
+// Each piece has a man's and a woman's graphic.
+function GargPiece(piece, gender)
+
+	var garg_ids := array{};
+	case (piece)
+		"clothkilt":	garg_ids := array{ 0x0408, 0x0407 };
+		"clothchest":	garg_ids := array{ 0x0406, 0x0405 };
+		"clotharms":	garg_ids := array{ 0x0404, 0x0403 };
+		"clothlegs":	garg_ids := array{ 0x040a, 0x0409 };
+		"leatherkilt":	garg_ids := array{ 0x0311, 0x0310 };
+		"leatherchest":	garg_ids := array{ 0x0304, 0x0303 };
+		"leatherarms":	garg_ids := array{ 0x0302, 0x0301 };
+		"leatherlegs":	garg_ids := array{ 0x0306, 0x0305 };
+		"robe":		garg_ids := array{ 0x4000, 0x4001 };
+		"fancyrobe":	garg_ids := array{ 0x4002, 0x4003 };
+		"sash":		garg_ids := array{ 0x46b4, 0x46aa };
+		"glasses":	garg_ids := array{ 0x4644, 0x45b1 };
+		default:	return 0;
+	endcase
+	if (gender)
+		return garg_ids[2];
+	endif
+	return garg_ids[1];
+
+endfunction
+
+function DressGargoyle(me, gender, text)
+
+	var garg_colour := MakeClothColor();
+	case (text)
+		"poor":
+			CreateAndEquip(me, GargPiece("clothkilt", gender), garg_colour);
+			if (Random(2))
+				CreateAndEquip(me, GargPiece("clothchest", gender), garg_colour);
+			endif
+		"mage":
+			CreateAndEquip(me, GargPiece("robe", gender), garg_colour);
+			if (Random(3) == 0)
+				CreateAndEquip(me, GargPiece("glasses", gender), 0);
+			endif
+			CreateAndEquip(me, 0x48b8, 0);	// gargoyle gnarled staff
+		"healer":	// 2026-12-19: gargoyles have no hats; glasses on about half of them
+			if (Random(2))
+				CreateAndEquip(me, GargPiece("fancyrobe", gender), garg_colour);
+			else
+				CreateAndEquip(me, GargPiece("robe", gender), garg_colour);
+			endif
+			if (Random(2))
+				CreateAndEquip(me, GargPiece("glasses", gender), 0);
+			endif
+			CreateAndEquip(me, 0x48b8, 0);	// gargoyle gnarled staff
+		"warrior":
+			CreateAndEquip(me, GargPiece("leatherchest", gender), 0);
+			CreateAndEquip(me, GargPiece("leatherarms", gender), 0);
+			CreateAndEquip(me, GargPiece("leatherkilt", gender), 0);
+			CreateAndEquip(me, GargPiece("leatherlegs", gender), 0);
+			CreateAndEquip(me, 0x0908, 0);	// gargish talwar
+		"banker":	// 2026-12-19 (review): every gargoyle banker the same, in the Banker set's colours (cloak 0x2F1, trousers 0x2)
+			CreateAndEquip(me, GargPiece("fancyrobe", gender), 0x2F1);
+			CreateAndEquip(me, GargPiece("sash", gender), 0x2);
+		"weakwarrior":
+			CreateAndEquip(me, GargPiece("leatherchest", gender), 0);
+			CreateAndEquip(me, GargPiece("leatherarms", gender), 0);
+			CreateAndEquip(me, GargPiece("leatherkilt", gender), 0);
+		default:	// rich, playermerchant and any other style
+			if (Random(2))
+				CreateAndEquip(me, GargPiece("fancyrobe", gender), garg_colour);
+			else
+				CreateAndEquip(me, GargPiece("clothchest", gender), garg_colour);
+				CreateAndEquip(me, GargPiece("clotharms", gender), garg_colour);
+				CreateAndEquip(me, GargPiece("clothkilt", gender), garg_colour);
+				CreateAndEquip(me, GargPiece("clothlegs", gender), garg_colour);
+			endif
+			if (Random(2))
+				CreateAndEquip(me, GargPiece("sash", gender), MakeClothColor());
+			endif
+			if (Random(2))
+				CreateAndEquip(me, 0x4213, 0);	// gargish earrings
+			endif
+	endcase
+
+endfunction
+
 function raceProfile(mob)
 	if ((mob.graphic == CID_GARGOYLE_MALE) || (mob.graphic == CID_GARGOYLE_FEMALE))
 		return "gargoyle";
@@ -808,5 +929,6 @@ function pickFrom(choices)
 	if (!choices || !Len(choices))
 		return 0;
 	endif
-	return choices[Random(Len(choices))];
+	// 2026-12-19: Random() counts from 0 and lists from 1; it picked nothing 1 time in N (unplanned bald/beardless) and never the last entry
+	return choices[Random(Len(choices)) + 1];
 endfunction

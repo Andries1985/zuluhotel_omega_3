@@ -177,6 +177,7 @@ function OmegaAttackItem( attacker, defender, attackerweaponType )
 	if(attackerweaponType.HitSound)
 		PlaySoundEffect( attacker, attackerweaponType.HitSound );
 	endif
+	SetObjProperty( defender, "#HitBy", attacker.serial );	// 2026-12-20: a mimic's chest springs at whoever hit it (:orcs:mimicchest)
 	return ApplyRawDamage( defender, 1 );
 
 endfunction
