@@ -566,7 +566,10 @@ function Load_Ticket_Data (me, who, ticket)
     RestartScript(newpet);
 
     SetObjProperty(newpet, "nocut", 1);
-    SetObjProperty(newpet, "noloot", 1);
+    // 2026-12-23: not a pack horse or llama: its corpse has to keep the load (it has no loot group of its own)
+    if(newpet.graphic != 0x123 and newpet.graphic != 0x124)
+      SetObjProperty(newpet, "noloot", 1);
+    endif
 
     if(GetObjProperty(newpet, "PhysicalProtection") > 100)
       SetObjProperty(newpet, "PhysicalProtection", 1);
@@ -604,7 +607,10 @@ function Load_Ticket_Data (me, who, ticket)
     RestartScript(newpet);
   
     SetObjProperty(newpet, "nocut", 1);
-    SetObjProperty(newpet, "noloot", 1);
+    // 2026-12-23: not a pack horse or llama: its corpse has to keep the load (it has no loot group of its own)
+    if(newpet.graphic != 0x123 and newpet.graphic != 0x124)
+      SetObjProperty(newpet, "noloot", 1);
+    endif
 
     if(GetObjProperty(newpet, "PhysicalProtection") > 100)
       SetObjProperty(newpet, "PhysicalProtection", 1);

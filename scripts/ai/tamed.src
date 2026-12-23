@@ -167,6 +167,11 @@ program TamedAI()
 	SetWarMode( 0 );
 	SetObjProperty(me, "serial", me.serial);
 
+	// 2026-12-23: pack animals marked noloot before this day, and a stabled horse that gets a pack, keep their load too
+	if( ( me.graphic == 0x123 or me.graphic == 0x124 ) and !GetObjProperty( me, "summoned" ) )
+		EraseObjProperty( me, "noloot" );
+	endif
+
 	MainAILoop();
 
 endprogram

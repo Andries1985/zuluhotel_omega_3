@@ -2361,53 +2361,60 @@ index e11cb09..94c08cb 100644
  		endif
  
  	endwhile
---- a/scripts/misc/death.src
-+++ b/scripts/misc/death.src
-@@ -101,6 +101,7 @@
- 		corpse.color := Cint(GetObjProperty(corpse,"color"));
- 	endif
+--- a/scripts/ai/animaltrainer.src
++++ b/scripts/ai/animaltrainer.src
+@@ -566,7 +566,10 @@
+     RestartScript(newpet);
  
-+	DropNoLootPetLoad( corpse );	// 2026-12-23: before the load goes into the corpse
-     MoveBackpackToCorpse( corpse );
- 	var heart;
- 	var resnum;
-@@ -353,6 +354,36 @@
- 		
+     SetObjProperty(newpet, "nocut", 1);
+-    SetObjProperty(newpet, "noloot", 1);
++    // 2026-12-23: not a pack horse or llama: its corpse has to keep the load (it has no loot group of its own)
++    if(newpet.graphic != 0x123 and newpet.graphic != 0x124)
++      SetObjProperty(newpet, "noloot", 1);
++    endif
+ 
+     if(GetObjProperty(newpet, "PhysicalProtection") > 100)
+       SetObjProperty(newpet, "PhysicalProtection", 1);
+@@ -604,7 +607,10 @@
+     RestartScript(newpet);
+   
+     SetObjProperty(newpet, "nocut", 1);
+-    SetObjProperty(newpet, "noloot", 1);
++    // 2026-12-23: not a pack horse or llama: its corpse has to keep the load (it has no loot group of its own)
++    if(newpet.graphic != 0x123 and newpet.graphic != 0x124)
++      SetObjProperty(newpet, "noloot", 1);
++    endif
+ 
+     if(GetObjProperty(newpet, "PhysicalProtection") > 100)
+       SetObjProperty(newpet, "PhysicalProtection", 1);
+--- a/pkg/std/veterinary/vet.src
++++ b/pkg/std/veterinary/vet.src
+@@ -493,7 +493,10 @@
+ 			DropCorpseLoad( patient , who );
+ 			DestroyItem(patient);
+ 			SetObjProperty(npc, "nocut", 1);
+-			SetObjProperty(npc, "noloot", 1);
++			// 2026-12-23: not a pack horse or llama: its corpse has to keep the load (it has no loot group of its own)
++			if(npc.graphic != 0x123 and npc.graphic != 0x124)
++				SetObjProperty(npc, "noloot", 1);
++			endif
+ 			SetObjProperty(npc, "VetResed", 1);
+ 			if(color != npc.color)
+ 				npc.color := color;
+--- a/scripts/ai/tamed.src
++++ b/scripts/ai/tamed.src
+@@ -167,6 +167,11 @@
+ 	SetWarMode( 0 );
+ 	SetObjProperty(me, "serial", me.serial);
+ 
++	// 2026-12-23: pack animals marked noloot before this day, and a stabled horse that gets a pack, keep their load too
++	if( ( me.graphic == 0x123 or me.graphic == 0x124 ) and !GetObjProperty( me, "summoned" ) )
++		EraseObjProperty( me, "noloot" );
++	endif
++
+ 	MainAILoop();
+ 
  endprogram
- 
-+// 2026-12-23: a pet from the stable, dismounted or raised by a vet is noloot, and everything in a noloot corpse is
-+// destroyed. What it carried for its owner goes on the ground first. A pack horse or llama carries in its own backpack
-+// too, which the engine has emptied into the corpse; any other creature's own things are left alone.
-+function DropNoLootPetLoad( corpse )
-+
-+	if( !GetObjProperty( corpse, "noloot" ) or !GetObjProperty( corpse, "master" ) )
-+		return;
-+	endif
-+
-+	var loads := array{};
-+	loads.append( FindExistingPack( CInt( GetObjProperty( corpse, "serial" ) ) ) );
-+	var npc_cfg := ReadConfigFile( "::npcdesc" );
-+	var body := CInt( npc_cfg[GetObjProperty( corpse, "npctemplate" )].ObjType );
-+	if( body == 0x123 or body == 0x124 )
-+		loads.append( corpse );
-+	endif
-+
-+	foreach petload in loads
-+		if( petload )
-+			var carried := EnumerateItemsInContainer( petload, ENUMERATE_ROOT_ONLY );
-+			foreach carrieditem in carried
-+				if( !GetObjProperty( carrieditem, "noloot" ) and carrieditem.objtype != 0x1f021 )	// 0x1f021 = the mount piece
-+					MoveObjectToLocation( carrieditem, corpse.x, corpse.y, corpse.z, corpse.realm, MOVEOBJECT_FORCELOCATION );
-+				endif
-+			endforeach
-+		endif
-+	endforeach
-+
-+endfunction
-+
- function RegisterNPC(corpse)
- 	var killer;
- 	if(GetObjProperty(corpse, "KilledBySerial"))
 --- a/pkg/mobiles/npcs/include/NPCBackpacks.inc
 +++ b/pkg/mobiles/npcs/include/NPCBackpacks.inc
 @@ -44,7 +44,8 @@

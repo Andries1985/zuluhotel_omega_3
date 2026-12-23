@@ -493,7 +493,10 @@ function ResAnimal( who , patient , bandages )
 			DropCorpseLoad( patient , who );
 			DestroyItem(patient);
 			SetObjProperty(npc, "nocut", 1);
-			SetObjProperty(npc, "noloot", 1);
+			// 2026-12-23: not a pack horse or llama: its corpse has to keep the load (it has no loot group of its own)
+			if(npc.graphic != 0x123 and npc.graphic != 0x124)
+				SetObjProperty(npc, "noloot", 1);
+			endif
 			SetObjProperty(npc, "VetResed", 1);
 			if(color != npc.color)
 				npc.color := color;
