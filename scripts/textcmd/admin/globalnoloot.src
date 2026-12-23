@@ -8,8 +8,10 @@ include ":adminpanel:include/panelpick";
 program GlobalNoLoot( who , time )
 
 	time := AP_PanelText( who, time ); // 2026-12-10: .npcpanel passes the minutes (panelpick.inc)
-	if( !time || GetGlobalProperty( "GlobalNoLoot" ))
-		if(!GetGlobalProperty( "GlobalNoLoot" ))
+	// 2026-12-21 (review): a restart kills this script before it can clear the flag; an end time that has passed counts as off
+	var noloot_on := ( CInt( GetGlobalProperty( "GlobalNoLoot" ) ) > ReadGameClock() );
+	if( !time || noloot_on )
+		if( !noloot_on )
 			SendSysMessage( who , "The command works this way .globalnoloot 60 , this will set no loot for the entire world with the duration of 60 minutes" );
 			return;
 		else

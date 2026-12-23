@@ -88,9 +88,9 @@ const PPH_PROP_SETTING  := "#SettingPH";
 const PPH_PROP_PID      := "#PPHPid";
 const PPH_PROP_ACTIVE   := "pph_active_type";
 
-const PH_BROADCAST_COLOR := 1176;
-const PH_MSG_COLOR_GOOD  := 2601;
-const PH_MSG_COLOR_BAD   := 2595;
+const PH_BROADCAST_COLOR := 3016;
+const PH_MSG_COLOR_GOOD  := 4378;
+const PH_MSG_COLOR_BAD   := 4372;
 
 ///////////////////////////////////////////////////////////////////////////
 // Types

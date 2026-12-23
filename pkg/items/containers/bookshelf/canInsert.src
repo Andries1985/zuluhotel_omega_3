@@ -1,8 +1,22 @@
 use uo;
+use os;
+use cliloc;
 
 include ":containers:checks";
+include "include/housing";
 
-program CanInsert( character, container, unused movetype, unused inserttype, adding_item, unused existing_stack, unused amount_to_add )
+program CanInsert( character, container, movetype, unused inserttype, adding_item, unused existing_stack, unused amount_to_add )
+	// 2026-12-21 (review): the house-secure check of container/canInsert.src. Not for script moves or without a character.
+	if( character && movetype != MOVETYPE_COREMOVE )
+		var secure_cont := FindHouseSecureContainer( container );
+		if( secure_cont && character.cmdlevel < 2 )
+			if( !HouseSecureAccessAllowed( character, secure_cont ))
+				SendSysMessageCL( character, 1010565, color := 33 ); // You do not have permission to place things in this container.
+				return 0;
+			endif
+		endif
+	endif
+
 	if( adding_item.IsBook() )
 		return 1;
 	elseif( CP_IsLocked( container ))

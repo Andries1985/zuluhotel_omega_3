@@ -9,18 +9,22 @@ program wraithdelay(parms)
 	var victims := parms[1];
 	var duration := parms[2];
 	var i := 0;
-	// a fail safe array
-	var victims2 := victims;
+	// 2026-12-21 (review): the numbers of the victims already let go. They used to be erased from a copy by number, again every
+	// second, which threw out others who were still frozen, and those stayed frozen for good.
+	var released := {};
 	repeat
-	
+
 		foreach victim in victims
+			if (_victim_iter in released)
+				continue;
+			endif
 			if (ReadGameClock() >= victim[2])
 				if (victim[1].frozen)
 					victim[1].frozen := 0;
 					BuffOff(victim[1],"paralyze");
 					IncRevision(victim[1]);
 				endif
-				victims2.erase(_victim_iter);
+				released.append(_victim_iter);
 			endif
 		endforeach
 
@@ -29,8 +33,11 @@ program wraithdelay(parms)
 
 	until ( i >= duration);
 
-	// If victims2 has a mobile, it unfreeze it, failsafe!
-	foreach victim in victims2
+	// the time is up for everyone who is left
+	foreach victim in victims
+		if (_victim_iter in released)
+			continue;
+		endif
 		if (victim[1].frozen)
 			victim[1].frozen := 0;
 			BuffOff(victim[1],"paralyze");

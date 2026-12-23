@@ -1,0 +1,48 @@
+// headwind.src -- the Warden of Old Skies' wind (2026-12-22, Elementals designer; elementalabilities.inc, word headwind). For secs seconds one of the four winds blows. Whoever
+// within 12 tiles of him has not walked against it in the last second takes lo-hi and is pushed a tile with it. Who cannot walk
+// against it because something stands in the way is left alone. parms: array{ the Warden, dx, dy (the way it blows), secs, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include ":orcs:include/strikes";
+
+program headwind( parms )
+
+	var hw_by := parms[1], hw_dx := CInt( parms[2] ), hw_dy := CInt( parms[3] ), hw_n, hw_was := dictionary;
+	if( !hw_by )
+		return 0;
+	endif
+	Sleep( 2 );
+	for( hw_n := 0; hw_n <= CInt( parms[4] ); hw_n := hw_n + 1 )
+		if( !StrikeAlive( hw_by ) )
+			return 0;
+		endif
+		if( hw_n % 3 == 0 )
+			PlaySoundEffect( hw_by, 0x0015 );
+		endif
+		var hw_now := dictionary;
+		foreach hw_mob in OrcReached( hw_by.x, hw_by.y, hw_by.z, 12, hw_by.realm, 0, 0 )
+			var hw_along := hw_mob.x * hw_dx + hw_mob.y * hw_dy;	// smaller = further against the wind
+			PlayMovingEffectXYZ( hw_mob.x - hw_dx * 4, hw_mob.y - hw_dy * 4, hw_mob.z + 5, hw_mob.x + hw_dx * 4, hw_mob.y + hw_dy * 4, hw_mob.z + 5, 0x3728, 10, 0, 0, hw_mob.realm );
+			if( hw_was.exists( hw_mob.serial ) )
+				if( hw_along >= hw_was[hw_mob.serial] )
+					var hw_info := GetStandingHeight( hw_mob.x - hw_dx, hw_mob.y - hw_dy, hw_mob.z, hw_mob.realm );
+					if( hw_info )
+						OrcHurt( hw_mob, hw_by, parms[5], parms[6], "Air" );
+						if( !hw_mob.dead )
+							OrcPush( hw_mob, hw_mob.x - hw_dx, hw_mob.y - hw_dy, 1 );
+						endif
+					endif
+				endif
+			endif
+			hw_now[hw_mob.serial] := hw_mob.x * hw_dx + hw_mob.y * hw_dy;
+		endforeach
+		hw_was := hw_now;
+		Sleep( 1 );
+	endfor
+	PrintTextAbove( hw_by, "*the wind drops*" );
+	return 1;
+
+endprogram

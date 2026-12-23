@@ -74,7 +74,7 @@ function GiantRockfall()
 		var ga_who := ga_near[RandomInt( ga_near.size() ) + 1];
 		ga_spots.append( array{ ga_who.x + RandomInt( 3 ) - 1, ga_who.y + RandomInt( 3 ) - 1, ga_who.z } );
 	endfor
-	BroodSay( "stamps, and the rocks above shake loose" );
+	BroodSay( OrcWords( "Rocks", "stamps, and the rocks above shake loose" ) );	// 2026-12-22: its own words, here and below
 	Start_Script( ":broodkin:cavein", array{ me, ga_spots, me.realm, OrcArg( "rockfall", 2, 30 ), OrcArg( "rockfall", 3, 45 ), "rocks creak above", 0x1363, 0 } );
 	return 1;
 
@@ -82,7 +82,7 @@ endfunction
 
 function GiantTideLine( ga_opp )
 
-	BroodSay( "sweeps an arm, and a wave runs out" );
+	BroodSay( OrcWords( "Wave", "sweeps an arm, and a wave runs out" ) );
 	TurnToward( ga_opp );
 	var ga_tiles := OrcTilesAhead( ga_opp, OrcArg( "tideline", 2, 6 ) );
 	// 2026-12-19 (review): strip.src pushes whoever the wave hit, right after the damage and once each. The push here
@@ -98,7 +98,7 @@ function GiantStormCrown()
 	if( !ga_who )
 		return 0;
 	endif
-	BroodSay( "raises the storm crown" );
+	BroodSay( OrcWords( "Crown", "raises the storm crown" ) );
 	Start_Script( ":orcs:blast", array{ me, ga_who.x, ga_who.y, ga_who.z, me.realm, OrcArg( "stormcrown", 3 ), OrcArg( "stormcrown", 4 ), 1, 1, "lightning" } );
 	return 1;
 

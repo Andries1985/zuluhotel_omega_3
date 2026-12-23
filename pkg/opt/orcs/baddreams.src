@@ -1,0 +1,53 @@
+// baddreams.src -- Nightmother's nightmares (2026-12-22, Dragonkin designer; dragonabilities.inc, word baddreams). One drgnightmare for each of four
+// players at most; it holds on to its dreamer (#Hunt) for secs seconds. The dreamer's own blows do nothing to it (#DreamOf, include/orcdamage.inc)
+// unless only one player is there. parms: array{ Nightmother, array of players, secs }
+
+use uo;
+use os;
+use npc;
+use util;
+
+include "include/orchurt";
+include ":orcs:include/strikes";
+
+program baddreams( parms )
+
+	var bd_by := parms[1], bd_left := parms[2], bd_secs := CInt( parms[3] ), bd_dreams := array{}, bd_n;
+	if( !bd_by )
+		return 0;
+	endif
+	var bd_alone := ( bd_left.size() == 1 );
+	for( bd_n := 1; bd_n <= 4 and bd_left.size(); bd_n := bd_n + 1 )
+		var bd_pick := RandomInt( bd_left.size() ) + 1;
+		var bd_who := bd_left[bd_pick];
+		bd_left.erase( bd_pick );
+		if( bd_who )
+			var bd_mare := StrikeHelper( bd_by, "drgnightmare", bd_who.x + RandomInt( 5 ) - 2, bd_who.y + RandomInt( 5 ) - 2, bd_who.z );
+			if( !bd_mare )
+				bd_mare := StrikeHelper( bd_by, "drgnightmare", bd_who.x, bd_who.y, bd_who.z );
+			endif
+			if( bd_mare )
+				SetName( bd_mare, bd_who.name + "'s bad dream" );
+				if( !bd_alone )
+					SetObjProperty( bd_mare, "#DreamOf", CInt( bd_who.serial ) );
+				endif
+				SetObjProperty( bd_mare, "#Hunt", array{ CInt( bd_who.serial ), ReadGameClock() + bd_secs } );
+				SetObjProperty( bd_mare, "#NewTarget", array{ bd_who.serial, ReadGameClock() + bd_secs } );
+				bd_mare.setopponent( bd_who );
+				PrintTextAbovePrivate( bd_who, "*your own nightmare: the others have to kill it*", bd_who );
+				bd_dreams.append( bd_mare );
+			endif
+		endif
+	endfor
+	for( bd_n := 1; bd_n <= bd_secs; bd_n := bd_n + 1 )
+		Sleep( 1 );
+		if( !StrikeAlive( bd_by ) )
+			break;
+		endif
+	endfor
+	foreach bd_mare in bd_dreams
+		StrikeDismiss( bd_mare );
+	endforeach
+	return 1;
+
+endprogram

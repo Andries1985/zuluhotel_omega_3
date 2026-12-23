@@ -3,6 +3,7 @@ use os;
 use uo;
 
 include "include/attributes";
+include ":adminpanel:include/adminactions"; // 2026-12-21 (review): AP_AccountLevel
 
 program resetpw( who, acc )
 	
@@ -11,6 +12,14 @@ acc := FindAccount(acc);
 if (!acc)
 	SendSysMessage(who, "Could not find that account!");
 	return; // 2026-09-23: the script went on and reset a password on the error value
+endif
+
+// 2026-12-21 (review): same rank rule as the panel, over the whole account; your own account stays allowed
+if (who.cmdlevel < 5 && acc.name != who.acctname)
+	if (AP_AccountLevel(acc) >= who.cmdlevel)
+		SendSysMessage(who, "That account belongs to staff of your own level or higher.");
+		return;
+	endif
 endif
 
 var newpw := "temp"+RandomInt(1000);

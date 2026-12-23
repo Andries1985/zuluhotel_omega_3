@@ -30,7 +30,7 @@ program warn_gump(who)
 			"'OKAY' before you will be jailed."
 		};
 
-	SendSysMessage( who, "Select the person to macro test!", FONT_NORMAL, 2581 );
+	SendSysMessage( who, "Select the person to macro test!", FONT_NORMAL, 4359 );
 
 	var player := AP_TargetOrPick(who, TGTOPT_NOCHECK_LOS); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
 
@@ -51,18 +51,28 @@ program warn_gump(who)
 
 	if (!GetObjProperty(player,"starttime"))
 		return;
-	else
-		EraseObjProperty(player,"starttime");
 	endif
+
+	// 2026-12-21 (review): only the OKAY button is an answer. A dropped connection comes back without it; "starttime"
+	// stays for macrotimer to deal with, and staff hear about it now because a relog clears it.
+	if (gump[0] != 1)
+		foreach staff in EnumerateOnlineCharacters()
+			if( staff.cmdlevel >= 1 )
+				SendSysMessage( staff, player.name + " dropped the connection during the macro-test without answering.", 3, 4359 );
+			endif
+		endforeach
+		return;
+	endif
+	EraseObjProperty(player,"starttime");
 
 	PlayLightningBoltEffect( player );
 
-	SendSysMessage(player,"You responded in time. Enjoy the rest of your day!", FONT_NORMAL, 2601 );
+	SendSysMessage(player,"You responded in time. Enjoy the rest of your day!", FONT_NORMAL, 3871 );
 	// Broadcast to staff
 	var responded := player.name + " responded in time for the macro-test!";
 	foreach staff in EnumerateOnlineCharacters()
 		if( staff.cmdlevel >= 1 )
-			SendSysMessage( staff, responded, 3, 2601 );
+			SendSysMessage( staff, responded, 3, 3871 );
 		endif
 	endforeach
 	

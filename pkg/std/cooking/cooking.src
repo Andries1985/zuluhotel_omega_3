@@ -84,7 +84,10 @@ program cook ( character, ingredient )
 			// 2026-12-17: a dwarf's free craft keeps the ingredients, so nothing is handed back for them either
 			var free_craft := RaceFreeCraft( character );
 			if (!free_craft)
-				destroy_all_ingredients(character, current_recipe);
+				// 2026-12-21 (review): no food when the ingredients could not be taken
+				if (!destroy_all_ingredients(character, current_recipe))
+					break;
+				endif
 			endif
 			create_product(character, current_recipe);
 
@@ -98,7 +101,10 @@ program cook ( character, ingredient )
 
 		//otherwise we have failure, so destroy ingredients
 		else
-			destroy_all_ingredients(character, current_recipe);
+			// 2026-12-21 (review): nothing handed back either when the ingredients could not be taken
+			if (!destroy_all_ingredients(character, current_recipe))
+				break;
+			endif
 
 			//return the special return stuff, even though this try was a failure.  if you don't like this, just
 			//comment out the next few lines
@@ -245,10 +251,14 @@ function destroy_all_ingredients(character, current_recipe)
 				houseSerial          := 0,
 				leaseKey             := 0
 			};
-			ConsumeResource(character, req, ingredient_quantity);
+			// 2026-12-21 (review): stop at the first ingredient that could not be taken
+			if (!ConsumeResource(character, req, ingredient_quantity))
+				return 0;
+			endif
 		endif
 
 	endfor
+	return 1;
 endfunction
 
 

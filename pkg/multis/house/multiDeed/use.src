@@ -179,7 +179,12 @@ function CreatehouseKeysAndBuiltDeed2(character, housetype, where, deed)
 		return 0;
 	endif
   SetName(builtdeed, deed.desc + " at " + x + ", " + y + ", " + z + "(built)");
-  var placement := FindBestHousePlacement(character, housetype, where);
+  // 2026-12-21 (review): held while the search looks for a spot, so none of them can be taken away in between.
+  // The engine lets go when this script ends.
+  ReserveItem(packkey);
+  ReserveItem(bankkey);
+  ReserveItem(builtdeed);
+  var placement := FindBestHousePlacement(character, housetype, where, deed);
   var house := placement.house;
   if(!house)
     // 2026-08-21: this used to only Print() to the server console -- the
@@ -238,7 +243,24 @@ function CreatehouseKeysAndBuiltDeed2(character, housetype, where, deed)
 	return result;
 endfunction
 
-function FindBestHousePlacement(character, housetype, where)
+// 2026-12-21 (review): why this player can't have a house (any more), or "".
+function WhyNoHouseNow(character, deed)
+  if(!character)
+    return "You left.";
+  endif
+  if(!deed)
+    return "The deed is gone.";
+  endif
+  if(!IsInContainer(character.backpack, deed))
+    return "The deed is not in your backpack any more.";
+  endif
+  if((character.cmdlevel == 0) and !IsAccountUnderHouseCap(character.acctname))
+    return "You already own the maximum number of houses allowed on this account.";
+  endif
+  return "";
+endfunction
+
+function FindBestHousePlacement(character, housetype, where, deed)
   var placement := array;
   var house;
   if(character.cmdlevel > 2)
@@ -255,12 +277,20 @@ function FindBestHousePlacement(character, housetype, where)
     return placement;
   endif
 
-  // The ground of the whole search area is read once, not again for every spot.
+  // 2026-12-21 (review): not critical while searching, every other script waited for up to 440 spots. It is again
+  // around each try, and stays so once the house stands: the caller has to finish it in one go.
+  set_critical(0);
+
+  // The ground of the whole search area is read once, not again for every spot. 2026-12-21 (review): so are the
+  // cities and dungeons, and the things that keep houses away.
   var blocked_ground := {};
+  var blocked_regions := {};
   var area := GetHouseFootprintBounds(housetype, where.x, where.y);
   if(area)
     blocked_ground := ListBlockedHouseGround(area[1] - HOUSE_PLACEMENT_SEARCH_RADIUS, area[2] - HOUSE_PLACEMENT_SEARCH_RADIUS, area[3] + HOUSE_PLACEMENT_SEARCH_RADIUS, area[4] + HOUSE_PLACEMENT_SEARCH_RADIUS, where.realm);
+    blocked_regions := ListBlockedHouseRegions(area[1] - HOUSE_PLACEMENT_SEARCH_RADIUS, area[2] - HOUSE_PLACEMENT_SEARCH_RADIUS, area[3] + HOUSE_PLACEMENT_SEARCH_RADIUS, area[4] + HOUSE_PLACEMENT_SEARCH_RADIUS, where.realm);
   endif
+  var blocked_things := ListHouseBlockingThings(where.x - HOUSE_PLACEMENT_SEARCH_RADIUS, where.y - HOUSE_PLACEMENT_SEARCH_RADIUS, where.x + HOUSE_PLACEMENT_SEARCH_RADIUS, where.y + HOUSE_PLACEMENT_SEARCH_RADIUS, where.realm);
 
   var radius;
   var dx;
@@ -285,11 +315,25 @@ function FindBestHousePlacement(character, housetype, where)
           candidate.z := stand.z;
         endif
 
-        if(GetHousePlacementBlock(character, housetype, candidate, blocked_ground))
+        if(GetHousePlacementBlock(character, housetype, candidate, blocked_ground, blocked_regions, blocked_things))
           continue;
         endif
 
+        set_critical(1);
+        // 2026-12-21 (review): asked again, the player can act during the search.
+        var refused := WhyNoHouseNow(character, deed);
+        if(refused)
+          set_critical(0);
+          placement := array;
+          placement .+ where := where;
+          placement .+ house := error{"errortext" := refused};
+          return placement;
+        endif
+
         house := CreateMultiAtLocation(candidate.x, candidate.y, candidate.z, housetype, 0, candidate.realm);
+        if(!house)
+          set_critical(0);
+        endif
         if(house)
           Print("House auto-placement moved from " + where.x + ", " + where.y + ", " + where.z + " to " + candidate.x + ", " + candidate.y + ", " + candidate.z + ".");
           placement := array;

@@ -20,14 +20,20 @@ program UseKeyRing( mobile, keyring )
 	elseif( targ == keyring )
 		ShowKeyRingGump( mobile, keyring );
 		return 1;
+	// 2026-12-21 (review): asked before the lock question, which a key never passed. Only a key you carry goes on.
+	elseif( targ.IsKey() )
+		if( !( targ in EnumerateItemsInContainer( mobile.backpack ) ) )
+			SendSysMessage( mobile, "The key must be in your backpack.", 0x3, 0x22 );
+			return 0;
+		endif
+		MoveItemToContainer( targ, keyring );
+		return 1;
 	elseif( !KP_IsLockable( targ ))
 		SendSysMessage( mobile, "That cannot be locked.", 0x3, 0x32 );
 		return 0;
 	endif
 
-	if( targ.IsKey() )
-		MoveItemToContainer( targ, keyring );
-	elseif( KP_HasKeyForLock( keyring, targ ))
+	if( KP_HasKeyForLock( keyring, targ ))
 		KP_ToggleLock( targ, mobile );
 	else
 		SendSysMessage( mobile, "You do not have a key for that.", 0x3, 0x22 );

@@ -20,7 +20,7 @@ program mendingoil(who, mendingoil)
 	var item := Target( who, TGTOPT_NOCHECK_LOS );
 
 	if(!item || !ReserveItem(item))
-		SendSysMessage(who, "Canceled", FONT_NORMAL, 2595);
+		SendSysMessage(who, "Canceled", FONT_NORMAL, 4372);
 		Releaseitem(mendingoil);
 		return 0;
 	elseif (!item.isa(POLCLASS_ITEM))
@@ -69,11 +69,16 @@ program mendingoil(who, mendingoil)
 	
 	if ( to_repair >= charge_efficiency)
 		item.hp += Cint(charge_efficiency);
-		DestroyItem(mendingoil);
-		SendSysMessage( who, "Your use up all the oil.", FONT_NORMAL, TEXT_COLOR );
+		// 2026-12-22: one per use. Oils made before today can still be a stack, and all of it was used up.
+		SubtractAmount(mendingoil, 1);
+		SendSysMessage( who, "You use up all the oil.", FONT_NORMAL, TEXT_COLOR );
 	else
 		item.hp := item.maxhp;
 		var leftover := Cint((charge_efficiency - to_repair)/repair_efficiency);
+		// 2026-12-22: an old stack shares one charge count, so only one oil's use comes off it
+		if( mendingoil.amount > 1 )
+			leftover := Cint(((mendingoil.amount - 1) * GetObjProperty(mendingoil, "charges") + leftover) / mendingoil.amount);
+		endif
 		SetObjProperty(mendingoil, "charges", leftover);
 	endif
 

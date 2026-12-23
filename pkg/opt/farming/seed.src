@@ -27,7 +27,8 @@ program plant_seed(character, seed)
 		return 0;
 	endif
 	
-	var cfg := readconfigfile("::itemdesc");
+	// 2026-12-21 (review): plant is in this package's itemdesc, not in config/itemdesc.cfg.
+	var cfg := readconfigfile(":farming:itemdesc");
 
 	if (!cfg)
         	return;
@@ -48,13 +49,26 @@ program plant_seed(character, seed)
 		return;
 	endif
 
+	// 2026-12-21 (review): the seed was used up even when nothing could grow: no plant
+	// for it, or something already lying there (seedling.src then plants nothing).
+	var plant_type := cfg[seed.objtype].plant;
+	if(!plant_type)
+		return;
+	endif
+	var on_tile := ListItemsNearLocation(use_on.x, use_on.y, use_on.z, 0, use_on.realm);
+	if(len(on_tile) > 0)
+		sendsysmessage(character, "Something is already there.");
+		return;
+	endif
+
 	var parms := {};
 	parms[1] := use_on;
-	parms[2] := cfg[seed.objtype].plant;
+	parms[2] := plant_type;
 
+	if(!subtractamount(seed,1))
+		return;
+	endif
 	start_script("seedling", parms);
-	
-	subtractamount(seed,1);
 	sendsysmessage(character, "You plant the seed");
 
 endprogram

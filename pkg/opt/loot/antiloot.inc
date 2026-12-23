@@ -60,10 +60,10 @@ function antilooting( who, corpse, item )
 	elseif( GetObjProperty( corpse, PROPID_MOBILE_CANT_BE_LOOTED ) )
 		return 0;
 	elseif( IsInAntiLootingArea(who) )
-		SendSysMessage( who, "You can't loot here.", FONT_NORMAL, 2595  );
+		SendSysMessage( who, "You can't loot here.", FONT_NORMAL, 4372  );
 		return 0;
 	elseif(!isrper == rpercorpse)
-		SendSysMessage( who, "Only RPers may loot each other.", FONT_NORMAL, 2595  );
+		SendSysMessage( who, "Only RPers may loot each other.", FONT_NORMAL, 4372  );
 		return 0;
 	else
 		// 2026-09-22: was a "guild_id" property nothing sets, read from the
@@ -100,13 +100,16 @@ function antilooting( who, corpse, item )
 						AutoJail(who);
 					elseif (amode == "ON")
 					SendSysMessage( who, "You have been reported for attempted illegal looting" );
+					else	// 2026-12-22: it was refused without a word
+						SendSysMessage( who, "The town guards do not allow that.", FONT_NORMAL, 4372 );
 					endif
 					return 0;
 				endif		
 			endif
 		endif
 	endif
-	var rmode := GetGlobalProperty("GlobalNoLoot");	
+	// 2026-12-21 (review): the property holds the end time; past it the period is over, also when a restart ended .globalnoloot
+	var rmode := ( CInt(GetGlobalProperty("GlobalNoLoot")) > ReadGameClock() );
 	if (rmode && !who.cmdlevel)
 		SendSysMessage( who, "You can't loot players during an event - You have been reported for attempting to loot." );
 		return 0;

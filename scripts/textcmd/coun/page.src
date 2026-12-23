@@ -159,17 +159,38 @@ program textcmd_pagegm( who )
 		MoveObjectToLocation( who, cint(char.x), cint(char.y), cint(char.z), char.realm, MOVEOBJECT_FORCELOCATION );
 		sendSysMessage(who, "Going to " + char.name);
 	elseif(CmdGump == 2)
-		gmpages.erase((IndexPage*2)-1);
-		gmpages.erase((IndexPage*2)-1);
-		SetGlobalProperty("gmpages", gmpages);
-		SendSysMessage(who, "Page Deleted");
+		// 2026-12-21 (review): the queue can have changed while the menu was open; delete this page from the present queue, not from the old copy
+		var pagetext := gmpages[IndexPage*2];
+		var found := 0;
+		set_critical(1);
+		var queue := GetGlobalProperty("gmpages");
+		if (!queue)
+			queue := {};
+		endif
+		for(i:=1; i<queue.size(); i:=i+2)
+			if (queue[i] == ChSerial and queue[i+1] == pagetext)
+				found := i;
+				break;
+			endif
+		endfor
+		if (found)
+			queue.erase(found);
+			queue.erase(found);
+			SetGlobalProperty("gmpages", queue);
+		endif
+		set_critical(0);
+		if (found)
+			SendSysMessage(who, "Page Deleted");
+		else
+			SendSysMessage(who, "That page is no longer in the queue.");
+		endif
 	elseif(CmdGump == 3)
 		var themessage := requestinput(who, who.backpack, "What message would you like to send to " + char.name + "?");
 		if (!themessage)
 			sendsysmessage(who,"Canceled");
 			return;
 		endif
-		SendSysMessage(char, who.name + " : " + themessage, FONT_NORMAL, 1172);
+		SendSysMessage(char, who.name + " : " + themessage, FONT_NORMAL, 3015);
 		foreach chr in EnumerateOnlineCharacters()
 			if ( (chr.cmdlevel == 5) and (GetObjProperty(chr, "HearMsgs") ) )
 				SendSysmessage( chr, "Msg from " + who.name + " to " + char.name + ": " + themessage);

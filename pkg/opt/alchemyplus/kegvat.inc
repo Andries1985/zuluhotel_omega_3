@@ -200,8 +200,27 @@ function KegVat_DoEmpty( character, container )
 	endif
 
 	PlaySoundEffect( character, KEGVAT_SOUND_POUR );
+	// 2026-12-21 (review): a potion that doesn't stack can't be made as one pile, and a full pack takes none:
+	// make them one by one then, and use up only as many bottles and doses as were made.
+	var made := 0;
+	if( CreateItemInBackpack( character, ptype, qty ) )
+		made := qty;
+	else
+		while( made < qty )
+			if( !CreateItemInBackpack( character, ptype, 1 ) )
+				break;
+			endif
+			made := made + 1;
+		endwhile
+	endif
+	if( made < 1 )
+		SendSysMessage( character, "Your backpack is full." );
+		return;
+	elseif( made < qty )
+		SendSysMessage( character, "Your backpack can't hold any more." );
+	endif
+	qty := made;
 	SubtractAmount( bottle, qty );
-	CreateItemInBackpack( character, ptype, qty );
 	pamount := pamount - qty;
 
 	if( pamount < 1 )

@@ -379,7 +379,7 @@ function AddVerseToBook(who)
 	endif
 
 	EraseObjProperty(who, "#TryAddVerse");
-	PlayObjectCenteredEffectEx( who, 14170, 8, 16 ,1288 );
+	PlayObjectCenteredEffectEx( who, 14170, 8, 16 ,3122 );
 	PlaySoundEffect(who, 0x46f);
 
 endfunction
@@ -588,8 +588,9 @@ function ApplyBardicDamage(who, person, verse_elements, damage)
 	foreach element in verse_elements
 
 		// physical protection, check for class bonus and phys prot items
-		if (element == 0x0100)
-			damage := AdjustForPhysicalDamage(person, damage);
+		// 2026-12-21 (review): the config gives text, which never equalled the number, so protection was ignored
+		if (CInt(element) == 0x0100)
+			damage += AdjustForPhysicalDamage(person, dmg_div);
 		else
 			var resultprot := GetResultingElementalProt( person, CInt(element) );
 			if( resultprot < 100 )
@@ -704,8 +705,8 @@ function SmartSongAoE(who, person)
 
 	if (!person.isa(POLCLASS_NPC) && !who.isa(POLCLASS_NPC) && !who.cmdlevel)
 		
-		var who_noPK := GetObjProperty(who, "NOPKAREA");
-		var person_noPK := GetObjProperty(person, "NOPKAREA");
+		var who_noPK := PvpOffAt( who );	// 2026-12-22: safe areas too
+		var person_noPK := PvpOffAt( person );
 		
 		var who_CW := GetObjProperty(who, "cwarring");
 		var same_CWcolor := 0;

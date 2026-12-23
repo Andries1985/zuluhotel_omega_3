@@ -43,7 +43,10 @@ program DeSpawner( point )
 			"NPC":			KillMobile( spawno, 1 );
 			"Group":		KillMobile( spawno, 1 );
 			"Quest NPC":	KillMobile( spawno, 1 );
+			// 2026-12-21 (review): Custom NPC and Item Group were missing here, so their spawn stayed behind
+			"Custom NPC":	KillMobile( spawno, 1 );
 			"Container":	DestroyItem( spawno );
+			"Item Group":
 			"Item":			if( spawno )
 								if( !spawno.container )
 									DestroyItem( spawno );

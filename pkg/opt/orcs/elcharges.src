@@ -1,0 +1,169 @@
+// elcharges.src -- the First Breath's charged air (2026-12-22, Elementals designer; elementalabilities.inc, word charges). Every player is blue or yellow. The same colour
+// within 2 tiles hurts both every second; a blue and a yellow side by side cancel out. The boss has the colour that is one short, so that
+// player runs to it (2 tiles). Whoever still has a charge at the end is struck.
+// parms: array{ the First Breath, array of players, secs, lo, hi, lo at the end, hi at the end }
+
+use uo;
+use os;
+use util;
+
+include "include/orchurt";
+
+const EC_BLUE := 1266;
+const EC_YELLOW := 54;
+
+program elcharges( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var ec_by := parms[1], ec_n;
+	var ec_blue := RandomInt( 2 );
+	var ec_left := dictionary;	// serial -> 1 blue, 0 yellow
+	foreach ec_mob in ( parms[2] )
+		if( ec_mob )
+			ec_left[ec_mob.serial] := ec_blue;
+			ec_blue := !ec_blue;
+		endif
+	endforeach
+
+	for( ec_n := 1; ec_n <= CInt( parms[3] ) * 2; ec_n := ec_n + 1 )
+		Sleepms( 500 );
+		if( !ec_by )
+			return 0;
+		endif
+		if( ec_by.dead )
+			return 0;
+		endif
+		ChargesGone( ec_left );
+		ChargesMeet( ec_left );
+		var ec_short := ChargesShort( ec_left );
+		if( ec_short >= 0 )
+			foreach ec_serial in ( ec_left.keys() )
+				if( ec_left[ec_serial] != ec_short and ChargesShort( ec_left ) == ec_short )
+					var ec_who := SystemFindObjectBySerial( CInt( ec_serial ) );
+					if( Distance( ec_who, ec_by ) <= 2 and ec_who.realm == ec_by.realm )
+						ChargeOut( ec_who );
+						ec_left.erase( ec_serial );
+					endif
+				endif
+			endforeach
+		endif
+		if( !ec_left.size() )
+			PrintTextAbove( ec_by, "*the air is still*" );
+			return 1;
+		endif
+		if( ec_n % 2 == 0 )
+			ec_short := ChargesShort( ec_left );
+			if( ec_short >= 0 )
+				ChargeShow( ec_by, ec_short );
+			endif
+			ChargesShock( ec_left, ec_by, parms );
+		endif
+	endfor
+
+	ChargesGone( ec_left );
+	foreach ec_serial in ( ec_left.keys() )
+		var ec_who := SystemFindObjectBySerial( CInt( ec_serial ) );
+		if( ec_who.realm == ec_by.realm and Distance( ec_who, ec_by ) <= 20 )
+			PlayLightningBoltEffect( ec_who );
+			OrcHurt( ec_who, ec_by, parms[6], parms[7], "Air" );
+		endif
+	endforeach
+	return 1;
+
+endprogram
+
+// The dead and the gone carry nothing any more.
+function ChargesGone( byref ec_left )
+
+	foreach ec_serial in ( ec_left.keys() )
+		if( !OrcReaches( SystemFindObjectBySerial( CInt( ec_serial ) ) ) )
+			ec_left.erase( ec_serial );
+		endif
+	endforeach
+
+endfunction
+
+// A blue and a yellow side by side.
+function ChargesMeet( byref ec_left )
+
+	var ec_all := ec_left.keys();
+	foreach ec_one in ec_all
+		foreach ec_two in ec_all
+			if( ec_left.exists( ec_one ) and ec_left.exists( ec_two ) )
+				if( ec_left[ec_one] != ec_left[ec_two] )
+					var ec_a := SystemFindObjectBySerial( CInt( ec_one ) ), ec_b := SystemFindObjectBySerial( CInt( ec_two ) );
+					if( ec_a.realm == ec_b.realm and Distance( ec_a, ec_b ) <= 1 )
+						ChargeOut( ec_a );
+						ChargeOut( ec_b );
+						ec_left.erase( ec_one );
+						ec_left.erase( ec_two );
+					endif
+				endif
+			endif
+		endforeach
+	endforeach
+
+endfunction
+
+// The colour there is less of: 1 blue, 0 yellow, -1 when they come out even.
+function ChargesShort( ec_left )
+
+	var ec_count := 0;
+	foreach ec_serial in ( ec_left.keys() )
+		if( ec_left[ec_serial] )
+			ec_count := ec_count + 1;
+		else
+			ec_count := ec_count - 1;
+		endif
+	endforeach
+	if( ec_count > 0 )
+		return 0;
+	elseif( ec_count < 0 )
+		return 1;
+	endif
+	return -1;
+
+endfunction
+
+function ChargesShock( ec_left, ec_by, parms )
+
+	foreach ec_one in ( ec_left.keys() )
+		var ec_a := SystemFindObjectBySerial( CInt( ec_one ) ), ec_near := 0;
+		foreach ec_two in ( ec_left.keys() )
+			if( ec_one != ec_two )
+				if( ec_left[ec_one] == ec_left[ec_two] )
+					var ec_b := SystemFindObjectBySerial( CInt( ec_two ) );
+					if( ec_a.realm == ec_b.realm and Distance( ec_a, ec_b ) <= 2 )
+						ec_near := 1;
+					endif
+				endif
+			endif
+		endforeach
+		ChargeShow( ec_a, ec_left[ec_one] );
+		if( ec_near )
+			PlayLightningBoltEffect( ec_a );
+			OrcHurt( ec_a, ec_by, parms[4], parms[5], "Air" );
+		endif
+	endforeach
+
+endfunction
+
+function ChargeShow( ec_who, ec_isblue )
+
+	if( ec_isblue )
+		PrintTextAbove( ec_who, "*blue*", _DEFAULT_TEXT_FONT, EC_BLUE );
+		PlayObjectCenteredEffectEx( ec_who, 0x375A, 10, 20, EC_BLUE );
+	else
+		PrintTextAbove( ec_who, "*yellow*", _DEFAULT_TEXT_FONT, EC_YELLOW );
+		PlayObjectCenteredEffectEx( ec_who, 0x375A, 10, 20, EC_YELLOW );
+	endif
+
+endfunction
+
+function ChargeOut( ec_who )
+
+	PlaySoundEffect( ec_who, 0x01F2 );
+	PlayObjectCenteredEffect( ec_who, 0x376A, 10, 20 );
+	PrintTextAbove( ec_who, "*the charge goes out*" );
+
+endfunction

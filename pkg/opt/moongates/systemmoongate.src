@@ -27,7 +27,7 @@ include ":mdgumps:gumps";
 include ":mdgumps:gumps_ex";
 
 const TEXT_COLOR_TITLE := 52;
-const TEXT_COLOR_GATE := 1086;
+const TEXT_COLOR_GATE := 3203;
 
 // these are also defined in the moongates.inc.  These must be the same.
         var moongates := { 

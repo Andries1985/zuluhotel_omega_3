@@ -2,7 +2,7 @@
 // double click on any moongate of the test bed (gatelist.src).
 //
 // One row per slay type (2026-12-17), as the designers group them: Orc holds the orcs, goblins, kobolds and minotaurs.
-// Everybody: Main center, Leave, Respawn this pen, and per family Go (its first square) and Monsters (every pen, with Go and Respawn).
+// Everybody: Main center, Leave, Respawn this pen, and per family Go (its first row) and Monsters (every pen, with Go and Respawn).
 // A player may respawn only an empty pen (its monster is dead and waiting for the timer); staff always, which kills what is in it.
 // Administrators and developers also: Build, Rebuild and Remove per family, Build all and Remove all, with a Yes/No before removing.
 // Reworked slay types (TBM_ReworkedTypes) come first, in gold; the rest are grey, and Build all leaves them out.
@@ -119,7 +119,7 @@ endfunction
 // the window lists these first, in gold, and Build all builds only these. The rest still have their old monsters.
 function TBM_ReworkedTypes()
 
-	return array{ "broodkin", "orc", "ratkin", "elemental", "slime", "beholder", "champion", "troll", "giantkin", "animated" };	// champion: ready to test, user 2026-12-17; troll 2026-12-18; giantkin 2026-12-19; animated 2026-12-20
+	return array{ "broodkin", "orc", "ratkin", "elemental", "slime", "beholder", "champion", "troll", "giantkin", "animated", "plant", "animal", "undead", "daemon", "gargoyle", "human", "dragonkin" };	// champion: ready to test, user 2026-12-17; troll 2026-12-18; giantkin 2026-12-19; animated, plant 2026-12-20; the last six 2026-12-22
 
 endfunction
 
@@ -130,16 +130,50 @@ function TBM_IsReworked( tm_key )
 
 endfunction
 
-// The row a square belongs to: the slay type of its first section in lower case, or its family word if that section is unknown.
-function TBM_SquareType( tm_square )
+// The window row a part of a square belongs to (TB_PartsOf): the slay type of its first section in lower case, or its family word if that
+// section is unknown.
+function TBM_PartType( tm_part )
 
 	var tm_types := TB_SectionTypes();
-	var tm_sections := tm_square.sections;
+	var tm_sections := tm_part.sections;
 	var tm_first := tm_sections[1];
 	if( tm_types.exists( tm_first ) )
 		return Lower( tm_types[tm_first] );
 	endif
-	return CStr( tm_square.family );
+	return CStr( tm_part.family );
+
+endfunction
+
+// 2026-12-22: what stands of every slay type, counted in one go: dictionary type -> struct{ pens, squares }. Reading the list of squares
+// once for the whole page matters: it holds every pen.
+function TBM_CountBuilt()
+
+	var tm_counts := dictionary;
+	var tm_all := TB_Squares();
+	foreach tm_square in tm_all
+		if( CInt( tm_square.layout ) == TB_LAYOUT )
+			var tm_row_type := dictionary, tm_seen := array{};
+			foreach tm_part in ( TB_PartsOf( tm_square ) )
+				var tm_type := TBM_PartType( tm_part );
+				tm_row_type[ CStr( tm_part.row ) ] := tm_type;
+				if( !tm_counts.exists( tm_type ) )
+					tm_counts[tm_type] := struct{ "pens" := 0, "squares" := 0 };
+				endif
+				if( !( tm_type in tm_seen ) )
+					tm_seen.append( tm_type );
+					tm_counts[tm_type].squares := tm_counts[tm_type].squares + 1;
+				endif
+			endforeach
+			var tm_pens := tm_square.pens;
+			foreach tm_pen in tm_pens
+				var tm_owner := tm_row_type[ CStr( tm_pen.row ) ];
+				if( tm_counts.exists( tm_owner ) )
+					tm_counts[tm_owner].pens := tm_counts[tm_owner].pens + 1;
+				endif
+			endforeach
+		endif
+	endforeach
+	return tm_counts;
 
 endfunction
 
@@ -165,13 +199,13 @@ function TBM_FamilyList()
 	endif
 	var tm_all := TB_Squares();
 	foreach tm_square in tm_all
-		if( tm_square.family != "lobby" )
-			var tm_key := TBM_SquareType( tm_square );
+		foreach tm_part in ( TB_PartsOf( tm_square ) )
+			var tm_key := TBM_PartType( tm_part );
 			if( !tm_seen.exists( tm_key ) )
 				tm_seen[tm_key] := 1;
-				tm_rows.append( array{ TB_FamilyTitle( tm_square ), tm_key } );
+				tm_rows.append( array{ Upper( SubStr( tm_key, 1, 1 ) ) + SubStr( tm_key, 2, Len( tm_key ) - 1 ), tm_key } );
 			endif
-		endif
+		endforeach
 	endforeach
 	// reworked first, then by name: "1Gazers" sorts before "2Animal"
 	var tm_sorted := array{};
@@ -192,53 +226,69 @@ function TBM_FamilyList()
 
 endfunction
 
-// The squares of a slay type, sorted by label ("Orc 1", "Orc 2" ...): array of keys.
-function TBM_SquaresOf( tm_type_key )
+// Where a slay type stands: array of struct{ key, small, row, family }, the ordinary monsters first and the weakest of them at the front.
+function TBM_RowsOf( tm_type_key )
 
-	var tm_found := array{};
+	var tm_small := array{}, tm_big := array{};
 	var tm_all := TB_Squares();
-	foreach tm_key in ( tm_all.keys() )
-		var tm_square := tm_all[tm_key];
-		if( tm_square.family != "lobby" and CInt( tm_square.layout ) == TB_LAYOUT )
-			if( TBM_SquareType( tm_square ) == tm_type_key )
-				tm_found.append( array{ CStr( tm_square.label ), tm_key } );
+	foreach tm_key in ( TB_SquareOrder() )
+		if( tm_all.exists( tm_key ) )
+			var tm_square := tm_all[tm_key];
+			if( CInt( tm_square.layout ) == TB_LAYOUT )
+				var tm_parts := TB_PartsOf( tm_square );
+				tm_parts.reverse();	// the southern rows are filled first
+				foreach tm_part in tm_parts
+					if( TBM_PartType( tm_part ) == tm_type_key )
+						var tm_found := struct{ "key" := tm_key, "small" := CInt( tm_square.small ), "row" := tm_part.row, "family" := tm_part.family };
+						if( tm_found.small )
+							tm_small.append( tm_found );
+						else
+							tm_big.append( tm_found );
+						endif
+					endif
+				endforeach
 			endif
 		endif
 	endforeach
-	tm_found.sort( 1 );
-	var tm_keys := array{};
-	foreach tm_entry in tm_found
-		tm_keys.append( tm_entry[2] );
+	foreach tm_entry in tm_big
+		tm_small.append( tm_entry );
 	endforeach
-	return tm_keys;
+	return tm_small;
 
 endfunction
 
-// The family words of every square of a slay type, each once: what Remove and Rebuild take away.
+// The family words of every row of a slay type, each once: what Remove and Rebuild take away.
 function TBM_FamiliesOf( tm_type_key )
 
 	var tm_families := array{};
-	var tm_all := TB_Squares();
-	foreach tm_key in ( TBM_SquaresOf( tm_type_key ) )
-		var tm_square := tm_all[tm_key];
-		if( !( tm_square.family in tm_families ) )
-			tm_families.append( tm_square.family );
+	foreach tm_place in ( TBM_RowsOf( tm_type_key ) )
+		if( !( tm_place.family in tm_families ) )
+			tm_families.append( tm_place.family );
 		endif
 	endforeach
 	return tm_families;
 
 endfunction
 
-// Every pen of a family, weak to strong with the bosses last: array of struct{ key, pen }.
 // 2026-12-17: loot tier 11 down to 1 (then no magic), and by name inside a tier (user). Array of struct{ key, pen, tier }.
 function TBM_PensOf( tm_family )
 
 	var tm_sorted := array{};
 	var tm_all := TB_Squares();
-	foreach tm_key in ( TBM_SquaresOf( tm_family ) )
-		var tm_square := tm_all[tm_key];
+	var tm_here := dictionary;	// square -> its rows of this slay type
+	foreach tm_place in ( TBM_RowsOf( tm_family ) )
+		if( !tm_here.exists( tm_place.key ) )
+			tm_here[tm_place.key] := array{};
+		endif
+		tm_here[tm_place.key].append( tm_place.row );
+	endforeach
+	foreach tm_key in ( tm_here.keys() )
+		var tm_square := tm_all[tm_key], tm_rows_here := tm_here[tm_key];
 		var tm_some := tm_square.pens;
 		foreach tm_pen in tm_some
+			if( !( tm_pen.row in tm_rows_here ) )
+				continue;
+			endif
 			var tm_tier := TBM_TierOf( tm_pen.template );
 			var tm_order := CStr( 20 - tm_tier );
 			if( Len( tm_order ) < 2 )
@@ -436,10 +486,11 @@ function TBM_ShowFamilies( who, tm_list, byref tm_page, tm_note )
 	endif
 	tm_y := tm_y + 24;
 
-	var tm_built := 0;
+	var tm_built := 0, tm_counts := TBM_CountBuilt();
 	foreach tm_entry in tm_list
-		var tm_squares := TBM_SquaresOf( tm_entry.key );
-		if( tm_squares.size() )
+		var tm_count := 0;
+		if( tm_counts.exists( tm_entry.key ) )
+			tm_count := tm_counts[tm_entry.key];
 			tm_built := tm_built + 1;
 		endif
 		var tm_no := _tm_entry_iter;
@@ -449,10 +500,9 @@ function TBM_ShowFamilies( who, tm_list, byref tm_page, tm_note )
 				tm_name_hue := TBM_HUE_NOTE;	// 2026-12-17: not reworked yet
 			endif
 			GFTextCrop( tm_gump, 24, tm_y, 150, 20, tm_name_hue, tm_entry.title );
-			if( tm_squares.size() )
-				var tm_family_pens := TBM_PensOf( tm_entry.key );
-				var tm_what := tm_family_pens.size() + " monsters, " + tm_squares.size() + " square";
-				if( tm_squares.size() > 1 )
+			if( tm_count )
+				var tm_what := tm_count.pens + " monsters, " + tm_count.squares + " square";
+				if( tm_count.squares > 1 )
 					tm_what := tm_what + "s";
 				endif
 				GFTextCrop( tm_gump, 180, tm_y, 160, 20, TBM_HUE_ON, tm_what );
@@ -567,7 +617,7 @@ function TBM_PenButton( who, tm_family, tm_button )
 		SendSysMessage( who, "That pen has just been removed.", color := 33 );
 		return "gone";
 	endif
-	var tm_spot := TB_PenSpot( tm_entry.key, tm_pen );
+	var tm_spot := TB_PenSpot( tm_pen );
 	if( TB_MoveWithPets( who, tm_spot.x, tm_spot.y, 0, TB_REALM ) )
 		SendSysMessage( who, "This is the pen of: " + tm_pen.name + ".", color := 66 );
 	endif
@@ -665,13 +715,13 @@ function TBM_StaffRemove( who, tm_entry )
 	if( tm_count < 0 )
 		return "Not removed: the test bed is being changed right now. Try again in a moment.";
 	elseif( !tm_count )
-		return "Nothing to remove: " + tm_entry.title + " has no squares.";
+		return "Nothing to remove: " + tm_entry.title + " is not built.";
 	endif
 	return "Removed: " + tm_entry.title + ".";
 
 endfunction
 
-// Every square of a slay type, whatever word it was built with ("orc", or an old "orcs" and "goblins"). Returns how many, or -1 when
+// Every row of a slay type, whatever word it was built with ("orc", or an old "orcs" and "goblins"). Returns how many, or -1 when
 // another build or remove is running and nothing was done (2026-12-18).
 function TBM_RemoveType( who, tm_key )
 
@@ -688,7 +738,7 @@ function TBM_RemoveType( who, tm_key )
 		tm_count := tm_count + TB_RemoveFamily( tm_family );
 	endforeach
 	EraseGlobalProperty( "#TestBedBusy" );
-	SendSysMessage( who, tm_count + " square(s) removed.", color := 66 );
+	SendSysMessage( who, tm_count + " row(s) of pens removed.", color := 66 );
 	return tm_count;
 
 endfunction
@@ -701,7 +751,10 @@ function TBM_RemoveAll( who )
 	if( !YesNo( who, "Remove the WHOLE test bed, the main center included?", "Yes, remove all", "No" ) )
 		return "Nothing was changed.";
 	endif
-	TC_Remove( who, "all" );
+	// 2026-12-21 (review): -1 = another build or remove is running and nothing was done
+	if( TC_Remove( who, "all" ) < 0 )
+		return "Not removed: the test bed is being changed right now. Try again in a moment.";
+	endif
 	return "The test bed is gone.";
 
 endfunction
@@ -715,8 +768,8 @@ function TBM_BuildAll( who, tm_list )
 	endif
 	var tm_count := 0;
 	foreach tm_entry in tm_list
-		var tm_built_keys := TBM_SquaresOf( tm_entry.key );
-		if( !tm_built_keys.size() and tm_entry.reworked )	// 2026-12-17: only the gold ones (reworked, and the champions)
+		var tm_built_rows := TBM_RowsOf( tm_entry.key );
+		if( !tm_built_rows.size() and tm_entry.reworked )	// 2026-12-17: only the gold ones (reworked, and the champions)
 			if( TC_Build( who, tm_entry.key ) )
 				tm_count := tm_count + 1;
 			endif
@@ -808,24 +861,26 @@ function TC_GoToCenter( who )
 
 endfunction
 
-// 2026-12-17: the first square of a family, from the window.
+// The first row of a slay type, from the window (2026-12-22; it was its first square). Champions: the entry of their first square.
 function TC_GoToFamily( who, tc_family )
 
-	var tc_keys := TBM_SquaresOf( tc_family );
-	if( !tc_keys.size() )
+	var tc_rows := TBM_RowsOf( tc_family );
+	if( !tc_rows.size() )
 		SendSysMessage( who, "That family is not built right now.", color := 33 );
 		return 0;
 	endif
 	if( !TC_MayTravel( who ) )
 		return 0;
 	endif
-	var tc_spot := TB_EntryOf( tc_keys[1] );
+	var tc_first := tc_rows[1];
+	var tc_spot := TB_EntryOf( tc_first.key );
+	if( tc_first.row >= 0 )
+		tc_spot := TB_RowSpot( tc_first.key, tc_first.small, tc_first.row );
+	endif
 	if( !TB_MoveWithPets( who, tc_spot.x, tc_spot.y, 0, TB_REALM ) )
 		return 0;
 	endif
-	var tc_all := TB_Squares();
-	var tc_square := tc_all[ tc_keys[1] ];
-	SendSysMessage( who, "This is " + tc_square.label + ". The healer and the innkeeper stand just north of you.", color := 66 );
+	SendSysMessage( who, "The first pens of this family are just east of you. A healer and an innkeeper stand near the south end of this lane.", color := 66 );
 	return 1;
 
 endfunction
@@ -846,7 +901,7 @@ endfunction
 
 function TC_GoToMonster( who, tc_text )
 
-	var tc_found := 0, tc_found_key := "", tc_exact := 0;
+	var tc_found := 0, tc_exact := 0;
 	var tc_others := array{};
 	var tc_all := TB_Squares();
 	foreach tc_key in ( tc_all.keys() )
@@ -871,7 +926,6 @@ function TC_GoToMonster( who, tc_text )
 						tc_others.append( tc_found.name );
 					endif
 					tc_found := tc_pen;
-					tc_found_key := tc_key;
 					if( tc_hit == 2 )
 						tc_exact := 1;
 					endif
@@ -888,7 +942,7 @@ function TC_GoToMonster( who, tc_text )
 	if( !TC_MayTravel( who ) )
 		return 0;
 	endif
-	var tc_spot := TB_PenSpot( tc_found_key, tc_found );
+	var tc_spot := TB_PenSpot( tc_found );
 	if( !TB_MoveWithPets( who, tc_spot.x, tc_spot.y, 0, TB_REALM ) )
 		return 0;
 	endif
@@ -950,12 +1004,14 @@ function TC_Build( who, tc_word )
 			SendSysMessage( who, "The test bed was built the old way. Use .testbed remove all first, then build every family again.", color := 33 );
 			return 0;
 		endif
-		var tc_there := tc_square.sections;
-		foreach tc_section in tc_sections
-			if( tc_section in tc_there )
-				SendSysMessage( who, TB_SectionName( tc_section ) + " is built already. Use .testbed remove " + tc_square.family + " first.", color := 33 );
-				return 0;
-			endif
+		foreach tc_part in ( TB_PartsOf( tc_square ) )
+			var tc_there := tc_part.sections;
+			foreach tc_section in tc_sections
+				if( tc_section in tc_there )
+					SendSysMessage( who, TB_SectionName( tc_section ) + " is built already. Use .testbed remove " + tc_part.family + " first.", color := 33 );
+					return 0;
+				endif
+			endforeach
 		endforeach
 	endforeach
 
@@ -1003,7 +1059,7 @@ function TC_Remove( who, tc_word )
 		return 0;
 	endif
 	if( !TC_Claim( who ) )
-		return 0;
+		return -1;	// 2026-12-21 (review): was 0, the same as "no squares"; TBM_RemoveAll tells them apart
 	endif
 	SendSysMessage( who, "Removing...", color := 88 );
 	var tc_count := 0;
@@ -1027,19 +1083,25 @@ function TC_Remove( who, tc_word )
 		endif
 	endif
 	EraseGlobalProperty( "#TestBedBusy" );
-	SendSysMessage( who, tc_count + " square(s) removed.", color := 66 );
+	var tc_unit := " row(s) of pens removed.";
+	if( tc_word == "all" )
+		tc_unit := " square(s) removed.";
+	endif
+	SendSysMessage( who, tc_count + tc_unit, color := 66 );
 	return tc_count;
 
 endfunction
 
-// 1 when some square was built under exactly this family word.
+// 1 when some row was built under exactly this family word.
 function TC_IsBuiltFamily( tc_word )
 
 	var tc_all := TB_Squares();
 	foreach tc_square in tc_all
-		if( tc_square.family == tc_word )
-			return 1;
-		endif
+		foreach tc_part in ( TB_PartsOf( tc_square ) )
+			if( tc_part.family == tc_word )
+				return 1;
+			endif
+		endforeach
 	endforeach
 	return 0;
 
@@ -1074,11 +1136,21 @@ function TC_List( who )
 		var tc_spot := TB_EntryOf( tc_key );
 		var tc_square := tc_all[tc_key];
 		var tc_pens := tc_square.pens;
+		var tc_families := array{}, tc_who := "";
+		foreach tc_part in ( TB_PartsOf( tc_square ) )
+			if( !( tc_part.family in tc_families ) )
+				tc_families.append( tc_part.family );
+				tc_who := tc_who + " " + tc_part.family;
+			endif
+		endforeach
+		if( tc_who != "" )
+			tc_who := " (" + SubStr( tc_who, 2, Len( tc_who ) - 1 ) + ")";
+		endif
 		var tc_area := "Test Bed Main Center";
 		if( tc_key != TB_LOBBY )
 			tc_area := "Test Bed " + ( tc_key in tc_order );
 		endif
-		SendSysMessage( who, tc_area + ": " + tc_square.label + " (" + tc_square.family + "): " + tc_pens.size() + " pens, entry at " + tc_spot.x + " " + tc_spot.y, color := 88 );
+		SendSysMessage( who, tc_area + ": " + tc_square.label + tc_who + ": " + tc_pens.size() + " pens, entry at " + tc_spot.x + " " + tc_spot.y, color := 88 );
 		if( CInt( tc_square.layout ) != TB_LAYOUT )
 			SendSysMessage( who, "   built the old way: use .testbed remove all and build it again", color := 33 );
 		endif

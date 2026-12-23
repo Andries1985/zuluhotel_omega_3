@@ -214,13 +214,25 @@ function TryToCreateKeg( character , use_on )
 	PlaySoundEffect( character , CARPENTER_SOUND );
 	Sleep (2);
 
+	// 2026-12-21 (review): one lid, one stave and one set of hoops are taken; this
+	// used to destroy all three whole stacks. The parts are all held by this script.
+	foreach part in parts
+		if( !part )
+			SendSysMessage( character , "You miss some parts to make the barrel." );
+			return;
+		endif
+	endforeach
+
 	var result_color;
 	foreach item in parts
 		if( item.color != 0 )
 			result_color := item.color;
 		endif
 
-		DestroyItem( item );
+		if( !SubtractAmount( item , 1 ) )
+			SendSysMessage( character , "You miss some parts to make the barrel." );
+			return;
+		endif
 	endforeach
 
 	if( CheckSkill( character , cint(SKILLID_CARPENTRY) , cint(skill) , cint(points) ) )
@@ -347,9 +359,20 @@ function TryToCreateItem( character , primaryRequest , secondaryRequest , item )
 		endif
 	endif
 
-	LeaseResource( character, primaryRequest, material );
+	// 2026-12-23: the Fletching Machine takes the same logs twice. One lease for both lots, or the second lot found the
+	// first one's lease in its way and the craft was refused.
+	var same_material := 0;
 	if( secondaryRequest and material2 )
-		LeaseResource( character, secondaryRequest, material2 );
+		same_material := ( CInt( primaryRequest.objtype ) == CInt( secondaryRequest.objtype ) );
+	endif
+	if( same_material )
+		LeaseResource( character, primaryRequest, material + material2 );
+		secondaryRequest.leaseKey := primaryRequest.leaseKey;
+	else
+		LeaseResource( character, primaryRequest, material );
+		if( secondaryRequest and material2 )
+			LeaseResource( character, secondaryRequest, material2 );
+		endif
 	endif
 
 	// Loop count was already fixed by CraftMenu_ShowDetailGump
@@ -603,12 +626,19 @@ function TryToCreateItem( character , primaryRequest , secondaryRequest , item )
 	// endif for second check else
 	endif
 
-		if( !ExtendResourceLease(primaryRequest, character, material) )
-			break;
-		endif
-		if( secondaryRequest and material2 )
-			if( !ExtendResourceLease(secondaryRequest, character, material2) )
+		if( same_material )
+			if( !ExtendResourceLease(primaryRequest, character, material + material2) )
 				break;
+			endif
+			secondaryRequest.leaseKey := primaryRequest.leaseKey;
+		else
+			if( !ExtendResourceLease(primaryRequest, character, material) )
+				break;
+			endif
+			if( secondaryRequest and material2 )
+				if( !ExtendResourceLease(secondaryRequest, character, material2) )
+					break;
+				endif
 			endif
 		endif
 

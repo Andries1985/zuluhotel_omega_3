@@ -35,14 +35,13 @@ program ritual_captor( captor )
 		foreach mobile in near_circle
                         if( mobile.serial == wizard.serial )
                                 wizard_found := 1;
-                        elseif( mobile.cmdlevel < 4 )
+                        // 2026-12-21 (review): players only; the captor also killed every monster near it, bosses included
+                        elseif( mobile.cmdlevel < 4 && !mobile.IsA( POLCLASS_NPC ))
                                 // 2026-12-05: beta rules (RITUAL_BETA_RULES, settings.inc - SET TO 0 BEFORE LIVE):
-                                // the bystander dies but the caster's ritual carries on, and the caster's own
-                                // pets are spared. Live: the old behaviour, the circle collapses too.
+                                // the bystander dies but the caster's ritual carries on. Live: the old
+                                // behaviour, the circle collapses too.
                                 if( RITUAL_BETA_RULES )
-                                        if( !mobile.IsA( POLCLASS_NPC ) || mobile.master.serial != wizard.serial )
-                                                mobile.Kill();
-                                        endif
+                                        mobile.Kill();
                                 else
 			                mobile.Kill();
                                         DestroyItem( captor );

@@ -16,6 +16,7 @@ include ":customhousing:house";
 include ":house:multihouse_settings";
 include ":house:placement";
 include ":customhousing:housefixtures";
+include ":currency:cheque";
 
 Const UOBJECT_BRASS_SIGN := 0x0bd2;
 Const UOBJECT_WOOD_SIGN := 0x0bd0;
@@ -91,7 +92,8 @@ program usehousedeed (character, deed)
 	// stopped this script and left a foundation without owner or sign in the world for good.
 	var must_pay := (extracharges > 0 && character.cmdlevel == 0);
 	if (must_pay)
-		SendSysMessage (character, "The cost of buying this foundation is " + extracharges + " gold!");
+		var plot_tiles := CustomHouseFloorTiles (1+dims.xmax-dims.xmin, 1+dims.ymax-dims.ymin);
+		SendSysMessage (character, "This plot costs " + extracharges + " gold and holds " + HouseCurve_Lockdowns (plot_tiles) + " lockdowns and " + HouseCurve_Secures (plot_tiles) + " secures. What you build on it is paid for in the design tool.");
 		if (!YesNo(character, "Buy it?"))
 			SendSysMessage(character, "Canceled.");
 			return;
@@ -114,7 +116,7 @@ program usehousedeed (character, deed)
 		return;
 	endif
 	if (must_pay)
-		if (!character.spendgold (extracharges))
+		if (!GoldCheque_Pay (character, extracharges)) // 2026-12-23: cheques too
 			SendSysMessage (character, "You don't have enough money");
 			DestroyItem(created.packkey);
 			DestroyItem(created.bankkey);
@@ -166,7 +168,12 @@ program usehousedeed (character, deed)
 		RegisterAccountHouseSign (sign, character.acctname);
 		RegisterCustomHouseSign (sign);
 		SetObjProperty (sign, "baseprice", extracharges);
-		SetObjProperty (sign, "houseprice", extracharges);
+		// 2026-12-22: staff pay nothing for the plot, so demolishing it pays nothing back
+		if (must_pay)
+			SetObjProperty (sign, "houseprice", extracharges);
+		else
+			SetObjProperty (sign, "houseprice", 0);
+		endif
 		//make bracket
 		item :=CreateItemAtLocation( where.x+dims.xmin, where.y+dims.ymax+1, where.z+7, 0x0b9c, 1, where.realm );
 		SetObjProperty(item, "houseserial", created.house.serial);
@@ -273,9 +280,10 @@ function FoundationObjtype (width, height)
 	return FOUNDATION_FIRST + ((width - 7) * 12) + (height - 7);
 endfunction
 
-// One tile price for every tile the foundation comes with.
+// 2026-12-22: the same price as a classic house with this many floor tiles. It was 500 gold for every tile of the
+// foundation, so 31x31 cost 510,000 while a castle that size costs millions.
 function FoundationPrice (width, height)
-	return (((width + 2) * height) - 3) * CUSTOMHOUSE_TILE_PRICE;
+	return HouseCurve_Price (CustomHouseFloorTiles (width, height));
 endfunction
 
 // Pages of a menu: { label, { {width, height}, ... } }
@@ -315,10 +323,10 @@ endfunction
 
 function BuildFoundationGump (pages)
 	var gump := GFCreateGump();
-	GFResizePic( gump, 0, 0, GFGetCfgConst( "Defaults", "BackGround" ), 340, 330 );
-	GFResizePic( gump, 15, 15, GFGetCfgConst( "Defaults", "ForeGround" ), 310, 300 );
+	GFResizePic( gump, 0, 0, GFGetCfgConst( "Defaults", "BackGround" ), 470, 330 );
+	GFResizePic( gump, 15, 15, GFGetCfgConst( "Defaults", "ForeGround" ), 440, 300 );
 
-	GFTextMid( gump, 20, 30, 310, 1720, "Select House Dimensions" );
+	GFTextMid( gump, 20, 30, 430, 1720, "Select House Dimensions" );
 	GFAddButton( gump, 35, 250, 2128, 2129, GF_CLOSE_BTN, 0x10 );
 	GFAddButton( gump, 35, 280, 2119, 2120, GF_CLOSE_BTN, 0x0 );
 
@@ -335,7 +343,7 @@ function BuildFoundationGump (pages)
 		var sizes := entry[2];
 		foreach dim in sizes
 			GFRadioButton( gump, 150, y_pos, 210, 211, 0, FoundationObjtype (dim[1], dim[2]) );
-			GFTextLine( gump, 173, y_pos, 2100, dim[1] + "x" + dim[2] + " at " + FoundationPrice (dim[1], dim[2]) + " gold" );
+			GFTextLine( gump, 173, y_pos, 1152, dim[1] + "x" + dim[2] + ": " + FoundationPrice (dim[1], dim[2]) + " gold, " + HouseCurve_Lockdowns (CustomHouseFloorTiles (dim[1], dim[2])) + " lockdowns" );
 			y_pos += 20;
 		endforeach
 		SleepMS(5);

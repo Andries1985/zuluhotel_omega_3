@@ -264,6 +264,15 @@ program mobiledata(parms)
 		endif
 
 		if(npc)
+			// 2026-12-22: players see whose pet or summon it is too, as patch 3.0.6 promised (was staff only)
+			var tip_master := xObject.master;
+			if(tip_master)
+				if(!tip_master.isa(POLCLASS_NPC))
+					prop.clilocid := 1070722; // ~1_NOTHING~
+					prop.values := array {"Owner: " + tip_master.name};
+					allprops.append(prop);
+				endif
+			endif
 			boss := GetObjProperty(xObject, "Boss");
 			if(boss)
 				prop.clilocid := 1063521; // 

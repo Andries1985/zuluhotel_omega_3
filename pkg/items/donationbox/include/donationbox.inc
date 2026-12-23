@@ -9,7 +9,8 @@ const DONATED_AT_PROP       := "donatedat";   // ReadGameClock() seconds when do
 const DONATED_BY_PROP       := "donatedby";   // donor serial (informational)
 const DONATION_TTL_SECONDS  := 1209600;       // 14 days (2 weeks)
 const DONATION_SWEEP_PERIOD := 3600;          // 1 hour
-const DONATION_REGISTRY     := "#DonationBoxes";
+// 2026-12-21 (review): was "#DonationBoxes"; a # property is not saved, so after a restart the sweeper knew no boxes
+const DONATION_REGISTRY     := "DonationBoxes";
 const DONATION_SWEEP_DISABLED_PROP := "#DonationSweepDisabled";
 // 2026-12-10: sweep paused for beta so donated items stay until launch (the # toggle above resets on reboot).
 // SET TO 0 AT RELEASE - the first sweep after that deletes every item donated more than 14 days earlier.

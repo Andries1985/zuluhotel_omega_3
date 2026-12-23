@@ -17,7 +17,7 @@ var layout := {
 "button 207 82 5224 5224 0 2 2",
 "text 130 103 1501 3",
 "button 207 104 5224 5224 0 3 3",
-"text 130 125 1301 4",
+"text 130 125 3035 4",
 "button 207 126 5224 5224 0 4 4",
 "text 130 147 1401 5",
 "button 207 148 5224 5224 0 5 5",
@@ -27,7 +27,7 @@ var layout := {
 "button 207 192 5224 5224 0 7 7",
 "text 130 213 2212 8",
 "button 207 214 5224 5224 0 8 8",
-"text 130 235 1101 9",
+"text 130 235 3214 9",
 "button 207 236 5224 5224 0 9 9",
 "text 130 257 1109 10",
 "button 207 258 5224 5224 0 10 10",
@@ -209,17 +209,17 @@ var layout := {
 "text 358 307 1532 3",
 "radio 340 307 210 211 0 1532",
 "page 4",
-"text 278 52 1301 4",
+"text 278 52 3035 4",
 "radio 260 52 210 211 0 1307",
-"text 278 69 1302 4",
+"text 278 69 3036 4",
 "radio 260 69 210 211 0 1308",
-"text 278 86 1303 4",
+"text 278 86 3517 4",
 "radio 260 86 210 211 0 1309",
-"text 278 103 1304 4",
+"text 278 103 3086 4",
 "radio 260 103 210 211 0 1310",
-"text 278 120 1305 4",
+"text 278 120 3154 4",
 "radio 260 120 210 211 0 1311",
-"text 278 137 1306 4",
+"text 278 137 3518 4",
 "radio 260 137 210 211 0 1312",
 "text 278 154 1307 4",
 "radio 260 154 210 211 0 1313",
@@ -462,7 +462,7 @@ var layout := {
 "text 278 137 2217 8",
 "radio 260 137 210 211 0 2217",
 "page 9",
-"text 278 52 1101 9",
+"text 278 52 3214 9",
 "radio 260 52 210 211 0 1102",
 "text 278 69 1102 9",
 "radio 260 69 210 211 0 1103",
@@ -589,7 +589,8 @@ if(!ReserveItem(item)) return; endif
    var haircolor := 0;
 
     foreach key in (res.keys)
-	if (key > 1 )
+	// 2026-12-21 (review): only a colour the window offers; a tampered client could send any number
+	if (HairdyeOffersHue(key))
          haircolor := key;
 	endif
     endforeach
@@ -612,3 +613,21 @@ SetObjProperty(who, "BeardColour", haircolor);
 
 	destroyitem(item);
 endprogram
+
+// 2026-12-21 (review): 1 when the window has a button for this colour ("radio x y 210 211 0 <colour>")
+function HairdyeOffersHue(hue)
+
+	if (hue <= 1)
+		return 0;
+	endif
+	foreach entry in layout
+		var words := SplitWords(entry);
+		if (words[1] == "radio")
+			if (CInt(words[7]) == hue)
+				return 1;
+			endif
+		endif
+	endforeach
+	return 0;
+
+endfunction

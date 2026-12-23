@@ -71,6 +71,17 @@ program cast_strength( parms, spell_id )
 		endif
 	endif
 
+	// 2026-12-21 (review): not a container someone else wears or has in their pack.
+	// The walk ends at the wearer (a mobile), or at nothing for a container on the ground.
+	var holder := cast_on.container;
+	while( holder.isa( POLCLASS_CONTAINER ) )
+		holder := holder.container;
+	endwhile
+	if( holder.serial and holder.serial != caster.serial )
+		SendSysMessage( caster , "That belongs to someone else!" );
+		return;
+	endif
+
 	// 2026-10-09: the owner (any character on its account), co-owners and friends
 	// on the sign lists may trap (sign IsAffiliated); the legacy props below stay.
 	// 2026-10-19: the sign comes from GetHouseSignFromObject, which also finds signs

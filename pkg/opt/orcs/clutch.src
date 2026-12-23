@@ -1,0 +1,69 @@
+// clutch.src -- Talornia's eggs (2026-12-22, Dragonkin designer; dragonabilities.inc, word clutch). Three blows break an egg, and she goes for
+// whoever broke it for 8 seconds (#Hunt). After secs seconds every whole egg hatches into a drgclutchling; a single last one does not.
+// parms: array{ Talornia, array of { x, y, z }, secs }
+
+use uo;
+use os;
+use npc;
+
+include "include/orchurt";
+include ":orcs:include/strikes";
+
+program clutch( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var cl_by := parms[1], cl_eggs := array{}, cl_n;
+	if( !cl_by )
+		return 0;
+	endif
+	foreach cl_spot in ( parms[2] )
+		var cl_egg := StrikeThing( cl_by, "a dragon egg", 0x47E6, 0, cl_spot[1], cl_spot[2], cl_spot[3], CInt( parms[3] ) + 5 );
+		if( cl_egg )
+			cl_eggs.append( cl_egg );
+		endif
+	endforeach
+	for( cl_n := 1; cl_n <= CInt( parms[3] ) * 4; cl_n := cl_n + 1 )
+		Sleepms( 250 );
+		if( !StrikeAlive( cl_by ) )
+			return StrikeGone( cl_eggs );
+		endif
+		var cl_whole := array{};
+		foreach cl_egg in cl_eggs
+			if( cl_egg.serial )
+				if( StrikeBlows( cl_egg ) >= 3 )
+					var cl_who := StrikeBy( cl_egg );
+					PrintTextAbove( cl_egg, "*the egg breaks*" );
+					PlaySoundEffect( cl_egg, 0x0133 );
+					DestroyItem( cl_egg );
+					if( cl_who )
+						if( !cl_who.dead )
+							PrintTextAbove( cl_by, "*" + cl_by.name + " saw that, " + cl_who.name + "!*" );
+							SetObjProperty( cl_by, "#Hunt", array{ CInt( cl_who.serial ), ReadGameClock() + 8 } );
+							SetObjProperty( cl_by, "#NewTarget", array{ cl_who.serial, ReadGameClock() + 4 } );
+						endif
+					endif
+				else
+					cl_whole.append( cl_egg );
+				endif
+			endif
+		endforeach
+		cl_eggs := cl_whole;
+		if( !cl_eggs.size() )
+			return 1;
+		endif
+	endfor
+	if( cl_eggs.size() == 1 )
+		PrintTextAbove( cl_by, "*" + cl_by.name + " curls round her last egg*" );
+		return StrikeGone( cl_eggs );
+	endif
+	foreach cl_egg in cl_eggs
+		if( cl_egg.serial )
+			var cl_young := StrikeHelper( cl_by, "drgclutchling", cl_egg.x, cl_egg.y, cl_egg.z );
+			if( cl_young )
+				PrintTextAbove( cl_young, "*hatches*" );
+			endif
+		endif
+	endforeach
+	return StrikeGone( cl_eggs );
+
+endprogram

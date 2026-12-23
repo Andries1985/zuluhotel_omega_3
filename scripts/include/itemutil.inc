@@ -600,6 +600,41 @@ function IsInContainer( container , item )
 
 endfunction
 
+// 2026-12-21 (review): 1 while item lies in who's own backpack, nested bags included. Worn gear has the wearer as
+// its container, so it never counts; neither does an item that was dropped, traded or destroyed.
+function IsInOwnPack( who, item )
+
+	var own_pack := who.backpack;
+	if( !own_pack or !item )
+		return 0;
+	endif
+	var holder := item.container;
+	while( holder )
+		if( holder.serial == own_pack.serial )
+			return 1;
+		endif
+		holder := holder.container;
+	endwhile
+
+	return 0;
+
+endfunction
+
+// 2026-12-21 (review): for scripts that use an item up before they hand out what it was made of: into the backpack,
+// or on the ground at the character's feet when that is full, so nothing is lost.
+function CreateInPackOrAtFeet( who, objtype, amount )
+
+	var made := CreateItemInBackpack( who, objtype, amount );
+	if( !made )
+		made := CreateItemAtLocation( who.x, who.y, who.z, objtype, amount, who.realm );
+		if( made )
+			SendSysMessage( who, "Your backpack is full. It falls to the ground at your feet." );
+		endif
+	endif
+	return made;
+
+endfunction
+
 function IsIngot( item )
 
 	if(( item.objtype >= UOBJ_INGOTS_START  and item.objtype <= UOBJ_INGOTS_END  ) or

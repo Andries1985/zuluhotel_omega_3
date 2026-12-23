@@ -522,6 +522,58 @@ function TryToInflictFinalDeath( who, attack_type )
 	
 endfunction
 
+// 2026-12-22: 1 while this player stands in a No-PK or safe area (EnterAreaDelay.src keeps the two CProps).
+function PvpOffAt( mob )
+
+	if( GetObjProperty( mob, "NOPKAREA" ) )
+		return 1;
+	endif
+	if( GetObjProperty( mob, "InSafeArea" ) )
+		return 1;
+	endif
+	return 0;
+
+endfunction
+
+// 2026-12-22: the player behind a pet, summon or hireling, or 0. An energy vortex is its own .master, so the
+// master CProp is asked as well.
+function PetOwnerPlayer( mob )
+
+	var owner := mob.master;
+	if( !owner || owner.isa(POLCLASS_NPC) )
+		owner := FindMaster( mob );
+	endif
+	if( !owner || owner.isa(POLCLASS_NPC) )
+		return 0;
+	endif
+	return owner;
+
+endfunction
+
+// 2026-12-22: 1 when what this attacker does to this player must have no effect, because either side stands in a
+// No-PK or safe area. A pet, summon or hireling counts as its owner; monsters nobody owns are never stopped.
+function PvpBlockedByArea( attacker, defender )
+
+	if( !defender.isa(POLCLASS_MOBILE) || defender.isa(POLCLASS_NPC) || defender == attacker )
+		return 0;
+	endif
+	var by := attacker;
+	if( attacker.isa(POLCLASS_NPC) )
+		by := PetOwnerPlayer( attacker );
+		if( !by )
+			return 0;
+		endif
+	endif
+	if( by.cmdlevel )
+		return 0;
+	endif
+	if( PvpOffAt( by ) )
+		return 1;
+	endif
+	return PvpOffAt( defender );
+
+endfunction
+
 function FindMaster( byref mobile )
 
 	var serial := Cint( GetObjProperty( mobile, PROPID_MOBILE_MASTER_SERIAL ) );

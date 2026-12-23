@@ -1,0 +1,47 @@
+// hibernate.src -- the Great Ursa's hibernation (2026-12-21, Animals: Predators designer; predatorabilities.inc, word hibernate). It
+// curls up for secs seconds and heals pct% a second; if it loses cut health within one second it wakes early, angry.
+// parms: array{ the bear, secs, pct, cut }
+
+use uo;
+use os;
+
+include "include/attributes";
+
+program hibernate( parms )
+
+	var hb_by := parms[1], hb_secs := CInt( parms[2] ), hb_pct := CInt( parms[3] ), hb_cut := CInt( parms[4] );
+	if( !hb_by )
+		return 0;
+	endif
+	// 2026-12-21 (review): a saved mark, so a restart in the middle cannot leave it frozen for good (ai/setup/modsetup.inc clears it)
+	SetObjProperty( hb_by, "AbilityHeld", 1 );
+	hb_by.frozen := 1;
+	var hb_n;
+	for( hb_n := 1; hb_n <= hb_secs; hb_n := hb_n + 1 )
+		if( !hb_by )
+			return 0;
+		endif
+		if( hb_by.dead )
+			return 0;
+		endif
+		var hb_before := GetHp( hb_by );
+		PrintTextAbove( hb_by, "*snores*" );
+		Sleep( 1 );
+		if( !hb_by )
+			return 0;
+		endif
+		if( hb_by.dead )
+			return 0;
+		endif
+		if( hb_before - GetHp( hb_by ) >= hb_cut )
+			PrintTextAbove( hb_by, "*wakes with a roar!*" );
+			break;
+		endif
+		HealDamage( hb_by, CInt( GetMaxHp( hb_by ) * hb_pct / 100 ) );
+	endfor
+	hb_by.frozen := 0;
+	EraseObjProperty( hb_by, "#Dazed" );	// 2026-12-22: it hits again (ai/combat/orcabilities.inc, OrcDazed)
+	EraseObjProperty( hb_by, "AbilityHeld" );
+	return 1;
+
+endprogram

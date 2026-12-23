@@ -14,7 +14,7 @@ program RandorinGate( mobile )
 
     if(mobile.cmdlevel < 1)
         if(!IsRPer)
-            SendSysMessage( mobile, "You need to be an [RPer] to enter Randorin.", FONT_NORMAL, 2595 );
+            SendSysMessage( mobile, "You need to be an [RPer] to enter Randorin.", FONT_NORMAL, 4372 );
             //MoveObjectToLocation( mobile, 5227, 461, 16, "britannia", MOVEOBJECT_FORCELOCATION );
             return;
         endif

@@ -17,7 +17,7 @@ function RainDownMoney(corpse)
 		blocked := 0;
 		var altar := ListItemsAtLocation( corpse.x+i, corpse.y+j, corpse.z, corpse.realm );
 		foreach item in altar
-			if(item.color == 2732)
+			if(item.color == 3021)
 				blocked := 1;
 			endif
 		endforeach

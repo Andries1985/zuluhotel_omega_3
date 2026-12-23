@@ -2442,7 +2442,7 @@ var teleporters := {
     { 1006, 1127, -42, 1009, 1144, -65, "termur", "termur" }, // 2026-12-18 was 1010,1144,-65: landed on its partner teleporter (endless bounce froze the server)
     { 1010, 1144, -65, 1005, 1127, -42, "termur", "termur" }, // 2026-12-18 was 1006,1127,-42: landed on its partner teleporter (endless bounce froze the server)
     { 1012, 1071, -32, 1005, 1110, -42, "termur", "termur" }, // 2026-12-18 was 1006,1110,-42: landed on its partner teleporter (endless bounce froze the server)
-    { 1042, 1047, -33, 1238, 1151, -42, "termur", "termur" },
+    { 1042, 1047, -33, 1140, 951, -42, "termur", "termur" }, // 2026-12-21 (review) was 1238,1151,-42: landed on another teleporter, which the 800 ms guard now leaves standing; straight to where that one sends
     { 1079, 882, 0, 1080, 977, -21, "termur", "termur" },
     { 1079, 883, 0, 1080, 977, -21, "termur", "termur" },
     { 1079, 884, 0, 1080, 977, -21, "termur", "termur" },

@@ -1,0 +1,38 @@
+// doomchain.src -- the Dark Father's chain (2026-12-21, Daemon designer; daemonabilities.inc, word doomchain). Two players bound for secs
+// seconds: every second they are more than 3 tiles apart costs both of them lo-hi, which nothing resists. A player alone is bound to him.
+// parms: array{ the Dark Father, the first, the second (or himself), secs, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+
+program doomchain( parms )
+
+	var dc_by := parms[1], dc_one := parms[2], dc_two := parms[3], dc_n;
+	for( dc_n := 1; dc_n <= CInt( parms[4] ); dc_n := dc_n + 1 )
+		Sleep( 1 );
+		if( !dc_by or !dc_one or !dc_two )
+			return 0;
+		endif
+		if( dc_by.dead or dc_one.dead or dc_two.dead )
+			return 0;
+		endif
+		if( dc_one.realm != dc_two.realm )
+			return 0;
+		endif
+		PlayMovingEffect( dc_one, dc_two, 0x0F13, 8, 0, 0 );
+		if( Distance( dc_one, dc_two ) > 3 )
+			foreach dc_mob in ( array{ dc_one, dc_two } )
+				if( dc_mob.serial != dc_by.serial )
+					if( OrcReaches( dc_mob ) )
+						PrintTextAbove( dc_mob, "*the chain cuts deep*" );
+						OrcHurt( dc_mob, dc_by, parms[5], parms[6], "" );
+					endif
+				endif
+			endforeach
+		endif
+	endfor
+	return 1;
+
+endprogram

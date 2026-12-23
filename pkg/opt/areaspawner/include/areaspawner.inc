@@ -15,6 +15,7 @@ include "include/all";	// KillMobile
 include "include/attributes";	// GetStrength/GetDexterity/GetIntelligence/GetMaxHp/GetMaxStamina/GetMaxMana/SetBaseStrength/SetBaseDexterity/SetBaseIntelligence/VITALID_* - custom npc stat capture/apply
 include ":attributes:npcvitals";	// SetNpcVitalOverride - custom npc max HP/Stam/Mana ceilings and HITSREGEN/MANAREGEN (2026-09-30)
 include "include/npcdifficulty";	// GetSnoopDifficulty/GetStealDifficulty - snoopme/stealme are template fields now (2026-09-30)
+include "include/npcrollprops";	// 2026-12-21 (review): RollTemplateCProps for the scratch npc below (RandomDiceStr comes in with include/starteqp)
 include "include/starteqp";	// MakeLoot - chest kind loot rolling, matches pkg/opt/spawnpoint's CreateSpawnPointContainer
 include ":areas:include/areapolicy";	// pulls in :datafile:datafile for DFOpenDataFile/DFFindElement/DFGetProp
 include ":paragon:include/paragonspawn";	// 2026-12-11: ParagonSpawnRoll (a rare spawn comes up as a Copper, Silver or Gold paragon)
@@ -31,6 +32,8 @@ const AREASPAWNER_ENTRY_MIN_CAP		:= 1;
 const AREASPAWNER_ENTRY_MAX_CAP		:= 200;
 const AREASPAWNER_BATCH_MAX_CAP		:= 50;	// 2026-12-17: most creatures one entry may bring back per timer
 const AREASPAWNER_PLACEMENT_MAX_TRIES		:= 20;
+const AREASPAWNER_FILL_MAX_MISSES		:= 10;	// 2026-12-23: a full fill of a line stops after this many monsters found no room
+const AREASPAWNER_ROOM_TRIES			:= 15;	// 2026-12-23: the first tries want room around the spot (AreaSpawnerSpotHasRoom)
 const AREASPAWNER_PLACEMENT_RETRY_DELAY	:= 100;	// ms between placement tries, keeps a bad box from hammering the shard
 
 // A mixed-terrain box (land + water) can legitimately roll all-water on a
@@ -458,10 +461,30 @@ function DespawnAreaSpawnerSerials(serials)
 	foreach serial in serials
 		var obj := SystemFindObjectBySerial(serial);
 		if( obj )
-			AreaSpawnerDespawnObject(obj);
+			if( !AreaSpawnerItemTaken(obj) )	// 2026-12-21 (review): never out of somebody's pack
+				AreaSpawnerDespawnObject(obj);
+			endif
 		endif
 	endforeach
 	return 1;
+endfunction
+
+
+// 2026-12-21 (review): 1 for a spawned item that somebody has picked up. Nothing reports a pickup, so the serial stayed on the list: the
+// entry counted as full, and a respawn or delete destroyed the item in the player's pack. An item that is seen inside a container (or
+// worn) loses its mark here and is the player's from then on, also when it is put down again. Creatures are never "taken" this way.
+function AreaSpawnerItemTaken(obj)
+	if( obj.isa(POLCLASS_NPC) )
+		return 0;
+	endif
+	if( obj.container.serial )
+		EraseObjProperty(obj, PROPID_MOBILE_AREASPAWNER);
+		return 1;
+	endif
+	if( !GetObjProperty(obj, PROPID_MOBILE_AREASPAWNER) )
+		return 1;
+	endif
+	return 0;
 endfunction
 
 
@@ -504,6 +527,29 @@ function AreaSpawnerRollSpot(box)
 		endif
 	endwhile
 	return spot;
+endfunction
+
+
+// 2026-12-23: 1 when at least four of the eight tiles around a spot can be stood on at about its height. A monster put into
+// a slit inside a cave wall can never be killed and keeps its place in the count for good (one in seven in the Ogre Cave).
+function AreaSpawnerSpotHasRoom(realm, x, y, z)
+	var room := 0;
+	var dx;
+	var dy;
+	for( dx := -1; dx <= 1; dx := dx + 1 )
+		for( dy := -1; dy <= 1; dy := dy + 1 )
+			if( dx != 0 || dy != 0 )
+				// gives the lowest place to stand at or above the height asked for
+				var beside := GetStandingHeight(x + dx, y + dy, z - 12, realm);
+				if( beside )
+					if( beside.z <= z + 12 )
+						room := room + 1;
+					endif
+				endif
+			endif
+		endfor
+	endfor
+	return room >= 4;
 endfunction
 
 
@@ -742,6 +788,12 @@ function TryPlaceAreaSpawnerCritter(realm, box, template, allow_water := 0)
 		return struct{ critter := 0, config_error := "npc template '"+template+"' does not exist" };
 	endif
 	critter.hidden := 1;
+	// 2026-12-23: peasants, nobles and the like jail themselves outside a town (InitTownBounds, include/anchors): they wait until
+	// they stand in the box, and may then live there whatever kind of region it is.
+	SetObjProperty( critter, "#AreaPlacing", 1 );
+	if( GetObjProperty( critter, "Type" ) == "Townsfolk" )
+		SetObjProperty( critter, "AreaTownsfolk", 1 );
+	endif
 
 	var tries := 0;
 	var placed := 0;
@@ -796,6 +848,8 @@ function TryPlaceAreaSpawnerCritter(realm, box, template, allow_water := 0)
 				fail_no_standing := fail_no_standing + 1;
 			elseif( standing.multi )
 				fail_multi := fail_multi + 1;
+			elseif( tries <= AREASPAWNER_ROOM_TRIES && !AreaSpawnerSpotHasRoom(realm, x, y, z) )
+				fail_no_standing := fail_no_standing + 1;	// 2026-12-23: a slit in a wall; the last tries take any spot, for tiny boxes
 			elseif( MoveObjectToLocation( critter, x, y, z, realm, MOVEOBJECT_FORCELOCATION ) )
 				placed := 1;
 			else
@@ -818,6 +872,7 @@ function TryPlaceAreaSpawnerCritter(realm, box, template, allow_water := 0)
 	// 2026-12-11 (paragons): an npc / group spawn rolls for a paragon layer once it stands in the box. The custom
 	// NPC path (TryPlaceAreaSpawnerCustomNpc) never rolls; the layer itself is applied by :paragon:makeparagon.
 	ParagonSpawnRoll( critter );
+	EraseObjProperty( critter, "#AreaPlacing" );
 	RestartScript(critter);
 	critter.hidden := 0;
 	return struct{ critter := critter, config_error := "" };
@@ -1122,6 +1177,9 @@ function GetNpcTemplateBaseStats(template)
 		return 0;
 	endif
 	scratch.hidden := 1;
+	// 2026-12-21 (review): its AI has not rolled the dice-string CProps yet (protections, tamableAt, provoke, snoopme...):
+	// CInt("1d16+29") is 1, which then beat the template field. Roll them here, as ai/setup/modsetup.inc would.
+	RollTemplateCProps( scratch );
 
 	// CreateNpcFromTemplate runs the scratch npc's normal AI startup just
 	// like any other spawn, so every CProp npcdesc.cfg sets on this template
@@ -1406,8 +1464,13 @@ endfunction
 function LiveAreaSpawnerSerials(serials)
 	var alive := array{};
 	foreach serial in serials
-		if( serial && SystemFindObjectBySerial(serial) )
-			alive.append(serial);
+		if( serial )
+			var obj := SystemFindObjectBySerial(serial);
+			if( obj )
+				if( !AreaSpawnerItemTaken(obj) )	// 2026-12-21 (review): an item in somebody's pack is gone from here
+					alive.append(serial);
+				endif
+			endif
 		endif
 	endforeach
 	return alive;
@@ -1463,6 +1526,7 @@ function PlaceAreaSpawnerBatch(realm, name, prefix, entry, box, allow_water, how
 	// see IsAreaSpawnerTemplateForbidden's comment
 	var isnpcsource := (entry.source == "group" || entry.source == "npc" || entry.source == "customnpc");
 
+	var misses := 0;
 	while( outcome.placed < how_many )
 		var template := ResolveAreaSpawnerTemplate(entry, prefix);
 		if( !template || (isnpcsource && IsAreaSpawnerTemplateForbidden(template)) )
@@ -1475,6 +1539,11 @@ function PlaceAreaSpawnerBatch(realm, name, prefix, entry, box, allow_water, how
 			outcome.config_error := result.config_error;
 			if( !result.config_error )
 				outcome.no_room_for := template;
+				// 2026-12-23: a full fill goes on after a miss, or one unlucky roll in a mountain range left the line a third empty
+				misses := misses + 1;
+				if( pause_ms && misses < AREASPAWNER_FILL_MAX_MISSES )
+					continue;
+				endif
 			endif
 			break;
 		endif
@@ -1591,29 +1660,47 @@ endfunction
 // leaves next_spawn_time alone, so a kick afterwards waits out what is left of
 // the timer. At boot that is every entry (no script survives a restart);
 // otherwise only an entry well past its due time.
+// 2026-12-21 (review): returns how many it released; when no kick follows (which saves), the caller has to save the record.
 function AreaSpawnerReleaseStuckEntries(byref record, at_boot)
 	var clock := ReadGameClock();
+	var released := 0;
 	var i;
 	for( i := 1; i <= record.entries.size(); i := i + 1 )
-		if( at_boot )
+		if( !record.entries[i].refilling )
+			continue;
+		endif
+		if( at_boot || clock > CInt(record.entries[i].next_spawn_time) + AREASPAWNER_STUCK_GRACE )
 			record.entries[i].refilling := 0;
-		elseif( clock > CInt(record.entries[i].next_spawn_time) + AREASPAWNER_STUCK_GRACE )
-			record.entries[i].refilling := 0;
+			released := released + 1;
 		endif
 	endfor
-	return 1;
+	return released;
 endfunction
 
 
+// 2026-12-21 (review): an entry with nothing to do: full, and no old error or pause left that the tick would take off.
+function AreaSpawnerEntryIsFine(entry)
+	if( entry.config_error || entry.paused_reason || entry.fail_cycles )
+		return 0;
+	endif
+	return ( LiveAreaSpawnerSerials(entry.serials).size() >= entry.target );
+endfunction
+
+
+// 2026-12-21 (review): kicks only the entries that need something. It started a script and saved the whole record for every entry, full or
+// not, at boot and at every sweep. Returns how many it kicked; each kick saves the record, so with 0 the caller saves its own changes.
 function AreaSpawnerKickAllEntries(realm, name, prefix, byref record, delay)
 	// AreaSpawnerMarkAndKickEntry saves before every kick it actually fires,
 	// so nothing extra is needed here - no leftover "unsaved mark" to catch
 	// after the loop the way there used to be.
 	var entries := record.entries;
+	var kicked := 0;
 	foreach entry in entries
-		AreaSpawnerMarkAndKickEntry(realm, name, prefix, record, entry.id, delay);
+		if( !AreaSpawnerEntryIsFine(entry) )
+			kicked := kicked + AreaSpawnerMarkAndKickEntry(realm, name, prefix, record, entry.id, delay);
+		endif
 	endforeach
-	return 1;
+	return kicked;
 endfunction
 
 
@@ -1638,8 +1725,11 @@ function AreaSpawnerKickAllEnabled(delay, at_boot := 0)
 					set_critical(1);	// 2026-12-17: a death between the load and the save was lost
 					var record := LoadAreaSpawner(realm, name, prefix);
 					if( record && record.enabled )
-						AreaSpawnerReleaseStuckEntries(record, at_boot);
-						AreaSpawnerKickAllEntries(realm, name, prefix, record, delay);
+						var released := AreaSpawnerReleaseStuckEntries(record, at_boot);
+						var kicked := AreaSpawnerKickAllEntries(realm, name, prefix, record, delay);
+						if( released && !kicked )
+							SaveAreaSpawner(realm, name, record, 0, prefix);	// 2026-12-21 (review): or the entry stays marked as refilling
+						endif
 					endif
 					set_critical(0);
 				endforeach

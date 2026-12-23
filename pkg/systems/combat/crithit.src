@@ -37,7 +37,7 @@ program crithit(attacker, defender, weapon, armor, basedamage, rawdamage)
 	
 	if(crithit)
 		rawdamage := CInt(rawdamage * 2);
-		PrintTextAbovePrivate( attacker, "Critical hit!", attacker, _DEFAULT_TEXT_FONT, 1172 );
+		PrintTextAbovePrivate( attacker, "Critical hit!", attacker, _DEFAULT_TEXT_FONT, 3015 );
 	endif
 
 	DealDamage( attacker , defender , weapon , armor , basedamage , rawdamage );

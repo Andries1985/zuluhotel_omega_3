@@ -1,0 +1,129 @@
+// minecarts.src -- the King Under Rust's mine carts (2026-12-22, Humans designer; humanabilities.inc, word minecarts). Two rails cross where he stands, 17 tiles each; 2 seconds later a cart
+// runs up and down each of them for secs seconds. Whoever it meets takes lo-hi and is thrown 3 tiles off the rail, once in 2 seconds.
+// parms: array{ the King, secs, lo, hi }
+
+use uo;
+use os;
+use util;
+use math;
+
+include "include/orchurt";
+
+program minecarts( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var mc_by := parms[1], mc_n;
+	if( !mc_by )
+		return 0;
+	endif
+	var mc_realm := mc_by.realm, mc_things := array{}, mc_last := dictionary;
+	// tiles, the cart, where it is and which way it goes
+	var mc_rails := array{ RailLay( mc_by, 1, 0, mc_things ), RailLay( mc_by, 0, 1, mc_things ) }, mc_carts := array{};
+	PlaySoundEffect( mc_by, 0x0221 );
+	Sleep( 2 );
+	foreach mc_rail in mc_rails
+		var mc_cart := 0;
+		if( mc_rail.size() >= 3 )
+			mc_cart := CreateItemAtLocation( mc_rail[1][1], mc_rail[1][2], mc_rail[1][3], 0x4000FB, 1, mc_realm );
+			if( mc_cart )
+				mc_cart.graphic := 0xAE77;
+				if( _mc_rail_iter == 2 )
+					mc_cart.graphic := 0xAE76;
+				endif
+				SetName( mc_cart, "a mine cart" );
+				mc_things.append( mc_cart );
+			endif
+		endif
+		mc_carts.append( struct{ "cart" := mc_cart, "at" := 1, "way" := 1 } );
+	endforeach
+	for( mc_n := 1; mc_n <= CInt( parms[2] ) * 5; mc_n := mc_n + 1 )
+		if( !mc_by )
+			break;
+		endif
+		if( mc_by.dead )
+			break;
+		endif
+		foreach mc_which in ( array{ 1, 2 } )
+			if( mc_carts[mc_which].cart )
+				var mc_rail := mc_rails[mc_which], mc_at := mc_carts[mc_which].at + mc_carts[mc_which].way;
+				if( mc_at < 1 or mc_at > mc_rail.size() )
+					mc_carts[mc_which].way := 0 - mc_carts[mc_which].way;
+					mc_at := mc_carts[mc_which].at + mc_carts[mc_which].way;
+				endif
+				mc_carts[mc_which].at := mc_at;
+				// 2026-12-23: the item is Movable 0, so without the second flag it stayed where it was made
+				MoveObjectToLocation( mc_carts[mc_which].cart, mc_rail[mc_at][1], mc_rail[mc_at][2], mc_rail[mc_at][3], mc_realm, MOVEOBJECT_FORCELOCATION + MOVEITEM_IGNOREMOVABLE );
+				if( mc_n % 5 == 1 )
+					PlaySoundEffect( mc_carts[mc_which].cart, 0x0221 );
+				endif
+				foreach mc_mob in OrcReached( mc_rail[mc_at][1], mc_rail[mc_at][2], mc_rail[mc_at][3], 0, mc_realm, 0, 0 )
+					if( mc_n - CInt( mc_last[mc_mob.serial] ) >= 10 or !mc_last.exists( mc_mob.serial ) )
+						mc_last[mc_mob.serial] := mc_n;
+						PrintTextAbove( mc_mob, "*the cart hits " + mc_mob.name + "*" );
+						PlaySoundEffect( mc_mob, 0x0133 );
+						var mc_side := RandomInt( 2 ) * 2 - 1;
+						if( mc_which == 1 )
+							OrcPush( mc_mob, mc_mob.x, mc_mob.y - mc_side, 3 );
+						else
+							OrcPush( mc_mob, mc_mob.x - mc_side, mc_mob.y, 3 );
+						endif
+						OrcHurt( mc_mob, mc_by, parms[3], parms[4] );
+					endif
+				endforeach
+			endif
+		endforeach
+		Sleepms( 200 );
+	endfor
+	foreach mc_thing in mc_things
+		if( mc_thing.serial )
+			DestroyItem( mc_thing );
+		endif
+	endforeach
+	return 1;
+
+endprogram
+
+// The rail through him one way: from him out to both sides, 8 tiles each, as far as one can stand. Returns its tiles from one end to the other.
+function RailLay( mc_by, mc_dx, mc_dy, byref mc_things )
+
+	var mc_low := array{}, mc_high := array{}, mc_n, mc_tiles := array{};
+	foreach mc_way in ( array{ -1, 1 } )
+		var mc_z := mc_by.z;
+		for( mc_n := 1; mc_n <= 8; mc_n := mc_n + 1 )
+			var mc_x := mc_by.x + mc_dx * mc_way * mc_n, mc_y := mc_by.y + mc_dy * mc_way * mc_n;
+			var mc_info := GetStandingHeight( mc_x, mc_y, mc_z, mc_by.realm );
+			if( !mc_info )
+				break;
+			endif
+			if( Abs( CInt( mc_info.z ) - CInt( mc_z ) ) > 6 )
+				break;
+			endif
+			mc_z := CInt( mc_info.z );
+			if( mc_way < 0 )
+				mc_low.append( array{ mc_x, mc_y, mc_z } );
+			else
+				mc_high.append( array{ mc_x, mc_y, mc_z } );
+			endif
+		endfor
+	endforeach
+	for( mc_n := mc_low.size(); mc_n >= 1; mc_n := mc_n - 1 )
+		mc_tiles.append( mc_low[mc_n] );
+	endfor
+	mc_tiles.append( array{ mc_by.x, mc_by.y, mc_by.z } );
+	foreach mc_tile in mc_high
+		mc_tiles.append( mc_tile );
+	endforeach
+	foreach mc_tile in mc_tiles
+		var mc_rail := CreateItemAtLocation( mc_tile[1], mc_tile[2], mc_tile[3], 0x4000FB, 1, mc_by.realm );
+		if( mc_rail )
+			mc_rail.graphic := 0xAE47;
+			if( mc_dy )
+				mc_rail.graphic := 0xAE46;
+			endif
+			SetName( mc_rail, "an old rail" );
+			mc_things.append( mc_rail );
+		endif
+	endforeach
+	return mc_tiles;
+
+endfunction

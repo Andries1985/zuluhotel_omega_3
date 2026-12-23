@@ -20,6 +20,7 @@ const SPG_GFX_ROW_1		:= 0x648;
 const SPG_GFX_PAGE_NEXT		:= 0x15E1;
 const SPG_GFX_PAGE_PREV		:= 0x15E3;
 const SPG_TOP			:= 30;		// gump art 350 eats into the top border (AS_GUMP_Y_SHIFT)
+const SPG_AREAS_PER_WINDOW	:= 25;		// 2026-12-23: a client window holds 64 KB; 85 areas at once did not open at all
 const SPG_PAGE_BOTTOM		:= 600;		// content below this starts a new page
 
 // plan list buttons
@@ -33,6 +34,8 @@ const SPG_BTN_ALL_BUILD		:= 1;
 const SPG_BTN_ALL_REMOVE	:= 2;
 const SPG_BTN_ALL_REBUILD	:= 3;
 const SPG_BTN_BACK		:= 4;
+const SPG_BTN_PART_PREV		:= 5;
+const SPG_BTN_PART_NEXT		:= 6;
 const SPG_BTN_AREA_BUILD	:= 1000;	// + area index
 const SPG_BTN_AREA_REMOVE	:= 2000;
 const SPG_BTN_AREA_GO		:= 3000;
@@ -225,9 +228,17 @@ endfunction
 
 // Returns "close" when the window was closed, "" for Back.
 function SP_ShowPlan( who, plan )
+	var first_area := 1;
 	while( 1 )
 		var title := SP_PlanTitle( plan );
 		var areas := SP_PlanAreas( plan );
+		if( first_area > areas.size() )
+			first_area := 1;	// the file was read again and is shorter now
+		endif
+		var last_area := first_area + SPG_AREAS_PER_WINDOW - 1;
+		if( last_area > areas.size() )
+			last_area := areas.size();
+		endif
 		var gates := SP_PlanGates( plan );
 		var built := SP_LoadBuilt( plan );
 		var state := SP_PlanState( plan );
@@ -240,12 +251,24 @@ function SP_ShowPlan( who, plan )
 		SPG_Button( g, 270, SPG_TOP + 65, SPG_BTN_ALL_REBUILD, "Rebuild all" );
 		SPG_Button( g, 390, SPG_TOP + 65, SPG_BTN_RELOAD, "Reload the file" );
 		SPG_Button( g, 550, SPG_TOP + 65, SPG_BTN_BACK, "Back" );
+		if( areas.size() > SPG_AREAS_PER_WINDOW )
+			if( first_area > 1 )
+				SPG_Button( g, 30, SPG_PAGE_BOTTOM + 12, SPG_BTN_PART_PREV, "Areas before" );
+			endif
+			SPG_Text( g, 170, SPG_PAGE_BOTTOM + 12, COLOR_BLUE_LIGHT, "Areas "+CStr( first_area )+" to "+CStr( last_area )+" of "+CStr( areas.size() ) );
+			if( last_area < areas.size() )
+				SPG_Button( g, 340, SPG_PAGE_BOTTOM + 12, SPG_BTN_PART_NEXT, "More areas" );
+			endif
+		endif
 
 		var first_y := SPG_TOP + 100;
 		SPG_StartPages( g, first_y );
 		var i := 0;
 		foreach area in areas
 			i := i + 1;
+			if( i < first_area || i > last_area )
+				continue;
+			endif
 			var lines := area.lines;
 			var problems := area.problems;
 			SPG_Room( g, 46 + 18 * ( lines.size() + problems.size() ), first_y );
@@ -315,6 +338,13 @@ function SP_ShowPlan( who, plan )
 		case( pressed )
 			SPG_BTN_BACK:
 				return "";
+			SPG_BTN_PART_PREV:
+				first_area := first_area - SPG_AREAS_PER_WINDOW;
+				if( first_area < 1 )
+					first_area := 1;
+				endif
+			SPG_BTN_PART_NEXT:
+				first_area := last_area + 1;
 			SPG_BTN_RELOAD:
 				SP_ReloadCfg();
 				SendSysMessage( who, "Plan file read again.", 3, COLOR_GREEN );

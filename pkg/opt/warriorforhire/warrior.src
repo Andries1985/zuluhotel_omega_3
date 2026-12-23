@@ -99,9 +99,12 @@ program Warrior()
 		elseif ( GetHP(me) < GetMaxHP(me) )
 			ApplyHealing(me);
 		endif
-		if (master.poisoned and GetObjProperty(me,"#heal") < ReadGameClock())
+		// 2026-12-21 (review): ApplyHealing walks to anyone more than 2 tiles off, so after "stop" the master is
+		// only healed from here when that close.
+		var staying := (passive and !following and distance(me, master) > 2);
+		if (!staying and master.poisoned and GetObjProperty(me,"#heal") < ReadGameClock())
 			ApplyHealing(master);
-		elseif (GetHP(master) < (GetMaxHP(master)/3) and GetObjProperty(me,"#heal") < ReadGameClock())
+		elseif (!staying and GetHP(master) < (GetMaxHP(master)/3) and GetObjProperty(me,"#heal") < ReadGameClock())
 			ApplyHealing(master);
 		endif
 
@@ -636,8 +639,10 @@ function ProcessMasterEvents(byref ev)
 	SYSEVENT_ENTEREDAREA:
 		return;
 	EVID_ALL_ATTACK_CMD:
-		passive := 0;	// 2026-10-10
-		Fight(ev.target);
+		if (!IsPeacefulWarrior(ev.target))	// 2026-12-21 (review): a pet's "all kill" order arrives here too
+			passive := 0;	// 2026-10-10
+			Fight(ev.target);
+		endif
 	SYSEVENT_ITEM_GIVEN:
 		if (ev.source.serial == masterserial)
 			say("Thanks, I'll put that in my backpack");
@@ -788,7 +793,9 @@ function ObeyCommand(ev)
 		passive := 0;	// 2026-10-10
 		var what := Target( you , TGTOPT_HARMFUL + TGTOPT_CHECK_LOS );
 		if (what)
-			if (evtext["all kill"] or evtext["all attack"] )
+			if (IsPeacefulWarrior(what))	// 2026-12-21 (review)
+				say ("By the virtues! I refuse to attack that.");
+			elseif (evtext["all kill"] or evtext["all attack"] )
 				if (what.npctemplate and what.script != "tamed")
 					AllCommand(EVID_ALL_ATTACK_CMD, what);
         	        		Fight( what );
@@ -965,6 +972,23 @@ function ObeyCommand(ev)
 		return 0;
 	endif
 
+	return 1;
+
+endfunction
+
+// 2026-12-21 (review): 1 for a Warrior for Hire that isn't fighting me or my master. Town guards ignore
+// warriors, so a kill order could cost another player's warrior a life in the middle of town.
+function IsPeacefulWarrior(what)
+
+	if (!GetObjProperty(what, "WarriorForHire"))
+		return 0;
+	endif
+	var fighting := what.opponent;
+	if (fighting)
+		if (fighting.serial == me.serial or fighting.serial == masterserial)
+			return 0;
+		endif
+	endif
 	return 1;
 
 endfunction

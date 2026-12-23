@@ -1,0 +1,69 @@
+// ordanord.src -- the Buried King's law (2026-12-22, Gargoyle designer; gargoyleabilities.inc, word ordanord). For secs seconds "Ord" lets no weapon hurt him, "Anord" no
+// spell (#Law = array{ 1 Ord or 2 Anord, until }, include/orcdamage.inc, which notes who tried in #LawBroken). Whoever tries is burnt for lo-hi, once
+// a call. parms: array{ the King, 1 or 2, secs, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include ":orcs:include/strikes";
+
+program ordanord( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var ao_by := parms[1], ao_n, ao_burnt := array{}, ao_call := "Ord! No weapon", ao_hue := 1266, ao_secs := CInt( parms[3] );
+	if( !ao_by )
+		return 0;
+	endif
+	if( CInt( parms[2] ) == 2 )
+		ao_call := "Anord! No spell";
+		ao_hue := 1157;
+	endif
+	Sleepms( 1500 );	// time to hear it
+	if( !StrikeAlive( ao_by ) )
+		return 0;
+	endif
+	var ao_heard := dictionary, ao_since := ReadGameClock();
+	EraseObjProperty( ao_by, "#LawBroken" );
+	SetObjProperty( ao_by, "#Law", array{ CInt( parms[2] ), ReadGameClock() + ao_secs } );
+	for( ao_n := 0; ao_n < ao_secs * 4; ao_n := ao_n + 1 )
+		if( ao_n % 8 == 0 )
+			PrintTextAbove( ao_by, "*" + ao_call + "! " + CStr( ao_secs - ao_n / 4 ) + "*" );
+			PlayObjectCenteredEffectEx( ao_by, 0x376A, 10, 40, ao_hue );
+		endif
+		Sleepms( 250 );
+		if( !StrikeAlive( ao_by ) )
+			return 0;
+		endif
+		if( CInt( parms[2] ) == 2 )	// who begins a spell now (include/spelldata.inc, #Hush): one that was on its way already burns nobody
+			foreach ao_mob in OrcReached( ao_by.x, ao_by.y, ao_by.z, 14, ao_by.realm, 0, 0 )
+				if( !ao_mob.isA( POLCLASS_NPC ) )
+					if( CInt( GetObjProperty( ao_mob, "#HushHeard" ) ) >= ao_since )
+						ao_heard[CInt( ao_mob.serial )] := 1;
+					endif
+					SetObjProperty( ao_mob, "#Hush", ReadGameClock() + 1 );
+				endif
+			endforeach
+		endif
+		var ao_broke := GetObjProperty( ao_by, "#LawBroken" );
+		if( TypeOf( ao_broke ) == "Array" )
+			EraseObjProperty( ao_by, "#LawBroken" );
+			foreach ao_serial in ao_broke
+				if( !( ao_serial in ao_burnt ) and ( CInt( parms[2] ) == 1 or ao_heard.exists( ao_serial ) ) )
+					ao_burnt.append( ao_serial );
+					var ao_mob := SystemFindObjectBySerial( ao_serial );
+					if( OrcReaches( ao_mob ) )
+						PlayObjectCenteredEffect( ao_mob, 0x3709, 10, 20 );
+						PlaySoundEffect( ao_mob, 0x0208 );
+						PrintTextAbove( ao_mob, "*" + ao_mob.name + " breaks the law*" );
+						OrcHurt( ao_mob, ao_by, parms[4], parms[5], "" );
+					endif
+				endif
+			endforeach
+		endif
+	endfor
+	EraseObjProperty( ao_by, "#Law" );
+	PrintTextAbove( ao_by, "*the law is lifted*" );
+	return 1;
+
+endprogram

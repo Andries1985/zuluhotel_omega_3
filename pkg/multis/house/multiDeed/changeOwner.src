@@ -5,6 +5,7 @@ include ":containers:storageAreas";
 include ":keys:key";
 include ":mdgumps:gumpPrompt";
 include "include/omegacache_utils";
+include "include/housesigngump";
 include ":house:multihouse_settings";
 
 program change_owner(who, deed)
@@ -48,6 +49,7 @@ program change_owner(who, deed)
 	SetName(bank_key, "House Key");
 	var pack_key := CreateItemInContainer(who.backpack, "goldkey");
 	ReKey(sign, pack_key, new_lock_id);
+	bank_key.SetLockId(new_lock_id); // 2026-12-21 (review): the spare key was left blank
 	SetName(pack_key, "House Key");
 	// 2026-11-29: a transfer releases nothing (lockdowns, secures and placed
 	// caches all stay), so the remaining counts carry over unchanged. This used
@@ -70,6 +72,8 @@ program change_owner(who, deed)
 	SetObjProperty(home, "ownerserial", who.serial);
 	EraseObjProperty(home, "Public");
 	// End multi CProps
+	// 2026-12-21 (review): a sign window left open by the seller could still demolish or transfer the house.
+	HouseSign_CloseOthers(sign, 0, "This house has a new owner, so its sign was closed.");
 	MoveItemToContainer(deed, new_owner_bank);
 	SendSysMessage(who, "Ownership has been transferred to you.", color := 66);
 	GumpPrompt(who, "The deed is in your bank. The locks have been changed and a key has been placed in your bank and backpack. Both are named 'House Key'.");

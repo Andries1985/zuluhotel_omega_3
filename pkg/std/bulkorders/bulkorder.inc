@@ -16,9 +16,10 @@ include "include/random";
 
 // ---- Debug logging (server console, not player-visible) ----
 // Flip to 0 to silence once the system is confirmed working end to end.
-const BOD_DEBUG_ENABLED := 1;
+// 2026-12-21 (review): off; every request, fill and turn-in printed several lines.
+const BOD_DEBUG_ENABLED := 0;
 
-function BOD_Debug(msg)
+function BOD_Debug(unused msg)	// "unused": the compiler drops the block below while the flag is 0
 	if( BOD_DEBUG_ENABLED )
 		Print("[BOD] " + msg);
 	endif
@@ -151,21 +152,21 @@ endfunction
 function BOD_DeedColor(skillid, size)
 	case(skillid)
 		SKILLID_BLACKSMITHY:
-			if( size ) return 2669; else return 1131; endif   // New Zulu / Darkpagan ore
+			if( size ) return 3010; else return 1131; endif   // New Zulu / Darkpagan ore
 		SKILLID_TAILORING:
 			if( size ) return 1154; else return 1102; endif   // Silver Dragon / Wolf hide
 		SKILLID_TINKERING:
-			if( size ) return 2298; else return 1209; endif   // Destruction / Red Elven ore
+			if( size ) return 3014; else return 1209; endif   // Destruction / Red Elven ore
 		SKILLID_BOWCRAFT:
-			if( size ) return 1287; else return 48;   endif   // Bloodhorse / Golden Reflections wood
+			if( size ) return 3019; else return 48;   endif   // Bloodhorse / Golden Reflections wood
 		SKILLID_CARPENTRY:
-			if( size ) return 1655; else return 2243; endif   // Stardust / Crystal wood
+			if( size ) return 3020; else return 3012; endif   // Stardust / Crystal wood
 		SKILLID_COOKING:
-			if( size ) return 2733; else return 44;   endif   // Lava / Bear hide
+			if( size ) return 3008; else return 44;   endif   // Lava / Bear hide
 		SKILLID_INSCRIPTION:
-			if( size ) return 2752; else return 2742; endif   // Liche hide / Anra ore
+			if( size ) return 3025; else return 3011; endif   // Liche hide / Anra ore
 		SKILLID_ALCHEMY:
-			if( size ) return 2734; else return 2130; endif   // Malachite / Old Britain ore
+			if( size ) return 3009; else return 2130; endif   // Malachite / Old Britain ore
 		default:
 			return 0;
 	endcase
@@ -285,12 +286,81 @@ function BOD_MaterialName(skillid, mat_key)
 	return BOD_ItemDisplayName(mat_key);
 endfunction
 
+// 2026-12-21 (review): the material family (the recipe's MaterialType: "Ingot",
+// "Log", "Cloth", "Hide", "Clay", "Glass") that every item in the list is made of,
+// "" when they differ. That first material is the one a finished item records in
+// CraftedWith, so an order may only ask for a material of this family.
+function BOD_OrderFamily(skillid, items)
+	var family := "";
+	var cfg := BOD_RecipeCfg(skillid);
+	if( !cfg )
+		return family;
+	endif
+	foreach item in items
+		var elem := cfg[CInt(item)];
+		if( !elem )
+			return "";
+		endif
+		var item_family := CStr(GetConfigString(elem, "MaterialType"));
+		if( family == "" )
+			family := item_family;
+		elseif( family != item_family )
+			return "";
+		endif
+	endforeach
+	return family;
+endfunction
+
+// 2026-12-21 (review): whether a material entry of this .cfg is of the given
+// family. Clay and Glass have no entries, so orders for those get no material.
+function BOD_MaterialInFamily(cfgname, mat_key, family)
+	case(cfgname)
+		":blacksmithy:blacksmithy":
+			return ( family == "Ingot" );
+		":carpentry:carpentry":
+			return ( family == "Log" );
+		":tailoring:tailoring":
+			// cloth and hides share this file
+			if( mat_key >= UOBJ_CLOTH_START and mat_key <= UOBJ_CLOTH_END )
+				return ( family == "Cloth" );
+			endif
+			return ( family == "Hide" );
+	endcase
+	return 0;
+endfunction
+
+// 2026-12-21 (review): whether a crafted copy of this recipe can come out
+// exceptional. Cooking, Alchemy and Inscription never do; Carpentry and Tinkering
+// go by the recipe's Exceptional flag; the other crafts always can.
+function BOD_CanBeExceptional(skillid, itemtype)
+	case(skillid)
+		SKILLID_COOKING:
+		SKILLID_ALCHEMY:
+		SKILLID_INSCRIPTION:
+			return 0;
+		SKILLID_CARPENTRY:
+		SKILLID_TINKERING:
+			var cfg := BOD_RecipeCfg(skillid);
+			if( !cfg )
+				return 0;
+			endif
+			var elem := cfg[itemtype];
+			if( !elem )
+				return 0;
+			endif
+			return ( CInt(GetConfigInt(elem, "Exceptional")) > 0 );
+	endcase
+	return 1;
+endfunction
+
 // Every real material choice available to this craft (objtype + display
 // name), for the Small BOD material picker gump -- same "material entry,
 // not a recipe" test BOD_PickMaterial uses (Large's weighted roll), just
 // enumerated flat instead of weighted, and de-duplicated across candidate
 // cfgs (Carpentry/Tinkering draw from more than one).
-function BOD_MaterialChoices(skillid)
+// 2026-12-21 (review): only materials of the given family (BOD_OrderFamily) --
+// a chosen material can't be changed, and others could never fill the order.
+function BOD_MaterialChoices(skillid, family)
 	var seen := dictionary;
 	var excluded := BOD_ExcludedMaterials(skillid);
 	var choices := {};
@@ -301,13 +371,14 @@ function BOD_MaterialChoices(skillid)
 				var elem := cfg[key];
 				// 2026-12-11: was !Type (removed from the recipe cfgs 2026-08-30); materials carry Difficulty, recipes Category
 				if( !GetConfigString(elem, "Category") and GetConfigString(elem, "Difficulty") and !seen[key] and !excluded[key] )
-					seen[key] := 1;
-					var choice := struct;
-					choice.objtype := key;
-					choice.name := GetConfigString(elem, "Name");
-					choices.Append(choice);
+					if( BOD_MaterialInFamily(cfgname, key, family) )
+						seen[key] := 1;
+						var choice := struct;
+						choice.objtype := key;
+						choice.name := GetConfigString(elem, "Name");
+						choices.Append(choice);
+					endif
 				endif
-				SleepMS(1);
 			endforeach
 		endif
 	endforeach
@@ -374,7 +445,10 @@ endfunction
 // Rolls one material for a Large BOD via the locked quadratic rarity curve,
 // across every real material entry this craft's material cfg(s) define.
 // Returns the material's real objtype, or 0 if none found.
-function BOD_PickMaterial(skillid)
+// 2026-12-21 (review): only materials of the given family (BOD_OrderFamily). It
+// rolled from every family the craft uses, so most Larges could not be made. 0
+// (clay, glass or mixed orders) means the order asks for no material.
+function BOD_PickMaterial(skillid, family)
 	var keys := {};
 	var weights := {};
 	var total := 0.0;
@@ -387,12 +461,13 @@ function BOD_PickMaterial(skillid)
 				var elem := cfg[key];
 				// material entry, not a recipe -- 2026-12-11: was !Type (removed from the recipe cfgs 2026-08-30); materials carry Difficulty, recipes Category
 				if( !GetConfigString(elem, "Category") and GetConfigString(elem, "Difficulty") and !excluded[key] )
-					var w := BOD_MaterialWeight( CInt(GetConfigInt(elem, "Difficulty")) );
-					keys.Append(key);
-					weights.Append(w);
-					total := total + w;
+					if( BOD_MaterialInFamily(cfgname, key, family) )
+						var w := BOD_MaterialWeight( CInt(GetConfigInt(elem, "Difficulty")) );
+						keys.Append(key);
+						weights.Append(w);
+						total := total + w;
+					endif
 				endif
-				SleepMS(1);
 			endforeach
 		endif
 	endforeach
@@ -434,7 +509,8 @@ function BOD_TemplatesForCraft(skillid)
 		if( GetConfigString(elem, "Craft") == craftname )
 			keys.Append(key);
 		endif
-		SleepMS(1);
+		// 2026-12-21 (review): the SleepMS(1) per key is gone here and in the other
+		// loops of an order request (hundreds of pauses each; nothing needs them).
 	endforeach
 	return keys;
 endfunction

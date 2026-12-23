@@ -36,8 +36,16 @@ const GS_NAV_CLOSE := 2;
 ////////////////////////////////////////////////////////////////////////////////////////////////
 function ShowGraphicCategoryMenu(who, item, preview := 0)
 
+	var guild := who.guild;
 	while (1)
 		var cat := ShowCategoryMenu(who, preview);
+
+		// 2026-12-21 (review): changing the real stone needs the guild master at the moment of the click
+		if (!preview)
+			if (!IsMasterOfGuild(who, guild))
+				return GS_NAV_CLOSE;
+			endif
+		endif
 
 		if (cat == GS_CAT_SINGLES)
 			var nav := ShowGuildstoneGraphicPicker(who, item, preview, 0);
@@ -76,30 +84,30 @@ function ShowCategoryMenu(who, preview := 0)
 	endif
 	GFResizePic(gump, 50, 50, 39925, 280, panel_height);
 	if (preview)
-		GFTextLine(gump, 70, 68, 1097, "View Guildstone Graphic");
+		GFTextLine(gump, 70, 68, 3210, "View Guildstone Graphic");
 	else
-		GFTextLine(gump, 70, 68, 1097, "Change Guildstone Graphic");
+		GFTextLine(gump, 70, 68, 3210, "Change Guildstone Graphic");
 	endif
 
 	GFAddButton(gump, 70, 100, 4005, 4007, GF_CLOSE_BTN, GS_CAT_SINGLES);
-	GFTextLine(gump, 105, 102, 1097, "Singles");
+	GFTextLine(gump, 105, 102, 3210, "Singles");
 
 	GFAddButton(gump, 70, 130, 4005, 4007, GF_CLOSE_BTN, GS_CAT_SETS);
-	GFTextLine(gump, 105, 132, 1097, "Statue Sets");
+	GFTextLine(gump, 105, 132, 3210, "Statue Sets");
 
 	var back_y := 160;
 	if (!preview)
 		GFAddButton(gump, 70, 160, 4005, 4007, GF_CLOSE_BTN, GS_CAT_COLOUR);
-		GFTextLine(gump, 105, 162, 1097, "Match Guild Colour");
+		GFTextLine(gump, 105, 162, 3210, "Match Guild Colour");
 
 		GFAddButton(gump, 70, 190, 4005, 4007, GF_CLOSE_BTN, GS_CAT_RESET_COLOUR);
-		GFTextLine(gump, 105, 192, 1097, "Reset Statue Colour");
+		GFTextLine(gump, 105, 192, 3210, "Reset Statue Colour");
 
 		back_y := 220;
 	endif
 
 	GFAddButton(gump, 70, back_y, 4005, 4007, GF_CLOSE_BTN, GS_CAT_BACK);
-	GFTextLine(gump, 105, back_y + 2, 1097, "Back");
+	GFTextLine(gump, 105, back_y + 2, 3210, "Back");
 
 	GFAddButton(gump, 280, 60, 4017, 4019, GF_CLOSE_BTN, GS_CAT_CLOSE);
 
@@ -208,6 +216,7 @@ function ShowGuildstoneGraphicPicker(who, item, preview, is_set)
 		index := 1;
 	endif
 
+	var guild := who.guild;
 	while (1)
 		var elem := FindConfigElem(cfg, index);
 		var name := GetConfigString(elem, "Name");
@@ -219,17 +228,17 @@ function ShowGuildstoneGraphicPicker(who, item, preview, is_set)
 		GFResizePic(gump, 50, 50, 302, 320, 230);
 
 		GFAddButton(gump, 70, 60, 4005, 4007, GF_CLOSE_BTN, GS_PICK_MENU);
-		GFTextLine(gump, 105, 62, 1097, "Back");
+		GFTextLine(gump, 105, 62, 3210, "Back");
 
 		GFAddButton(gump, 340, 60, 4017, 4019, GF_CLOSE_BTN, GS_PICK_CLOSE);
 
 		if (is_set)
 			var piece_count := GetConfigInt(elem, "PieceCount");
-			GFTextLine(gump, 70, 90, 1097, "Statue Set (" + index + " / " + total + ")");
-			GFTextLine(gump, 70, 195, 1097, "Name: " + name + " (" + piece_count + " pieces)");
+			GFTextLine(gump, 70, 90, 3210, "Statue Set (" + index + " / " + total + ")");
+			GFTextLine(gump, 70, 195, 3210, "Name: " + name + " (" + piece_count + " pieces)");
 		else
-			GFTextLine(gump, 70, 90, 1097, "Guildstone Graphic (" + index + " / " + total + ")");
-			GFTextLine(gump, 70, 195, 1097, "Name: " + name);
+			GFTextLine(gump, 70, 90, 3210, "Guildstone Graphic (" + index + " / " + total + ")");
+			GFTextLine(gump, 70, 195, 3210, "Name: " + name);
 		endif
 
 		if (preview)
@@ -264,6 +273,10 @@ function ShowGuildstoneGraphicPicker(who, item, preview, is_set)
 		endcase
 
 		if (!preview)
+			// 2026-12-21 (review): still the master, now that the gump is answered?
+			if (!IsMasterOfGuild(who, guild))
+				return GS_NAV_CLOSE;
+			endif
 			var new_elem := FindConfigElem(cfg, index);
 			if (is_set)
 				var new_piece_count := GetConfigInt(new_elem, "PieceCount");

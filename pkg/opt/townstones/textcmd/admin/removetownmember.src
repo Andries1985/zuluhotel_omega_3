@@ -143,15 +143,10 @@ function CleanupElectionMembership(stone, target_char, populacao)
 		candidatos := {};
 	endif
 
-	var newlist := {};
-	foreach serial in candidatos
-		if(serial != target_char.serial and serial != target_char.name)
-			newlist.append(serial);
-		endif
-	endforeach
-	SetObjProperty(stone, "candidatos", newlist);
+	// 2026-12-21 (review): the votes store a place in this list, so they are moved along (WithdrawCandidate, tstone.inc)
+	var withdrawn := WithdrawCandidate(stone, candidatos, target_char.serial);
 
-	var votos := CInt(GetObjProperty(stone, "votos"));
+	var votos := CInt(GetObjProperty(stone, "votos")) - withdrawn;
 	if(votos < 0)
 		votos := 0;
 	endif

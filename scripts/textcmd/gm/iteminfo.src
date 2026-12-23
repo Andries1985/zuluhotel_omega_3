@@ -660,6 +660,10 @@ var data := array(
 			""					//165 val
 );
 
+// 2026-12-21 (review): untouched copies; FillInArrays starts every redraw from these, so no row or button of the last redraw stays
+var layout_clean := layout;
+var data_clean := data;
+
 program iteminfo( who )
 
 	SendSysmessage( who , "Select an Item." );
@@ -692,6 +696,17 @@ program iteminfo( who )
 		if( !result[0] )
 			//ItemIdDebug( "loop exit: gump closed by client (X), iter=" + safeexit );
 			break;
+		endif
+
+		// 2026-12-21 (review): the item can be destroyed while the window is open
+		if( !item )
+			SendSysmessage( who , "That item no longer exists." );
+			break;
+		endif
+
+		// 2026-12-21 (review): what a worn item gives its wearer is only worked out on equip and unequip
+		if( WornEditRefused( who , item , result[0] ) )
+			continue;
 		endif
 
 		//ItemIdDebug( "iter=" + safeexit + " button=" + result[0] );
@@ -752,6 +767,7 @@ program iteminfo( who )
 			var what := CreateItemInBackpack( who , item.objtype , val );
 			if( what )
 				DupeItem( item , what );
+				EraseObjProperty( what , "EquippedAlready" );	// 2026-12-21 (review): the copy of a worn item is not worn; with the mark it gives no bonus on first equip
 				LogCommand(who, GetProcess(GetPid()).name, "Createstack: "+item.desc+"/"+item.serial, "Created : "+what.desc+"/"+what.serial);
         			PrintTextAbovePrivate( who , "Created " + what.desc + " in my backpack." , who );
     			else
@@ -763,6 +779,7 @@ program iteminfo( who )
 			var newitem := CreateItemInBackpack( who , item.objtype , item.amount );
 			if( newitem )
 				DupeItem( item , newitem );
+				EraseObjProperty( newitem , "EquippedAlready" );	// 2026-12-21 (review): same as Create Stack above
         			PrintTextAbovePrivate( who , "Duped " + newitem.desc + " in my backpack." , who );
 				LogCommand(who, GetProcess(GetPid()).name, "Dupe: "+item.desc+"/"+item.serial, "Created : "+newitem.desc+"/"+newitem.serial);
     			else
@@ -1078,7 +1095,7 @@ program iteminfo( who )
 				SetObjProperty( item , "EnchantColor" , 6 );
 			elseif( tierpick == "Stygian" )
 				SetObjProperty( item , "Enchanted" , "Stygian" );
-				SetObjProperty( item , "EnchantColor" , 2752 );
+				SetObjProperty( item , "EnchantColor" , 3025 );
 			elseif( tierpick == "CLEAR" )
 				EraseObjProperty( item , "Enchanted" );
 			endif
@@ -1120,6 +1137,12 @@ program iteminfo( who )
 			break;
 		endif
 
+		// 2026-12-21 (review): never redraw or edit an item that is gone (destroyed during a prompt)
+		if( !item )
+			SendSysmessage( who , "That item no longer exists." );
+			break;
+		endif
+
 		IncRevision( item );
 		//ItemIdDebug( "post-edit state: desc=\"" + item.desc + "\" color=" + item.color );
 
@@ -1129,7 +1152,30 @@ program iteminfo( who )
 	endwhile
 endprogram
 
+function WornEditRefused( who , item , button )
+// 2026-12-21 (review): returns 1 (and tells the staff member) for a button that changes a stat, skill, Ar bonus,
+// regen, protection or DefaultDex value while the item is worn. Unequipping takes the NEW value off the wearer.
+
+	var holder := item.container;
+	if( !holder.isa( POLCLASS_MOBILE ) )
+		return 0;
+	endif
+
+	var wornbuttons := { 8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,35,45,78,85 };
+	if( button in wornbuttons )
+		SendSysmessage( who , "That item is being worn. Take it off first, then change that value." );
+		return 1;
+	endif
+
+	return 0;
+
+endfunction
+
 function FillInArrays( item )
+
+	// 2026-12-21 (review): start from the untouched arrays, see layout_clean above
+	layout := layout_clean;
+	data := data_clean;
 
 	//Create the item graphic in the windows
 	layout[10] := "tilepic 400 200 " + item.graphic;
@@ -1559,7 +1605,8 @@ function FillInArrays( item )
 			endif
 
 			
-			if( item.attribute == SKILLID_ARCHERY )
+			// 2026-12-21 (review): item.attribute is a name ("Archery"), not a skill number
+			if( item.attribute == ATTRIBUTEID_ARCHERY )
 				data[50] := "Normal Range";
 				data[51] := GetObjProperty( item , "NormalRange" );
 				layout[110] := "button 260 195 2640 2641 1 1 35";
@@ -1697,12 +1744,13 @@ function FillInArrays( item )
 	//--- Advanced/Crafting page (page 19) - applies to any item, not gated behind
 	//--- equipscript like the enchant-family fields above.
 
+	// 2026-12-21 (review): the numbers in the data list count from 0 and this array from 1; the values of this page were one too low and overwrote their labels
 	//Enchanted tier (Swift/Mystical/Stygian)
 	var enchtier := GetObjProperty( item , "Enchanted" );
 	if( enchtier )
-		data[134] := enchtier;
+		data[135] := enchtier;
 	else
-		data[134] := "none";
+		data[135] := "none";
 	endif
 
 	//Undyeable
@@ -1715,36 +1763,36 @@ function FillInArrays( item )
 	//Elemental Damage (composite "TYPE:pct TYPE:pct ..." string)
 	var elemdmg := GetObjProperty( item , "ElementalDamage" );
 	if( elemdmg )
-		data[137] := CStr( elemdmg );
+		data[138] := CStr( elemdmg );
 	else
-		data[137] := "none";
+		data[138] := "none";
 	endif
 
 	//Magic Penalty
 	if( GetObjProperty( item , "MagicPenalty" ) )
-		data[139] := GetObjProperty( item , "MagicPenalty" );
+		data[140] := GetObjProperty( item , "MagicPenalty" );
 	else
-		data[139] := "0";
+		data[140] := "0";
 	endif
 
 	//Default Dex
 	if( GetObjProperty( item , "DefaultDex" ) )
-		data[141] := GetObjProperty( item , "DefaultDex" );
+		data[142] := GetObjProperty( item , "DefaultDex" );
 	else
-		data[141] := "0";
+		data[142] := "0";
 	endif
 
 	//Speed Mod (native field, not a CProp)
 	if( item.speed_mod )
-		data[143] := item.speed_mod;
+		data[144] := item.speed_mod;
 	else
-		data[143] := "0";
+		data[144] := "0";
 	endif
 
 	//GM Counterpart - deliberately NOT scanned here (this runs every redraw; scanning the
 	//whole itemdesc config on every click would be slow). The button itself does the scan
 	//on demand, see ChangeToGMCounterpart.
-	data[146] := "click to search by graphic";
+	data[147] := "click to search by graphic";
 
 	//Tile Info page: ids in decimal and hex, plus the tiles.cfg record for this graphic
 	data[150] := DecAndHex( item.serial );
@@ -2049,13 +2097,8 @@ function ChangeToGMCounterpart( who , item )
 
 	SendSysmessage( who , "Scanning itemdesc for GM counterparts of graphic " + Hex(item.graphic) + "..." );
 
-	//Scoped to :combat:itemdesc rather than the full merged ":*:itemdesc" - every IsGMItem
-	//weapon/armor entry found while researching this tool lived in that one package
-	//(pkg/systems/combat/config/itemdesc.cfg), and scanning the whole shard's merged
-	//catalog (every reagent/food/deco item included) would be far slower for no benefit
-	//if GM items really are confined to combat. Widen this back to ":*:itemdesc" if a GM
-	//counterpart is ever added somewhere else and this stops finding it.
-	var itemcfg := ReadConfigFile( ":combat:itemdesc" );
+	// 2026-12-21 (review): was :combat:itemdesc only; tailoring, fishing and config/itemdesc.cfg have GM items too
+	var itemcfg := ReadConfigFile( ":*:itemdesc" );
 	var keys := GetConfigStringKeys( itemcfg );
 
 	var names := array;
@@ -2076,7 +2119,8 @@ function ChangeToGMCounterpart( who , item )
 						endif
 						gmname := gmname + parts[p];
 					endfor
-					names.append( gmname );
+					// 2026-12-21 (review): a CProp value in a cfg starts with its type letter ("sSage's Robe")
+					names.append( gmname[2 , len(gmname)] );
 					objtypes.append( CInt(key) );
 					break;
 				endif
@@ -2121,6 +2165,11 @@ function ChangeToGMCounterpart( who , item )
 		pick := result[0];
 	endif
 
+	// 2026-12-21 (review): the item can be gone by the time the window is answered
+	if( !item )
+		return 0;
+	endif
+
 	//Figure out where the replacement belongs: re-equip on the same mobile if the old
 	//item was worn, otherwise drop it in the same container, otherwise the same spot.
 	var oldcontainer := item.container;
@@ -2137,14 +2186,11 @@ function ChangeToGMCounterpart( who , item )
 	//var oldgraphic := item.graphic;
 
 	LogCommand(who, GetProcess(GetPid()).name, "objtype "+Hex(oldobjtype)+"/"+item.serial, "Converting to GM counterpart: "+names[pick]);
-	DestroyItem( item );
 
+	// 2026-12-21 (review): make the replacement first and destroy the original only when it exists
 	var newitem;
 	if( wearer )
 		newitem := CreateItemInBackpack( wearer , objtypes[pick] );
-		if( newitem )
-			EquipItem( wearer , newitem );
-		endif
 	elseif( oldcontainer )
 		newitem := CreateItemInContainer( oldcontainer , objtypes[pick] );
 	else
@@ -2152,9 +2198,23 @@ function ChangeToGMCounterpart( who , item )
 	endif
 
 	if( !newitem )
-		SendSysmessage( who , "Failed to create the GM counterpart - the original item is gone." );
+		SendSysmessage( who , "Failed to create the GM counterpart (is the container full?). The original item was kept." );
 		//ItemIdDebug( "ChangeToGMCounterpart: create FAILED for objtype " + Hex(objtypes[pick]) );
 		return 0;
+	endif
+
+	// 2026-12-21 (review): an item in use can refuse to be destroyed; then the replacement goes, not both stay
+	if( !DestroyItem( item ) )
+		DestroyItem( newitem );
+		SendSysmessage( who , "The original item can't be removed right now, so nothing was changed." );
+		return 0;
+	endif
+
+	// 2026-12-21 (review): equip after the old item has left the layer
+	if( wearer )
+		if( !EquipItem( wearer , newitem ) )
+			SendSysmessage( who , "The new item could not be equipped. It is in the wearer's backpack." );
+		endif
 	endif
 
 	//ItemIdDebug( "ChangeToGMCounterpart: " + Hex(oldgraphic) + "/" + Hex(oldobjtype) + " -> " + Hex(newitem.objtype) + " (\"" + names[pick] + "\") desc=\"" + newitem.desc + "\"" );
@@ -2232,6 +2292,13 @@ endfunction
 function EditItemInt( who , item , result )
 
 	var val;
+
+	// 2026-12-21 (review): x/y/z of a worn or packed item are not map coordinates; the move would throw it onto the map
+	var holder := item.container;
+	if( result <= 3 and holder.serial )
+		SendSysmessage( who , "That item is in a container or worn. Only an item on the ground can be moved this way." );
+		return;
+	endif
 
 	case( result )
 		1:	//x value
@@ -2656,7 +2723,8 @@ function EditItemInt( who , item , result )
 			break;
 
 		35:	//Ar Bonus/Normal Range
-			if( item.attribute == SKILLID_ARCHERY )
+			// 2026-12-21 (review): item.attribute is a name ("Archery"), not a skill number
+			if( item.attribute == ATTRIBUTEID_ARCHERY )
 				//NormalRange - no confirmed generator source, left unconstrained
 				val := PromptInt( who , "New Normal Range." );
 				if( val != NOVAL )
@@ -3149,6 +3217,17 @@ function AskForIntPropVal( who , item , prop , msg1 , msg2 )
 	return val;
 endfunction
 
+function GetSlayerRowCount( item , cfg )
+// 2026-12-21 (review): the armour file (onhitscriptdesc.cfg) calls this count NbRaceResistant, the weapon file NbSlayer
+
+	if( item.ar )
+		return cfg["data"].NbRaceResistant;
+	endif
+
+	return cfg["data"].NbSlayer;
+
+endfunction
+
 function SetCreatureTypeFromList( who , item )
 
 	var layout2 := array(
@@ -3169,7 +3248,7 @@ function SetCreatureTypeFromList( who , item )
 		cfg := ReadConfigFile( ":combat:hitscriptdesc" );
 	endif
 
-	var amount	:= cfg["data"].NbSlayer;
+	var amount	:= GetSlayerRowCount( item , cfg );	// 2026-12-21 (review)
 	var start	:= cfg["data"].NbSpell + 1;
 	var last	:= start + amount;
 	var count	:= 0;
@@ -3254,7 +3333,7 @@ function SetAnEffectScriptFromList( who , item )
 	endif
 	
 	var amount	:= cfg["data"].NbEffect;
-	var start	:= cfg["data"].NbSpell + cfg["data"].NbSlayer + 1;
+	var start	:= cfg["data"].NbSpell + GetSlayerRowCount( item , cfg ) + 1;	// 2026-12-21 (review)
 	var last	:= start + amount;
 	var count	:= 0;
 	var done	:= 0;
@@ -3354,7 +3433,7 @@ function SetAGreaterScriptFromList( who , item )
 	endif
 	
 	var amount	:= cfg["data"].NbGreater;
-	var start	:= cfg["data"].NbSpell + cfg["data"].NbSlayer + cfg["data"].NbEffect + 1;
+	var start	:= cfg["data"].NbSpell + GetSlayerRowCount( item , cfg ) + cfg["data"].NbEffect + 1;	// 2026-12-21 (review)
 	var last	:= start + amount;
 	var count	:= 0;
 	var done	:= 0;
@@ -3459,7 +3538,7 @@ function SetASpecialScriptFromList( who , item )
 		SendSysmessage( who , "There are no special hitscripts defined." );
 		return 0;
 	endif
-	var start	:= cfg["data"].NbSpell + cfg["data"].NbSlayer + cfg["data"].NbEffect + cfg["data"].NbGreater + 1;
+	var start	:= cfg["data"].NbSpell + GetSlayerRowCount( item , cfg ) + cfg["data"].NbEffect + cfg["data"].NbGreater + 1;	// 2026-12-21 (review)
 	var last	:= start + amount;
 	var count	:= 0;
 	var done	:= 0;

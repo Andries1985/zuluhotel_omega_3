@@ -11,6 +11,8 @@ include ":house:transferconsent";
 include "include/omegacache_utils";
 include "include/housevendors";
 include "include/furnituredeed";
+include "include/housesigngump";
+include "include/housecurve";
 include ":guilds:include/guildconstants";
 include ":guilds:items/guildstone/companions";
 include ":houseExtras:settings";
@@ -183,7 +185,7 @@ function DemolishAbandonedCustomHouse (sign)
 	// this comes back 0 for an abandoned house with no owner online/found.
 	var owner := SystemFindObjectBySerial (CInt (GetObjProperty (sign, "ownerserial")), SYSFIND_SEARCH_OFFLINE_MOBILES);
 
-	var homeinfo := GetObjProperty (sign, "homeinfo");
+	var homeinfo := CustomHouse_HomeInfo (sign);	// 2026-12-21: rebuilt when missing, so its caches are swept too
 	if (homeinfo)
 		foreach thing in ListObjectsInBox (homeinfo[2], homeinfo[3], -128, homeinfo[4], homeinfo[5], 127, sign.realm)
 			if (thing.objtype == OMEGACACHE_OBJTYPE)
@@ -375,6 +377,11 @@ function MigrateCustomHouseLockIds (sign, character)
 	if (GetObjProperty (sign, "LockID"))
 		return;
 	endif
+	// 2026-12-21 (review): only when the owner clicks. Anyone else clicking first (a co-owner or staff too)
+	// re-keyed the doors and left the owner's own keys on the old lock number for good.
+	if (!sign.IsOwner (character))
+		return;
+	endif
 
 	var oldlock := GetObjProperty (sign, "lockid");
 	if (!oldlock)
@@ -423,55 +430,6 @@ function GetDefaultHousePrice (housevalue)
 		default:
 			return 40000;
 	endcase
-endfunction
-
-
-
-
-///////////////////
-//  determines the housevalue of a given deed
-///////////////////
-
-function GetHouseValueByDeed (deed)
-	case (deed)
-		0x16023: //tower
-		0x16230: //customthreestoryhousedeed
-			return 3;
-		0x16024: //keep
-		0x16025: //castle
-			return 5;
-		0x16026: //largepatiohousedeed
-		0x16020: //largebrickhouse
-		0x16021: //twostorywood
-		0x16022: //twostorystone
-		0x16229: //smalltowerdeed
-		0x1622A: //sandstonepatiohousedeed
-		0x1622B: //twostorylogcabindeed
-		0x1622C: //twostoryvilladeed
-		0x1622D: //largemarblepatiohousedeed
-		0x1622E: //ranch house
-		0x16231: //customtwostoryhousedeed
-			return 2;
-		default:
-			return 1;
-	endcase
-endfunction
-
-
-
-
-///////////////////
-//  determines the housevalue of the given sign, whether its one of a static house or deedplaced
-///////////////////
-
-function GetHouseValueOfSign (sign)
-	// if (GetObjProperty (sign, "housevalue"))
-	// 	return CINT (GetObjProperty (sign, "housevalue"));
-	// endif
-	//deed-placed houses:
-	var house := SystemFindObjectBySerial (ResolveCustomHouseSerial (sign));
-	var deed := GetDeedType (house);
-	return GetHouseValueByDeed (deed);
 endfunction
 
 
@@ -531,8 +489,27 @@ endfunction
 ///////////////////
 
 function GetMaxLockdowns (sign)
-	var hvalue := GetHouseValueOfSign (sign);
-	return (hvalue * 750);
+	return HouseCurve_Lockdowns (GetCustomHouseTiles (sign));
+endfunction
+
+// 2026-12-22: limits and price follow the plot, with every floor counted full, like the classic and static houses
+// (scripts/include/housecurve.inc). It was 1,500 lockdowns and 20 secures for any two-story plot, 2,250 and 30 for
+// any three-story one. The north and west edges hold walls only, so one floor is a tile less each way.
+function CustomHouseFloorTiles (width, height)
+	var floors := 2;
+	if (width > 13 or height > 13)
+		floors := 3;
+	endif
+	return (width - 1) * (height - 1) * floors;
+endfunction
+
+function GetCustomHouseTiles (sign)
+	var house := SystemFindObjectBySerial (ResolveCustomHouseSerial (sign));
+	if (!house)
+		return 0;
+	endif
+	var dims := GetMultiDimensions (house.multiid);
+	return CustomHouseFloorTiles (1+dims.xmax-dims.xmin, 1+dims.ymax-dims.ymin);
 endfunction
 
 
@@ -571,8 +548,7 @@ endfunction
 ///////////////////
 
 function GetMaxSecures( sign )
-	var hvalue := GetHouseValueOfSign (sign);
-	return (hvalue * 10);
+	return HouseCurve_Secures (GetCustomHouseTiles (sign));
 endfunction
   
 
@@ -633,7 +609,10 @@ endfunction
 // (multiSign/use.src) does it: just clear the marking CProp and restore
 // movable/usescript directly, no external script involved.
 function ReleaseAll (owner, sign)
-	var homeinfo := GetObjProperty (sign, "homeinfo");
+	var homeinfo := CustomHouse_HomeInfo (sign);	// 2026-12-21: rebuilt when missing; crashed the demolish halfway before
+	if (!homeinfo)
+		return;
+	endif
 	// One tile wider on each side: the house area used to be that wide, so items
 	// locked down just outside the walls before 2026-12-14 are released too.
 	foreach item in ListObjectsInBox (homeinfo[2]-1, homeinfo[3]-1, -128, homeinfo[4]+1, homeinfo[5]+1, +127, sign.realm)
@@ -720,6 +699,12 @@ function ChangeOwner (who, sign)
 		return;
 	endif
 
+	// 2026-12-21 (review): asked again, the house may have changed hands while the target cursor was open.
+	if (!sign.IsOwner (who) and who.cmdlevel < 3)
+		SendSysMessage (who, "This is not your house any more.", color := 33);
+		return;
+	endif
+
 	// 2026-10-09: the cap is skipped when the house already belongs to this account (a transfer to an alt leaves the count unchanged).
 	if ((newowner.cmdlevel == 0) and !sign.IsOwner (newowner) and !IsAccountUnderHouseCap (newowner.acctname))
 		SendSysMessage (who, "That person already owns the maximum number of houses allowed on their account!");
@@ -785,6 +770,7 @@ function ChangeOwner (who, sign)
 	endif
 
 	SetObjProperty (sign, "lastownername", newowner.name);
+	HouseSign_CloseOthers (sign, who, "This house has a new owner, so its sign was closed.");	// 2026-12-21 (review)
 
 	SendSysMessage (who, "You are no longer the owner of this house!");
 	SendSysMessage (newowner, "You are now the owner of this house!");
@@ -889,6 +875,9 @@ function LockdownItem (sign, owner)
 		SendSysMessage (owner, "Never mind.", color := 33);
 		return;
 	endif
+	if (!HouseSign_StillAllowed (sign, owner, "lockdown"))	// 2026-12-21 (review)
+		return;
+	endif
 
 	if (!IsInside (owner, sign, item))
 		return;
@@ -955,6 +944,9 @@ function UnlockItem (sign, owner)
 		SendSysMessage (owner, "Never mind.", color := 33);
 		return;
 	endif
+	if (!HouseSign_StillAllowed (sign, owner, "lockdown"))	// 2026-12-21 (review)
+		return;
+	endif
 
 	if (!IsLockedToCustomSign (sign, item))
 		SendSysMessage (owner, "That is not locked down to this house.", color := 33);
@@ -999,6 +991,9 @@ function SecureItem (sign, owner)
 	var item := Target (owner, TGTOPT_NOCHECK_LOS);
 	if (!item)
 		SendSysMessage (owner, "Never mind.", color := 33);
+		return;
+	endif
+	if (!HouseSign_StillAllowed (sign, owner, "secure"))	// 2026-12-21 (review)
 		return;
 	endif
 
@@ -1054,6 +1049,9 @@ function UnsecureItem (sign, owner)
 	var item := Target (owner, TGTOPT_NOCHECK_LOS);
 	if (!item)
 		SendSysMessage (owner, "Never mind.", color := 33);
+		return;
+	endif
+	if (!HouseSign_StillAllowed (sign, owner, "secure"))	// 2026-12-21 (review)
 		return;
 	endif
 
@@ -1122,7 +1120,11 @@ endfunction
 
 
 function IsInside (owner, sign, item)
-	var homeinfo := GetObjProperty (sign, "homeinfo");
+	var homeinfo := CustomHouse_HomeInfo (sign);	// 2026-12-21: rebuilt when missing; compared against an error before
+	if (!homeinfo)
+		SendSysmessage (owner, "That is not inside your house." );
+		return 0;
+	endif
 	if ( (item.realm == sign.realm) and
 	     (item.x >= homeinfo[2] and item.x <= homeinfo[4]) and
 	     (item.y >= homeinfo[3] and item.y <= homeinfo[5]) )
@@ -1235,4 +1237,171 @@ function IsLocationWithinHouseSign (sign, x, y, rlm)
 	else
 		return 0;
 	endif
+endfunction
+
+
+
+// 2026-12-21: BuildHouseLockdownArea and SyncFootageFromHomeinfo moved here from signcontrol.src, so the sign
+// script can rebuild "homeinfo" too (CustomHouse_HomeInfo below).
+
+
+
+///////////////////
+//  used when the sign is first created to set up the area around the house where items can be locked down
+///////////////////
+
+function BuildHouseLockdownArea (sign, house)
+	var housetype := house.objtype;
+	var homeinfo := array {};
+	homeinfo[1] := CInt (GetObjProperty (sign, "ownerserial"));
+	case (housetype)
+		69732:	//
+		69734:	//
+		69736:  //
+		69738:	//The small houses
+		69740:	//
+		69742:	//
+			homeinfo[2] := sign.x - 6;
+			homeinfo[3] := sign.y - 8;
+			homeinfo[4] := sign.x + 2;
+			homeinfo[5] := sign.y + 1;
+		69748:	//large brick house
+			homeinfo[2] := sign.x - 11;
+			homeinfo[3] := sign.y - 15;
+			homeinfo[4] := sign.x + 4;
+			homeinfo[5] := sign.y + 1;
+		69750:	//Two story houses
+		69752:
+			homeinfo[2] := sign.x - 9;
+			homeinfo[3] := sign.y - 15;
+			homeinfo[4] := sign.x + 6;
+			homeinfo[5] := sign.y + 1;
+		69754:	//tower
+			homeinfo[2] := sign.x - 14;
+			homeinfo[3] := sign.y - 15;
+			homeinfo[4] := sign.x + 9;
+			homeinfo[5] := sign.y + 1;
+		69756:	//keep
+			homeinfo[2] := sign.x - 16;
+			homeinfo[3] := sign.y - 23;
+			homeinfo[4] := sign.x + 9;
+			homeinfo[5] := sign.y + 2;
+		69758:	//castle
+			homeinfo[2] := sign.x - 20;
+			homeinfo[3] := sign.y - 32;
+			homeinfo[4] := sign.x + 12;
+			homeinfo[5] := sign.y + 1;
+		69772:	//large patio house
+		69773:	//ranch house
+			homeinfo[2] := sign.x - 8;
+			homeinfo[3] := sign.y - 15;
+			homeinfo[4] := sign.x + 8;
+			homeinfo[5] := sign.y + 1;
+		69792:	//small stone shop
+		69794:	//small marble shop
+			homeinfo[2] := sign.x - 7;
+			homeinfo[3] := sign.y - 8;
+			homeinfo[4] := sign.x + 1;
+			homeinfo[5] := sign.y + 1;
+		69784:	//small tower
+			homeinfo[2] := sign.x - 5;
+			homeinfo[3] := sign.y - 8;
+			homeinfo[4] := sign.x + 4;
+			homeinfo[5] := sign.y + 1;
+		69788:	//sandstone patio house
+			homeinfo[2] := sign.x - 9;
+			homeinfo[3] := sign.y - 10;
+			homeinfo[4] := sign.x + 4;
+			homeinfo[5] := sign.y + 1;
+		69786:	//2 story log cabin
+			homeinfo[2] := sign.x - 8;
+			homeinfo[3] := sign.y - 14;
+			homeinfo[4] := sign.x + 1;
+			homeinfo[5] := sign.y + 1;
+		69790:	//2 story villa
+			homeinfo[2] := sign.x - 7;
+			homeinfo[3] := sign.y - 12;
+			homeinfo[4] := sign.x + 5;
+			homeinfo[5] := sign.y + 1;
+		69782:	//marble patio house
+			homeinfo[2] := sign.x - 8;
+			homeinfo[3] := sign.y - 15;
+			homeinfo[4] := sign.x + 8;
+			homeinfo[5] := sign.y + 1;
+//		0x113ec:	//foundation 7x7
+//			homeinfo[2] := sign.x - 1;
+//			homeinfo[3] := sign.y - 8;
+//			homeinfo[4] := sign.x + 7;
+//			homeinfo[5] := sign.y;
+//		0x1147b:	//foundation 18x18
+//			homeinfo[2] := sign.x - 1;
+//			homeinfo[3] := sign.y - 19;
+//			homeinfo[4] := sign.x + 18;
+//			homeinfo[5] := sign.y;
+		default:
+			if (housetype >= 0x113ec and housetype <= 0x1147d)
+				var multiid := housetype - 0x10000;
+				var dims := GetMultiDimensions (multiid);
+				// The south side includes the front-steps row (ymax + 1).
+				homeinfo[2] := house.x + dims.xmin;
+				homeinfo[3] := house.y + dims.ymin;
+				homeinfo[4] := house.x + dims.xmax;
+				homeinfo[5] := house.y + dims.ymax + 1;
+			endif
+
+//			//
+//			homeinfo[2] := sign.x - ;
+//			homeinfo[3] := sign.y - ;
+//			homeinfo[4] := sign.x + ;
+//			homeinfo[5] := sign.y + ;
+
+	endcase
+	homeinfo[6] := sign.realm;
+	SetObjProperty (sign, "homeinfo", homeinfo);
+endfunction
+
+
+
+
+///////////////////
+//  derives the shared-core "footage" box array (used by the :house:
+//  method-script API) from customhousing's own "homeinfo" single box.
+///////////////////
+
+function SyncFootageFromHomeinfo (sign)
+	var homeinfo := GetObjProperty (sign, "homeinfo");
+	if (!homeinfo)
+		return;
+	endif
+	var box := array {homeinfo[2], homeinfo[3], sign.z - 8, homeinfo[4], homeinfo[5], sign.z + 80};
+	SetObjProperty (sign, "footage", array {box});
+endfunction
+
+
+
+
+///////////////////
+//  2026-12-21: a sign's "homeinfo", built from its house when it is missing (a sign whose control script
+//  switched itself off before it was linked to its house never had one). Also rebuilds the footage box.
+//  Returns 0 when the house can't be found or its area can't be worked out.
+///////////////////
+
+function CustomHouse_HomeInfo (sign)
+	var homeinfo := GetObjProperty (sign, "homeinfo");
+	if (!homeinfo)
+		var house := SystemFindObjectBySerial (ResolveCustomHouseSerial (sign));
+		if (!house)
+			return 0;
+		endif
+		BuildHouseLockdownArea (sign, house);
+		SyncFootageFromHomeinfo (sign);
+		homeinfo := GetObjProperty (sign, "homeinfo");
+	endif
+	if (!homeinfo)
+		return 0;
+	endif
+	if (TypeOf (homeinfo[2]) != "Integer")	// a house type BuildHouseLockdownArea does not know
+		return 0;
+	endif
+	return homeinfo;
 endfunction

@@ -1510,7 +1510,7 @@ function CreateFromRandomString( who, desc )
           		  	if( !items[n] )
 					repeat 
 						n := RandomDiceStr( "1d"+len(items) );
-					until (n != 0);
+					until( items[n] );	// 2026-12-21 (review): was (n != 0), always true, so an item picked twice gave nothing
 				endif
 			
              	   		CreateFromItemString( who , items[n] );
@@ -6582,7 +6582,7 @@ function SetHitscript( item , n , multiplier )
 		if( !CPropVal )
 			var power := (Random(10)+1) * magiclevel;
 			CPropVal := Cint(power / 6);
-			var mult := onhitcfg[n].Multiplier;
+			var mult := hitscriptcfg[n].Multiplier;	// 2026-12-21 (review): was onhitcfg, the armour list
 			if( mult )
 				CPropVal := Cint(CPropVal * mult);
 			endif

@@ -1,0 +1,85 @@
+// 2026-12-22, Dev Alryc: session helper. Details are in the private staff notes.
+use uo;
+use os;
+use polsys;
+
+include ":sessionUtil:session";
+
+const ASK_DELAY		:= 3;
+const CE_WAIT	:= 15;
+const BE_WAIT	:= 8;
+const F0_WAIT	:= 10;
+const F0_SHORT_WAIT	:= 3;
+
+const ASK_CE		:= "CE0009000100000000";
+const ASK_BE		:= "BE000700000001";
+const ASK_F0		:= "F0000CFE0000000000000000";
+
+program SessionAsk( who )
+	SetObjProperty( who, SESSION_PID_PROP, GetPid() );
+	SetObjProperty( who, SESSION_PROP, SESSION_WAITING );
+	EraseObjProperty( who, SESSION_CE_PROP );
+	EraseObjProperty( who, SESSION_BE_PROP );
+	EraseObjProperty( who, SESSION_ASKED_PROP );
+	EraseObjProperty( who, SESSION_F0_PROP );
+	EraseObjProperty( who, SESSION_PING_PROP );
+	EraseObjProperty( who, SESSION_CANCEL_PROP );
+	var account_name := who.acctname;
+	var char_name := who.name;
+	var char_ip := who.ip;
+
+	Sleep( ASK_DELAY );
+	var f0_wait := F0_SHORT_WAIT;
+	if( !AskClient( who, ASK_CE, SESSION_CE_PROP, CE_WAIT ) )
+		if( !AskClient( who, ASK_BE, SESSION_BE_PROP, BE_WAIT ) )
+			f0_wait := F0_WAIT;
+		endif
+	endif
+	if( StillMine( who ) )
+		SetObjProperty( who, SESSION_ASKED_PROP, ReadMillisecondClock() );
+		AskClient( who, ASK_F0, SESSION_F0_PROP, f0_wait );
+	endif
+	if( StillMine( who ) )
+		if( GetObjProperty( who, SESSION_PING_PROP ) )
+			Session_AskCancel( who );
+		endif
+	endif
+
+	if( !who.connected )
+		Session_Log( account_name, char_name, char_ip, "Client: logged out before the check finished" );
+		return;
+	elseif( !StillMine( who ) )
+		return;
+	endif
+
+	var ask_late := ( GetObjProperty( who, SESSION_PING_PROP ) && !GetObjProperty( who, SESSION_CANCEL_PROP ) );
+	SetObjProperty( who, SESSION_PROP, Session_Name( who ) );
+	Session_Log( account_name, char_name, char_ip, "Client: " + Session_Label( who ) );
+	if( ask_late )
+		Start_Script( ":sessionUtil:late", who );
+	endif
+endprogram
+
+function StillMine( who )
+	if( !who.connected )
+		return 0;
+	endif
+	return ( GetObjProperty( who, SESSION_PID_PROP ) == GetPid() );
+endfunction
+
+function AskClient( who, question, answer_prop, seconds )
+	if( !StillMine( who ) )
+		return 0;
+	endif
+	SendPacket( who, question );
+	var i;
+	for( i := 1; i <= seconds; i := i + 1 )
+		Sleep( 1 );
+		if( !StillMine( who ) )
+			return 0;
+		elseif( GetObjProperty( who, answer_prop ) )
+			return 1;
+		endif
+	endfor
+	return 0;
+endfunction

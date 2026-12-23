@@ -194,7 +194,10 @@ function AddRareDye( item )
 
 	SetObjProperty( item, "Undyeable", 1 );
 	if( !GetObjProperty( item, "EnchantColor" ) )
-		var color := RandomInt(26)+2733;
+		// 2026-12-22: the same colours as before under their new numbers (new hues.mul)
+		var rare_hues := {3008, 3009, 1160, 1161, 3178, 3801, 3802, 3803, 3022, 3011, 1164, 3023, 3153,
+			1167, 3034, 3514, 3004, 3015, 3084, 3025, 3085, 1176, 3013, 3215, 3216, 3001};
+		var color := rare_hues[RandomInt(26)+1];
 		SetObjProperty( item, "EnchantColor", color );
 	endif
 

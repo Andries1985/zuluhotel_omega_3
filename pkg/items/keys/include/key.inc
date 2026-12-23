@@ -58,8 +58,8 @@ function KP_HasKeyForLock( container, lock_id )
 		inventory := inventory+EnumerateItemsInContainer( held_item );
 	endif
 
+	// 2026-12-21 (review): no pause per item any more; a full pack held a door up for a second or more.
 	foreach item in ( inventory )
-		SleepMS( 5 );
 		if( item.IsKey() )
 			if( item.KeyMatchesLock( lock_id ) )
 				return 1;

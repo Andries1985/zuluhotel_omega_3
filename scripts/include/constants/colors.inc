@@ -46,5 +46,5 @@ const COLOR_GOLDMETAL       := 0x046e;
 const COLOR_BSHIMMER        := 0x0480;	// T2A Only : Waterelemental color.
 const COLOR_WHITE           := 0x0481;	// T2A Only : True white.
 const COLOR_STONE           := 0x0482;	// T2A Only : Rock ( stoneharpy?)
-const COLOR_SPECTRAL        := 0x4631;  // Spectral
+const COLOR_SPECTRAL        := 0x4ce9;  // Spectral
 const COLOR_TRANSLUCENT     := 0x7cf8;  // Translucent

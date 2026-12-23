@@ -29,7 +29,7 @@ var gump;
 program VanityShop(who)
 
 	if( GetObjProperty( who, PROPID_MOBILE_BROWSING) )
-		SendSysMessage( who, "You're already browsing the Vanity Shop.", FONT_NORMAL, 2595 );
+		SendSysMessage( who, "You're already browsing the Vanity Shop.", FONT_NORMAL, 4372 );
 		return 0;
 	else
 		SetObjProperty( who, PROPID_MOBILE_BROWSING, 1 );

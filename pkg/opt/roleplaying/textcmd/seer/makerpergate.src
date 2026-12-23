@@ -10,28 +10,28 @@ program textcmd_makerpergate( who )
 
 	var gate1, gate2;
 	
-	SendSysMessage(who, "Target the first location for the gate.", FONT_NORMAL, 2589 );
+	SendSysMessage(who, "Target the first location for the gate.", FONT_NORMAL, 4325 );
 	var where := TargetCoordinates(who);
     
 	if (!where)
-		SendSysMessage(who, "Canceled.", FONT_NORMAL, 2595 );
+		SendSysMessage(who, "Canceled.", FONT_NORMAL, 4372 );
 		return 0;
 	endif
 	
 	gate1 := CreateItemAtLocation(where.x, where.y, where.z, 0x8A04, 1, where.realm);
 	
-	SendSysMessage(who, "Target the second location for the gate.", FONT_NORMAL, 2589 );
+	SendSysMessage(who, "Target the second location for the gate.", FONT_NORMAL, 4325 );
 	var where2 := TargetCoordinates(who);
     
 	if (!where2)
 		DestroyItem(gate1);
-		SendSysMessage(who, "Canceled.", FONT_NORMAL, 2595 );
+		SendSysMessage(who, "Canceled.", FONT_NORMAL, 4372 );
 		return 0;
 	endif
 	
 	if (where.x == where2.x && where.y == where2.y)
 		DestroyItem(gate1);
-		SendSysMessage(who, "Location 1 and 2 are the same coordinates!", FONT_NORMAL, 2595 );
+		SendSysMessage(who, "Location 1 and 2 are the same coordinates!", FONT_NORMAL, 4372 );
 		return 0;
 	endif
 	
@@ -52,11 +52,11 @@ program textcmd_makerpergate( who )
 	Setobjproperty(gate2, "IgnoreCheck", 1);
 	
 	if (YesNo(who, "Save gates?"))
-		SendSysMessage(who, "Gates have now been saved!", FONT_NORMAL, 2567 );
+		SendSysMessage(who, "Gates have now been saved!", FONT_NORMAL, 5735 );
 	else
 		DestroyItem(gate1);
 		DestroyItem(gate2);
-		SendSysMessage(who, "Canceled.", FONT_NORMAL, 2595 );
+		SendSysMessage(who, "Canceled.", FONT_NORMAL, 4372 );
 		return 0;
 	endif
 	

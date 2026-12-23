@@ -6,6 +6,7 @@ include "include/client";
 include "include/dotempmods";
 
 const USE_TIME := 30; // in minutes
+const USE_RANGE := 12; // in tiles, 2026-12-21 (review)
 
 program WarforkofAstralStorms(who,fork)
 
@@ -22,9 +23,10 @@ program WarforkofAstralStorms(who,fork)
 	endif
 
 	SendSysMessage(who, "Select a target for the warfork to unleash its fury upon..");
-	fork.color := 1461;
+	fork.color := 3165;
 
-	var what := Target(who);
+	// 2026-12-21 (review): a hostile cursor, so the user is flagged like for any other attack, and a limit on the distance (below)
+	var what := Target(who, TGTOPT_CHECK_LOS+TGTOPT_HARMFUL);
 
 	if (!what)
 		SendSysMessage(who, "Cancelled.");
@@ -39,6 +41,10 @@ program WarforkofAstralStorms(who,fork)
 		SendSysMessage(who, "You can't attack that here.");
 		fork.color := GetObjProperty(fork, "EnchantColor");
 		return 0;
+	elseif (Distance( who, what ) > USE_RANGE)
+		SendSysMessage(who, "That is too far away.");
+		fork.color := GetObjProperty(fork, "EnchantColor");
+		return 0;
 	elseif (!CheckLineOfSight( who, what ))
 		SendSysMessage(who, "You can't see that.");
 		fork.color := GetObjProperty(fork, "EnchantColor");
@@ -50,7 +56,7 @@ program WarforkofAstralStorms(who,fork)
 
 	sleep(1);
 	PlaySoundEffect(who, 0x233);
-	PlayMovingEffectEx( who, what, fork.graphic, 9, 10, 1461 );
+	PlayMovingEffectEx( who, what, fork.graphic, 9, 10, 3165 );
 	EleFury(who, what);
 	fork.color := GetObjProperty(fork, "EnchantColor");
 

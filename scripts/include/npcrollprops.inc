@@ -11,7 +11,10 @@ function NpcRollPropNames()
 	// 2026-12-11: tamableAt (the per-NPC tame skill taming.src reads before the template's tameskill): the slimes
 	// carry it as a dice string, so each spawn rolls its own tame skill inside the card's band
 	return { "FireProtection", "WaterProtection", "AirProtection", "EarthProtection", "NecroProtection",
-	         "HolyProtection", "PhysicalProtection", "PermPoisonImmunity", "Permmr", "tamableAt" };
+	// 2026-12-21 (Mounts designer): the bard and thief difficulties too, so each mount rolls them inside its rung's band
+	// (provocation, peacemaking, taunt, snooping and stealing read the CProp before the template field)
+	         "HolyProtection", "PhysicalProtection", "PermPoisonImmunity", "Permmr", "tamableAt",
+	         "provoke", "peacemake", "entice", "snoopme", "stealme" };
 
 endfunction
 

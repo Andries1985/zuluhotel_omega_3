@@ -1,4 +1,4 @@
-// Synopsis: Open the hair and beard style or color customization shop
+// Synopsis: Open the hair and beard style or color customization shop (closed for now)
 use uo;
 
 include ":mdgumps:include/gumps";
@@ -345,7 +345,14 @@ function normalizeBeardChoice(race, unused sex, beardChoice)
 	return beardChoice;
 endfunction
 
+// 2026-12-23: closed until it has a place with colour pedestals on today's map (findcolor below). 1 opens it again.
+const HAIRSHOP_OPEN := 0;
+
 program hairdyestart(who)
+	if(!HAIRSHOP_OPEN)
+		SendSysMessage(who, "The hair shop is disabled for now. It will be re-enabled at a later date.");
+		return;
+	endif
 	hairdye(who);
 endprogram
 

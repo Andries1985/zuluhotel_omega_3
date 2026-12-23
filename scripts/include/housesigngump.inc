@@ -23,6 +23,45 @@ function HouseSign_TakeOverGump(who, sign := 0)
 	SetObjProperty(who, "#HouseSignGump", array{GetPid(), GetProcess(GetPid()).name, CInt(sign.serial)});
 endfunction
 
+// 2026-12-21 (review): asked again after every window, target cursor or question: the house may have been
+// transferred, or the player taken off a list, while it was open. Without perm_key: owner, co-owner or staff.
+function HouseSign_StillAllowed(sign, who, perm_key := "")
+	var allowed := 0;
+	if (perm_key == "")
+		allowed := sign.IsFullHouseManager(who);
+	else
+		allowed := sign.HasHousePermission(who, perm_key);
+	endif
+	if (allowed)
+		return 1;
+	endif
+	SendSysMessage(who, "You can no longer do that in this house.", color := 33);
+	return 0;
+endfunction
+
+// 2026-12-22: a guild rank with Manager or Lockdown ticked was shown the sign's buttons and then refused. Both may open
+// House Management; each of its lines asks for its own permission (lockdown, secure, teleporter).
+function HouseSign_CanUseTools(sign, who)
+	if (sign.HasHousePermission(who, "house_manager"))
+		return 1;
+	endif
+	return sign.HasHousePermission(who, "lockdown");
+endfunction
+
+// The sign's choices for somebody who is not an owner, co-owner or staff. 1 = go on, 0 = refused (and told so).
+function HouseSign_RankMayPick(sign, who, choice)
+	var allowed := 0;
+	if (choice == 15)
+		allowed := HouseSign_CanUseTools(sign, who);
+	elseif (choice in ({1, 8, 9, 10, 11, 12}))
+		allowed := sign.HasHousePermission(who, "house_manager");
+	endif
+	if (!allowed)
+		SendSysMessage(who, "You do not have permission to do that in this house.", color := 33);
+	endif
+	return allowed;
+endfunction
+
 // 2026-12-14: closes this house's sign gump for everybody else online, for when
 // the design tool opens. 2026-12-15 (review): also when a static house goes back on sale ("why" is the message):
 // a window left open from before could still change the locks of the next owner's house.

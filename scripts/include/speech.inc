@@ -231,9 +231,11 @@ function GreetFriend(me, text, friend, friendnum)
 		nexthello := ReadGameClock();
 	endif
 
+	// 2026-12-21 (review): the title went into "friend" itself, so from loyalty 3 on there was no player left to speak to
+	var greetname := friend.name;
 	if (loyalty >= 3)
-		friend := "My "+ GetFriendTitle(loyalty) + friend;
-		//Print("Friend title added, greeting " + friend );
+		greetname := "My "+ GetFriendTitle(loyalty) + greetname;
+		//Print("Friend title added, greeting " + greetname );
 	endif
 
 	//Print("Greet Friend Checks Passed");
@@ -243,7 +245,7 @@ function GreetFriend(me, text, friend, friendnum)
 	var spamlist := GetConfigStringArray( elem, "say" );
 	var spamline := spamlist[ Random(len(spamlist))+1 ];
 
-	spamline["friendname"] := friend.name;
+	spamline["friendname"] := greetname;
 
 	//Print("Greeting friend, saying: " + spamline );
 	

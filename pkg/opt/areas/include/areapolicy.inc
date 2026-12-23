@@ -27,6 +27,10 @@ const AREA_POLICY_CACHE_PREFIX := "AreaPolicyCache_";
 // long-running scripts (NPC AI) never go stale and never unpack the dictionary per call.
 const AREA_POLICY_CACHE_VER_PREFIX := "AreaPolicyCacheVer_";
 
+// 2026-12-21 (review): the parsed area list of a realm, shared by all scripts so each new one doesn't split
+// up to 249 lines again. "#" = never saved: the first script after a restart builds it. .unloadcfg erases it.
+const AREA_PARSED_SHARED_PREFIX := "#AreaParsed_";
+
 // 2026-10-10: element positions in a parsed area entry (ParseAreaLine result flattened
 // into an array, or the error ParseAreaLine returned for a bad line).
 const AREA_IDX_MIN_X := 1;
@@ -53,7 +57,8 @@ const AREA_POLICY_FORBIDDEN := 32;
 const AREA_POLICY_NO_LOOTING := 64;
 const AREA_POLICY_SAFE_AREA := 128;
 const AREA_POLICY_NO_PK := 256;
-const AREA_POLICY_RP_AREA := 512;
+// 512 was the RP Area tick, which nothing ever read; taken out 2026-12-22 and dropped from saved masks below
+const AREA_POLICY_ALL := 511;
 
 function LoadRealmPolicies(realm)
 	realm := Lower(realm);
@@ -360,21 +365,35 @@ function SelectParsedRealmAreas(realm)
 	endif
 
 	if (!gAreaParsedCache.exists(realm))
+		// 2026-12-21 (review): the shared list first
+		var shared_list := GetGlobalProperty(AREA_PARSED_SHARED_PREFIX+realm);
+		if (shared_list)
+			gAreaParsedCache[realm] := shared_list;
+			gAreaParsedList := gAreaParsedCache[realm];
+			gAreaParsedRealm := realm;
+			return 1;
+		endif
+
 		var area_lines := GetRealmAreaLines(realm);
 		if (area_lines == error)
 			return area_lines;
 		endif
 
 		var parsed := {};
+		var bad_line := 0;
 		foreach area_line in area_lines
 			var area_info := ParseAreaLine(area_line);
 			if (area_info == error)
 				parsed.append(area_info);
+				bad_line := 1;
 			else
 				parsed.append({area_info.min_x, area_info.max_x, area_info.min_y, area_info.max_y, area_info.area_id});
 			endif
 		endforeach
 		gAreaParsedCache[realm] := parsed;
+		if (!bad_line)
+			SetGlobalProperty(AREA_PARSED_SHARED_PREFIX+realm, parsed);
+		endif
 	endif
 
 	gAreaParsedList := gAreaParsedCache[realm];
@@ -749,7 +768,7 @@ function GetPolicyMaskFromElement(file_ref, area_id)
 		return 0;
 	endif
 
-	return CInt(prop_val);
+	return CInt(prop_val) & AREA_POLICY_ALL;
 endfunction
 
 // 2026-10-10: returns 1 when it wrote the element, 0 when the stored mask already

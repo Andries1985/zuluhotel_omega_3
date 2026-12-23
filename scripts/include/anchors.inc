@@ -47,6 +47,13 @@ endfunction
 
 function InitTownBounds()
         var me := Self();
+
+        // 2026-12-23: an area spawner is still looking for a spot and this one waits at the holding place, which is no town. It
+        // went to jail from there and died. The spawner starts this script again once it stands where it belongs.
+        while (GetObjProperty(me, "#AreaPlacing"))
+                Sleep(5);
+        endwhile
+
         UnloadConfigFile("regions");
 
         var spawnpoint_serial := GetObjProperty(me, PROPID_MOBILE_SPAWNPOINT_SERIAL);
@@ -96,7 +103,8 @@ function InitTownBounds()
         if (region_elem)
                 region_type := Lower(GetConfigString(region_elem, "Type"));
         endif
-        if (region_type != "city")
+        // 2026-12-23: AreaTownsfolk = put here by an area spawner, which may also fill a farm, a chapel or an inn
+        if (region_type != "city" and !GetObjProperty(me, "AreaTownsfolk"))
                 SendToJailAndRespawn();
                 return 0;
         endif
@@ -130,7 +138,7 @@ function IsInsideHomeTown()
                 region_type := Lower(GetConfigString(region_elem, "Type"));
         endif
 
-        return (region_type == "city");
+        return (region_type == "city" or GetObjProperty(me, "AreaTownsfolk"));
 endfunction
 
 function EnforceTownBounds(from_combat)

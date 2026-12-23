@@ -1,0 +1,29 @@
+// bossprop.src -- the AI of a boss' helper that only stands there while a fight's own script moves it or looks at its health (2026-12-22, Dragonkin
+// designer): the First Cold's block of ice, the Widow's ghost, the Dracolich's loose bones. It never fights and leaves with its boss, no corpse.
+
+use uo;
+use os;
+use npc;
+
+var me := Self();
+
+program bossprop()
+
+	SetWarMode( 0 );
+	while( me )
+		Sleepms( 1000 );
+		var bp_leader := SystemFindObjectBySerial( CInt( GetObjProperty( me, "LeaderSerial" ) ) ), bp_gone := 0;
+		if( !bp_leader )
+			bp_gone := 1;
+		elseif( bp_leader.dead )
+			bp_gone := 1;
+		endif
+		if( bp_gone )
+			SetObjProperty( me, "guardkill", 1 );
+			me.kill();
+			return 1;
+		endif
+	endwhile
+	return 1;
+
+endprogram

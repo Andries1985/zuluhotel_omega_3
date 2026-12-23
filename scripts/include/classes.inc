@@ -86,7 +86,18 @@ function ClasseBonusBySkillId( who, skillid )
 endfunction
 
 
+// 2026-12-21 (review): both graphic lists below are built once per script and kept here
+var gMageBypassTypes := 0;
+var gRestrictedTypes := 0;
+
 function ByPassForMages( classeid )
+
+	if( !gMageBypassTypes )
+		gMageBypassTypes := dictionary;
+	endif
+	if( gMageBypassTypes.exists( classeid ) )
+		return gMageBypassTypes[classeid];
+	endif
 
 	var fract_array := {};
 	var restricted_types := {};
@@ -105,12 +116,20 @@ function ByPassForMages( classeid )
 		endforeach
 	endforeach
 
+	gMageBypassTypes[classeid] := restricted_types;
 	return restricted_types;
 
 endfunction
 
 
 function EnumerateRestrictedItemTypesFromClasse( classeid )
+
+	if( !gRestrictedTypes )
+		gRestrictedTypes := dictionary;
+	endif
+	if( gRestrictedTypes.exists( classeid ) )
+		return gRestrictedTypes[classeid];
+	endif
 
 	var fract_array := {};
 	var restricted_types := {};
@@ -175,6 +194,7 @@ function EnumerateRestrictedItemTypesFromClasse( classeid )
 		endforeach
 	endforeach
 
+	gRestrictedTypes[classeid] := restricted_types;
 	return restricted_types;
 
 endfunction
@@ -712,7 +732,19 @@ function IsPowerplayer( who )
 endfunction
 
 
-function IsFromThatClasse( who , classe_skills , forensicsallowed := 0, mageryallowed := 0, musicianshipallowed := 0, detectinghiddenallowed := 0, snoopingallowed := 0 )
+// 2026-12-21 (review): every skill of who, skill id + 1, for callers that test several classes in a row
+function ReadClasseSkillValues( who )
+
+	var skill_values := {};
+	for i := 0 to SKILLID__HIGHEST
+		skill_values[i+1] := GetEffectiveSkill( who , i );
+	endfor
+	return skill_values;
+
+endfunction
+
+
+function IsFromThatClasse( who , classe_skills , forensicsallowed := 0, mageryallowed := 0, musicianshipallowed := 0, detectinghiddenallowed := 0, snoopingallowed := 0, skill_values := 0 )
 
 	var classe	:= 0;
 	var total	:= 0;
@@ -720,7 +752,11 @@ function IsFromThatClasse( who , classe_skills , forensicsallowed := 0, mageryal
 	var amount := 0;
 
 	for i := 0 to SKILLID__HIGHEST
-		amount := GetEffectiveSkill( who , i );
+		if( skill_values )
+			amount := skill_values[i+1];
+		else
+			amount := GetEffectiveSkill( who , i );
+		endif
 
 		//These skills are free coskills for certain classes and don't dilute their spec calculation
 		if( !( (forensicsallowed and i == SKILLID_FORENSICS)
@@ -883,17 +919,18 @@ endfunction
 function AssignClasse( character )
 
 	var t;
+	var skill_values := ReadClasseSkillValues( character );	// 2026-12-21 (review): read once, not once per class
 
 	foreach classe in GetClasseIds()
 		EraseObjProperty( character , classe );
 		if(classe == "IsRanger")
-			t := IsFromThatClasse( character , GetClasseSkills(classe), 1, 0, 0, 0, 0 );
+			t := IsFromThatClasse( character , GetClasseSkills(classe), 1, 0, 0, 0, 0, skill_values );
 		elseif(classe == "IsCrafter")
-			t := IsFromThatClasse( character , GetClasseSkills(classe), 0, 1, 1, 0, 0 );
+			t := IsFromThatClasse( character , GetClasseSkills(classe), 0, 1, 1, 0, 0, skill_values );
 		elseif(classe == "IsThief")
-			t := IsFromThatClasse( character , GetClasseSkills(classe), 0, 0, 0, 1, 1 );
+			t := IsFromThatClasse( character , GetClasseSkills(classe), 0, 0, 0, 1, 1, skill_values );
 		else
-			t := IsFromThatClasse( character , GetClasseSkills( classe ), 0, 0, 0, 0, 0 );
+			t := IsFromThatClasse( character , GetClasseSkills( classe ), 0, 0, 0, 0, 0, skill_values );
 		endif
 		if( t )
 			SetObjProperty( character , classe , t );
@@ -1001,12 +1038,12 @@ function unequipRestrictedItems(who)
 
 				if(isRperItem)
 					MoveItemToContainer( item, who.backpack);
-					SendSysMessage(who, "You are carrying items intended for [RPer]'s. If we see you with an item equipped that you shouldn't have, you will be jailed without questions.", FONT_NORMAL, 2595 );
+					SendSysMessage(who, "You are carrying items intended for [RPer]'s. If we see you with an item equipped that you shouldn't have, you will be jailed without questions.", FONT_NORMAL, 4372 );
 					// Broadcast to staff
 					var msg := "Warning: " + who.name + " was carrying a RPer flagged item: " + item.name + " with serial: " + item.serial + " illegally.";
 					foreach staff in EnumerateOnlineCharacters()
 						if( staff.cmdlevel >= 1 )
-							SendSysMessage( staff, msg, 3, 2581 );
+							SendSysMessage( staff, msg, 3, 4359 );
 						endif
 					endforeach
 				endif
@@ -1015,7 +1052,7 @@ function unequipRestrictedItems(who)
 
 				if(IsProhibitedByClasse( who , item ))
 					MoveItemToContainer( item, who.backpack);
-					SendSysMessage(who, "Illegal items for your class found equipped on you, if we see you with an item equipped that you shouldn't have, you will be jailed without questions.", FONT_NORMAL, 2595);
+					SendSysMessage(who, "Illegal items for your class found equipped on you, if we see you with an item equipped that you shouldn't have, you will be jailed without questions.", FONT_NORMAL, 4372);
 					LogCommand(who, GetProcess(GetPid()).name, 0, item.desc+"/"+item.serial);
 				endif
 			endforeach
@@ -1026,7 +1063,7 @@ function unequipRestrictedItems(who)
 
 				if(IsProhibitedByClasse( who , item ))
 					MoveItemToContainer( item, who.backpack);
-					SendSysMessage(who, "Illegal items for your class found equipped on you, if we see you with an item equipped that you shouldn't have, you will be jailed without questions.", FONT_NORMAL, 2595);
+					SendSysMessage(who, "Illegal items for your class found equipped on you, if we see you with an item equipped that you shouldn't have, you will be jailed without questions.", FONT_NORMAL, 4372);
 				endif
 			endforeach
 		endif

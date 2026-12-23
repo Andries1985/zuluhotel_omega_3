@@ -107,7 +107,6 @@ const PROPID_GENERAL_MOBILE_SAVED_DATA		:= "SavedMobileData";
 // PropIDs for global properties
 const PROPID_GLOBAL_AREAS_SAFEAREA			:= "SafeArea";
 const PROPID_GLOBAL_AREAS_NOPK			    := "NOPK";
-const PROPID_GLOBAL_AREAS_RPAREA			:= "RPAREA";
 const PROPID_GLOBAL_AREAS_NOMARKING			:= "DisabledMarkingAreas";
 const PROPID_GLOBAL_AREAS_ANTIMAGIC			:= "AntiMagicAreas";
 const PROPID_GLOBAL_AREAS_FORBIDDEN			:= "ForbiddenAreas";

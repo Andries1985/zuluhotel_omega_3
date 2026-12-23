@@ -11,19 +11,19 @@ include ":adminpanel:include/adminactions";
 
 program textcmd_fixstartgear(who)
 
-    SendSysMessage(who, "Who do you want to give specific class starting gear to?", FONT_NORMAL, 2567 );
+    SendSysMessage(who, "Who do you want to give specific class starting gear to?", FONT_NORMAL, 5735 );
 
 	var targ := AP_TargetOrPick( who ); // 2026-12-10: .adminpanel can start this with the player already chosen (panelpick.inc)
     var selectedclass := GetObjProperty(targ, "RPerStartClass");
     var IsRPer := GetObjProperty(targ, "IsRPer");
 
     if(!IsRPer)
-        SendSysMessage(who, "Canceled! Target isn't part of the [RPer] faction.", FONT_NORMAL, 2595 );
+        SendSysMessage(who, "Canceled! Target isn't part of the [RPer] faction.", FONT_NORMAL, 4372 );
         return;
     endif
 
     if(selectedclass)
-        SendSysMessage(who, "Canceled! Target already has a starting class and gear.", FONT_NORMAL, 2567 );
+        SendSysMessage(who, "Canceled! Target already has a starting class and gear.", FONT_NORMAL, 5735 );
         return;
     endif
 
@@ -38,7 +38,7 @@ program textcmd_fixstartgear(who)
 
 	var y := 60;
 	foreach thing in GetClasseIds()
-    SendSysMessage(who, thing, FONT_NORMAL, 2567 );
+    SendSysMessage(who, thing, FONT_NORMAL, 5735 );
         if(thing == CLASSEID_POWERPLAYER)
         else
             GFTextLine(gump, 75, y, 67, GetClasseName( thing ));
@@ -84,9 +84,9 @@ program textcmd_fixstartgear(who)
 
     if(selectedclass)
         AP_Record(who, targ, selectedclass + " starter gear given"); // 2026-12-10: was not logged
-        SendSysMessage(who, selectedclass+ " starter gear has been given.", FONT_NORMAL, 2567 );
+        SendSysMessage(who, selectedclass+ " starter gear has been given.", FONT_NORMAL, 5735 );
     else
-        SendSysMessage(who, "Something went wrong.", FONT_NORMAL, 2595 );
+        SendSysMessage(who, "Something went wrong.", FONT_NORMAL, 4372 );
         return;
     endif
 

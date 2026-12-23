@@ -5,6 +5,7 @@ include "ai/main/npcinfo";
 include "ai/main/lootblockers";
 include "include/npcboosts";
 include "ai/combat/heldtarget";	// 2026-12-17: HeldTarget
+include "ai/combat/npcabilities";	// 2026-12-21 (review): the CProp abilities did nothing on this fight loop; the calls below are fight.inc's
 
 function Fight( opponent )
 
@@ -58,6 +59,7 @@ function Fight( opponent )
 	var cd;
 
 	var wasmoving:=1;
+	var newtarget;	// 2026-12-21 (review)
 
     while ( (opponent) and not 
 	    (opponent.dead or opponent.hidden or opponent.concealed) and 
@@ -165,6 +167,26 @@ function Fight( opponent )
 	endif
 
 	in_combat_event_loop(opponent);
+	// 2026-12-21 (review): the abilities a template switches on with a CProp (npcabilities.inc), as in fight.inc
+	NpcAbilityCombatTick(opponent);
+	if (!opponent)
+		break;	// it logged out while an ability was running
+	endif
+	if (!me.opponent)
+		SetOpponent(opponent);	// 2026-12-22 (review): an ability took its target, as in fight.inc
+	endif
+	newtarget := NpcAbilNewTarget(opponent);
+	if (newtarget and !held)
+		opponent := newtarget;
+		SetOpponent(opponent);
+		turntoward(opponent);
+		oldx := opponent.x;
+		oldy := opponent.y;
+		oldd := distance(me,opponent);
+		loops := 0;
+		steps := 0;
+		wasmoving := 1;
+	endif
 
 	ev := wait_for_event( waittime );
 	case (ev.type)
@@ -177,7 +199,10 @@ function Fight( opponent )
 			  endif
 			  process_combat_event(ev);
 			  ev.source := hit_by;
-			  if (Random(6)==1 and !held)
+			  if (ev.type == SYSEVENT_DAMAGED)
+				NpcAbilityDamaged(ev);	// 2026-12-21 (review): abilities that answer a hit
+			  endif
+			  if (Random(6)==1 and !NpcAbilHoldsTarget() and !held)
 				if ((!ev.source.npctemplate) or (ev.source.script == "tamed") || GetObjProperty(ev.source, "NPCAttack"))
 					opponent := ev.source;
 			  		SetOpponent( opponent );
@@ -267,6 +292,7 @@ function flee(opponent)
 		endif
 	endwhile
 
+	SetObjProperty( me, "#QuickStart", ReadGameClock() );	// 2026-12-21 (review): the setup is done already, a short start will do (ai/setup/modsetup.inc)
 	RestartScript( me );
 
 endfunction
@@ -276,6 +302,10 @@ function runrandom(opponent, numruns := 2)
 	if ( (me.script == "immobile") or (me.script == "immobilespell") )
 		sleep(1);
 		return 0;
+	endif
+
+	if ( !opponent )
+		return 0;	// 2026-12-23: the opponent died or left, there is nobody to run around
 	endif
 
 	var stepstotake := (numruns)+4;

@@ -108,8 +108,9 @@ program animaltrainerai()
 
   var text;
 	var splitted := {};
-  var next_inventory_restock := ReadGameClock() + RESTOCK_INVENTORY_MINUTES;
-  var next_gold_restock := ReadGameClock() + RESTOCK_GOLD_MINUTES;
+  // 2026-12-21 (review): the constants are minutes, the game clock counts seconds (it restocked every 10 seconds)
+  var next_inventory_restock := ReadGameClock() + RESTOCK_INVENTORY_MINUTES * 60;
+  var next_gold_restock := ReadGameClock() + RESTOCK_GOLD_MINUTES * 60;
 
   EnableMainEvents();
 
@@ -224,12 +225,12 @@ program animaltrainerai()
       //Print("Animal Trainer: Restocking inventory.");
       ReStockInventory( merchant_type, spawnname );
       
-      next_inventory_restock := ReadGameClock() + RESTOCK_INVENTORY_MINUTES;
+      next_inventory_restock := ReadGameClock() + RESTOCK_INVENTORY_MINUTES * 60;	// 2026-12-21 (review): minutes to seconds
     endif
 
     if(ReadGameClock() > next_gold_restock)
       RestockMyGold(shop_resale);
-      next_gold_restock := ReadGameClock() + RESTOCK_GOLD_MINUTES;
+      next_gold_restock := ReadGameClock() + RESTOCK_GOLD_MINUTES * 60;	// 2026-12-21 (review): minutes to seconds
     endif
 
   endwhile
@@ -294,17 +295,17 @@ function MerchantTrain( me, who, text )
 					// Get PC's skill
 					var PC_level := GetBaseSkillBaseValue( who, i );
 					// if the pc's skill is greater then the NPC's we can do nothing
-					if( PC_level > NPC_level )
+					// 2026-12-21 (review): an equal skill has nothing left to teach either
+					if( PC_level >= NPC_level )
 						say("I cannot teach you anymore.");
 						return;
 					else
 						// Determine the cost for training the PC, and inform the PC of the cost
-						var skillid := i;
-						var trainmaxcost := GoldForSkillGain(NPC_level, PC_level, skillid);
+						var trainmaxcost := GoldForSkillGain(NPC_level, PC_level, i);
 						say( "I will train thee " + lower(GetAttributeIdBySkillId( i )) + " for " + trainmaxcost + " gold.");
-						// Mark the PC with the skill and The cost to train in the skill
-						SetObjProperty( who, "TrainMaxCost", trainmaxcost );
-						SetObjProperty( who, "TrainSkillID", skillid );
+						// 2026-12-21 (review): gold handed over is always refused, so open the training window for this skill
+						skillstotrain.append( i );
+						TrainGump( who, skillstotrain );
 						return;
 					endif
 				endif
@@ -432,6 +433,32 @@ function SkillGainForGold(NPC_level, PC_level, TrainSkillID, GoldReceived)
   return (GoldReceived/10) + PC_Level;
 endfunction
 
+// 2026-12-21 (review): 1 when the pet holds things its owner gave it or had it fetch: its storage box, and for a
+// pack horse or llama its own backpack too. Any other creature's backpack holds only its own things.
+function PetCarriesItems(pet)
+
+	var pet_storage := FindStorageArea("Tamed Storage");
+	if( pet_storage )
+		var pet_box := FindRootItemInStorageArea(pet_storage, "Bankbox  " + Hex(pet.serial));
+		if( pet_box )
+			if( len(EnumerateItemsInContainer(pet_box)) > 0 )
+				return 1;
+			endif
+		endif
+	endif
+
+	if( pet.graphic == 0x123 || pet.graphic == 0x124 )
+		if( pet.backpack )
+			if( len(EnumerateItemsInContainer(pet.backpack)) > 0 )
+				return 1;
+			endif
+		endif
+	endif
+
+	return 0;
+
+endfunction
+
 function sellanimal (who)
 
 	Say("What pet would you like to sell?");
@@ -455,10 +482,22 @@ function sellanimal (who)
 
 	if ((pet.script == "tamed") and (tempdata == who.serial) and !summoned and !animated and !charmed)
 
+    // 2026-12-21 (review): what the pet carried was destroyed with it
+    if( PetCarriesItems(pet) )
+      Say(pet.name + " is still carrying something. Empty its pack, or tell it to drop that, first.");
+      return;
+    endif
+
     var buyamount := GetStrength(pet);
     var mygold := GetObjProperty(shop_resale, "MyGold");
     if (buyamount > mygold)
       Say("I'm sorry, but I don't have enough gold to buy " + pet.name + " right now.");
+      return;
+    endif
+
+    // 2026-12-21 (review): the gold comes first, so a full backpack no longer costs the player the pet for nothing
+    if( !CreateItemInBackpack(who, UOBJ_GOLD_COIN, buyamount) )
+      Say("Your backpack is too full to take the gold. Make some room first.");
       return;
     endif
 
@@ -467,7 +506,6 @@ function sellanimal (who)
     Say(pet.name + " is worth " + buyamount);
     MoveObjectToLocation(pet, DEFAULT_LOCATION_NPC_RELOCATION_X, DEFAULT_LOCATION_NPC_RELOCATION_Y, DEFAULT_LOCATION_NPC_RELOCATION_Z, DEFAULT_LOCATION_NPC_RELOCATION_R, MOVEOBJECT_FORCELOCATION); // new map problem
     KillMobile(pet, 1);
-    CreateItemInBackpack(who, UOBJ_GOLD_COIN, buyamount);
     return;
 	elseif ( (pet.graphic == CID_HUMAN_MALE) or (pet.graphic == CID_HUMAN_FEMALE) )
 		Say("Do I look like an Inn Keeper?!");
@@ -508,6 +546,12 @@ function Load_Ticket_Data (me, who, ticket)
     newpet := CreateNPCFromTemplate(tempdata, me.x, me.y, me.z, 0, me.realm);
     if (!newpet)
       Say("I cannot locate your pet right now. Please try again.");
+      // 2026-12-21 (review): the fine goes back with the ticket, at the player's feet when the backpack is full
+      if( fine > 0 )
+        if( !CreateItemInBackpack(who, UOBJ_GOLD_COIN, fine) )
+          CreateItemAtLocation(who.x, who.y, who.z, UOBJ_GOLD_COIN, fine, who.realm);
+        endif
+      endif
       MoveItemToContainer(ticket, who.backpack);
       return;
     endif
@@ -606,13 +650,28 @@ function stable(who)
 	  var charmed	:= GetObjProperty(pet, "charmed");
 
 	  if ((pet.script == "tamed") and (tempdata == who.serial) and !summoned and !animated and !charmed)
+		  // 2026-12-21 (review): what the pet carried was destroyed with it
+		  if( PetCarriesItems(pet) )
+			  Say(pet.name + " is still carrying something. Empty its pack, or tell it to drop that, first.");
+			  return;
+		  endif
+
 		  var price := GetStrength(pet)*2;
 		  Say("I charge " + price + " to take care of " + pet.name + ".");
 
+		  // 2026-12-21 (review): the ticket comes first; with a full backpack the gold and the pet were taken for nothing
+		  var ticket := CreateItemInBackpack (who, 0x186E, 1);
+		  if (!ticket)
+			  Say("Your backpack is too full to take the claim ticket. Make some room first.");
+			  return;
+		  endif
+
 	    if (who.spendgold(price))
 		    Say("Keep this ticket and give it to me when you want " + pet.name + " back.");
-		    var ticket := CreateItemInBackpack (who, 0x186E, 1);
     		Save_Pet_Data(ticket, pet);
+	    else
+		    DestroyItem(ticket);
+		    Say("You do not have enough gold.");
 	    endif
 
 	  elseif ((pet.graphic == CID_HUMAN_MALE) or (pet.graphic == CID_HUMAN_FEMALE))
@@ -712,7 +771,7 @@ function TrainGump(who, skills)
 	var trained := 0;
 	var skillgained := 0;
 
-	foreach key in (data.keys()) // 2026-09-23: was data.keys, which compiles to a member read, not the method
+	foreach key in (data.keys) // 2026-12-22: no brackets: a window's answer has no keys() method, so the loop never ran
 
 	// It's train as much as we can. NOTE: This is only here if box is ticked
 	if (key > 999 && key < 1999)

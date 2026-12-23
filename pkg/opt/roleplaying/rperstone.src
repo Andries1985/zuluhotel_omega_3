@@ -14,28 +14,28 @@ program OnUse_RPerFactionStone(who, unused newstone)
     var total_skills := GetClasseSkillTotal(who, GetClass(who));
     
     if( alreadyjoined && !starterclass && total_skills < 610)
-		SendSysmessage( who, "WARNING: Using the RPer Faction stone will set your class to level 1 and you will receive the appropriate starting gear!", FONT_NORMAL, 2595 );
+		SendSysmessage( who, "WARNING: Using the RPer Faction stone will set your class to level 1 and you will receive the appropriate starting gear!", FONT_NORMAL, 4372 );
          var gflayout := {
                 "nodispose",                                                // You did not want to hit esc, did you?
                 "page 0",                                                   // We initialize the first page which is the background
                 "GumpPic 860 400 11265",                                    // We want the dark background
-                "text 890 470 2595 0",                                      // The main headline 
+                "text 890 470 3683 0",                                      // The main headline 
                 "page 1",	                                                // Initialize the page
-                "text 900 510 2567 1", 
-                "text 900 525 2567 2",
-                "text 900 540 2567 3",
-                "text 900 555 2567 4",
-                "text 895 610 2595 5",
+                "text 900 510 4146 1", 
+                "text 900 525 4146 2",
+                "text 900 540 4146 3",
+                "text 900 555 4146 4",
+                "text 895 610 4372 5",
 
-                "text 940 650 2496 6", 
-                "text 940 675 2496 7",
-                "text 940 700 2496 8",
-                "text 940 725 2496 9",
-                "text 940 750 2496 10",
-                "text 940 775 2496 11",
+                "text 940 650 4281 6", 
+                "text 940 675 4281 7",
+                "text 940 700 4281 8",
+                "text 940 725 4281 9",
+                "text 940 750 4281 10",
+                "text 940 775 4281 11",
 
-                "text 887 825 2567 12",
-                "text 880 840 2567 13",
+                "text 887 825 3157 12",
+                "text 880 840 3157 13",
 
                 "radio 920 652 11410 11402 0 100",                             // Ranger
                 "radio 920 677 11410 11402 0 200",                             // Warrior
@@ -66,13 +66,13 @@ program OnUse_RPerFactionStone(who, unused newstone)
 
         var gump := SendDialogGump( who, gflayout, gfdata );
         if( !gump )
-            SendSysMessage( who, "Canceled.", FONT_NORMAL, 2595 );
+            SendSysMessage( who, "Canceled.", FONT_NORMAL, 4372 );
             return;
         endif
 
         // Okay button wasn't pressed
         if (gump[0] != 1)
-            SendSysMessage( who, "Canceled.", FONT_NORMAL, 2595 );
+            SendSysMessage( who, "Canceled.", FONT_NORMAL, 4372 );
             return 0;
         endif
         
@@ -82,9 +82,15 @@ program OnUse_RPerFactionStone(who, unused newstone)
             playerchoice := key;
         endforeach
 
+        // 2026-12-21 (review): a second window (the plaza gate) may have given the class and gear meanwhile
+        if( GetObjProperty( who, "RPerStartClass" ) )
+            SendSysmessage( who, "You have already received your class and starting gear! Good luck in your travels!", FONT_NORMAL, 4372 );
+            return;
+        endif
+
         var selectedclass;
         var classid;
-        
+
         case(playerchoice)
             100:    selectedclass := SetObjProperty(who, "RPerStartClass", "Ranger" );
                     classid := CLASSEID_RANGER;
@@ -105,7 +111,7 @@ program OnUse_RPerFactionStone(who, unused newstone)
                     classid := CLASSEID_CRAFTER;
                     createRPerCrafterBag(who.backpack);
             default: // 2026-09-23: OKAY with no class ticked fell through and wiped every skill below
-                     SendSysMessage( who, "Pick a starting class first.", FONT_NORMAL, 2595 );
+                     SendSysMessage( who, "Pick a starting class first.", FONT_NORMAL, 4372 );
                      return;
         endcase
 
@@ -133,15 +139,15 @@ program OnUse_RPerFactionStone(who, unused newstone)
         AssignClasse( who );
 
         selectedclass := GetObjProperty(who, "RPerStartClass");
-        SendSysmessage( who, "You are now a level 1 " + selectedclass + " and received the " + selectedclass + " starting gear! Good luck in your travels!", FONT_NORMAL, 2567 );
+        SendSysmessage( who, "You are now a level 1 " + selectedclass + " and received the " + selectedclass + " starting gear! Good luck in your travels!", FONT_NORMAL, 5735 );
 
 		return;
 
     elseif(alreadyjoined && starterclass)
-        SendSysmessage( who, "You have already received your class and starting gear! Good luck in your travels!", FONT_NORMAL, 2595 );
+        SendSysmessage( who, "You have already received your class and starting gear! Good luck in your travels!", FONT_NORMAL, 4372 );
         return;
     elseif(total_skills > 610)
-        SendSysmessage( who, "WARNING: Your starting skills are already higher than the skills you will get from the stone. Please contact staff for starting gear!", FONT_NORMAL, 2595 );
+        SendSysmessage( who, "WARNING: Your starting skills are already higher than the skills you will get from the stone. Please contact staff for starting gear!", FONT_NORMAL, 4372 );
         return;
     else
         var gflayout := {
@@ -235,13 +241,15 @@ program OnUse_RPerFactionStone(who, unused newstone)
 
         var gump := SendDialogGump( who, gflayout, gfdata );
         if( !gump )
-            SendSysMessage( who, "Canceled.", FONT_NORMAL, 2595 );
+            SendSysMessage( who, "Canceled.", FONT_NORMAL, 4372 );
             return;
         endif
         
+        // 2026-12-21 (review): read again after the window, or two open windows add the [RPer] name twice
+        alreadyjoined := GetObjProperty( who, "IsRPer" );
         if( !alreadyjoined )
             case( gump[0] )
-                1:	SendSysMessage( who, "Canceled.", FONT_NORMAL, 2595 );
+                1:	SendSysMessage( who, "Canceled.", FONT_NORMAL, 4372 );
                     break;
                 2:	SetObjProperty(who,"IsRPer", 1);
                     SetObjProperty(who,"OrgName", who.name);
@@ -249,11 +257,11 @@ program OnUse_RPerFactionStone(who, unused newstone)
                     who.name := who.name + " [RPer]";
                     //Needs to be fixed for new maps
                     //MoveObjectToLocation( who, 5227, 461, 16, "britannia", MOVEOBJECT_FORCELOCATION );
-                    SendSysMessage( who, "You have joined the [RPer] faction!", FONT_NORMAL, 2595 );
+                    SendSysMessage( who, "You have joined the [RPer] faction!", FONT_NORMAL, 4372 );
                     break;
             endcase
         else
-            SendSysmessage( who, "You've already joined the [RPer] faction.", FONT_NORMAL, 2595 );
+            SendSysmessage( who, "You've already joined the [RPer] faction.", FONT_NORMAL, 4372 );
         endif
     endif
 endprogram

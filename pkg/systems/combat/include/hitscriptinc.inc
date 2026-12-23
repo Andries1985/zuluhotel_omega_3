@@ -102,38 +102,24 @@ endfunction
 // Returns 1 when the effect must NOT be applied.
 function IsPvPBlockedByArea( attacker, defender )
 
-	if( attacker.cmdlevel )
-		return 0;
-	endif
-	if( attacker.isa(POLCLASS_NPC) )
-		return 0;
-	endif
-	if( defender.isa(POLCLASS_NPC) )
-		return 0;
-	endif
-	if( defender == attacker )
-		return 0;
-	endif
-
-	if( GetObjProperty(attacker, "NOPKAREA") )
-		return 1;
-	endif
-	if( GetObjProperty(defender, "NOPKAREA") )
-		return 1;
-	endif
-	if( GetObjProperty(attacker, "InSafeArea") )
-		return 1;
-	endif
-	if( GetObjProperty(defender, "InSafeArea") )
-		return 1;
-	endif
-
-	return 0;
+	return PvpBlockedByArea( attacker, defender );	// 2026-12-22: pets and summons count as their owner (include/damages.inc)
 
 endfunction
 
 
 function RecalcDmg( attacker, defender, weapon, armor, byref basedamage, piercing := 0 )
+
+	// 2026-12-22: a fighter that died during the swing is gone by now, so the blow does nothing.
+	if( !attacker || !defender )
+		return 0;
+	endif
+
+	// 2026-12-22: a pet or summon that followed its target into a No-PK or safe area kept hitting
+	if( attacker.isa(POLCLASS_NPC) )
+		if( PvpBlockedByArea( attacker, defender ) )
+			return 0;
+		endif
+	endif
 
 	var noPKatk := GetObjProperty(attacker, "NOPKAREA");
 	var noPKdef := GetObjProperty(defender, "NOPKAREA");
@@ -183,13 +169,13 @@ function RecalcPhysicalDmg( attacker, defender, weapon, armor, byref basedamage,
 	ar := ar + NpcTemplateArMod( defender );	// 2026-12-14: temporary AR on an NPC with a template AR key
 
 	if(DEBUG_MODE)
-		SendSysMessage(attacker, "MY opponents AR is: "+ar, FONT_NORMAL, 2601 );
+		SendSysMessage(attacker, "MY opponents AR is: "+ar, FONT_NORMAL, 3871 );
 	endif
 
 	var slayerMultiply := GetSlayMultiplier(weapon, defender);
 
 	if(DEBUG_MODE && slayerMultiply > 1)
-		SendSysMessage(attacker, "Slayer Multiplier: "+slayerMultiply, FONT_NORMAL, 2601 );
+		SendSysMessage(attacker, "Slayer Multiplier: "+slayerMultiply, FONT_NORMAL, 3871 );
 	endif
 
 	// 2026-12-15: a matching slayer and a matching Bane do not stack, the better one counts
@@ -197,7 +183,7 @@ function RecalcPhysicalDmg( attacker, defender, weapon, armor, byref basedamage,
 	if(baneMultiply > slayerMultiply)
 		slayerMultiply := baneMultiply;
 		if(DEBUG_MODE)
-			SendSysMessage(attacker, "Bane Multiplier: "+baneMultiply, FONT_NORMAL, 2601 );
+			SendSysMessage(attacker, "Bane Multiplier: "+baneMultiply, FONT_NORMAL, 3871 );
 		endif
 	endif
 
@@ -258,7 +244,7 @@ function RecalcPhysicalDmg( attacker, defender, weapon, armor, byref basedamage,
 	var clog_shielded := basedamage;	// 2026-12-06: .combatlog - damage left after the shield
 	if( !piercing )
 		if(DEBUG_MODE)
-			SendSysMessage( attacker, "Basedamage before absorption is: "+basedamage, FONT_NORMAL, 2569 );
+			SendSysMessage( attacker, "Basedamage before absorption is: "+basedamage, FONT_NORMAL, 394 );
 		endif
 		rawdamage := GetShieldAbsorption( attacker , defender , weapon , basedamage );
 		clog_shielded := rawdamage;	// 2026-12-06: .combatlog
@@ -274,8 +260,8 @@ function RecalcPhysicalDmg( attacker, defender, weapon, armor, byref basedamage,
 
 
 	if(DEBUG_MODE)
-		SendSysMessage(attacker, "He absorbed: "+absorbed+ " damage.", FONT_NORMAL, 2567 );
-		SendSysMessage( attacker, "Damage after absorption is: "+rawdamage, FONT_NORMAL, 2573 );
+		SendSysMessage(attacker, "He absorbed: "+absorbed+ " damage.", FONT_NORMAL, 5735 );
+		SendSysMessage( attacker, "Damage after absorption is: "+rawdamage, FONT_NORMAL, 3198 );
 	endif
 	rawdamage := ModByProt( defender , rawdamage );
 	if( rawdamage < 0 )
@@ -287,7 +273,7 @@ function RecalcPhysicalDmg( attacker, defender, weapon, armor, byref basedamage,
 	endif
 
 	if(DEBUG_MODE)
-		SendSysMessage(attacker, "Damage dealt: "+rawdamage, FONT_NORMAL, 2595 );
+		SendSysMessage(attacker, "Damage dealt: "+rawdamage, FONT_NORMAL, 4372 );
 	endif
 
 	return CInt( rawdamage );
@@ -383,8 +369,6 @@ endfunction
 
 function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 
-    var total_skills 			:= GetClasseSkillTotal(attacker, GetClass(attacker));
-	var avg_skill				:= total_skills / 8;
 	var level 					:= GetClasseLevel(attacker);
 	var defenderlevel			:= GetClasseLevel(defender);
 
@@ -403,7 +387,7 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 	endif
 
 	if(DEBUG_MODE)
-		SendSysMessage( attacker, "Basedamage 0: "+basedamage, FONT_NORMAL, 2569 );
+		SendSysMessage( attacker, "Basedamage 0: "+basedamage, FONT_NORMAL, 394 );
 	endif
 	//======= Class Calculations ====================================== Class Calculations =======\\
 	// Archery.
@@ -417,7 +401,7 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 			basedamage *= ParagonDamageMultiplier( attacker, "ranged" );	// 2026-12-11: a paragon's extra weapon multiplier (1.0 for anything else)
 		endif
 		if(DEBUG_MODE)
-			SendSysMessage( attacker, "Stat Bonus: "+basedamage, FONT_NORMAL, 2569 );
+			SendSysMessage( attacker, "Stat Bonus: "+basedamage, FONT_NORMAL, 394 );
 		endif
 
 		if( GetObjProperty( attacker, CLASSEID_RANGER ) )
@@ -427,6 +411,8 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 			var averageSkill := ((CDbl(archerySkillLevel + animalloreSkillLevel)) / 2.00);
 			basedamage *= 1 + (averageSkill * 0.007);
 		elseif( GetObjProperty( attacker, CLASSEID_BARD ))
+			// 2026-12-21 (review): added up here, the only place that uses it, not on every hit of everybody
+			var avg_skill := GetClasseSkillTotal( attacker, GetClass( attacker ) ) / 8;
 			basedamage *= 1 + avg_skill * 0.007;
 		// elseif(GetObjProperty( attacker, CLASSEID_WARRIOR ) || GetObjProperty( attacker, CLASSEID_BLADESINGER ) )
 		// 	basedamage *= 1 + GetAttribute(attacker, ATTRIBUTEID_TACTICS) * 0.003;
@@ -442,14 +428,14 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 			basedamage *= 1 + (averageSkill * 0.004);
 		endif
 		if(DEBUG_MODE)
-			SendSysMessage( attacker, "Skill Bonus: "+basedamage, FONT_NORMAL, 2569 );
+			SendSysMessage( attacker, "Skill Bonus: "+basedamage, FONT_NORMAL, 394 );
 		endif
 		// Ranger ranged class bonus from lvl 4.
 		if(!attacker.isA(POLCLASS_NPC) && (GetObjProperty( attacker, CLASSEID_RANGER ) || GetObjProperty( attacker, CLASSEID_MYSTIC_ARCHER )))
 			level := max(0, level-3);
 			basedamage *= ClasseSmallBonusByLevel( level );
 			if(DEBUG_MODE)
-				SendSysMessage( attacker, "Ranger / MA Bonus: "+basedamage, FONT_NORMAL, 2569 );
+				SendSysMessage( attacker, "Ranger / MA Bonus: "+basedamage, FONT_NORMAL, 394 );
 			endif
 		endif
 	// Throwing -- built pure-DEX by design, no STR term (unlike Archery's
@@ -464,7 +450,7 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 			basedamage *= ParagonDamageMultiplier( attacker, "ranged" );	// 2026-12-11: a paragon's extra weapon multiplier (1.0 for anything else)
 		endif
 		if(DEBUG_MODE)
-			SendSysMessage( attacker, "Stat Bonus: "+basedamage, FONT_NORMAL, 2569 );
+			SendSysMessage( attacker, "Stat Bonus: "+basedamage, FONT_NORMAL, 394 );
 		endif
 
 		if( GetObjProperty( attacker, CLASSEID_THIEF ) )
@@ -479,7 +465,7 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 			basedamage *= 1 + (averageSkill * 0.003);
 		endif
 		if(DEBUG_MODE)
-			SendSysMessage( attacker, "Skill Bonus: "+basedamage, FONT_NORMAL, 2569 );
+			SendSysMessage( attacker, "Skill Bonus: "+basedamage, FONT_NORMAL, 394 );
 		endif
 
 		if( (GetObjProperty( attacker, CLASSEID_THIEF ) && defender.poisoned ) )
@@ -488,7 +474,7 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 			basedamage *= 1 + (PoisonLevel( defender ) * poisondamage);
 		endif
 		if(DEBUG_MODE)
-			SendSysMessage( attacker, "Poison Bonus: "+basedamage, FONT_NORMAL, 2569 );
+			SendSysMessage( attacker, "Poison Bonus: "+basedamage, FONT_NORMAL, 394 );
 		endif
 	// Melee
 	else
@@ -497,10 +483,10 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 		//Upped Str damage to 0.005 from 0.002
 		//Added Paladin damage based on INT to 0.002
 		if(!attacker.isA(POLCLASS_NPC))
-			basedamage *= 1 + GetStrength(attacker) *0.005;
+			basedamage *= 1 + CInt(GetStrength(attacker)) *0.005;	// 2026-12-22: CInt, an attacker can die between two lines
 		endif
 		if(DEBUG_MODE)
-			SendSysMessage( attacker, "Stat Bonus: "+basedamage, FONT_NORMAL, 2569 );
+			SendSysMessage( attacker, "Stat Bonus: "+basedamage, FONT_NORMAL, 394 );
 		endif
 		// Skill Bonuses
 		if(attacker.isA(POLCLASS_NPC))
@@ -530,7 +516,7 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 		    endif
 		endif
 		if(DEBUG_MODE)
-			SendSysMessage( attacker, "Skill Bonus: "+basedamage, FONT_NORMAL, 2569 );
+			SendSysMessage( attacker, "Skill Bonus: "+basedamage, FONT_NORMAL, 394 );
 		endif
 		// Attacks vs Players.
 		if(attacker.isA(POLCLASS_NPC))
@@ -556,7 +542,7 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 		    endif
 		endif
 		if(DEBUG_MODE)
-			SendSysMessage( attacker, "War/PP/PALA/BS Bonus: "+basedamage, FONT_NORMAL, 2569 );
+			SendSysMessage( attacker, "War/PP/PALA/BS Bonus: "+basedamage, FONT_NORMAL, 394 );
 		endif
 		// Warrior/Paladin/Bladesigner class bonus reduction
 		if( GetObjProperty(defender, CLASSEID_PALADIN) )
@@ -567,7 +553,7 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 			basedamage := basedamage * (1 - (defenderlevel * 0.05));
 
 			if(DEBUG_MODE)
-				SendSysMessage( attacker, "Paladin reduction: "+basedamage, FONT_NORMAL, 2555 );
+				SendSysMessage( attacker, "Paladin reduction: "+basedamage, FONT_NORMAL, 3972 );
 			endif
 		elseif( GetObjProperty( defender, CLASSEID_WARRIOR ) )
 			if( !attacker.isA(POLCLASS_NPC) )
@@ -577,7 +563,7 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 			basedamage := basedamage * (1 - (defenderlevel * 0.10));
 
 			if(DEBUG_MODE)
-				SendSysMessage( attacker, "Warrior reduction: "+basedamage, FONT_NORMAL, 2555 );
+				SendSysMessage( attacker, "Warrior reduction: "+basedamage, FONT_NORMAL, 3972 );
 			endif
 		elseif( GetObjProperty( defender, CLASSEID_BLADESINGER ) )
 			if( !attacker.isA(POLCLASS_NPC) )
@@ -587,7 +573,7 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 			basedamage := basedamage * (1 - (defenderlevel * 0.05));
 
 			if(DEBUG_MODE)
-				SendSysMessage( attacker, "Bladesinger reduction: "+basedamage, FONT_NORMAL, 2555 );
+				SendSysMessage( attacker, "Bladesinger reduction: "+basedamage, FONT_NORMAL, 3972 );
 			endif
 			endif
 
@@ -598,7 +584,7 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 			if( GetObjProperty( attacker, CLASSEID_MAGE ) )
 				basedamage := basedamage / ClasseSmallBonusByLevel( level );
 				if(DEBUG_MODE)
-					SendSysMessage( attacker, "Mage reduction: "+basedamage, FONT_NORMAL, 2555 );
+					SendSysMessage( attacker, "Mage reduction: "+basedamage, FONT_NORMAL, 3972 );
 				endif
 			endif
 
@@ -610,9 +596,13 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 				basedamage := CInt( basedamage * 1.1 );
 			endif
 			if(DEBUG_MODE)
-				SendSysMessage( attacker, "Mage increase: "+basedamage, FONT_NORMAL, 2555 );
+				SendSysMessage( attacker, "Mage increase: "+basedamage, FONT_NORMAL, 3972 );
 			endif
 		endif
+	endif
+	// 2026-12-22: either of them can also die between two lines up there
+	if( !attacker || !defender )
+		return 0;
 	endif
 	//================================= Global changes ===================================\\
 	// Physical PvP slowdown.
@@ -646,7 +636,7 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 	if(!attacker.isA(POLCLASS_NPC))
 		basedamage := DistanceCheck(attacker, defender, weapon, basedamage);
 		if(DEBUG_MODE)
-			SendSysMessage( attacker, "Distance: "+basedamage, FONT_NORMAL, 2569 );
+			SendSysMessage( attacker, "Distance: "+basedamage, FONT_NORMAL, 394 );
 		endif
 	endif
 	
@@ -761,7 +751,7 @@ function GetShieldAbsorption( attacker, defender, weapon, basedamage )
 			//Print($"Base Damage after absorb " + basedamage);
 			if(DEBUG_MODE)
 				PrintTextAbovePrivate( defender , "I parried this much damage: "+absorbed, defender );
-				SendSysMessage( attacker, "Basedamage after shieldparry: "+basedamage, FONT_NORMAL, 2569 );
+				SendSysMessage( attacker, "Basedamage after shieldparry: "+basedamage, FONT_NORMAL, 394 );
 			endif
 
       	endif
@@ -826,9 +816,20 @@ endfunction
 
 function DealDamage( attacker, defender, weapon, armor, basedamage, rawdamage )
 
+	if( !attacker || !defender )	// 2026-12-22: gone, see RecalcDmg
+		return 0;
+	endif
+
 	//Warrior for Hire damage moderation - applied before any routing (astral/onhit/normal)
 	//so it covers every downstream path, not just the plain ApplyTheDamage() case.
 	rawdamage := WFHModifyDamage(attacker, defender, rawdamage);
+
+	// 2026-12-22: a pet or summon that followed its target into a No-PK or safe area kept hitting
+	if( attacker.isa(POLCLASS_NPC) )
+		if( PvpBlockedByArea( attacker, defender ) )
+			return 0;
+		endif
+	endif
 
 	var noPKatk := GetObjProperty(attacker, "NOPKAREA");
 	var noPKdef := GetObjProperty(defender, "NOPKAREA");
@@ -953,7 +954,7 @@ function DestroyEquipment( who, item )
 	endif
 
 	if( !who.isa(POLCLASS_NPC) )
-		SendSysMessage(who, "Your "+item.desc+" has been destroyed!", FONT_NORMAL, 2595);
+		SendSysMessage(who, "Your "+item.desc+" has been destroyed!", FONT_NORMAL, 4372);
 	else
 		if( item.attribute )
 			PrintTextAbove( who , who.name + " seems exhausted and can barely hit anyone anymore!" );

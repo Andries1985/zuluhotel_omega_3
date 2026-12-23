@@ -61,9 +61,9 @@ program chat(who, text)
 	foreach chr in EnumerateOnlineCharacters()
    		if ( (GetObjProperty(chr, "ChatOn")!="off"))
 			if(who.cmdlevel)
-        		SendSysMessage( chr, "[Staff] "+who.name + ": " + chatmsg, FONT_NORMAL, 1949 );
+        		SendSysMessage( chr, "[Staff] "+who.name + ": " + chatmsg, FONT_NORMAL, 1722 );
 			else
-        		SendSysMessage( chr, who.name + ": " + chatmsg, FONT_NORMAL, 1584 );
+        		SendSysMessage( chr, who.name + ": " + chatmsg, FONT_NORMAL, 4832 );
 			endif
    		endif
 	endforeach

@@ -12,7 +12,7 @@ function GetRealmRuneColor( realm )
 	case( r )
 		"britannia":		return 0x51;
 		"britannia_alt":	return 0xA;
-		"ilshenar":			return 0x501;
+		"ilshenar":			return 0xbbd;
 		"malas":			return 0x44E;
 		"tokuno":			return 52;
 		"termur":			return 0x66D;

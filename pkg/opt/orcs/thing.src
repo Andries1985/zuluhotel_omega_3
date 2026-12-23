@@ -6,6 +6,13 @@
 //   bowl     only stands there: Phalaris counts them
 //   wall     a piece of the Threadcutter's walls
 //   box      opened, or somebody beside it for 3 seconds: it goes off. Left alone it goes away.
+//   seed     the Worldtree's (2026-12-20): left alone till its time is up, it grows into CProp ThingGrows, a helper that drops nothing
+//   peg      the iron peg of the First Unchained's manacle (2026-12-22): broken, the chain is off (manacle.src)
+//   totem    the Spirit King's four totems (2026-12-22, humanabilities.inc): what each does is his own ability; broken after three swings
+//   barrel   the Rogue King's barrels (2026-12-22): barrels.src reads who struck one
+//   prop     only stands there till its maker or its time is gone (the lamps of Yomi, 2026-12-22)
+//   pillar   World-Pillar's pillars (2026-12-22): only its own stamp brings one down (elementalabilities.inc); they crumble when the time is up
+//   root     the Blightroot's blight roots (2026-12-20): while one stands its maker takes no damage (include/orcdamage.inc)
 
 use uo;
 use os;
@@ -75,6 +82,8 @@ program thing( th_item )
 
 	if( th_kind == "keg" )
 		ThingBlast( th_item, th_by );
+	elseif( th_kind == "seed" )
+		ThingGrows( th_item, th_by );
 	elseif( th_item.serial )
 		DestroyItem( th_item );
 	endif
@@ -90,8 +99,59 @@ function ThingBreaks( th_item, th_kind )
 		"keg":		PrintTextAbove( th_item, "*the fuse goes out*" );
 		"bowl":		PrintTextAbove( th_item, "*the fire goes out*" );
 		"wall":		PrintTextAbove( th_item, "*the wall gives way*" );
+		// 2026-12-21 (review): the Brood Mother's egg sacs are seeds too, with their own words
+		"seed":		if( CStr( GetObjProperty( th_item, "ThingGrows" ) ) == "treant1" )
+					PrintTextAbove( th_item, "*the seed is crushed*" );
+				else
+					PrintTextAbove( th_item, "*the egg sac is crushed*" );
+				endif
+		"root":		PrintTextAbove( th_item, "*the blight root snaps*" );
+		"peg":		PrintTextAbove( th_item, "*the peg breaks*" );
+		"totem":	PrintTextAbove( th_item, "*the totem falls*" );
 	endcase
+	var th_by := SystemFindObjectBySerial( CInt( GetObjProperty( th_item, "ThingOwner" ) ) );
 	DestroyItem( th_item );
+	if( th_kind == "root" and th_by )
+		ThingLastRoot( th_by );
+	endif
+	return 1;
+
+endfunction
+
+// A seed left alone grows into a helper beside its maker's fight; it leaves with its maker and drops nothing.
+function ThingGrows( th_item, th_by )
+
+	var th_npc := CreateNpcFromTemplate( CStr( GetObjProperty( th_item, "ThingGrows" ) ), th_item.x, th_item.y, th_item.z, 0, th_item.realm );
+	if( th_npc )
+		// 2026-12-21 (review): the hatchling of an egg sac called itself a young treant
+		if( CStr( GetObjProperty( th_item, "ThingGrows" ) ) == "treant1" )
+			PrintTextAbove( th_npc, "*the seed bursts into a young treant!*" );
+		else
+			PrintTextAbove( th_npc, "*the egg sac bursts open!*" );
+		endif
+		SetObjProperty( th_npc, "LeaderSerial", th_by.serial );
+		SetObjProperty( th_npc, "noloot", 1 );
+		RestartScript( th_npc );	// its AI reads its ability CProps once, at start: let it see LeaderSerial
+	endif
+	DestroyItem( th_item );
+	return 1;
+
+endfunction
+
+// The last blight root down: the Blightroot can be hurt again.
+function ThingLastRoot( th_by )
+
+	var th_roots := GetObjProperty( th_by, "#HeartRoots" );
+	if( TypeOf( th_roots ) != "Array" )
+		return 0;
+	endif
+	foreach th_root in th_roots
+		if( SystemFindObjectBySerial( CInt( th_root ) ) )
+			return 0;
+		endif
+	endforeach
+	EraseObjProperty( th_by, "#HeartRoots" );
+	PrintTextAbove( th_by, "*the last root snaps, and " + th_by.name + "'s heart lies open!*" );
 	return 1;
 
 endfunction

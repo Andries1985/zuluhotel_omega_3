@@ -80,7 +80,7 @@ foreach account in accounts
 				endif
 			endif
 			i := i + 1;
-		until(i >= 6);
+		until(i > 7); // 2026-12-21 (review): was >= 6; an account has 7 character slots (CharacterSlots in pol.cfg)
 		i := 1;
 endforeach
 

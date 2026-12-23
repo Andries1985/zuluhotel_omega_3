@@ -1,0 +1,70 @@
+// heelshadow.src -- the shadows of the Listener in the Dark (2026-12-22, Humans designer; humanabilities.inc, word heelshadow). For secs seconds each player's shadow walks the way they walked, lag
+// seconds behind. Where it stands on the same tile as they do it stabs: lo-hi, and not again for 3 seconds.
+// parms: array{ the Listener, array of players, secs, lag, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+
+program heelshadow( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var hs_by := parms[1], hs_n, hs_lag := CInt( parms[4] ) * 4, hs_all := array{};
+	if( !hs_by )
+		return 0;
+	endif
+	var hs_realm := hs_by.realm;
+	foreach hs_mob in ( parms[2] )
+		var hs_mark := CreateItemAtLocation( hs_mob.x, hs_mob.y, hs_mob.z, 0x4000FB, 1, hs_realm );
+		if( hs_mark )
+			hs_mark.graphic := 0x122A;
+			hs_mark.color := 1;
+			SetName( hs_mark, "the shadow of " + hs_mob.name );
+			SendSysMessage( hs_mob, "Your shadow gets up and follows you. Do not let it catch you!" );
+			hs_all.append( struct{ "who" := hs_mob, "mark" := hs_mark, "path" := array{}, "rest" := 0 } );
+		endif
+	endforeach
+	for( hs_n := 1; hs_n <= CInt( parms[3] ) * 4; hs_n := hs_n + 1 )
+		if( !hs_by )
+			break;
+		endif
+		if( hs_by.dead )
+			break;
+		endif
+		foreach hs_one in hs_all
+			var hs_who := hs_one.who;
+			if( hs_who and hs_one.mark )
+				hs_one.path.append( array{ hs_who.x, hs_who.y, hs_who.z } );
+				if( hs_one.path.size() > hs_lag )
+					hs_one.path.erase( 1 );
+					var hs_at := hs_one.path[1];
+					if( hs_one.mark.x != hs_at[1] or hs_one.mark.y != hs_at[2] )
+						// 2026-12-23: the item is Movable 0, so without the second flag it stayed where it was made
+						MoveObjectToLocation( hs_one.mark, hs_at[1], hs_at[2], hs_at[3], hs_realm, MOVEOBJECT_FORCELOCATION + MOVEITEM_IGNOREMOVABLE );
+						PlayStationaryEffectEx( hs_at[1], hs_at[2], hs_at[3], hs_realm, 0x3728, 10, 5, 1 );
+					endif
+					if( hs_one.rest > 0 )
+						hs_one.rest := hs_one.rest - 1;
+					elseif( hs_who.x == hs_at[1] and hs_who.y == hs_at[2] and hs_who.realm == hs_realm )
+						if( OrcReaches( hs_who ) and Distance( hs_who, hs_by ) <= 18 )
+							hs_one.rest := 12;
+							PrintTextAbove( hs_who, "*the shadow stabs " + hs_who.name + "*" );
+							PlaySoundEffect( hs_who, 0x023B );
+							OrcHurt( hs_who, hs_by, parms[5], parms[6] );
+						endif
+					endif
+				endif
+				hs_all[_hs_one_iter] := hs_one;
+			endif
+		endforeach
+		Sleepms( 250 );
+	endfor
+	foreach hs_one in hs_all
+		if( hs_one.mark )
+			DestroyItem( hs_one.mark );
+		endif
+	endforeach
+	return 1;
+
+endprogram

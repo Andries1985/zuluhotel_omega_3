@@ -72,6 +72,19 @@ include "include/orcclan";
 include ":orcs:include/clans";
 include "ai/combat/trollabilities";	// 2026-12-18: the troll tribes' own words
 include "ai/combat/giantabilities";	// 2026-12-19: the giant tribes' own words
+include "ai/combat/plantabilities";	// 2026-12-20: the plant super bosses' own fights
+include "ai/combat/undeadabilities";	// 2026-12-21: the undead super bosses' and the Undead champion's own fights
+include "ai/combat/daemonabilities";	// 2026-12-21: the daemon super bosses' own fights
+include "ai/combat/predatorabilities";	// 2026-12-21: the predator super bosses' own fights
+include "ai/combat/gargoyleabilities";	// 2026-12-22: the gargoyles' boss fights, caster and healer tricks, and flying
+include "ai/combat/elementalabilities";	// 2026-12-22: the elemental bosses' and super bosses' own fights
+include "ai/combat/humanabilities";	// 2026-12-22: the human super bosses' own fights
+
+// 2026-12-22: the dragon super bosses' own fights (ai/combat/dragonabilities.inc). Only killpcs.src loads them and puts its two functions in
+// here: with them in every AI, eleven AIs went over the compiler's 64 KB of text and numbers.
+// Ask with TypeOf: a function reference counts as false in an if.
+var oa_dragon_always := 0;
+var oa_dragon_timed := 0;
 
 const ORC_MIRROR := 99;			// CProp mr: turns back a spell of any circle
 
@@ -188,11 +201,15 @@ endfunction
 // 1 while a duel holds it to its target: fight.inc does not turn on whoever hits it then.
 function NpcAbilHoldsTarget()
 
-	var oa_duel := GetObjProperty( me, "#Duel" );
-	if( TypeOf( oa_duel ) != "Array" )
-		return 0;
-	endif
-	return ( ReadGameClock() <= CInt( oa_duel[2] ) );
+	foreach oa_held in ( array{ "#Duel", "#Hunt" } )	// 2026-12-22: #Hunt, one player and nobody else (dragonabilities.inc, thehunt, baddreams)
+		var oa_until := GetObjProperty( me, oa_held );
+		if( TypeOf( oa_until ) == "Array" )
+			if( ReadGameClock() <= CInt( oa_until[2] ) )
+				return 1;
+			endif
+		endif
+	endforeach
+	return 0;
 
 endfunction
 
@@ -257,6 +274,9 @@ function OrcHitsTaken( na )
 		var oa_by := SystemFindObjectBySerial( CInt( oa_hit[1] ) );
 		if( BroodHas( "hoardcarrier" ) )
 			TrollHoardHit( oa_by );	// 2026-12-18: a Hoardkeeper (trollabilities.inc)
+		endif
+		if( BroodHas( "openheart" ) )
+			ElemHeartSpits( oa_by );	// 2026-12-22: the Blightheart (elementalabilities.inc)
 		endif
 		if( BroodHas( "mud" ) and RandomInt( 6 ) == 0 )
 			if( BroodValidPlayer( oa_by ) )
@@ -370,8 +390,60 @@ function OrcAlways( oa_word, oa_opp )
 		"eyeofstorm":	if( BroodStage( "StormStage", array{ 75, 50, 25 } ) )
 					return GiantEyeOfStorm();
 				endif
-		"burningground":	if( BroodStage( "BurnStage", array{ 75, 50, 25 } ) )
-					return GiantBurningGround();
+		"burningground":	if( BroodPlayers( OrcArg( "burningground", 1, 10 ) ).size() )	// 2026-12-21 (review): the stage is spent only when a player is in reach; it used to be lost
+					if( BroodStage( "BurnStage", array{ 75, 50, 25 } ) )
+						return GiantBurningGround();
+					endif
+				endif
+		// 2026-12-21: the predator super bosses (predatorabilities.inc), at 75, 50 and 25% health
+		"cocoon":	if( BroodPlayers( 10 ).size() )	// 2026-12-21 (review): the stage is spent only when a player is in reach; it used to be lost
+					if( BroodStage( "CocoonStage", array{ 75, 50, 25 } ) )
+						return PredCocoon();
+					endif
+				endif
+		"hibernate":	if( BroodStage( "HibernateStage", array{ 75, 50, 25 } ) )
+					return PredHibernate( oa_opp );
+				endif
+		"toadcurse":	if( BroodStage( "ToadStage", array{ 75, 50, 25 } ) )
+					return PredToadCurse();
+				endif
+		// 2026-12-21: the undead (undeadabilities.inc): healing turns to harm for the marked, the champion raises the fallen
+		"contagion":	UndeadHealHurts( "#Contagion" );
+		"gravebreath":	UndeadHealHurts( "#GraveBreath" );
+		"harvest":	if( BroodStage( "HarvestStage", array{ 75, 50, 25 } ) )
+					return UndeadHarvest();
+				endif
+		// 2026-12-22: the gargoyle super bosses (gargoyleabilities.inc)
+		"breakapart":
+		"forgeheat":	return GargAlways( oa_word );
+		// 2026-12-22: the elemental bosses (elementalabilities.inc)
+		"molten":
+		"pillars":
+		"openheart":
+		"remembers":	return ElemAlways( oa_word, oa_opp );
+		// 2026-12-22: the human super bosses (humanabilities.inc)
+		"lamps":
+		"faeriefire":
+		"totems":
+		"twoshapes":	return HumanAlways( oa_word, oa_opp );
+		// 2026-12-22: the dragon super bosses (dragonabilities.inc)
+		"echo":
+		"tookind":
+		"loosebones":
+		"burnnests":
+		"twoends":
+		"thehunt":
+		"riderandmount":	if( TypeOf( oa_dragon_always ) == "FunctionReference" )
+					return oa_dragon_always.call( oa_word, oa_opp );
+				endif
+		// 2026-12-20: the plant super bosses (plantabilities.inc)
+		"heartrot":	if( BroodStage( "HeartStage", array{ 75, 50, 25 } ) )
+					return PlantHeartRot();
+				endif
+		"sporebloom":	if( BroodPlayers( OrcArg( "sporebloom", 1, 10 ) ).size() )	// 2026-12-21 (review): the stage is spent only when a player is in reach; it used to be lost
+					if( BroodStage( "BloomStage", array{ 75, 50, 25 } ) )
+						return PlantSporeBloom();
+					endif
 				endif
 	endcase
 	return 0;
@@ -388,21 +460,21 @@ function OrcTimed( oa_word, oa_opp )
 					return OrcOrders( oa_opp );
 				endif
 		"shout":	if( BroodReady( oa_word, oa_secs ) )
-					BroodSay( "shouts: back to work!" );
+					BroodSay( OrcWords( "Shout", "shouts: back to work!" ) );	// 2026-12-22: its own words (Say..., here and below)
 					foreach oa_mob in OrcMates( OrcArg( oa_word, 2, 10 ) )
 						OrcBoost( oa_mob, OrcArg( oa_word, 3, 120 ), OrcArg( oa_word, 4, 10 ) );
 					endforeach
 					return 1;
 				endif
 		"closeranks":	if( BroodReady( oa_word, oa_secs ) )
-					BroodSay( "shouts: close ranks!" );
+					BroodSay( OrcWords( "Ranks", "shouts: close ranks!" ) );
 					foreach oa_mob in OrcMates( OrcArg( oa_word, 3, 10 ) )
 						OrcTakes( oa_mob, 75, OrcArg( oa_word, 2, 8 ) );
 					endforeach
 					OrcTakes( me, 75, OrcArg( oa_word, 2, 8 ) );
 					return 1;
 				endif
-		"smokestep":	if( OrcStuck() )
+		"smokestep":	if( OrcStuck() or BroodWaits( oa_word ) )	// 2026-12-21 (review): here and below, no search for a player while the wait still runs
 					return 0;
 				endif
 				if( CInt( GetObjProperty( me, "#WallsUntil" ) ) >= ReadGameClock() )
@@ -414,7 +486,7 @@ function OrcTimed( oa_word, oa_opp )
 						return OrcStep( oa_who, OrcArg( oa_word, 4, 1 ) );
 					endif
 				endif
-		"gores":	if( OrcStuck() )
+		"gores":	if( OrcStuck() or BroodWaits( oa_word ) )	// 2026-12-21 (review)
 					return 0;
 				endif
 				oa_who := OrcGoreTarget( oa_opp );
@@ -423,7 +495,7 @@ function OrcTimed( oa_word, oa_opp )
 						return OrcGores( oa_who );
 					endif
 				endif
-		"charge":	if( OrcStuck() )
+		"charge":	if( OrcStuck() or BroodWaits( oa_word ) )	// 2026-12-21 (review)
 					return 0;
 				endif
 				oa_who := OrcFurthest( OrcArg( oa_word, 2, 2 ), OrcArg( oa_word, 3, 8 ) );
@@ -463,7 +535,7 @@ function OrcTimed( oa_word, oa_opp )
 				endif
 		"hurl":		if( oa_dist <= 1 )
 					if( BroodReady( oa_word, oa_secs ) )
-						BroodSay( "grabs " + oa_opp.name );
+						BroodSay( OrcWords( "Hurl", "grabs " + oa_opp.name ) );
 						OrcPush( oa_opp, me.x, me.y, OrcArg( oa_word, 2, 4 ) );
 						PlaySoundEffect( oa_opp, 0x0133 );
 						OrcHurt( oa_opp, me, OrcArg( oa_word, 3, 40 ), OrcArg( oa_word, 4, 60 ) );
@@ -475,7 +547,10 @@ function OrcTimed( oa_word, oa_opp )
 						return OrcSlam();
 					endif
 				endif
-		"boulder":	oa_who := OrcFurthest( 1, OrcArg( oa_word, 2, 10 ) );
+		"boulder":	if( BroodWaits( oa_word ) )	// 2026-12-21 (review)
+					return 0;
+				endif
+				oa_who := OrcFurthest( 1, OrcArg( oa_word, 2, 10 ) );
 				if( oa_who )
 					if( BroodReady( oa_word, oa_secs ) )
 						BroodSay( "heaves up a boulder" );
@@ -496,7 +571,7 @@ function OrcTimed( oa_word, oa_opp )
 				endif
 		"fireline":	if( oa_dist <= 6 )
 					if( BroodReady( oa_word, oa_secs ) )
-						BroodSay( "brings the forge hammer down" );
+						BroodSay( OrcWords( "Forge", "brings the forge hammer down" ) );
 						TurnToward( oa_opp );
 						Start_Script( ":orcs:strip", array{ me, OrcTilesAhead( oa_opp, OrcArg( oa_word, 2, 6 ) ), me.realm, 2000, OrcArg( oa_word, 3 ), OrcArg( oa_word, 4 ), "Fire", 2750 } );
 						return 1;
@@ -504,7 +579,7 @@ function OrcTimed( oa_word, oa_opp )
 				endif
 		"shockline":	if( oa_dist <= 6 )
 					if( BroodReady( oa_word, oa_secs ) )
-						BroodSay( "lifts his hammer" );
+						BroodSay( OrcWords( "Shock", "lifts his hammer" ) );
 						TurnToward( oa_opp );
 						Start_Script( ":orcs:strip", array{ me, OrcTilesAhead( oa_opp, OrcArg( oa_word, 2, 6 ) ), me.realm, 1500, OrcArg( oa_word, 3 ), OrcArg( oa_word, 4 ), "", 0 } );
 						Sleepms( 1500 );
@@ -520,29 +595,35 @@ function OrcTimed( oa_word, oa_opp )
 		"spitfire":	if( oa_dist >= 2 and oa_dist <= 6 )
 					if( OrcEvery( oa_word, 8 ) )
 						if( CheckLineOfSight( me, oa_opp ) )
-							BroodSay( "spits fire" );
+							BroodSay( OrcWords( "Spit", "spits fire" ) );	// 2026-12-22: its own words
 							PlayMovingEffect( me, oa_opp, 0x36D4, 7, 0, 1 );
 							PlaySoundEffect( me, SFX_SPELL_FIREBALL );
 							OrcHurt( oa_opp, me, OrcArg( oa_word, 1 ), OrcArg( oa_word, 2 ), "Fire" );
 						endif
 					endif
 				endif
-		"pots":		if( BroodPercent() <= OrcArg( oa_word, 4, 50 ) )
+		"pots":		if( BroodPercent() <= OrcArg( oa_word, 4, 50 ) and !BroodWaits( oa_word ) )	// 2026-12-21 (review)
 					oa_who := OrcFurthest( 1, 10 );
 					if( oa_who )
 						if( BroodReady( oa_word, oa_secs ) )
-							BroodSay( "throws a fire pot" );
+							BroodSay( OrcWords( "Pot", "throws a fire pot" ) );
 							return OrcThrowPot( oa_who, OrcArg( oa_word, 2 ), OrcArg( oa_word, 3 ) );
 						endif
 					endif
 				endif
-		"net":		oa_who := OrcFurthest( 1, OrcArg( oa_word, 2, 8 ) );
+		"net":		if( BroodWaits( oa_word ) )	// 2026-12-21 (review)
+					return 0;
+				endif
+				oa_who := OrcFurthest( 1, OrcArg( oa_word, 2, 8 ) );
 				if( oa_who )
 					if( BroodReady( oa_word, oa_secs ) )
 						return OrcNet( oa_who, OrcArg( oa_word, 3, 2 ) );
 					endif
 				endif
-		"harpoon":	oa_who := OrcFurthest( 3, OrcArg( oa_word, 2, 8 ) );
+		"harpoon":	if( BroodWaits( oa_word ) )	// 2026-12-21 (review)
+					return 0;
+				endif
+				oa_who := OrcFurthest( 3, OrcArg( oa_word, 2, 8 ) );
 				if( oa_who )
 					if( BroodReady( oa_word, oa_secs ) )
 						return OrcHarpoon( oa_who );
@@ -554,7 +635,7 @@ function OrcTimed( oa_word, oa_opp )
 		"ice":		if( oa_dist <= 3 )
 					if( BroodReady( oa_word, oa_secs ) )
 						if( OrcTrapBeside( oa_opp, "ice", OrcArg( oa_word, 2, 3 ), OrcArg( oa_word, 3, 30 ) ) )
-							BroodSay( "pours water on the ground, and it freezes" );
+							BroodSay( OrcWords( "Ice", "pours water on the ground, and it freezes" ) );
 						endif
 						return 1;
 					endif
@@ -562,7 +643,7 @@ function OrcTimed( oa_word, oa_opp )
 		"snares":	if( oa_dist <= 3 )
 					if( BroodReady( oa_word, oa_secs ) )
 						if( OrcTrapBeside( oa_opp, "snare", OrcArg( oa_word, 2, 2 ), 60 ) )
-							BroodSay( "drops a snare" );
+							BroodSay( OrcWords( "Snares", "drops a snare" ) );
 						endif
 						return 1;
 					endif
@@ -573,14 +654,17 @@ function OrcTimed( oa_word, oa_opp )
 		"secondmouth":	if( BroodReady( oa_word, oa_secs ) )
 					return OrcSecondMouth( OrcArg( oa_word, 2, 6 ), OrcArg( oa_word, 3, 20 ) );
 				endif
-		"irongate":	oa_who := OrcFurthest( 2, 10 );
+		"irongate":	if( BroodWaits( oa_word ) )	// 2026-12-21 (review)
+					return 0;
+				endif
+				oa_who := OrcFurthest( 2, 10 );
 				if( oa_who )
 					if( BroodReady( oa_word, oa_secs ) )
 						return OrcIronGate( oa_who );
 					endif
 				endif
 		"guardstance":	if( BroodReady( oa_word, oa_secs ) )
-					BroodSay( "lifts its blade: wait!" );
+					BroodSay( OrcWords( "Guard", "lifts its blade: wait!" ) );
 					SetObjProperty( me, "#GuardUntil", ReadGameClock() + OrcArg( oa_word, 2, 4 ) );	// brooddamage.inc
 					return 1;
 				endif
@@ -670,10 +754,13 @@ function OrcTimed( oa_word, oa_opp )
 					endif
 				endif
 		"twoatonce":	return TrollTwoAtOnce();
-		"dream":	oa_who := OrcFurthest( 1, OrcArg( oa_word, 2, 12 ) );
+		"dream":	if( BroodWaits( oa_word ) )	// 2026-12-21 (review)
+					return 0;
+				endif
+				oa_who := OrcFurthest( 1, OrcArg( oa_word, 2, 12 ) );
 				if( oa_who )
 					if( BroodReady( oa_word, oa_secs ) )
-						BroodSay( "whispers, and " + oa_who.name + " grows heavy-eyed" );
+						BroodSay( OrcWords( "Dream", "whispers, and " + oa_who.name + " grows heavy-eyed" ) );
 						TrollSleep( oa_who, OrcArg( oa_word, 3, 4 ), 1, "falls asleep" );
 						return 1;
 					endif
@@ -684,6 +771,155 @@ function OrcTimed( oa_word, oa_opp )
 					endif
 				endif
 		"game":		return TrollGame( oa_opp );
+		// 2026-12-21: the predator super bosses (predatorabilities.inc)
+		"eggsacs":	if( BroodReady( oa_word, oa_secs ) )
+					return PredEggSacs();
+				endif
+		"dreadvenom":	return PredDreadVenom( oa_opp );
+		"unseen":	if( BroodReady( oa_word, oa_secs ) )
+					return PredUnseen();
+				endif
+		"swallow":	if( oa_dist <= 2 )
+					if( BroodReady( oa_word, oa_secs ) )
+						return PredSwallow( oa_opp );
+					endif
+				endif
+		"chaosswap":	if( BroodReady( oa_word, oa_secs ) )
+					return PredChaosSwap();
+				endif
+		"bloodinwater":	if( BroodReady( oa_word, oa_secs ) )
+					return PredBloodInWater();
+				endif
+		// 2026-12-21: the daemon super bosses (daemonabilities.inc)
+		"rifts":	if( BroodReady( oa_word, oa_secs ) )
+					return DaemonRifts();
+				endif
+		"virtuebane":	if( BroodReady( oa_word, oa_secs ) )
+					return DaemonVirtueBane();
+				endif
+		"doomchain":	if( BroodReady( oa_word, oa_secs ) )
+					return DaemonDoomChain();
+				endif
+		"veiltear":	if( BroodReady( oa_word, oa_secs ) )
+					return DaemonVeilTear();
+				endif
+		"standstill":	if( BroodReady( oa_word, oa_secs ) )	// 2026-12-21: not "judgement", that one is the Ophidian Justicar's
+					return DaemonJudgement();
+				endif
+		"naughty":	if( BroodReady( oa_word, oa_secs ) )
+					return DaemonNaughty();
+				endif
+		"stampede":	if( BroodReady( oa_word, oa_secs ) )
+					return DaemonStampede();
+				endif
+		"airbubble":	if( BroodReady( oa_word, oa_secs ) )
+					return DaemonAirBubble();
+				endif
+		"brambles":	if( BroodReady( oa_word, oa_secs ) )
+					return DaemonBrambles();
+				endif
+		// 2026-12-21: the undead super bosses (undeadabilities.inc)
+		"wellofsouls":	if( BroodReady( oa_word, oa_secs ) )
+					return UndeadWell();
+				endif
+		"contagion":	if( BroodReady( oa_word, oa_secs ) )
+					return UndeadContagion();
+				endif
+		"cowardice":	if( BroodReady( oa_word, oa_secs ) )
+					return UndeadCowardice();
+				endif
+		"lethe":	if( BroodReady( oa_word, oa_secs ) )
+					return UndeadLethe();
+				endif
+		"weighing":	if( BroodReady( oa_word, oa_secs ) )
+					return UndeadWeighing();
+				endif
+		"bloodmist":	if( BroodPercent() < 50 )
+					if( BroodReady( oa_word, oa_secs ) )
+						return UndeadBloodMist();
+					endif
+				endif
+		"broadsides":	if( BroodReady( oa_word, oa_secs ) )
+					return UndeadBroadsides();
+				endif
+		"gravebreath":	if( oa_dist <= OrcArg( oa_word, 2, 4 ) )
+					if( BroodReady( oa_word, oa_secs ) )
+						return UndeadGraveBreath( oa_opp );
+					endif
+				endif
+		// 2026-12-22: the gargoyles (gargoyleabilities.inc)
+		"champion":
+		"foretell":
+		"heartfire":
+		"manacle":
+		"countdown":
+		"ordanord":
+		"duststorm":
+		"longwinter":
+		"holdgate":
+		"silence":
+		"kindle":
+		"shackle":
+		"leech":
+		"cleanse":
+		"litany":
+		"mendsdead":	if( BroodReady( oa_word, oa_secs ) )
+					return GargTimed( oa_word );
+				endif
+		// 2026-12-22: the elemental bosses (elementalabilities.inc)
+		"headwind":
+		"charges":
+		"coal":
+		"thirst":
+		"remembers":
+		"orbit":
+		"openheart":
+		"sharerot":	if( BroodReady( oa_word, oa_secs ) )
+					return ElemTimed( oa_word, oa_opp );
+				endif
+		// 2026-12-22: the human super bosses (humanabilities.inc)
+		"barrels":
+		"powderkegs":
+		"joust":
+		"ninewords":
+		"threerules":
+		"latecut":
+		"quarantine":
+		"thedance":
+		"lightbeam":
+		"chessmove":
+		"thinice":
+		"minecarts":
+		"heelshadow":	if( BroodReady( oa_word, oa_secs ) )
+					return HumanTimed( oa_word, oa_opp );
+				endif
+		// 2026-12-22: the dragon super bosses (dragonabilities.inc)
+		"firerun":
+		"spinningshell":
+		"fiveholes":
+		"frozensolid":
+		"tworifts":
+		"clutch":
+		"wingbeats":
+		"baddreams":
+		"samegrave":
+		"crimsonmeteor":
+		"orbroll":
+		"thegong":
+		"threeanswers":
+		"whirlpool":
+		"thehunt":
+		"thehush":
+		"mirrorhide":
+		"thepull":	if( TypeOf( oa_dragon_timed ) == "FunctionReference" )
+					if( BroodReady( oa_word, oa_secs ) )
+						return oa_dragon_timed.call( oa_word, oa_opp );
+					endif
+				endif
+		// 2026-12-20: the plant super bosses (plantabilities.inc)
+		"seedfall":	if( BroodReady( oa_word, oa_secs ) )
+					return PlantSeedfall();
+				endif
 		// 2026-12-19: the giant tribes (giantabilities.inc)
 		"twominds":	if( BroodReady( oa_word, oa_secs ) )
 					return GiantTwoMinds( oa_opp );
@@ -718,7 +954,7 @@ function OrcHorn( oa_opp )
 		BroodSay( "whistles on its fingers" );
 		PlaySoundEffect( me, 0x0667 );
 	else
-		BroodSay( "blows its horn" );
+		BroodSay( OrcWords( "Horn", "blows its horn" ) );
 		PlaySoundEffect( me, 0x0664 );
 	endif
 	foreach oa_mob in OrcMates( OrcArg( "horn", 1, 12 ) )
@@ -899,6 +1135,7 @@ function OrcAmbush()
 	DisableMainEvents();
 	EnableEvents( SYSEVENT_ENTEREDAREA, 3 );
 	EnableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED );
+	SetObjProperty( me, "AbilityHeld", 1 );	// 2026-12-21 (review): a restart in between left it hidden for good; modsetup.inc frees it
 	me.hidden := 1;
 	var oa_ev, oa_prey := 0;
 	while( me.hidden and !oa_prey )
@@ -914,6 +1151,7 @@ function OrcAmbush()
 		endif
 	endwhile
 	me.hidden := 0;
+	EraseObjProperty( me, "AbilityHeld" );
 	DisableEvents( SYSEVENT_ENTEREDAREA );
 	EnableMainEvents();
 	if( !oa_prey )
@@ -1138,7 +1376,7 @@ function OrcRetreat( oa_opp, oa_range )
 			if( CoordinateDistance( oa_spot[1], oa_spot[2], oa_opp.x, oa_opp.y ) > 2 )
 				if( CheckLosBetween( me.x, me.y, me.z, oa_spot[1], oa_spot[2], me.z, me.realm ) )
 					if( MoveObjectToLocation( me, oa_spot[1], oa_spot[2], me.z, me.realm ) )
-						BroodSay( "jumps back" );
+						BroodSay( OrcWords( "Retreat", "jumps back" ) );
 						TurnToward( oa_opp );
 						return 1;
 					endif
@@ -1147,6 +1385,21 @@ function OrcRetreat( oa_opp, oa_range )
 		endforeach
 	endfor
 	return 0;
+
+endfunction
+
+// Stunned or asleep by a script of :orcs: (CProp #Dazed: until when, erased when it is over): no blows and no abilities. Frozen alone does not
+// stop its blows (combat.cfg AttackWhileFrozen). 2026-12-22 (review)
+function OrcDazed( oa_opp )
+
+	if( ReadGameClock() >= CInt( GetObjProperty( me, "#Dazed" ) ) )
+		return 0;
+	endif
+	SetOpponent( 0 );
+	while( ReadGameClock() < CInt( GetObjProperty( me, "#Dazed" ) ) and !me.dead )
+		Sleepms( 250 );
+	endwhile
+	return OrcStandStill( oa_opp, 0 );
 
 endfunction
 
@@ -1216,7 +1469,7 @@ endfunction
 
 function OrcAxe( oa_opp )
 
-	BroodSay( "raises its axe. Step back!" );
+	BroodSay( OrcWords( "Axe", "raises its axe. Step back!" ) );
 	SetOpponent( 0 );
 	Sleepms( 1500 );
 	if( !oa_opp or me.dead )
@@ -1236,7 +1489,7 @@ endfunction
 
 function OrcSmash( oa_opp )
 
-	BroodSay( "winds up for a blow" );
+	BroodSay( OrcWords( "Smash", "winds up for a blow" ) );
 	Sleepms( 1500 );
 	if( !oa_opp or me.dead )
 		return 1;
@@ -1252,7 +1505,7 @@ endfunction
 
 function OrcSteam()
 
-	BroodSay( "hisses" );
+	BroodSay( OrcWords( "Steam", "hisses" ) );
 	PlaySoundEffect( me, 0x0231 );
 	Sleep( 2 );
 	if( me.dead )
@@ -1269,7 +1522,7 @@ endfunction
 
 function OrcSlam()
 
-	BroodSay( "raises both fists" );
+	BroodSay( OrcWords( "Slam", "raises both fists" ) );	// 2026-12-22: its own words for the shared moves (CProps SaySlam SayGuard SayAxe SayBog SayVolley SaySnares SayIce SayNet SayWhiteout)
 	Sleepms( 1500 );
 	if( me.dead )
 		return 1;
@@ -1384,8 +1637,13 @@ function OrcVolley()
 			oa_spots.append( array{ oa_mob.x + RandomInt( 5 ) - 2, oa_mob.y + RandomInt( 5 ) - 2, oa_mob.z } );
 		endif
 	endfor
-	BroodSay( "raises his hand" );
-	Start_Script( ":broodkin:cavein", array{ me, oa_spots, me.realm, OrcArg( "volley", 2 ), OrcArg( "volley", 3 ), "look up!", 0x0F42, 0 } );
+	BroodSay( OrcWords( "Volley", "raises his hand" ) );
+	// 2026-12-22: CProp VolleyArt (and VolleyHue): what comes down, else arrows
+	var oa_falls := CInt( GetObjProperty( me, "VolleyArt" ) );
+	if( !oa_falls )
+		oa_falls := 0x0F42;
+	endif
+	Start_Script( ":broodkin:cavein", array{ me, oa_spots, me.realm, OrcArg( "volley", 2 ), OrcArg( "volley", 3 ), "look up!", oa_falls, CInt( GetObjProperty( me, "VolleyHue" ) ) } );
 	return 1;
 
 endfunction
@@ -1401,7 +1659,7 @@ endfunction
 // ------------------------------------------------------------------------------------------------ traps and weather
 function OrcNet( oa_who, oa_secs )
 
-	BroodSay( "throws a net" );
+	BroodSay( OrcWords( "Net", "throws a net" ) );
 	PlayMovingEffectXYZ( me.x, me.y, me.z + 15, oa_who.x, oa_who.y, oa_who.z, 0x0DCA, 8, 0, 0, me.realm );
 	if( GetObjProperty( oa_who, "FreeAction" ) )
 		PrintTextAbove( oa_who, "*" + oa_who.name + " slips the net*" );
@@ -1418,8 +1676,15 @@ endfunction
 
 function OrcHarpoon( oa_who )
 
-	BroodSay( "throws a harpoon on a rope" );
-	PlayMovingEffect( me, oa_who, 0x7661, 10, 0, 0 );
+	// 2026-12-22: CProp SayHarpoon, its own words (a tongue, a vine, a tentacle). Then nothing flies, unless CProp HarpoonArt names a picture.
+	BroodSay( OrcWords( "Harpoon", "throws a harpoon on a rope" ) );
+	var oa_art := 0x7661;
+	if( GetObjProperty( me, "SayHarpoon" ) )
+		oa_art := CInt( GetObjProperty( me, "HarpoonArt" ) );
+	endif
+	if( oa_art )
+		PlayMovingEffect( me, oa_who, oa_art, 10, 0, 0 );
+	endif
 	Sleepms( 400 );
 	if( !oa_who )
 		return 1;
@@ -1450,7 +1715,7 @@ function OrcBog()
 		return 0;
 	endif
 	var oa_x := oa_who.x, oa_y := oa_who.y, oa_z := oa_who.z;
-	BroodSay( "sings to the ground" );
+	BroodSay( OrcWords( "Bog", "sings to the ground" ) );
 	var oa_mark := CreateItemAtLocation( oa_x, oa_y, oa_z, 0x4000D4, 1, me.realm );
 	if( oa_mark )
 		oa_mark.color := 2207;
@@ -1534,7 +1799,11 @@ endfunction
 
 function OrcWhiteout( oa_range, oa_secs )
 
-	BroodSay( "calls the snow down" );
+	BroodSay( OrcWords( "Whiteout", "calls the snow down" ) );
+	var oa_numb := "The whiteout numbs your arms.";
+	if( GetObjProperty( me, "SayWhiteout" ) )
+		oa_numb := "Your arms go numb.";
+	endif
 	PlaySoundEffect( me, 0x0231 );
 	PlayObjectCenteredEffect( me, 0x376A, 10, 30 );
 	foreach oa_mob in BroodPlayers( oa_range )
@@ -1542,7 +1811,7 @@ function OrcWhiteout( oa_range, oa_secs )
 			SendSysMessage( oa_mob, "The campfire keeps the cold away." );
 		else
 			PlayObjectCenteredEffect( oa_mob, 0x376A, 10, 20 );
-			OrcSlow( oa_mob, ORC_SLOW_THIRD, oa_secs, "The whiteout numbs your arms." );
+			OrcSlow( oa_mob, ORC_SLOW_THIRD, oa_secs, oa_numb );
 		endif
 	endforeach
 	return 1;
@@ -1555,7 +1824,7 @@ function OrcSecondMouth( oa_range, oa_secs )
 	if( !oa_near.size() )
 		return 0;
 	endif
-	BroodSay( "howls with its other mouth" );
+	BroodSay( OrcWords( "Mouth", "howls with its other mouth" ) );
 	PlaySoundEffect( me, 0x0482 );
 	foreach oa_mob in oa_near
 		if( CInt( GetObjProperty( oa_mob, "mr" ) ) >= 4 )
@@ -1579,7 +1848,7 @@ function OrcIronGate( oa_who )
 	var oa_dx := OrcSign( oa_who.x - me.x ), oa_dy := OrcSign( oa_who.y - me.y );
 	var oa_across := ( Abs( oa_who.x - me.x ) >= Abs( oa_who.y - me.y ) );
 	var oa_n, oa_x, oa_y, oa_fence;
-	BroodSay( "shuts the gate" );
+	BroodSay( OrcWords( "Gate", "shuts the gate" ) );
 	PlaySoundEffect( oa_who, 0x00EC );
 	for( oa_n := -1; oa_n <= 1; oa_n := oa_n + 1 )
 		if( oa_across )
@@ -1630,6 +1899,7 @@ endfunction
 // Ice plates: how many have fallen is kept on the NPC, so an AI restart gives none back for free and takes none off twice.
 function OrcPlateFalls()
 
+	OrcPlatesBack();	// 2026-12-22: 30 seconds without fire count first; this hit restarted the timer before the check
 	SetObjProperty( me, "#PlatesAt", ReadGameClock() );
 	var oa_gone := CInt( GetObjProperty( me, "#PlatesGone" ) );
 	if( oa_gone >= 6 )
@@ -1638,7 +1908,7 @@ function OrcPlateFalls()
 	SetObjProperty( me, "#PlatesGone", oa_gone + 1 );
 	me.ar_mod := CInt( me.ar_mod ) - 25;
 	PlaySoundEffect( me, 0x003F );
-	BroodSay( "loses a plate of ice" );
+	BroodSay( OrcWords( "Plate", "loses a plate of ice" ) );
 	return 1;
 
 endfunction
@@ -1654,7 +1924,7 @@ function OrcPlatesBack()
 	endif
 	EraseObjProperty( me, "#PlatesGone" );
 	me.ar_mod := CInt( me.ar_mod ) + 25 * oa_gone;
-	BroodSay( "freezes over again" );
+	BroodSay( OrcWords( "Plates", "freezes over again" ) );
 	return 1;
 
 endfunction
@@ -1689,7 +1959,7 @@ function OrcDuel( oa_opp )
 	endif
 	SetObjProperty( me, "#Duel", array{ oa_opp.serial, ReadGameClock() + OrcArg( "duel", 2, 20 ) } );
 	BroodSay( "bows to " + oa_opp.name );
-	SendSysMessage( oa_opp, "You are challenged to a duel: for 20 seconds it fights only you, and only you can really hurt it.", FONT_BOLD, 2601 );
+	SendSysMessage( oa_opp, "You are challenged to a duel: for " + CStr( OrcArg( "duel", 2, 20 ) ) + " seconds it fights only you, and only you can really hurt it.", FONT_BOLD, 3871 );
 	return 1;
 
 endfunction
@@ -2055,7 +2325,7 @@ function OrcChampions()
 	if( !CInt( GetObjProperty( me, "ChampionStage" ) ) )
 		return 0;
 	endif
-	if( BroodHelpers( "clanchampion" ).size() )
+	if( BroodKept( "clanchampion" ).size() )	// 2026-12-22 (review)
 		SetObjProperty( me, "#BroodTake", 50 );
 	elseif( GetObjProperty( me, "#BroodTake" ) )
 		EraseObjProperty( me, "#BroodTake" );
@@ -2112,12 +2382,15 @@ function OrcWolfChief()
 	if( !CInt( GetObjProperty( me, "WolfStage" ) ) )
 		return 0;
 	endif
-	if( BroodHelpers( "yarraswolf" ).size() )
-		SetObjProperty( me, "#HpFloor", ReadGameClock() + 4 );	// brooddamage.inc
+	var oa_kept := BroodKept( "yarraswolf" );	// 2026-12-22 (review)
+	if( oa_kept.size() )
+		SetObjProperty( me, "#HpFloor", ReadGameClock() + 4 );	// orcdamage.inc
+		SetObjProperty( me, "#HpFloorBy", CInt( oa_kept[1].serial ) );	// 2026-12-23: and for as long as this one lives
 		EraseObjProperty( me, "#WolfFell" );
 		return 1;
 	endif
 	EraseObjProperty( me, "#HpFloor" );
+	EraseObjProperty( me, "#HpFloorBy" );
 	var oa_fell := CInt( GetObjProperty( me, "#WolfFell" ) );
 	if( !oa_fell )
 		SetObjProperty( me, "#WolfFell", ReadGameClock() );
@@ -2206,6 +2479,12 @@ function OrcCopies()
 		var oa_copy := BroodHelper( "voicecopy", oa_x + RandomInt( 5 ) - 2, oa_y + RandomInt( 5 ) - 2, me.z );
 		if( oa_copy )
 			SetName( oa_copy, me.name );
+			if( GetObjProperty( me, "CopyLook" ) )	// 2026-12-21: the Prismatic Horde Daemon: its own body in another colour
+				var oa_hues := array{ 33, 1266, 3060, 2006, 3001 };
+				oa_copy.graphic := me.graphic;
+				oa_copy.color := oa_hues[RandomInt( oa_hues.size() ) + 1];
+				SetObjProperty( oa_copy, "Type", GetObjProperty( me, "Type" ) );
+			endif
 			SetHp( oa_copy, Max( 1, CInt( GetMaxHp( oa_copy ) * BroodPercent() / 100 ) ) );
 		endif
 	endfor
@@ -2221,7 +2500,7 @@ function OrcCopiesCheck()
 	if( !oa_until )
 		return 0;
 	endif
-	var oa_left := BroodHelpers( "voicecopy" );
+	var oa_left := BroodKept( "voicecopy" );	// 2026-12-22 (review)
 	if( ReadGameClock() >= oa_until )
 		foreach oa_copy in oa_left
 			SetObjProperty( oa_copy, "guardkill", 1 );
@@ -2231,7 +2510,7 @@ function OrcCopiesCheck()
 	elseif( oa_left.size() )
 		return 1;
 	else
-		BroodSay( "chokes on its own voice" );
+		BroodSay( OrcWords( "Copied", "chokes on its own voice" ) );
 		SetObjProperty( me, "#lastbreath", ReadGameClock() + 5 );	// no spells
 		SetObjProperty( me, "#NoCasting", ReadGameClock() + 5 );	// nor healing itself
 	endif
@@ -2328,7 +2607,7 @@ function OrcAsterion( oa_opp )
 		endif
 		return 1;
 	endif
-	if( OrcStuck() )
+	if( OrcStuck() or BroodWaits( "asterioncharge" ) )	// 2026-12-21 (review)
 		return 0;
 	endif
 	var oa_who := OrcFurthest( 1, 10 );	// somebody alone beside him is the furthest too

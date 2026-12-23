@@ -218,12 +218,24 @@ program use_magicfish( who, fish )
 
 					var script := elem.Script;
 
-					// the pre-checks passed: the scroll is used up now, the spell script gets the item
-					subtractamount(fish, 1);
-					Start_Script(":spells:"+script, {who, spellid, fish} );
+					// 2026-12-21 (review): as spells:scroll.src does. A Teleport that refused at once left the options on the
+					// player, and the next spell was free; they go now, and the scroll is only used up when the cast began.
+					// The spell script gets 1 for "from a fish": the last scroll of a pile was gone before it could look.
+					var spell_process := Start_Script(":spells:"+script, {who, spellid, 1} );
+					var reached_cast := 0;
+					if( !spell_process.errortext )
+						reached_cast := ScrollSpellReachedCast( who, spell_process );
+					endif
 
-					SleepMS(spelldelay);
-					DELAY_BETWEEN_FISH := teleport_delay;
+					if( reached_cast )
+						subtractamount(fish, 1);
+						SleepMS(spelldelay);
+						DELAY_BETWEEN_FISH := teleport_delay;
+					else
+						EraseObjProperty( who, CASTINGOPT_PROP_NAME );
+						refused := 1;
+						quiet := 1;
+					endif
 				endif
 		    44:	// invisibility
 				SetObjProperty(who, "StealthCD", ReadGameClock()+10);

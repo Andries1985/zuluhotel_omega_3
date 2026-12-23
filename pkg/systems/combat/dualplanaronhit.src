@@ -33,7 +33,8 @@ program dualplanaronhit( parms )
 	// The special paralyze/astral-storm effect only procs at ChanceOfEffect, and only
 	// if it isn't already active on the target. Physical damage below always applies
 	// regardless, matching every other on-hit script's convention.
-	var proc := (RandomDiceStr("1d100") <= chance) && (GetObjProperty( targ , "Windsbreath" ) != 1);
+	// 2026-12-21 (review): the mark is now the time the hold ends. A plain 1 stayed for good when the victim logged off during it.
+	var proc := (RandomDiceStr("1d100") <= chance) && (ReadGameClock() >= CInt( GetObjProperty( targ , "#Windsbreath" ) ));
 
 	if(proc)
 		if( basedamage != rawdamage )
@@ -49,7 +50,9 @@ program dualplanaronhit( parms )
 	ApplyTheDamage( defender , attacker , rawdamage );
 
 	if(proc)
-		SetObjProperty( targ , "Windsbreath" , 1 );
+		// longer than any hold (7 seconds); erased at the end of this one
+		SetObjProperty( targ , "#Windsbreath" , ReadGameClock() + 10 );
+		EraseObjProperty( targ , "Windsbreath" );	// 2026-12-21 (review): the old mark, saved on some characters
 
 		var wasfrozen := 0;
 		if (targ.frozen == 1)
@@ -110,7 +113,7 @@ program dualplanaronhit( parms )
 		targ.SetParalyzed(0);
 		BuffOff(targ,"paralyze");
 		IncRevision(targ);
-		EraseObjProperty( targ , "Windsbreath" );
+		EraseObjProperty( targ , "#Windsbreath" );
 	endif
 
 endprogram

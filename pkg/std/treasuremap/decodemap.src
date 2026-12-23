@@ -18,6 +18,7 @@ use cfgfile;
 
 include "include/attributes";
 include "include/client";
+include "include/mapfacets";
 include "include/objtype";
 include "include/random";
 include "include/difficulty";
@@ -89,15 +90,29 @@ endfunction
 
 function CreateTreasureMap( character , oldmap , maplevel);
 
+	// 2026-12-21 (review): the new map comes first, at the player's feet when the backpack is full (it was lost)
+	var at_feet := 0;
+	var map := CreateItemInBackpack( character , UOBJ_MAP2 , 1 );
+	if( !map )
+		map := CreateItemAtLocation( character.x , character.y , character.z , UOBJ_MAP2 , 1 , character.realm );
+		at_feet := 1;
+	endif
+	if( !map )
+		SendSysmessage( character , "Your backpack is full." );
+		return 0;
+	endif
+
 	var sub := SubtractAmount( oldmap, 1 );
 	if(!sub)
+		DestroyItem( map );
 		SendSysmessage( character , "Canceled" );
 		return 0;
 	endif
 
 	SendSysmessage( character , "You successfully decode the map!" );
-	
-	var map := CreateItemInBackpack( character , UOBJ_MAP2 , 1 );
+	if( at_feet )
+		SendSysmessage( character , "Your backpack is full, the map is at your feet." );
+	endif
 
 	SetObjProperty( map , "level" , maplevel );
 	SetObjProperty( map , "decoder" , character.serial );
@@ -122,23 +137,13 @@ function SetTreasureCoords( map, maplevel );
 	var z := GetConfigInt( elem , "Z" );
 	var r := GetConfigString ( elem , "R" );
 
-	var FacetNum := 0;
-	case( r )
-		"britannia":		FacetNum := 0;
-		"britannia_alt":	FacetNum := 1;
-		"ilshenar":			FacetNum := 2;
-		"malas":			FacetNum := 3;
-		"tokuno":			FacetNum := 4;
-		"termur":			FacetNum := 5;
-	endcase
-
 	SetObjProperty( map , "chestx" , x );
 	SetObjProperty( map , "chesty" , y );
 	SetObjProperty( map , "chestz" , z );
 	SetObjProperty( map , "chestr" , r );
 
 	SetName( map , "a " + r + " treasure map lvl" + maplevel );
-	map.facetid := FacetNum;
+	map.facetid := MapFacetId( r );
 
 	if( x < 265 )
 	   map.xwest := 0;

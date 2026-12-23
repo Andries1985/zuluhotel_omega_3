@@ -67,6 +67,9 @@ program cast_teleport( parms, spell_id )
 		endif
 	endif
 	
+	if( !caster )
+		return;		// 2026-12-22: the monster died while its spell was on the way: nothing happens (as before), no console error
+	endif
 	Bx:=caster.x;
 	By:=caster.y;
 	Bz:=caster.z;
@@ -84,6 +87,10 @@ program cast_teleport( parms, spell_id )
 
 	var multi := GetStandingHeight( caster.x, caster.y, caster.z, caster.realm ).multi;
 	if( multi )
+		// 2026-12-22: this and the check on the target spot below ended without a word.
+		if( !caster.isa(POLCLASS_NPC) )
+			SendSysMessage( caster, "You cannot teleport from a house or a boat." );
+		endif
 		return;
 	endif
 
@@ -106,6 +113,9 @@ program cast_teleport( parms, spell_id )
 
 	multi := GetStandingHeight( where.x, where.y, where.z, caster.realm ).multi;
 	if( multi )
+		if( !caster.isa(POLCLASS_NPC) )
+			SendSysMessage( caster, "You cannot teleport there." );
+		endif
 		return;
 	endif
 

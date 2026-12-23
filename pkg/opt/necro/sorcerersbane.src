@@ -79,6 +79,9 @@ program sorcerersbane( parms )
 	var dmg := CalcSpellDamage( caster ,cast_on , circle );
 	ApplyElementalDamage( caster , cast_on , circle , Cint( dmg / 2 ) , element1 );
 	
+	if( !caster )
+		return;		// 2026-12-22: the monster died while its spell was on the way: no mana is stolen (as before), no console error
+	endif
 	var stolen := Resisted( caster , cast_on , circle , ModifyWithMagicEfficiency( caster , GetMana(cast_on) ) );
 	stolen := Cint( stolen / ClasseBonus( cast_on , CLASSEID_MAGE ) );
 

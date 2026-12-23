@@ -70,8 +70,15 @@ program StaticSignListener(sign)
 	sign.RegisterBanWatch();
 	RegisterForSpeechEvents(sign, 30);
 	footage := sign.GetFootage();
+	// 2026-12-21 (review): the upkeep below runs every 2 minutes and no more for every line spoken nearby. Only the
+	// time that is left is waited for, so talk can't put it off.
+	var next_upkeep := ReadGameClock() + 120;
 	while(sign)
-		var ev := wait_for_event(120);
+		var wait_left := next_upkeep - ReadGameClock();
+		if(wait_left < 0)
+			wait_left := 0;
+		endif
+		var ev := wait_for_event(wait_left);
 		if(ev)
 			SHDebug("Speech event source=" + ev.source.serial + " text='" + ev.text + "'");
 			if(sign.IsObjectInsideHouse(ev.source))
@@ -80,6 +87,11 @@ program StaticSignListener(sign)
 				SHDebug("Ignored speech: source outside house sign=" + sign.serial);
 			endif
 		endif
+		if(ReadGameClock() < next_upkeep)
+			cleareventque();
+			continue;
+		endif
+		next_upkeep := ReadGameClock() + 120;
 		// 2026-12-15: a house that is for sale has nobody to keep it up and can't decay;
 		// it used to "decay" again every two minutes.
 		if(GetObjProperty(sign, "NewHouse"))

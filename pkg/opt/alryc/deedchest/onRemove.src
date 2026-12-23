@@ -1,0 +1,28 @@
+// 2026-12-23: refills the house deed chest and its bags (.housedeeds): a deed that was taken out is replaced at once.
+// The engine runs this after the item has left the container.
+use uo;
+use basic;
+use basicio;
+
+program onRemove(unused mobile, container, item)
+
+	var objtype := item.objtype;
+	// A bag that staff move out is not a deed.
+	if (item.isa(POLCLASS_CONTAINER))
+		return 1;
+	endif
+
+	// A deed that was put back or bounced back is still there, so they can't pile up.
+	foreach thing in EnumerateItemsInContainer(container)
+		if (thing.objtype == objtype)
+			return 1;
+		endif
+	endforeach
+
+	var deed := CreateItemInContainer(container, objtype, 1);
+	if (!deed)
+		Print("House deed chest: couldn't put back " + Hex(objtype) + ": " + deed.errortext);
+	endif
+	return 1;
+
+endprogram

@@ -140,7 +140,8 @@ function ApplyMaterialProperties(byref product_desc, material, is_exceptional, c
 		if (material_desc.Bane)	// 2026-12-15: "Bane Holy" etc. on an ore (hitscriptinc.inc GetBaneMultiplier)
 			product_desc.CProps.insert("Bane",material_desc.Bane);
 		endif
-	elseif(product_desc.ar)
+	// 2026-12-22: plain cloth and a few other materials have no entry in the craft config (logged a script error).
+	elseif(product_desc.ar && material_desc)
 		foreach cprop in GetConfigStringArray( material_desc , "CProp" );
 			var split_prop := SplitWords( cprop );
 			var prop_name := split_prop[1];

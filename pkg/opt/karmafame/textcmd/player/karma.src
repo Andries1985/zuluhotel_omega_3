@@ -69,7 +69,7 @@ program textcmd_karma( who )
 				endif
 			endif
 			if (title == title2)
-				chue := 2799;
+				chue := 4553;
 			else
 				chue := 0;
 			endif
@@ -88,7 +88,7 @@ program textcmd_karma( who )
 				endif
 			endif
 			if (title == title2)
-				chue := 2799;
+				chue := 4553;
 			else
 				chue := 0;
 			endif
@@ -107,7 +107,7 @@ program textcmd_karma( who )
 				endif
 			endif
 			if (title == title2)
-				chue := 2799;
+				chue := 4553;
 			else
 				chue := 0;
 			endif
@@ -126,7 +126,7 @@ program textcmd_karma( who )
 				endif
 			endif
 			if (title == title2)
-				chue := 2799;
+				chue := 4553;
 			else
 				chue := 0;
 			endif
@@ -145,7 +145,7 @@ program textcmd_karma( who )
 				endif
 			endif
 			if (title == title2)
-				chue := 2799;
+				chue := 4553;
 			else
 				chue := 0;
 			endif
@@ -157,7 +157,7 @@ program textcmd_karma( who )
 	endfor
 	SetFame(who, fame);
 	SetKarma(who, karma);
-	SendSysmessage( who , "Karma : "+ karma + ", Fame :"+ fame, 3, 2799);
+	SendSysmessage( who , "Karma : "+ karma + ", Fame :"+ fame, 3, 4553);
 	GFSendGump(who, gump);
 
 endprogram

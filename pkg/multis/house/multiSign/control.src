@@ -16,6 +16,7 @@ include "include/furnituredeed";
 include "include/omegacache_utils";
 include ":guilds:include/guildconstants";
 include ":guilds:items/guildstone/companions";
+include ":houseExtras:settings";
 
 program SignListener(sign)
 	var house := GetObjProperty(sign, "houseserial");
@@ -451,6 +452,15 @@ function demolish(sign)
 		foreach thing in ListObjectsInBox(entry[1], entry[2], entry[3], entry[4], entry[5],entry[6], house.realm)
 			itemlist.append(thing);
 		endforeach
+	endforeach
+	// 2026-12-21 (review): as a custom house does when it decays. Vendors close and pay their owner; they and the
+	// house teleporters used to stay behind.
+	CloseVendorsInHouse(sign);
+	var last_owner := SystemFindObjectBySerial(CInt(GetObjProperty(sign, "ownerserial")), SYSFIND_SEARCH_OFFLINE_MOBILES);
+	foreach thing in itemlist
+		if(thing.objtype == 0x15000)
+			DemolishTeleporter(thing, last_owner);
+		endif
 	endforeach
 	var builtdeed := GetObjProperty(house, "builtdeed");
 	if(builtdeed)

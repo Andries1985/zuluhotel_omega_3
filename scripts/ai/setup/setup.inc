@@ -93,6 +93,15 @@ if (!me.backpack)
 		endif
 	endif
 
+	// 2026-12-21: worn gear shows but is never looted: CProp WornNoLoot marks every worn item noloot (misc/death destroys noloot items)
+	if( GetObjProperty( me, "WornNoLoot" ) )
+		foreach wnl_item in ListEquippedItems( me )
+			if( wnl_item != me.backpack )
+				SetObjProperty( wnl_item, "noloot", 1 );
+			endif
+		endforeach
+	endif
+
 	// MagicalEquip(me);
 
 endif
@@ -127,6 +136,6 @@ if( TFR_Race( me ) )	// 2026-12-19: keeps a townsperson's race body (elf, gargoy
 	TFR_SetBody( me );
 elseif ((me.graphic == 400) or (me.graphic == 401))
 	me.graphic := 400 + me.gender;
-else
+elseif( !GetObjProperty( me, "EitherSex" ) and !GetObjProperty( me, "TwoShapes" ) )	// 2026-12-22: a dressed gargoyle or human keeps the body modsetup.inc gave it, man or woman; the First Wolf the shape he is in
 	me.graphic := me.trueobjtype;
 endif

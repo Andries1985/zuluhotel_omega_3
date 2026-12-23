@@ -23,6 +23,34 @@ program Install()
 
 endprogram
 
+// 1 for the box a vendor sells from. NPC merchants use a storage bag; a player vendor uses plain
+// 0xE7C boxes named "<vendor serial> FS", "PB" or "1C" (2026-12-22: those were missed).
+function IsVendorStock( box )
+
+	if ( !box )
+		return 0;
+	endif
+	if ( box.objtype == 0x1966A )
+		return 1;
+	endif
+	if ( box.objtype != 0xE7C )
+		return 0;
+	endif
+	if ( box.container )
+		return 0;
+	endif
+
+	var words := SplitWords( box.name );
+	if ( words.size() != 2 )
+		return 0;
+	endif
+	if ( !CInt( words[1] ) )
+		return 0;
+	endif
+	return ( words[2] in array{ "FS", "PB", "1C" } );
+
+endfunction
+
 exported function MegaCliloc( who, byref packet )
 	var xObject := SystemFindObjectBySerial(packet.GetInt32(OFFSET_OBJECT_SERIAL));
 
@@ -32,7 +60,7 @@ exported function MegaCliloc( who, byref packet )
 		var Object_Name;
 		var xContainer := xObject.container;
 		// If the item is in a Vendor Storage Bag, use the singular description. Otherwise, use the plural description.
-		if ( xContainer && xContainer.objtype == 0x1966A )
+		if ( IsVendorStock( xContainer ) )
 			// Vendor Storage Bag, Singular Description
 			Object_Name := FormatItemDescription(xObject.name, 1, xObject.name_suffix);
 		else

@@ -82,7 +82,7 @@ program oncreate(who,skillids)
     else
         SendSysMessage(who, "Please read the rules and then walk into a racegate in order to start playing.", 3, 67);
         sleep(2);
-        SendSysMessage(who, "Do not forget to use the boost stone in front of you!", 3, 2595);
+        SendSysMessage(who, "Do not forget to use the boost stone in front of you!", 3, 4372);
     endif
 
     // For the hair system

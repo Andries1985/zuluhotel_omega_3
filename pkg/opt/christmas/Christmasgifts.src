@@ -43,8 +43,14 @@ program santaman(who, santa)
 		SleepMS(500);
 		PrintTextAbovePrivate(santa, "Here have some coal.", who);
 		var coal := CreateItemInBackpack(who, 0x3C52);
+		// 2026-12-21 (review): nothing given = no cooldown
+		if(!coal)
+			EraseObjProperty(who, "GiftedAlready");
+			SendSysMessage(who, "Your backpack is full. Make some room and ask again.");
+			return;
+		endif
 		coal.name := "Coal";
-		coal.color := 2732;
+		coal.color := 3021;
 	else
 		var presentType := random(3);
 		Case (presentType)
@@ -55,7 +61,11 @@ program santaman(who, santa)
 		PrintTextAbovePrivate(santa, "Looks like you have been a good kid!", who);
 		SleepMS(500);
 		PrintTextAbovePrivate(santa, "Here have a present.", who);
-		CreateItemInBackpack(who, presentType);
+		// 2026-12-21 (review): a full backpack cost the player the present and the whole cooldown
+		if(!CreateItemInBackpack(who, presentType))
+			EraseObjProperty(who, "GiftedAlready");
+			SendSysMessage(who, "Your backpack is full. Make some room and ask again.");
+		endif
 	endif
 	return;
 endprogram

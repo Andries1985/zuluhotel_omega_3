@@ -5,6 +5,14 @@ use uo;
 program textcmd_unloadcfg( who, filename )
 
 	var res := UnloadConfigFile( filename );
+
+	// 2026-12-21 (review): the area lists built from areas.cfg are shared (areapolicy.inc), so drop them too
+	foreach prop_name in ( GetGlobalPropertyNames() )
+		if( prop_name[1,12] == "#AreaParsed_" )
+			EraseGlobalProperty( prop_name );
+		endif
+	endforeach
+
 	if (res == error)
 		SendSysMessage( who, "Error unloading config file: " + res.errortext );
 	elseif (res < 0)

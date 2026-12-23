@@ -10,7 +10,8 @@ var colour := guild.getprop(GUILD_COLOUR);
 
 // an entwined uniform
 if (!GetObjProperty(uniform, "GuildUniform"))
-	UnEntwine(who, uniform);
+	// 2026-12-21 (review): 1 = a player's click, so a uniform that is not the clicker's is destroyed instead of taken
+	UnEntwine(who, uniform, 1);
 	PrintTextAbovePrivate(who, "*Clothing Unentwined*",who, 3, 53);
 // Regular non entwined
 else

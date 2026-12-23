@@ -43,6 +43,13 @@ program cast_wraithform( parms )
 			return;
 		endif
 
+		// 2026-12-21 (review): an armor buff (or a form already on) refuses the form; say so before any mana is spent, as Liche does
+		if( !CanModNoConflict( caster, "poly" ) )
+			SendSysMessage( caster , "Another buff you are under conflicts with that form." );
+			EraseObjProperty( caster , "#Casting" );
+			return;
+		endif
+
 		if( TryToCast( caster, SPELLID_WRAITHFORM ) != SUCCESS )
 			EraseObjProperty( caster , "#Casting" );
 			return;

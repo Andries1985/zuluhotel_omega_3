@@ -12,13 +12,13 @@ const TYPE_PENALTY 		:= 1;
 function repair_item( character, item, skillid )
 
 	if(!IsInContainer( character.backpack , item ))
-		SendSysmessage( character, "That item has to be in your backpack.", FONT_NORMAL, 2595);
+		SendSysmessage( character, "That item has to be in your backpack.", FONT_NORMAL, 4372);
 		return 0;
 	endif
 
 	//Check if the item is damaged
 	if( item.hp == item.maxhp )
-		SendSysMessage( character, "That item is in perfect condition already.", FONT_NORMAL, 2595);
+		SendSysMessage( character, "That item is in perfect condition already.", FONT_NORMAL, 4372);
 		return 0;
 	endif
 
@@ -47,45 +47,45 @@ function repair_item( character, item, skillid )
 	var armslore 	:= GetEffectiveSkill( character, SKILLID_ARMSLORE );
 	//Check if you have a chance to repair it
 	if( armslore < Min(to_repair,150))
-		SendSysMessage( character, "You don't know enough about Arms to repair such extensive damage!", FONT_NORMAL, 2595);
+		SendSysMessage( character, "You don't know enough about Arms to repair such extensive damage!", FONT_NORMAL, 4372);
 		return 0;
 	endif
 
 	SendSysMessage( character, "Select the material to use for repairs.", FONT_NORMAL, TEXT_COLOR);
 	var material := Target( character , TGTOPT_CHECK_LOS );
 	if( !material )
-		SendSysmessage( character, "Canceled", FONT_NORMAL, 2595);
+		SendSysmessage( character, "Canceled", FONT_NORMAL, 4372);
 		return 0;
 	elseif( !Accessible( character , material ) )
-		SendSysMessage( character , "You can't reach that.", FONT_NORMAL, 2595);
+		SendSysMessage( character , "You can't reach that.", FONT_NORMAL, 4372);
 		return 0;
 	elseif( !IsInContainer( character.backpack , material ) )
-		SendSysmessage( character, "That item has to be in your backpack.", FONT_NORMAL, 2595);
+		SendSysmessage( character, "That item has to be in your backpack.", FONT_NORMAL, 4372);
 		return 0;
 	endif
 	var material_cfg;
 	case (skillid)
 		SKILLID_CARPENTRY:
 			if(!IsLog(material))
-				SendSysmessage( character, "You need logs to repair wooden items.", FONT_NORMAL, 2595);
+				SendSysmessage( character, "You need logs to repair wooden items.", FONT_NORMAL, 4372);
 				return 0;
 			endif
 			material_cfg := ReadConfigFile( ":carpentry:carpentry" );
 		SKILLID_BLACKSMITHY:
 			if(!IsIngot(material))
-				SendSysmessage( character, "You need ingots to repair metal items.", FONT_NORMAL, 2595);
+				SendSysmessage( character, "You need ingots to repair metal items.", FONT_NORMAL, 4372);
 				return 0;
 			endif
 			material_cfg := ReadConfigFile( ":blacksmithy:blacksmithy" );
 		SKILLID_TAILORING:
 			if(!IsHide(material.objtype))
-				SendSysmessage( character, "You need hides to repair tailored items.", FONT_NORMAL, 2595);
+				SendSysmessage( character, "You need hides to repair tailored items.", FONT_NORMAL, 4372);
 				return 0;
 			endif
 			material_cfg := ReadConfigFile( ":tailoring:tailoring" );
 		SKILLID_BOWCRAFT:
 			if(!IsLog(material))
-				SendSysmessage( character, "You need logs to repair wooden items.", FONT_NORMAL, 2595);
+				SendSysmessage( character, "You need logs to repair wooden items.", FONT_NORMAL, 4372);
 				return 0;
 			endif
 			material_cfg := ReadConfigFile( ":carpentry:carpentry" );
@@ -137,10 +137,10 @@ function repair_item( character, item, skillid )
 		//Damage item by another 30%, reduce 5% per crafter level
 		item.hp := CInt(item.hp * (1-0.05*(6-crafter_level)));
 		if( item.hp < 1 )
-			SendSysMessage( character, "You fail and destroy the item", FONT_NORMAL, 2595 );
+			SendSysMessage( character, "You fail and destroy the item", FONT_NORMAL, 4372 );
 			DestroyTheItem( character, item );
 		else
-			SendSysMessage( character, "You fail in your repairing attempt and damage the item!" , FONT_NORMAL, 2595);
+			SendSysMessage( character, "You fail in your repairing attempt and damage the item!" , FONT_NORMAL, 4372);
 		endif
 	endif
 	IncRevision(item);

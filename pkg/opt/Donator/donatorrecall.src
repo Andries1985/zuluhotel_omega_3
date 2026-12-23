@@ -12,6 +12,9 @@ Use uo;
 include ":mdgumps:include/gumps";
 include ":mdgumps:include/gumps_ex";
 include "include/attributes";
+// 2026-12-21 (review): Jailcheck and IsForbiddenAreaToRecallFrom
+include "include/jailcheck";
+include "include/areas";
 
 //seconds
 var TELE_TIME := 5;
@@ -74,6 +77,8 @@ if (who.cmdlevel > 1)
 		var where := TargetCoordinates(who);
 		if (!where)
 			SendSysMessage(who, "Cancelled.");
+			// 2026-12-21 (review): cancelling went on and stored an empty destination, which broke the stone
+			return 1;
 		endif
 		SetObjProperty(stone, "Destination", {where.x, where.y, where.z, where.realm});
 		SendSysMessage(who, "Stones destination updated.", 3, 53);
@@ -98,6 +103,14 @@ endif
 if (dest[1] == who.x && dest[2] == who.y && dest[4] == who.realm)
 	SendSysMessage(who, "You are already at the stones destination point.");
 	return 0;
+endif
+
+// 2026-12-21 (review): not out of jail, nor from where the recall spell is refused (staff may)
+if (!who.cmdlevel)
+	if (Jailcheck(who) || IsForbiddenAreaToRecallFrom(who))
+		SendSysMessage(who, "You can't recall from here.", 3, 33);
+		return 0;
+	endif
 endif
 
 PrintTextAbove(who, "*Donator recall stone activated*", 3, 53);

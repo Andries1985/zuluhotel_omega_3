@@ -50,6 +50,23 @@ function AP_RankAllows(staff, mob)
 	return 1;
 endfunction
 
+// 2026-12-21 (review): the highest staff level on an account, its default level and all 7 characters counted, for
+// actions that hit the whole account: a level 0 character of a staff member is no way round the rank rule.
+function AP_AccountLevel(account)
+	if(!account)
+		return 0;
+	endif
+	var highest := CInt(account.defaultcmdlevel);
+	var slot;
+	for(slot := 1; slot <= 7; slot := slot + 1)
+		var char_level := CInt(account.GetCharacter(slot).cmdlevel);
+		if(char_level > highest)
+			highest := char_level;
+		endif
+	endfor
+	return highest;
+endfunction
+
 // The account of a character, online or offline. 0 for NPCs.
 function AP_AccountOf(mob)
 	if(!mob or mob.npctemplate)

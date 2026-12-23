@@ -213,9 +213,8 @@ endfunction
 
 function DoSkillAdvance(who,it)
 
-	if( GetObjProperty( it , "EquippedAlready" ))
-		return 0;
-	endif
+	// 2026-12-21 (review): no EquippedAlready check here. The engine does not save the skill mod, and at a
+	// restart this script runs again for every worn item; the total below is worked out fresh each time.
 
 	// The skillID that is a prop on the item
 	var skillnum := GetObjProperty(it,"skilladv"); 
@@ -507,9 +506,9 @@ function EquipStaffRobe( who, item )
 			return 0;
 			
 		1:	if( GetObjProperty( who, "head" ) )
-				item.color := 0x0796;
+				item.color := 0x0c64;
 			else
-				item.color := 0x07AB;
+				item.color := 0x0C67;
 			endif
 			SetBaseStrength(who, 100);
 			SetBaseDexterity(who, 100);
@@ -520,9 +519,9 @@ function EquipStaffRobe( who, item )
 			return 1;
 
 		2:	if( GetObjProperty( who, "head" ) )
-				item.color := 0x078A;
+				item.color := 0x0C62;
 			else
-				item.color := 0x0795;
+				item.color := 0x0c63;
 			endif
 			SetBaseStrength(who, 100);
 			SetBaseDexterity(who, 100);
@@ -533,9 +532,9 @@ function EquipStaffRobe( who, item )
 			return 1;
 			
 		3:	if( GetObjProperty( who, "head" ) )
-				item.color := 0x079E;
+				item.color := 0x0C66;
 			else
-				item.color := 0x0799;
+				item.color := 0x0bdd;
 			endif
 			SetBaseStrength(who, 100);
 			SetBaseDexterity(who, 100);
@@ -546,9 +545,9 @@ function EquipStaffRobe( who, item )
 			return 1;
 			
 		4:	if( GetObjProperty( who, "head" ) )
-				item.color := 0x07A1;
+				item.color := 0x0BFB;
 			else
-				item.color := 0x0aac;
+				item.color := 0x0bcd;
 			endif
 			SetBaseStrength(who, 6000);
 			SetBaseDexterity(who, 6000);
@@ -556,9 +555,9 @@ function EquipStaffRobe( who, item )
 			return 1;
 
 		5:	if( GetObjProperty( who, "head" ) )
-				item.color := 0x079B;
+				item.color := 0x0C65;
 			else
-				item.color := 2473;
+				item.color := 3135;
 			endif
 			SetBaseStrength(who, 6000);
 			SetBaseDexterity(who, 6000);

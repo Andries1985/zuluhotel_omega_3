@@ -1,0 +1,53 @@
+// wingbeats.src -- the Midnight Wyrm's ring of black fire (2026-12-22, Dragonkin designer; dragonabilities.inc, word wingbeats). For secs seconds a square
+// ring 10 tiles from where he stood burns whoever is in it or past it (up to 14 tiles) for lo-hi a second. At 3, 6 and 9 seconds he beats his wings: everyone
+// within 9 tiles is thrown 4 tiles away from him. parms: array{ the Wyrm, secs, lo, hi }
+
+use uo;
+use os;
+use util;
+use math;
+
+include "include/orchurt";
+include ":orcs:include/strikes";
+
+program wingbeats( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var wb_by := parms[1], wb_n, wb_i;
+	if( !wb_by )
+		return 0;
+	endif
+	var wb_x := wb_by.x, wb_y := wb_by.y, wb_z := wb_by.z, wb_realm := wb_by.realm;
+	for( wb_n := 1; wb_n <= CInt( parms[2] ); wb_n := wb_n + 1 )
+		for( wb_i := -10; wb_i <= 10; wb_i := wb_i + 2 )
+			foreach wb_tile in ( array{ array{ wb_i, -10 }, array{ wb_i, 10 }, array{ -10, wb_i }, array{ 10, wb_i } } )
+				var wb_info := GetStandingHeight( wb_x + wb_tile[1], wb_y + wb_tile[2], wb_z, wb_realm );
+				if( wb_info )
+					PlayStationaryEffectEx( wb_x + wb_tile[1], wb_y + wb_tile[2], wb_info.z, wb_realm, 0x3709, 10, 25, 1109 );
+				endif
+			endforeach
+		endfor
+		if( wb_n % 3 == 2 )
+			PrintTextAbove( wb_by, "*spreads his wings*" );
+		endif
+		Sleep( 1 );
+		if( !StrikeAlive( wb_by ) )
+			return 0;
+		endif
+		if( wb_n % 3 == 0 )
+			PrintTextAbove( wb_by, "*beats his wings!*" );
+			PlaySoundEffect( wb_by, 0x02D2 );
+			foreach wb_mob in OrcReached( wb_by.x, wb_by.y, wb_by.z, 9, wb_realm, 0, 0 )
+				OrcPush( wb_mob, wb_by.x, wb_by.y, 4 );
+			endforeach
+		endif
+		foreach wb_mob in OrcReached( wb_x, wb_y, wb_z, 14, wb_realm, 0, 0 )
+			if( CoordinateDistance( wb_x, wb_y, wb_mob.x, wb_mob.y ) >= 10 )
+				PlayObjectCenteredEffectEx( wb_mob, 0x3709, 10, 15, 1109 );
+				OrcHurt( wb_mob, wb_by, parms[3], parms[4], "Fire" );
+			endif
+		endforeach
+	endfor
+	return 1;
+
+endprogram

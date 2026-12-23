@@ -322,7 +322,10 @@ function GetPrize()
     name := "Aquarium";
   default:
     graphic := 9859;
-    color := 1151 + random(33);
+    // 2026-12-22: the same colours as before under their new numbers (new hues.mul)
+    var chest_hues := {1151, 1152, 1153, 1154, 1155, 1156, 1157, 1158, 1159, 1160, 1161, 1162, 1163, 1164, 1165, 1166, 1167,
+      1168, 1169, 1170, 1171, 1172, 1173, 1174, 1175, 1176, 1177, 3215, 3216, 3001, 3042, 3002, 3003};
+    color := chest_hues[random(33) + 1];
   endcase
 
   return { graphic, name, color };

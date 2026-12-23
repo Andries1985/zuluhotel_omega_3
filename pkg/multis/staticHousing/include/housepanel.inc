@@ -10,6 +10,7 @@ use os;
 include ":statichousing:housefinder";
 include ":statichousing:include/settings";
 include ":mdgumps:gumps";
+include "include/housecurve";
 
 const HP_BTN_FIND	:= 1;
 const HP_BTN_ADD	:= 2;
@@ -28,23 +29,13 @@ function HP_Settings()
 	return hp_settings_elem;
 endfunction
 
-// The limits of a house of this many tiles, all levels together.
-function HP_Lockdowns(tile_count)
-	var elem := HP_Settings();
-	var amount := CInt(tile_count / CInt(elem.LockdownDivisor));
-	if (amount < CInt(elem.MinLockdowns))
-		amount := CInt(elem.MinLockdowns);
+// 2026-12-22: price, lockdowns and secures of a house of this many tiles, all levels together, come from the same rule
+// as the other houses (scripts/include/housecurve.inc). A price per tile of 0 means that rule.
+function HP_Price(tile_count, price_per_tile)
+	if (price_per_tile)
+		return tile_count * price_per_tile;
 	endif
-	return amount;
-endfunction
-
-function HP_Secures(tile_count)
-	var elem := HP_Settings();
-	var amount := CInt(tile_count / CInt(elem.SecureDivisor));
-	if (amount < CInt(elem.MinSecures))
-		amount := CInt(elem.MinSecures);
-	endif
-	return amount;
+	return HouseCurve_Price(tile_count);
 endfunction
 
 // Runs the menu until staff are done. look_only: 1 for .housefinder. Returns the
@@ -290,7 +281,7 @@ function HP_Show(who, houses, view, look_only, price_per_tile, note)
 		endif
 		var tile_count := HF_CountTiles(levels);
 		GFTextLine(gump, 20, row_y, HP_HouseHue(idx), "House " + idx + ": " + levels.size() + " level(s), " + tile_count + " tiles");
-		GFTextLine(gump, 40, row_y + 18, 1152, (tile_count * price_per_tile) + " gold, " + HP_Lockdowns(tile_count) + " lockdowns, " + HP_Secures(tile_count) + " secures");
+		GFTextLine(gump, 40, row_y + 18, 1152, HP_Price(tile_count, price_per_tile) + " gold, " + HouseCurve_Lockdowns(tile_count) + " lockdowns, " + HouseCurve_Secures(tile_count) + " secures");
 		row_y := row_y + 40;
 	endfor
 

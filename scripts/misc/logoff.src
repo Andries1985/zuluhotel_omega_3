@@ -336,7 +336,7 @@ function DisplayLogoff( mobile )
         
         shrink_mobile.invisible := 1;
         shrink_mobile.saveonexit := 0;
-        shrink_mobile.color := 2473; // pink so staff can distinguish from spawnpoint markers
+        shrink_mobile.color := 3135; // pink so staff can distinguish from spawnpoint markers
         
         SetName( shrink_mobile, mobile.name );
         

@@ -1,4 +1,4 @@
-// Synopsis: Label every hue 1-3000 as a Common, Rare or Legendary Mount Dye, or no drop, with swatches and a mount preview (.mountdyerarity)
+// Synopsis: Label every hue 1-5997 as a Common, Rare or Legendary Mount Dye, or no drop, with swatches and a mount preview (.mountdyerarity)
 // mountdyerarity.src -- .mountdyerarity (2026-12-03, Omega Mounts, test level)
 //
 // Shows all OM_MAX_HUE hues, 100 a page, as hued swatches. Each swatch has
@@ -224,7 +224,7 @@ endfunction
 // Returns how many hues changed (0 when the reply had no choices).
 function SavePageChoices( byref res, first, last )
 	var chosen := dictionary{};
-	foreach key in ( res.keys() )
+	foreach key in ( res.keys ) // 2026-12-22: no brackets: a window's answer has no keys() method, so the loop never ran
 		var key_num := CInt( key );
 		if( key_num >= RADIO_BASE + first * 4 and key_num <= RADIO_BASE + last * 4 + 3 )
 			var rel := key_num - RADIO_BASE;

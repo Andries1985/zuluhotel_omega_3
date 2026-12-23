@@ -48,6 +48,11 @@ program MimicKillPlayers()
 		return 0;
 	endif
 
+	// 2026-12-21 (review): running away restarts this script; a Mimic that was awake stays awake instead of healing up and closing again.
+	// The mark is not saved, so after a server restart it is a chest again
+	if( GetObjProperty( me, "#MimicAwake" ) )
+		MimicAwake( 0 );
+	endif
 	while( me )
 		MimicAwake( MimicWait() );
 	endwhile
@@ -71,6 +76,7 @@ endfunction
 // Waits as a chest until the chest says it was opened or hit; returns who did it (or 0).
 function MimicWait()
 
+	EraseObjProperty( me, "#MimicAwake" );	// 2026-12-21 (review): closed again, see the program above
 	var mw_tries := 0;
 	while( me.hidden and mw_tries < 120 )	// a spawner keeps a new monster hidden at its staging spot until it places it
 		Sleep( 1 );
@@ -105,6 +111,7 @@ function MimicWait()
 	EraseObjProperty( me, "#MimicChest" );
 	me.concealed := 0;
 	me.frozen := 0;
+	SetObjProperty( me, "#MimicAwake", 1 );	// 2026-12-21 (review)
 	PlaySoundEffect( me, 0x44D );
 	PrintTextAbove( me, "*the chest springs open!*" );
 	return mw_who;
@@ -150,14 +157,27 @@ function MimicAwake( ma_who )
 		var ma_ev := os::wait_for_event( 2 );
 		if( ma_ev )
 			case( ma_ev.type )
+				// 2026-12-21 (review): the same checks as main_AI_loop (ai/main/killpcsloop.inc): a freshly resurrected player (ResProtection),
+				// a safe area and the feud rules count for an awake Mimic too
 				SYSEVENT_ENTEREDAREA:
-					if( !ma_ev.source.npctemplate or ma_ev.source.script == "tamed" )
+					if( !ma_ev.source.npctemplate or ma_ev.source.script == "tamed" or GetObjProperty( ma_ev.source, "NPCAttack" ) )
+						var ma_res := GetObjProperty( ma_ev.source, "ResProtection" );
+						if( ma_res )
+							if( ma_res < ReadGameClock() )
+								Fight( ma_ev.source );
+							endif
+						else
+							Fight( ma_ev.source );
+						endif
+					elseif( FeudMayAttack( ma_ev.source, HALT_THRESHOLD ) )
 						Fight( ma_ev.source );
 					endif
 				SYSEVENT_ENGAGED:
 				SYSEVENT_DAMAGED:
-					if( ma_ev.source )
-						Fight( ma_ev.source );
+					if( !IsInSafeArea( me ) )
+						if( ma_ev.source )
+							Fight( ma_ev.source );
+						endif
 					endif
 			endcase
 		endif

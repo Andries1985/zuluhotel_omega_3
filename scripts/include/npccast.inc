@@ -26,6 +26,8 @@ function castspell( caster, cast_on, spellname )
 		Gluttons(caster);	
 	"superspider":
 		Superspider(caster);	
+	"lordweb":		// 2026-12-21: the Spider Lord webs every player near it (Animals: Predators designer); replaces superspider
+		Start_Script( ":orcs:lordweb", array{ caster } );
 	"summonskelarmy":
 		SummonSkelarmy(caster);
 	"massvatten":
@@ -249,6 +251,8 @@ function Masseld(me, onwho)
 	var fields := {};
 	var duration := 30;
 	var players := ListMobilesNearLocation( me.x , me.y , me.z , 20 , me.realm );
+	// 2026-12-21 (review): the NPC area rules, as in the other mass spells above; a tamed phoenix burned its own master and party
+	players := NpcSmartAoE( me, players );
 	foreach mobile in players
 		if (mobile.cmdlevel < 1)
 			if(!mobile.isa(POLCLASS_NPC))
@@ -332,7 +336,7 @@ function SummonDrag(me)
 
 	var i;
 	for(i:=0; i < 3; i:= i+1)
-		var drakes := Random(15);
+		var drakes := Random(14);	// 2026-12-22: the wyvern is gone
 		case(drakes)
 			0: NpcSummonCreature( me , "goldendrake" );
 			1: NpcSummonCreature( me , "cavedrake" );
@@ -340,14 +344,13 @@ function SummonDrag(me)
 			3: NpcSummonCreature( me , "drake1" );  
 			4: NpcSummonCreature( me , "poisondrake" );
 			5: NpcSummonCreature( me , "sanddrake" );
-			6: NpcSummonCreature( me , "wyvern" );
-			7: NpcSummonCreature( me , "firedrake" );
-			8: NpcSummonCreature( me , "undeaddrake" );
-			9: NpcSummonCreature( me , "frostdrake" );
-			10: NpcSummonCreature( me , "tidaldrake" );
-			11: NpcSummonCreature( me , "stormdrake" );
-			12: NpcSummonCreature( me , "rockdrake" );
-			13: NpcSummonCreature( me , "celestialdrake" );
+			6: NpcSummonCreature( me , "firedrake" );
+			7: NpcSummonCreature( me , "undeaddrake" );
+			8: NpcSummonCreature( me , "frostdrake" );
+			9: NpcSummonCreature( me , "tidaldrake" );
+			10: NpcSummonCreature( me , "stormdrake" );
+			11: NpcSummonCreature( me , "rockdrake" );
+			12: NpcSummonCreature( me , "celestialdrake" );
 			Default: NpcSummonCreature( me , "heavenlydrake" );
 		endcase
 	endfor

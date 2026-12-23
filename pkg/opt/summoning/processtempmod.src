@@ -30,6 +30,10 @@ program processtempmods( parms )
 	endif
 	
 	Set_Critical(1);
+	if( !who )
+		Set_Critical(0);
+		return;		// 2026-12-22: it died before the spell took hold: nothing to change, no console error
+	endif
 	var allmods	:= GetObjProperty( who , "#mods" );
 	if (!allmods)
 		allmods := {};

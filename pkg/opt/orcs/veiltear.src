@@ -1,0 +1,52 @@
+// veiltear.src -- the Slasher's tear in the Veil (2026-12-21, Daemon designer; daemonabilities.inc, word veiltear). For secs seconds it
+// drags everyone within 8 tiles a step closer each second; then it shuts, and whoever is within 2 tiles takes lo-hi, which nothing resists.
+// parms: array{ the Slasher, array{ x, y, z }, realm, secs, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+
+program veiltear( parms )
+
+	var vt_by := parms[1], vt_spot := parms[2], vt_realm := parms[3];
+	var vt_x := vt_spot[1], vt_y := vt_spot[2], vt_z := vt_spot[3], vt_n;
+	var vt_mark := CreateItemAtLocation( vt_x, vt_y, vt_z, 0x4000FB, 1, vt_realm );
+	if( vt_mark )
+		vt_mark.color := 1175;
+		SetName( vt_mark, "a tear in the Veil" );
+	endif
+	for( vt_n := 1; vt_n <= CInt( parms[4] ); vt_n := vt_n + 1 )
+		PlayStationaryEffect( vt_x, vt_y, vt_z, 0x3789, 10, 30, 0, vt_realm );
+		Sleep( 1 );
+		if( !vt_by )
+			break;
+		endif
+		if( vt_by.dead )
+			break;
+		endif
+		foreach vt_mob in OrcReached( vt_x, vt_y, vt_z, 8, vt_realm )
+			var vt_dx := OrcSign( vt_x - vt_mob.x ), vt_dy := OrcSign( vt_y - vt_mob.y );
+			if( vt_dx or vt_dy )
+				MoveObjectToLocation( vt_mob, vt_mob.x + vt_dx, vt_mob.y + vt_dy, vt_mob.z, vt_realm );
+			endif
+		endforeach
+	endfor
+	if( vt_mark )
+		DestroyItem( vt_mark );
+	endif
+	if( !vt_by )
+		return 0;
+	endif
+	if( vt_by.dead )
+		return 0;
+	endif
+	PlayStationaryEffect( vt_x, vt_y, vt_z, 0x36BD, 10, 20, 0, vt_realm );
+	PlaySoundEffectXYZ( vt_x, vt_y, vt_z, 0x0307, vt_realm );
+	foreach vt_mob in OrcReached( vt_x, vt_y, vt_z, 2, vt_realm, 0, 0 )
+		PrintTextAbove( vt_mob, "*the Veil shuts on " + vt_mob.name + "*" );
+		OrcHurt( vt_mob, vt_by, parms[5], parms[6], "" );
+	endforeach
+	return 1;
+
+endprogram

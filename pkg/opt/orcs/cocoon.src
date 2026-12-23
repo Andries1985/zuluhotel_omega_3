@@ -1,0 +1,29 @@
+// cocoon.src -- the Weaver Queen's silk cocoons (2026-12-21, Animals: Predators designer; predatorabilities.inc, word cocoon). Each
+// player she chose is wrapped in a web of hp health (the Terathan Matriarch's web item 0x4000D3, cut free by friends), held secs seconds
+// and poisoned. parms: array{ the Weaver Queen, array of players, hp, secs }
+
+use uo;
+use os;
+
+include "include/dotempmods";
+
+program cocoon( parms )
+
+	var cc_hp := CInt( parms[3] ), cc_secs := CInt( parms[4] );
+	foreach cc_who in ( parms[2] )
+		if( cc_who )
+			if( !cc_who.dead and CanMod( cc_who, "p" ) )
+				var cc_web := CreateItemAtLocation( cc_who.x, cc_who.y, cc_who.z, 0x4000D3, 1, cc_who.realm );
+				if( cc_web )
+					SetObjProperty( cc_web, "WebVictim", cc_who.serial );
+					SetObjProperty( cc_web, "WebHealth", cc_hp );
+				endif
+				SendSysMessage( cc_who, "You are cocooned! Someone else can cut you out.", 3, 3871 );
+				DoTempMod( cc_who, "p", 1, cc_secs );
+				SetPoison( cc_who, 4, "The cocoon's venom seeps into you!" );
+			endif
+		endif
+	endforeach
+	return 1;
+
+endprogram

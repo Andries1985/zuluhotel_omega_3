@@ -316,7 +316,12 @@ function TryToMakeItem( character, resourceRequest, item, station := 0 )
 				endif
 			else
 
-				var cprops := GetConfigStringArray( tailor_cfg[resourceRequest.objtype], "CProp" );
+				// 2026-12-22: not every material has an entry in tailor.cfg (logged a script error).
+				var cprops := array{};
+				var resource_elem := tailor_cfg[resourceRequest.objtype];
+				if( resource_elem )
+					cprops := GetConfigStringArray( resource_elem, "CProp" );
+				endif
 
 				var randomchance := Random(150);
 

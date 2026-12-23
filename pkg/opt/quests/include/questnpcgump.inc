@@ -20,8 +20,27 @@ function HandleQuestGiverSpeech(me, event)
 	if(event.text["quest"] || event.text["Quest"] || event.text["QUEST"])
 		//QP_Debug("[QuestPkg] HandleQuestGiverSpeech: "+event.source.name+" said 'quest' to "+me.name);
 		TurnToward(event.source);
-		ShowQuestGiverGump(me, event.source);
+		OpenQuestGiverWindow(me, event.source);
 	endif
+
+	return 1;
+endfunction
+
+// 2026-12-21 (review): the window runs in its own script (:quests:giverwindow), one per player and giver.
+// It used to run in the giver's own AI, which then answered nobody else until that player closed it.
+function OpenQuestGiverWindow(npc, who)
+
+	var prop_name := "#QuestWindow"+CStr(npc.serial);
+	var running := CInt(GetObjProperty(who, prop_name));
+	if(running)
+		if(GetProcess(running))
+			SendSysMessage(who, "You are already talking to "+npc.name+".", 3, 73);
+			return 0;
+		endif
+	endif
+
+	var proc := Start_Script(":quests:giverwindow", array{npc, who});
+	SetObjProperty(who, prop_name, proc.pid);
 
 	return 1;
 endfunction
@@ -46,6 +65,7 @@ function ShowQuestGiverGump(npc, who)
 		var y := 90;
 		var offered := 0;
 		var selectable := dictionary;
+		var known_state := QP_GetState(who);
 
 		foreach questid in ids
 			var elem := QP_GetQuestElem(questid, cfg);
@@ -55,25 +75,30 @@ function ShowQuestGiverGump(npc, who)
 
 			offered := 1;
 
-			if(QP_IsQuestCompleted(who, questid) && !CInt(GetConfigString(elem, "Repeatable")))
+			// 2026-12-21 (review): each asked once, out of the one record loaded above (ready implies active)
+			var is_active := QP_IsQuestActive(who, questid, known_state);
+			var is_completed := QP_IsQuestCompleted(who, questid, known_state);
+			var cooldown_left := QP_CooldownRemaining(who, questid, known_state);
+
+			if(is_completed && !CInt(GetConfigString(elem, "Repeatable")))
 				GFTextLine(gump, 95, y, 999, GetConfigString(elem, "Name")+" (completed)");
-			elseif(!QP_IsQuestActive(who, questid) && !QP_IsQuestReadyToTurnIn(who, questid) && !QP_MeetsStandingGate(who, elem))	// 2026-12-15
+			elseif(!is_active && !QP_MeetsStandingGate(who, elem))	// 2026-12-15
 				GFTextLine(gump, 95, y, 999, GetConfigString(elem, "Name")+" (requires "+CStr(CInt(GetConfigString(elem, "MinStanding")))+" standing)");
-			elseif(!QP_IsQuestActive(who, questid) && !QP_IsQuestReadyToTurnIn(who, questid) && !QP_MeetsSkillGate(who, elem))
+			elseif(!is_active && !QP_MeetsSkillGate(who, elem))
 				GFTextLine(gump, 95, y, 999, GetConfigString(elem, "Name")+" (requires "+CStr(CInt(GetConfigString(elem, "MinSkill")))+" skill)");
-			elseif(!QP_IsQuestActive(who, questid) && !QP_IsQuestReadyToTurnIn(who, questid) && QP_IsQuestOnCooldown(who, questid))
-				GFTextLine(gump, 95, y, 999, GetConfigString(elem, "Name")+" (ready again in "+QP_FormatCooldown(QP_CooldownRemaining(who, questid))+")");
+			elseif(!is_active && cooldown_left > 0)
+				GFTextLine(gump, 95, y, 999, GetConfigString(elem, "Name")+" (ready again in "+QP_FormatCooldown(cooldown_left)+")");
 			else
 				var retval := QNPC_SELECT_OFFSET + CInt(questid);
 				GFAddButton(gump, 95, y, 4005, 4007, GF_CLOSE_BTN, retval);
 				selectable[retval] := CInt(questid);
 
 				var label := GetConfigString(elem, "Name");
-				if(QP_IsQuestReadyToTurnIn(who, questid))
+				if(QP_IsQuestReadyToTurnIn(who, questid, known_state))
 					label := label + " (ready to turn in)";
-				elseif(QP_IsQuestActive(who, questid))
+				elseif(is_active)
 					label := label + " (in progress)";
-				elseif(QP_IsQuestCompleted(who, questid))
+				elseif(is_completed)
 					label := label + " (completed - repeatable)";
 				endif
 				GFTextLine(gump, 130, y+2, 1152, label);
@@ -98,9 +123,10 @@ function ShowQuestGiverGump(npc, who)
 			return 0;
 		endif
 
-		if(QP_IsQuestReadyToTurnIn(who, picked_questid))
+		known_state := QP_GetState(who);	// 2026-12-21 (review): fresh, the window may have been open for a while
+		if(QP_IsQuestReadyToTurnIn(who, picked_questid, known_state))
 			ShowQuestTurnInGump(who, picked_questid, cfg);
-		elseif(QP_IsQuestActive(who, picked_questid))
+		elseif(QP_IsQuestActive(who, picked_questid, known_state))
 			ShowQuestProgressGump(who, picked_questid, cfg);
 		else
 			ShowQuestOfferGump(who, picked_questid, cfg);
@@ -131,7 +157,10 @@ function ShowQuestOfferGump(who, questid, byref cfg_file := 0)
 	var data := GFSendGump(who, gump);
 	if(data && data[0] == QNPC_BTN_ACCEPT)
 		//QP_Debug("[QuestPkg] ShowQuestOfferGump: "+who.name+" accepted quest "+CStr(questid));
+		// 2026-12-21 (review): in one go, now that a player can have the windows of two givers open
+		Set_Critical(1);
 		QP_StartQuest(who, questid);
+		Set_Critical(0);
 	//else
 		//QP_Debug("[QuestPkg] ShowQuestOfferGump: "+who.name+" declined/closed quest "+CStr(questid)+" offer");
 	endif
@@ -161,7 +190,18 @@ function ShowQuestTurnInGump(who, questid, byref cfg_file := 0)
 	var data := GFSendGump(who, gump);
 	if(data && data[0] == QNPC_BTN_ACCEPT)
 		//QP_Debug("[QuestPkg] ShowQuestTurnInGump: "+who.name+" turned in quest "+CStr(questid));
-		QP_CompleteQuest(who, questid, elem);
+		// 2026-12-21 (review): looked at again and finished in one go: the quest may have been handed in through a
+		// second giver's window, or abandoned in the journal, while this one was open.
+		var still_ready := 0;
+		Set_Critical(1);
+		still_ready := QP_IsQuestReadyToTurnIn(who, questid);
+		if(still_ready)
+			QP_CompleteQuest(who, questid, elem);
+		endif
+		Set_Critical(0);
+		if(!still_ready)
+			SendSysMessage(who, "You can't turn that in any more.", 3, 73);
+		endif
 	endif
 
 	return 1;

@@ -20,7 +20,9 @@ include ":containers:storageAreas";
 
 //include "util/bank";
 
-start_script("blockLogin");
+// 2026-12-21 (review): blockLogin.src does not exist. A login block set by hand ends with a restart, so one left
+// behind can't keep the shard closed.
+EraseGlobalProperty("blockLogin");
 
 SetGlobalProperty("signs",{"NONE"});
 

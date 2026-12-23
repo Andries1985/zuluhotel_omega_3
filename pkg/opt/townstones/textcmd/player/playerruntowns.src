@@ -60,7 +60,8 @@ function ShowPlayerRunTownsGump(who, regions)
 		GFTextLine(gump, 180, 76, 53, "Purchased");
 		GFTextLine(gump, 270, 76, 1153, "Price");
 		GFTextLine(gump, 395, 76, 53, "Avail");
-		GFTextLine(gump, 445, 76, 1153, "Donations");
+		// 2026-12-21 (review): this column is the town's gold; "Donations" is the on/off column at the end
+		GFTextLine(gump, 445, 76, 1153, "Treasury");
 		GFTextLine(gump, 530, 76, 1153, "Pop");
 		GFTextLine(gump, 585, 76, 1153, "Mayor");
 		GFTextLine(gump, 705, 76, 53, "Election");

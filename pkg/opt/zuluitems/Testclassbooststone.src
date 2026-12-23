@@ -14,27 +14,27 @@ program testclassbooststone( who )
             "nodispose",                                                // You did not want to hit esc, did you?
             "page 0",                                                   // We initialize the first page which is the background
             "GumpPic 860 400 11265",                                    // We want the dark background
-            "text 890 470 2595 0",                                      // The main headline
+            "text 890 470 3683 0",                                      // The main headline
             "page 1",	                                                // Initialize the page
-            "text 900 470 2567 1",
-            "text 900 485 2567 2",
-            "text 900 500 2567 3",
-            "text 900 515 2567 4",
-            "text 910 530 2595 5",
+            "text 900 470 4146 1",
+            "text 900 485 4146 2",
+            "text 900 500 4146 3",
+            "text 900 515 4146 4",
+            "text 910 530 4372 5",
 
-            "text 920 550 2496 6",
-            "text 920 575 2496 7",
-            "text 920 600 2496 8",
-            "text 920 625 2496 9",
-            "text 920 650 2496 10",
-            "text 920 675 2496 11",
-            "text 920 700 2496 12",
-            "text 920 725 2496 13",
-            "text 920 750 2496 14",
-            "text 920 775 2496 15",
+            "text 920 550 4281 6",
+            "text 920 575 4281 7",
+            "text 920 600 4281 8",
+            "text 920 625 4281 9",
+            "text 920 650 4281 10",
+            "text 920 675 4281 11",
+            "text 920 700 4281 12",
+            "text 920 725 4281 13",
+            "text 920 750 4281 14",
+            "text 920 775 4281 15",
 
-            "text 887 950 2567 16",
-            "text 880 975 2567 17",
+            "text 887 950 4146 16",
+            "text 880 975 4146 17",
 
             "radio 900 552 11410 11402 0 100",                             // Ranger
             "radio 900 577 11410 11402 0 200",                             // Warrior
@@ -75,27 +75,27 @@ program testclassbooststone( who )
             "nodispose",                                                // You did not want to hit esc, did you?
             "page 0",                                                   // We initialize the first page which is the background
             "GumpPic 860 400 11265",                                    // We want the dark background
-            "text 890 470 2595 0",                                      // The main headline
+            "text 890 470 3683 0",                                      // The main headline
             "page 1",	                                                // Initialize the page
-            "text 900 470 2567 1",
-            "text 900 485 2567 2",
-            "text 900 500 2567 3",
-            "text 900 515 2567 4",
-            "text 900 530 2567 5",
-            "text 910 545 2567 6",
+            "text 900 470 4146 1",
+            "text 900 485 4146 2",
+            "text 900 500 4146 3",
+            "text 900 515 4146 4",
+            "text 900 530 4146 5",
+            "text 910 545 4146 6",
 
-            "text 920 550 2496 7",
-            "text 920 575 2496 8",
-            "text 920 600 2496 9",
-            "text 920 625 2496 10",
-            "text 920 650 2496 11",
-            "text 920 675 2496 12",
-            "text 920 700 2496 13",
-            "text 920 725 2496 14",
-            "text 920 750 2496 15",
+            "text 920 550 4281 7",
+            "text 920 575 4281 8",
+            "text 920 600 4281 9",
+            "text 920 625 4281 10",
+            "text 920 650 4281 11",
+            "text 920 675 4281 12",
+            "text 920 700 4281 13",
+            "text 920 725 4281 14",
+            "text 920 750 4281 15",
 
-            "text 887 950 2567 16",
-            "text 880 975 2567 17",
+            "text 887 950 4146 16",
+            "text 880 975 4146 17",
 
             "radio 900 552 11410 11402 0 100",                             // Level 0
             "radio 900 577 11410 11402 0 200",                             // Level 1
@@ -131,13 +131,13 @@ program testclassbooststone( who )
 
     var gump := SendDialogGump( who, gflayout, gfdata );
     if( !gump )
-        SendSysMessage( who, "Canceled.", FONT_NORMAL, 2595 );
+        SendSysMessage( who, "Canceled.", FONT_NORMAL, 4372 );
         return;
     endif
 
     // Okay button wasn't pressed
     if (gump[0] != 1)
-        SendSysMessage( who, "Canceled.", FONT_NORMAL, 2595 );
+        SendSysMessage( who, "Canceled.", FONT_NORMAL, 4372 );
         return 0;
     endif
 
@@ -177,19 +177,19 @@ program testclassbooststone( who )
     // 2026-10-03: OK with no radio picked used to fall through, reset every skill and set the
     // stats with no class chosen. Treat it as a cancel.
     if( !classid )
-        SendSysMessage( who, "Canceled.", FONT_NORMAL, 2595 );
+        SendSysMessage( who, "Canceled.", FONT_NORMAL, 4372 );
         return 0;
     endif
 
     var gump2 := SendDialogGump( who, gflayout2, gfdata2 );
     if( !gump2 )
-        SendSysMessage( who, "Canceled.", FONT_NORMAL, 2595 );
+        SendSysMessage( who, "Canceled.", FONT_NORMAL, 4372 );
         return;
     endif
 
     // Okay button wasn't pressed
     if (gump2[0] != 1)
-        SendSysMessage( who, "Canceled.", FONT_NORMAL, 2595 );
+        SendSysMessage( who, "Canceled.", FONT_NORMAL, 4372 );
         return 0;
     endif
     var playerchoice2;
@@ -212,7 +212,7 @@ program testclassbooststone( who )
 
 
     if( classlevel < 0 )
-        SendSysMessage( who, "Canceled.", FONT_NORMAL, 2595 );
+        SendSysMessage( who, "Canceled.", FONT_NORMAL, 4372 );
         return 0;
     endif
 
@@ -277,7 +277,7 @@ program testclassbooststone( who )
     testmaxstatcaps(who);
 
     selectedclass := GetObjProperty(who, "StartingClass");
-    SendSysmessage( who, "You are now a level "+classlevel+" "+selectedclass+". Good luck in your travels!", FONT_NORMAL, 2601 );
+    SendSysmessage( who, "You are now a level "+classlevel+" "+selectedclass+". Good luck in your travels!", FONT_NORMAL, 3871 );
 
     return;
 

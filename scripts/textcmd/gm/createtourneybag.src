@@ -11,7 +11,7 @@ function createRangerBag(backpack, damage)
 
     var bow := CreateItemInContainer(backpack, "StygianBow");
 
-    backpack.color := 1697;
+    backpack.color := 3169;
 
     bow.dmg_mod := damage;
     SetNameByEnchant(bow);
@@ -36,7 +36,7 @@ function createRangerBag(backpack, damage)
     armor[len(armor)+1] := CreateItemInContainer(backpack, "TourneyFemaleStudded", 1);
     armor[len(armor)+1] := CreateItemInContainer(backpack, "TourneyLeatherCap", 1);
 
-    setProtsAndColor(armor, 1697);
+    setProtsAndColor(armor, 3169);
     createReagsBag(backpack);
 
 endfunction
@@ -91,7 +91,7 @@ function createMageBag(backpack, damage)
     var robe := CreateItemInContainer(backpack, "TourneyRobe");
     var staff := CreateItemInContainer(backpack, "StygianGnarledstaff");
 
-    backpack.color := 2028;
+    backpack.color := 3073;
 
     staff.dmg_mod := damage;
     armor[len(armor)+1] := robe;
@@ -107,7 +107,7 @@ function createMageBag(backpack, damage)
     CreateItemInContainer(backpack, "magicfish5", 10);
     CreateItemInContainer(backpack, "magicfish6", 10);
 
-    setProtsAndColor(armor, 2028);
+    setProtsAndColor(armor, 3073);
     createReagsBag(backpack);
 
 endfunction
@@ -160,7 +160,7 @@ function createBardBag(backpack, damage)
 
     var crook := CreateItemInContainer(backpack, "StygianShepherdscrook");
 
-    backpack.color := 1696;
+    backpack.color := 3168;
 
     crook.dmg_mod := damage;
     SetNameByEnchant(crook);
@@ -185,7 +185,7 @@ function createBardBag(backpack, damage)
     armor[len(armor)+1] := CreateItemInContainer(backpack, "TourneyFemaleStudded", 1);
     armor[len(armor)+1] := CreateItemInContainer(backpack, "TourneyLeatherCap", 1);
 
-    setProtsAndColor(armor, 1696);
+    setProtsAndColor(armor, 3168);
 
 endfunction
 
@@ -198,7 +198,7 @@ function createPPBag(backpack, damage)
     var mace := CreateItemInContainer(backpack, "StygianMace");
     var bow := CreateItemInContainer(backpack, "StygianBow");
 
-    backpack.color := 2567;
+    backpack.color := 3157;
 
     spear.dmg_mod := damage;
     katana.dmg_mod := damage;
@@ -233,7 +233,7 @@ function createPPBag(backpack, damage)
 	armor[len(armor)+1] := CreateItemInContainer(backpack, "TourneyPlateHelm", 1);
     armor[len(armor)+1] := CreateItemInContainer(backpack, "TourneyShield", 1);
 
-    setProtsAndColor(armor, 2567);
+    setProtsAndColor(armor, 3157);
     createReagsBag(backpack);
 
 endfunction

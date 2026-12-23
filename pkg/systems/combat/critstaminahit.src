@@ -33,7 +33,7 @@ program critstaminahit(attacker, defender, weapon, armor, basedamage, rawdamage)
 	endif
 
 	if(DEBUG_MODE)
-        SendSysMessage(attacker, "Base Damage: "+basedamage+" Raw Damage: "+rawdamage+" Stamina Drain: "+staminaDrainInput, FONT_NORMAL, 2601 );
+        SendSysMessage(attacker, "Base Damage: "+basedamage+" Raw Damage: "+rawdamage+" Stamina Drain: "+staminaDrainInput, FONT_NORMAL, 3871 );
 	endif
 
 	if(crithit)
@@ -44,10 +44,15 @@ program critstaminahit(attacker, defender, weapon, armor, basedamage, rawdamage)
 			//Print("Critical hit! Damage increased by 50% from: " + rawdamage);
 			rawdamage := CInt(rawdamage * 1.5);
 		endif
-		PrintTextAbovePrivate( attacker, "Critical hit!", attacker, _DEFAULT_TEXT_FONT, 1172 );
+		PrintTextAbovePrivate( attacker, "Critical hit!", attacker, _DEFAULT_TEXT_FONT, 3015 );
 	endif
 
 	DealDamage( attacker , defender , weapon , armor , basedamage , rawdamage );
+
+	// 2026-12-22: nothing drained in No-PK and safe areas
+	if( IsPvPBlockedByArea( attacker, defender ) )
+		return;
+	endif
 
 	// Stamina drain based on absorbed damage (from staminadrainonhit.src)
 	if(staminaDrainInput > 0)
@@ -74,7 +79,7 @@ program critstaminahit(attacker, defender, weapon, armor, basedamage, rawdamage)
 		endif
 
 		if(DEBUG_MODE)
-		    SendSysMessage(attacker, "Stamina Drain Amount: "+staminaDrainInput, FONT_NORMAL, 2601 );
+		    SendSysMessage(attacker, "Stamina Drain Amount: "+staminaDrainInput, FONT_NORMAL, 3871 );
 	    endif
 	endif
 

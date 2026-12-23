@@ -62,7 +62,12 @@ program bulkorderbook(who, book)
 		return;
 	endif
 
-	BOD_ShowBookGump(who, book, 1);
+	// 2026-12-21 (review): a loop. The window called itself for every page turn and
+	// drop, and the script died at the call depth limit after about 100 of them.
+	var page := 1;
+	while( page )
+		page := BOD_ShowBookGump(who, book, page);
+	endwhile
 
 endprogram
 
@@ -170,6 +175,7 @@ function BOD_FilteredDeeds(byref book, filter)
 	return filtered;
 endfunction
 
+// 2026-12-21 (review): returns the page to show next, 0 when the player is done.
 function BOD_ShowBookGump(byref who, byref book, page)
 	var all_deeds := EnumerateItemsInContainer(book);
 	var filter := BOD_ActiveFilter(book);
@@ -280,17 +286,17 @@ function BOD_ShowBookGump(byref who, byref book, page)
 
 	var response := GFSendGump(who, gump);
 	if( !response )
-		return;
+		return 0;
 	endif
 	var btn := CInt(response[0]);
 
 	if( btn == BOD_BOOK_BTN_NEXT )
-		BOD_ShowBookGump(who, book, page+1);
+		return page+1;
 	elseif( btn == BOD_BOOK_BTN_PREV )
-		BOD_ShowBookGump(who, book, page-1);
+		return page-1;
 	elseif( btn == BOD_BOOK_BTN_FILTEROPTS )
 		BOD_ShowFilterGump(who, book);
-		BOD_ShowBookGump(who, book, 1);
+		return 1;
 	elseif( btn > BOD_BOOK_BTN_DROP_BASE and btn <= BOD_BOOK_BTN_DROP_BASE + BOD_BOOK_PAGE_SIZE )
 		var idx := start + (btn - BOD_BOOK_BTN_DROP_BASE - 1);
 		if( idx <= stop )
@@ -298,8 +304,9 @@ function BOD_ShowBookGump(byref who, byref book, page)
 			MoveItemToContainer(dropdeed, who.backpack);
 			SendSysMessage(who, "You take the deed out of the book.", color := 66);
 		endif
-		BOD_ShowBookGump(who, book, page);
+		return page;
 	endif
+	return 0;
 endfunction
 
 // One material family's choices, straight from its own cfg -- keyed by

@@ -1,0 +1,100 @@
+// lamps.src -- the Lady of Yomi's four lamps (2026-12-22, Humans designer; humanabilities.inc, word lamps). Every sec seconds one that burns goes out; a blow at a dark one lights it
+// again. While all four are dark: lo-hi a second within 14 tiles of her. Runs while she fights (#LampsOn), one at a time (#LampsBeat);
+// when she has gone further than 18 tiles from them they go, and new ones come where she fights.
+// parms: array{ the Lady, sec, lo, hi }
+
+use uo;
+use os;
+use util;
+
+include "include/orchurt";
+include ":orcs:include/strikes";
+
+const LP_LIT  := 0x24C5;
+const LP_DARK := 0x24C6;
+
+program lamps( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var lp_by := parms[1], lp_n := 0, lp_lamps := array{};
+	if( !lp_by )
+		return 0;
+	endif
+	var lp_realm := lp_by.realm, lp_x := lp_by.x, lp_y := lp_by.y;
+	foreach lp_way in ( array{ array{ -1, -1 }, array{ 1, -1 }, array{ 1, 1 }, array{ -1, 1 } } )
+		var lp_lamp := LampPut( lp_by, lp_way[1], lp_way[2] );
+		if( lp_lamp )
+			lp_lamps.append( lp_lamp );
+		endif
+	endforeach
+	while( lp_by and lp_lamps.size() )
+		if( lp_by.dead or lp_by.realm != lp_realm or ReadGameClock() > CInt( GetObjProperty( lp_by, "#LampsOn" ) ) )
+			break;
+		endif
+		if( CoordinateDistance( lp_x, lp_y, lp_by.x, lp_by.y ) > 18 )
+			EraseObjProperty( lp_by, "#LampsBeat" );
+			break;
+		endif
+		SetObjProperty( lp_by, "#LampsBeat", ReadGameClock() );
+		lp_n := lp_n + 1;
+		var lp_burning := array{}, lp_there := 0;
+		foreach lp_lamp in lp_lamps
+			if( lp_lamp.serial )
+				lp_there := lp_there + 1;
+				if( lp_lamp.graphic == LP_DARK and GetObjProperty( lp_lamp, "#HitBy" ) )
+					lp_lamp.graphic := LP_LIT;
+					lp_lamp.color := 0;
+					PlaySoundEffect( lp_lamp, 0x0047 );
+					PrintTextAbove( lp_lamp, "*lit*" );
+				endif
+				if( lp_lamp.graphic == LP_LIT )
+					lp_burning.append( lp_lamp );
+				endif
+			endif
+		endforeach
+		if( !lp_there )
+			EraseObjProperty( lp_by, "#LampsBeat" );	// somebody cleared them away: new ones come
+			break;
+		endif
+		if( lp_n % ( CInt( parms[2] ) * 2 ) == 0 and lp_burning.size() )
+			var lp_pick := lp_burning[RandomInt( lp_burning.size() ) + 1];
+			lp_pick.graphic := LP_DARK;
+			lp_pick.color := 1109;
+			EraseObjProperty( lp_pick, "#HitBy" );	// blows while it still burned do not count
+			PlaySoundEffect( lp_pick, 0x04BB );
+			PrintTextAbove( lp_pick, "*a lamp goes out*" );
+			if( lp_burning.size() == 1 )
+				PrintTextAbove( lp_by, "*the dark comes in. Strike a lamp!*" );
+			endif
+		elseif( !lp_burning.size() and lp_n % 2 == 0 )
+			foreach lp_mob in OrcReached( lp_by.x, lp_by.y, lp_by.z, 14, lp_realm, 0, 0 )
+				PlayObjectCenteredEffectEx( lp_mob, 0x374A, 10, 15, 1109 );
+				OrcHurt( lp_mob, lp_by, parms[3], parms[4], "Necro" );
+			endforeach
+		endif
+		Sleepms( 500 );
+	endwhile
+	foreach lp_lamp in lp_lamps
+		if( lp_lamp.serial )
+			DestroyItem( lp_lamp );
+		endif
+	endforeach
+	return 1;
+
+endprogram
+
+// A lamp 5 tiles out that way, or as near to it as one can stand and see her.
+function LampPut( lp_by, lp_dx, lp_dy )
+
+	var lp_far;
+	for( lp_far := 5; lp_far >= 1; lp_far := lp_far - 1 )
+		var lp_info := GetStandingHeight( lp_by.x + lp_dx * lp_far, lp_by.y + lp_dy * lp_far, lp_by.z, lp_by.realm );
+		if( lp_info )
+			if( CheckLosBetween( lp_by.x, lp_by.y, lp_by.z, lp_by.x + lp_dx * lp_far, lp_by.y + lp_dy * lp_far, lp_info.z, lp_by.realm ) )
+				return StrikeThing( lp_by, "a lamp of Yomi", LP_LIT, 0, lp_by.x + lp_dx * lp_far, lp_by.y + lp_dy * lp_far, lp_info.z, 3600 );
+			endif
+		endif
+	endfor
+	return 0;
+
+endfunction

@@ -3,6 +3,7 @@ use uo;
 include "include/client";
 include "include/objtype";
 include "include/attributes";
+include ":blacksmithy:include/coinmelt";
 
 const TARGET_ITEM 		:= "I";
 const TARGET_TOUCHABLE 		:= "T";
@@ -15,8 +16,6 @@ const UOBJECT_KILN_END 		:= 0x19b6;
 
 const UOBJECT_SAND 		:= 0xee18;
 const UOBJECT_GLASS 		:= 0xee20;
-const UOBJECT_GOLD_COINS 	:= 0x0eed;
-const UOBJECT_GOLD_INGOTS 	:= 0x1be9;
 
 
 
@@ -46,9 +45,16 @@ program use_ore( character, ore )
             		UOBJECT_SAND: 		MakeGlass( character , ore );
             					break;
             					
-            		UOBJECT_GOLD_COINS: 	MakeJewelry( character , ore );
+            		// 2026-12-22: all three coins, at the same rate as with the tongs
+            		UOBJ_GOLD_COIN:
+            		UOBJ_SILVER_COIN:
+            		UOBJ_COPPER_COIN:	if( IsInOwnPack( character, ore ) )
+            						MeltCoinsToIngot( character , ore );
+            					else
+            						SendSysmessage( character, "Those coins have to be in your backpack." );
+            					endif
             					break;
-            					
+
             		default:
                 		SendSysmessage (character, "You don't know how to use this!");
         	endcase
@@ -132,36 +138,3 @@ function MakeIngots( character , ore )
 	endif
     
 endfunction
-
-
-
-function MakeJewelry( character , ore )
-
-	if( !Accessible( character, ore ) )
-		SendSysmessage( character, "You can't reach that!" );
-		return;
-	endif
-
-	var what := UOBJECT_GOLD_INGOTS;
-	
-	if( ore.amount < 100 )
-		SendSysmessage( character , "It doesn't look like you used enough gold" );
-	endif
-
-	if( CheckSkill( character , SKILLID_BLACKSMITHY , -1 , 0 ) )
-		var theamount;
-		theamount := Cint( ore.amount / 100 );
-
-		var ingots := CreateItemInBackpack( character , UOBJECT_GOLD_INGOTS , theamount );
-		if (ingots)
-			SubtractAmount( ore , theamount * 100 );
-			SendSysmessage( character, "You create some gold ingots and place them in your pack." );
-		endif
-	else
-		SubtractAmount( ore , 50 );
-		SendSysmessage( character , "You destroy some material." );
-	endif
-	
-endfunction
-
-

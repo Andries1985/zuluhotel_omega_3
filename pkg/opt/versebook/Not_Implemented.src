@@ -15,7 +15,7 @@ var BASE_PROT := 1;
 var PROT_LOOP := 3;
 
 const GFX_EFFECT := 14186;
-const GFX_COLOUR :=  1300;
+const GFX_COLOUR :=  3124;
 const SOUND_EFFECT := 0x232;
 
 program Not_Implemented(parms)

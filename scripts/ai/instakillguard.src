@@ -108,9 +108,8 @@ function Closedistance()
 
 	case (Distance( me, targ ))
 		1: return 1;
-			2: RunToward( targ );
-		return 0;
 		0: return 1;
+		// 2026-12-21 (review): two tiles away is a jump too; walking there let a running player stay out of reach
 		default:
 			PlayStationaryEffect( cint(me.x), cint(me.y), cint(me.z), FX_SMOKE, 0xA, 0xA, 0, me.realm );
 			MoveObjectToLocation(me, cint(targ.x), cint(targ.y), cint(targ.z), targ.realm);

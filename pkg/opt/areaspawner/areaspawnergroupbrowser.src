@@ -5,6 +5,10 @@ use cfgfile;
 include ":areaspawner:areaspawner";
 include "include/constants/gumpids";
 
+const PAGE_TEXT := 28000;	// characters of group list on one page
+const BTN_BACK  := 1;
+const BTN_NEXT  := 2;
+
 // Standalone reference gump - its own script/thread (launched via Start_Script,
 // not called inline) so it can stay open on screen at the same time as the
 // Entries/New Entry gumps, same idea as .commands' scrollable HTML list.
@@ -39,16 +43,15 @@ program AreaSpawnerGroupBrowser( who )
 		ids[b+1] := key;
 	endfor
 
-	// same style as scripts/textcmd/player/commands.src: no explicit color
-	// (default gump text color), bracketed bold section headers, one BASEFONT
-	// SIZE bigger than commands' SIZE=16 since this list is denser
-	var html := "<BASEFONT SIZE=17>";
-	var lastblock := -1;
+	// 2026-12-22: in pages. A window holds about 32,000 characters of text (64 KB, two bytes each) and is not sent at all beyond that;
+	// with a group for every NPC the whole list is three times as long.
+	var pages := array{}, titles := array{};
+	var html := "", lastblock := -1, first := 0, last := 0;
 	foreach gid in ids
 		var block := CInt(gid/100);
+		var part := "";
 		if( block != lastblock )
-			html := html+"<br><br><b>[ Groups "+CStr(block*100)+"-"+CStr(block*100+99)+" ]</b>";
-			lastblock := block;
+			part := "<br><br><b>[ Groups "+CStr(block*100)+"-"+CStr(block*100+99)+" ]</b>";
 		endif
 
 		var elem := cfg[gid];
@@ -69,19 +72,48 @@ program AreaSpawnerGroupBrowser( who )
 				preview := preview+spawns[k];
 			endfor
 		endif
+		part := part+"<br>    "+CStr(gid)+" ("+label+") - "+preview;
 
-		html := html+"<br>    "+CStr(gid)+" ("+label+") - "+preview;
+		if( html != "" && Len(html)+Len(part) > PAGE_TEXT )
+			pages.append( html );
+			titles.append( CStr(first)+" to "+CStr(last) );
+			html := "";
+			if( block == lastblock )
+				part := "<br><br><b>[ Groups "+CStr(block*100)+"-"+CStr(block*100+99)+", continued ]</b>"+part;
+			endif
+		endif
+		if( html == "" )
+			first := gid;
+		endif
+		html := html+part;
+		last := gid;
+		lastblock := block;
 	endforeach
+	pages.append( html );
+	titles.append( CStr(first)+" to "+CStr(last) );
 
-	// same chrome as commands.src (GUMPID_BKGND_PAPER_EX background, 700x635,
-	// title at hue 67) - no NO_DISPOSE/close button, closes the same way
-	// commands.src's does
-	var layout := array{ "page 0",
-		"resizepic 20 20 "+CStr(GUMPID_BKGND_PAPER_EX)+" 700 635",
-		"text 300 35 67 0",
-		"htmlgump 35 55 660 575 1 1 1" };
-	var data := array{ "Area Spawner Groups", html };
+	// same style and chrome as scripts/textcmd/player/commands.src: default gump text color, bold section headers, one BASEFONT SIZE
+	// bigger than its SIZE=16 since this list is denser
+	var page := 1;
+	while( who )
+		var layout := array{ "page 0",
+			"resizepic 20 20 "+CStr(GUMPID_BKGND_PAPER_EX)+" 700 635",
+			"text 60 35 67 0",
+			"htmlgump 35 60 660 570 1 1 1" };
+		if( page > 1 )
+			layout.append( "button 600 33 4014 4015 1 0 "+CStr(BTN_BACK) );
+		endif
+		if( page < pages.size() )
+			layout.append( "button 640 33 4005 4006 1 0 "+CStr(BTN_NEXT) );
+		endif
+		var data := array{ "Area Spawner Groups "+titles[page]+", page "+CStr(page)+" of "+CStr(pages.size()), "<BASEFONT SIZE=17>"+pages[page] };
 
-	SendDialogGump( who, layout, data );
+		var answer := SendDialogGump( who, layout, data );
+		case( CInt(answer[0]) )
+			BTN_BACK:	page := page - 1;
+			BTN_NEXT:	page := page + 1;
+			default:	return;
+		endcase
+	endwhile
 
 endprogram

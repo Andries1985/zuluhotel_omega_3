@@ -21,15 +21,9 @@ include "include/objtype";
 include "include/classes";
 include "include/autoloop";
 include "include/itemutil";
+include ":blacksmithy:include/coinmelt";
 
 const DIVIDER			:= 3;
-const SOUND_EFFECT_BELLOWS 	:= 0x2c;
-const SOUND_EFFECT_BUBBLE 	:= 0x22;
-
-// How many coins of each type melt down into a single ingot.
-const GOLD_COIN_TO_INGOT_RATIO		:= 500;
-const SILVER_COIN_TO_INGOT_RATIO	:= 1000;
-const COPPER_COIN_TO_INGOT_RATIO	:= 2000;
 
 var smith_cfg := ReadConfigFile( "blacksmithy" );
 
@@ -48,6 +42,12 @@ program smeltarmor(character)
 
 		if( !use_on )
 			SendSysmessage( character, "Targetting canceled" );
+			return;
+		endif
+
+		// 2026-12-21 (review): only your own coins (any pile in sight could be melted)
+		if( !IsInOwnPack( character, use_on ) )
+			SendSysmessage( character, "Those coins have to be in your backpack." );
 			return;
 		endif
 
@@ -71,6 +71,12 @@ program smeltarmor(character)
 
 	if( !use_on )
 		SendSysmessage( character, "Targetting canceled" );
+		return;
+	endif
+
+	// 2026-12-21 (review): never worn gear, never somebody else's
+	if( !IsInOwnPack( character, use_on ) )
+		SendSysmessage( character, "That item has to be in your backpack." );
 		return;
 	endif
 
@@ -99,55 +105,6 @@ function IsForge( item )
 	return ((item.objtype == UOBJ_SMALL_FORGE) or ((item.objtype >= UOBJ_FORGE_START) and (item.objtype <= UOBJ_FORGE_END)) or (item.objtype == UOBJ_ELVEN_FORGE) or ((item.objtype >= UOBJ_MINISOULFORGE_START) and (item.objtype <= UOBJ_MINISOULFORGE_END)) or ((item.objtype >= UOBJ_LARGESOULFORGE_START) and (item.objtype <= UOBJ_LARGESOULFORGE_END)));
 endfunction
 
-function GetCoinIngotType( what )
-	case( what.objtype )
-		UOBJ_GOLD_COIN:		return UOBJ_GOLD_INGOT;
-		UOBJ_SILVER_COIN:	return UOBJ_SILVER_INGOT;
-		UOBJ_COPPER_COIN:	return UOBJ_COIN_COPPER_INGOT;
-		default:		return 0;
-	endcase
-endfunction
-
-function GetCoinRatio( what )
-	case( what.objtype )
-		UOBJ_GOLD_COIN:		return GOLD_COIN_TO_INGOT_RATIO;
-		UOBJ_SILVER_COIN:	return SILVER_COIN_TO_INGOT_RATIO;
-		UOBJ_COPPER_COIN:	return COPPER_COIN_TO_INGOT_RATIO;
-		default:		return 0;
-	endcase
-endfunction
-
-function IsCoin( what )
-	return (GetCoinIngotType(what) != 0);
-endfunction
-
-function MeltCoinsToIngot( character, coinstack )
-
-	var ingottype := GetCoinIngotType( coinstack );
-	var ratio := GetCoinRatio( coinstack );
-	var ingots := CInt( coinstack.amount / ratio );
-
-	if( ingots < 1 )
-		SendSysmessage( character, "You need at least " + ratio + " coins to melt down an ingot." );
-		return;
-	endif
-
-	PlaySoundEffect(character,SOUND_EFFECT_BELLOWS);
-	Sleep (1);
-	PlaySoundEffect(character,SOUND_EFFECT_BELLOWS);
-	Sleep (1);
-	PlaySoundEffect(character,SOUND_EFFECT_BUBBLE);
-
-	var spent := ingots * ratio;
-	SubtractAmount( coinstack, spent );
-
-	var item := CreateItemInBackpack( character, ingottype, ingots );
-	if( item )
-		SendSysmessage( character, "You melt down " + spent + " coins into " + ingots + " ingots." );
-	endif
-
-endfunction
-
 function SmeltToIngots( character, tbsmelted )
 
 	var 	skill := 60;
@@ -165,6 +122,17 @@ function SmeltToIngots( character, tbsmelted )
 	loop := 0;
 	while( AutoLoop_more() &&  !character.dead)
 		loop := loop +1;
+		// 2026-12-21 (review): the list was made before the "How many loops?" prompt, so an item may have been traded,
+		// dropped or put on since: skip it. Reserving keeps it in place until its turn is over.
+		if( loop <= len( tosmelt ) )
+			if( !IsInOwnPack( character, tosmelt[loop] ) )
+				continue;
+			endif
+			if( !ReserveItem( tosmelt[loop] ) )
+				continue;
+			endif
+		endif
+		skill := 60;	// 2026-12-21 (review): fresh for every item, it added up over the whole batch
 		what := tosmelt[loop].objtype;
 		element := FindConfigElem( smith_cfg , what );
 		
@@ -194,7 +162,13 @@ function SmeltToIngots( character, tbsmelted )
 		PlaySoundEffect(character,SOUND_EFFECT_BELLOWS);
 		Sleep (1);
 		PlaySoundEffect(character,SOUND_EFFECT_BUBBLE);
-		
+
+		// 2026-12-21 (review): once more after the pause
+		if( !IsInOwnPack( character, tosmelt[loop] ) )
+			continue;
+		endif
+		var smelted_desc := tosmelt[loop].desc;
+
 		if (CheckSkill( character , SKILLID_BLACKSMITHY , skill , 0 ))
 			if( giveback > 95 )
 				giveback := 95;
@@ -205,10 +179,13 @@ function SmeltToIngots( character, tbsmelted )
 				giveback := 1;
 			endif
 			
-			var item := CreateItemInBackpack( character , ingottype , giveback );
+			// 2026-12-21 (review): the item goes first, then the ingots are made
+			if( !DestroyItem( tosmelt[loop] ) )
+				continue;
+			endif
+			var item := CreateInPackOrAtFeet( character , ingottype , giveback );
 			if( item )
-				SendSysmessage( character , "You turned your " + tosmelt[loop].desc + " back into " + giveback + " " + smith_cfg[ingottype].Name + " ingots." );
-				DestroyItem( tosmelt[loop] );
+				SendSysmessage( character , "You turned your " + smelted_desc + " back into " + giveback + " " + smith_cfg[ingottype].Name + " ingots." );
 			endif
 		else
 			SendSysmessage( character , "You fail to smelt down the item and destroy it in your attempt!" );

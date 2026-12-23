@@ -1,0 +1,52 @@
+// unseen.src -- the Nightstalker's fade (2026-12-21, Animals: Predators designer; predatorabilities.inc, word unseen). It is hidden and
+// still for secs seconds (include/orcdamage.inc lets nothing reach it while #SleepUntil runs), then comes out beside the player with the
+// least health within 12 tiles and strikes for lo-hi. parms: array{ the Nightstalker, secs, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include "include/attributes";
+
+program unseen( parms )
+
+	var un_by := parms[1], un_secs := CInt( parms[2] );
+	if( !un_by )
+		return 0;
+	endif
+	SetObjProperty( un_by, "#SleepUntil", ReadGameClock() + un_secs );
+	// 2026-12-21 (review): a saved mark, so a restart in the middle cannot leave it frozen and hidden for good (ai/setup/modsetup.inc clears it)
+	SetObjProperty( un_by, "AbilityHeld", 1 );
+	un_by.frozen := 1;
+	un_by.hidden := 1;
+	Sleep( un_secs );
+	if( !un_by )
+		return 0;
+	endif
+	if( un_by.dead )
+		return 0;
+	endif
+	var un_weak := 0;
+	foreach un_mob in OrcReached( un_by.x, un_by.y, un_by.z, 12, un_by.realm, 0, 0 )
+		if( !un_weak )
+			un_weak := un_mob;
+		elseif( GetHp( un_mob ) < GetHp( un_weak ) )
+			un_weak := un_mob;
+		endif
+	endforeach
+	if( un_weak )
+		// 2026-12-21 (review): beside them only where it can stand, else on their own tile; never inside a wall
+		if( !MoveObjectToLocation( un_by, un_weak.x + 1, un_weak.y, un_weak.z, un_weak.realm ) )
+			MoveObjectToLocation( un_by, un_weak.x, un_weak.y, un_weak.z, un_weak.realm, MOVEOBJECT_FORCELOCATION );
+		endif
+	endif
+	un_by.hidden := 0;
+	un_by.frozen := 0;
+	EraseObjProperty( un_by, "AbilityHeld" );
+	if( un_weak )
+		PrintTextAbove( un_by, "*strikes from the dark!*" );
+		OrcHurt( un_weak, un_by, CInt( parms[3] ), CInt( parms[4] ), "" );
+	endif
+	return 1;
+
+endprogram

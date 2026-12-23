@@ -28,6 +28,7 @@ const PROPID_NOPKAREA := "NOPKAREA";
 const BTN_PAGE_PREV := 9001;
 const BTN_PAGE_NEXT := 9002;
 const BTN_COMMIT := 9010;
+const BTN_COLUMN := 9020;	// 2026-12-22: +1..+9, the "All on page" boxes
 
 set_script_option(SCRIPTOPT_NO_RUNAWAY,1);
 
@@ -81,14 +82,13 @@ Program areas(who, text)
 	var nolooting := policy_arrays.nolooting;
 	var safearea := policy_arrays.safearea;
 	var nopk := policy_arrays.nopk;
-	var rparea := policy_arrays.rparea;
 
 	// don't log changes, too big!
 	LogCommand(who, GetProcess(GetPid()).name);
 
 	var perpage := 11;
 	DebugPrint("OPEN realm="+realm+" page="+CStr(page)+" totalareas="+CStr(areas.size()));
-	DebugLogPageMasksFromArrays(realm, areas, page, perpage, "OPEN", guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk, rparea);
+	DebugLogPageMasksFromArrays(realm, areas, page, perpage, "OPEN", guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk);
 	var totalpages := CInt((areas.size()+perpage-1)/perpage);
 	if (totalpages < 1)
 		totalpages := 1;
@@ -101,16 +101,18 @@ Program areas(who, text)
 	endif
 
 	var did_save := 0;
+	var boxes := GetAreaBoxes(areas);	// 2026-12-22: for the warnings
 
 	while (1)
-		var gump := GFCreateGump(20, 20, 860, 520);
+		var gump := GFCreateGump(20, 20, 860, 600);
 
 		// The main gump screen
-		GFResizePic(gump, 20, 20, 9250, 860, 525);
+		GFResizePic(gump, 20, 20, 9250, 860, 605);
 
 		// The area background gumps
 		GFResizePic(gump, 35, 220, 9200, 830, 285);
 		GFResizePic(gump, 35, 180, 9200, 830, 40);
+		GFResizePic(gump, 35, 509, 9200, 830, 27);	// 2026-12-22: the "All on page" row
 
 		// Title text
 		GFResizePic(gump, 175, 35, 9200, 100, 20);
@@ -124,41 +126,43 @@ Program areas(who, text)
 		GFTextLine(gump, 96, 185, 900, "Area");
 		GFTextLine(gump, 95, 200, 900, "Name");
 
-		GFTextLine(gump, 190, 185, 900, "Guarded");
-		GFTextLine(gump, 195, 200, 900, "Area");
+		GFTextLine(gump, 235, 185, 900, "Guarded");
+		GFTextLine(gump, 240, 200, 900, "Area");
 
-		GFTextLine(gump, 260, 185, 900, "Disabled");
-		GFTextLine(gump, 255, 200, 900, "Recall To");
+		GFTextLine(gump, 305, 185, 900, "Disabled");
+		GFTextLine(gump, 300, 200, 900, "Recall To");
 
-		GFTextLine(gump, 330, 185, 900, "Disabled");
-		GFTextLine(gump, 320, 200, 900, "Recall From");
+		GFTextLine(gump, 375, 185, 900, "Disabled");
+		GFTextLine(gump, 365, 200, 900, "Recall From");
 
-		GFTextLine(gump, 400, 185, 900, "Disabled");
-		GFTextLine(gump, 400, 200, 900, "Marking");
+		GFTextLine(gump, 445, 185, 900, "Disabled");
+		GFTextLine(gump, 445, 200, 900, "Marking");
 
-		GFTextLine(gump, 467, 185, 900, "Disabled");
-		GFTextLine(gump, 475, 200, 900, "Magic");
+		GFTextLine(gump, 512, 185, 900, "Disabled");
+		GFTextLine(gump, 520, 200, 900, "Magic");
 
-		GFTextLine(gump, 535, 185, 900, "Forbidden");
-		GFTextLine(gump, 545, 200, 900, "Area");
+		GFTextLine(gump, 580, 185, 900, "Forbidden");
+		GFTextLine(gump, 590, 200, 900, "Area");
 
-		GFTextLine(gump, 610, 185, 900, "Disabled");
-		GFTextLine(gump, 612, 200, 900, "Looting");
+		GFTextLine(gump, 655, 185, 900, "Disabled");
+		GFTextLine(gump, 657, 200, 900, "Looting");
 
-		GFTextLine(gump, 685, 185, 900, "Safe");
-		GFTextLine(gump, 685, 200, 900, "Area");
+		GFTextLine(gump, 730, 185, 900, "Safe");
+		GFTextLine(gump, 730, 200, 900, "Area");
 
-		GFTextLine(gump, 760, 185, 900, "No-PK");
-		GFTextLine(gump, 760, 200, 900, "Area");
-
-		GFTextLine(gump, 830, 185, 900, "RP");
-		GFTextLine(gump, 830, 200, 900, "Area");
+		GFTextLine(gump, 805, 185, 900, "No-PK");
+		GFTextLine(gump, 805, 200, 900, "Area");
 
 		// Block of text that displays current area info for this page only
 		var y := 230;
 		var retval := 0;
-		var min_index := (page-1)*perpage;
+		// 2026-12-21 (review): _area_iter counts from 1; without the +1 page 1 had 10 rows and the last area of a full last page never showed
+		var min_index := (page-1)*perpage+1;
 		var max_index := min_index+perpage-1;
+
+		// 2026-12-22: an area with ticks of its own that misses some of a bigger ticked area is shown in red
+		var masks := BuildAllMasks(areas, guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk);
+		var warnings := {};
 
 		foreach area in areas
 			if (_area_iter < min_index || _area_iter > max_index)
@@ -166,38 +170,88 @@ Program areas(who, text)
 			endif
 
 			retval := _area_iter*10;
-			GFTextLine(gump, 35, y, 0, GetAreaName(area));
-			GFCheckBox(gump, 200, y, 9026, 9027, guarded[_area_iter], retval+1);
-			GFCheckBox(gump, 270, y, 9026, 9027, norecallto[_area_iter], retval+2);
-			GFCheckBox(gump, 340, y, 9026, 9027, norecallfrom[_area_iter], retval+3);
-			GFCheckBox(gump, 410, y, 9026, 9027, disabledmarking[_area_iter], retval+4);
-			GFCheckBox(gump, 480, y, 9026, 9027, disablemagic[_area_iter], retval+5);
-			GFCheckBox(gump, 550, y, 9026, 9027, forbiddenarea[_area_iter], retval+6);
-			GFCheckBox(gump, 620, y, 9026, 9027, nolooting[_area_iter], retval+7);
-			GFCheckBox(gump, 690, y, 9026, 9027, safearea[_area_iter], retval+8);
-			GFCheckBox(gump, 760, y, 9026, 9027, nopk[_area_iter], retval+9);
-			GFCheckBox(gump, 830, y, 9026, 9027, rparea[_area_iter], retval+10);
+			var warning := GetOwnTicksWarning(_area_iter, boxes, masks);
+			if (warning)
+				warnings.append(warning);
+				GFHTMLArea(gump, 38, y, 205, 22, "<BASEFONT COLOR=#B00000>"+GetAreaName(area));
+			else
+				GFTextCrop(gump, 38, y, 205, 20, 0, GetAreaName(area));
+			endif
+			GFCheckBox(gump, 245, y, 9026, 9027, guarded[_area_iter], retval+1);
+			GFCheckBox(gump, 315, y, 9026, 9027, norecallto[_area_iter], retval+2);
+			GFCheckBox(gump, 385, y, 9026, 9027, norecallfrom[_area_iter], retval+3);
+			GFCheckBox(gump, 455, y, 9026, 9027, disabledmarking[_area_iter], retval+4);
+			GFCheckBox(gump, 525, y, 9026, 9027, disablemagic[_area_iter], retval+5);
+			GFCheckBox(gump, 595, y, 9026, 9027, forbiddenarea[_area_iter], retval+6);
+			GFCheckBox(gump, 665, y, 9026, 9027, nolooting[_area_iter], retval+7);
+			GFCheckBox(gump, 735, y, 9026, 9027, safearea[_area_iter], retval+8);
+			GFCheckBox(gump, 805, y, 9026, 9027, nopk[_area_iter], retval+9);
 			y := y + 25;
 		endforeach
 
-		GFTextLine(gump, 340, 508, 1000, "Page "+page+" of "+totalpages);
+		// 2026-12-22: one box per column for the whole page. A client tick box can't tick others, so these are
+		// buttons with the tick box pictures; they show a tick when the whole column is ticked.
+		GFTextLine(gump, 38, 512, 900, "All on page");
+		AddColumnBox(gump, 245, 1, guarded, min_index, max_index);
+		AddColumnBox(gump, 315, 2, norecallto, min_index, max_index);
+		AddColumnBox(gump, 385, 3, norecallfrom, min_index, max_index);
+		AddColumnBox(gump, 455, 4, disabledmarking, min_index, max_index);
+		AddColumnBox(gump, 525, 5, disablemagic, min_index, max_index);
+		AddColumnBox(gump, 595, 6, forbiddenarea, min_index, max_index);
+		AddColumnBox(gump, 665, 7, nolooting, min_index, max_index);
+		AddColumnBox(gump, 735, 8, safearea, min_index, max_index);
+		AddColumnBox(gump, 805, 9, nopk, min_index, max_index);
+
+		if (warnings.size())
+			var warning_text := warnings[1];
+			if (warnings.size() > 1)
+				warning_text := warning_text+"<br>"+warnings[2];
+			endif
+			if (warnings.size() > 2)
+				warning_text := warning_text+"<br>And "+CStr(warnings.size()-2)+" more in red on this page.";
+			endif
+			GFResizePic(gump, 35, 538, 3000, 830, 50);
+			GFHTMLArea(gump, 42, 540, 818, 46, "<BASEFONT COLOR=#A00000>"+warning_text, 0, (warnings.size() > 2));
+		endif
+
+		GFTextLine(gump, 400, 592, 1000, "Page "+page+" of "+totalpages);
 		if (page > 1)
-			GFAddButton(gump, 35, 506, 4014, 4015, 1, BTN_PAGE_PREV);
+			GFAddButton(gump, 35, 590, 4014, 4015, 1, BTN_PAGE_PREV);
 		endif
 		if (page < totalpages)
-			GFAddButton(gump, 765, 506, 4005, 4006, 1, BTN_PAGE_NEXT);
+			GFAddButton(gump, 830, 590, 4005, 4006, 1, BTN_PAGE_NEXT);
 		endif
 
 		var result := GFSendGump(who, gump);
 		DebugPrint("CLOSE realm="+realm+" page="+CStr(page)+" button="+CStr(result[0])+" keycount="+CStr(result.keys.size())+" keys="+DebugSummarizeData(result.keys));
-		DebugLogPageMasksFromArrays(realm, areas, page, perpage, "BEFORE_SAVE", guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk, rparea);
+		DebugLogPageMasksFromArrays(realm, areas, page, perpage, "BEFORE_SAVE", guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk);
 		// 2026-09-23: was "only if some box on this page came back ticked", which dropped the
 		// change when the last ticked box on a page was cleared. Any real button press (page
 		// turn or commit) now applies the page as drawn; a closed gump applies nothing.
-		var has_page_input := (result[0] == BTN_PAGE_PREV || result[0] == BTN_PAGE_NEXT || result[0] == BTN_COMMIT);
+		var column := CInt(result[0]) - BTN_COLUMN;
+		if (column < 1 || column > 9)
+			column := 0;
+		endif
+		var has_page_input := (result[0] == BTN_PAGE_PREV || result[0] == BTN_PAGE_NEXT || result[0] == BTN_COMMIT || column);
 		if (has_page_input)
-			ApplyPageCheckboxesToArrays(result.keys, page, perpage, guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk, rparea);
-			DebugLogPageMasksFromArrays(realm, areas, page, perpage, "AFTER_STAGE", guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk, rparea);
+			ApplyPageCheckboxesToArrays(result.keys, page, perpage, guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk);
+			DebugLogPageMasksFromArrays(realm, areas, page, perpage, "AFTER_STAGE", guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk);
+		endif
+
+		// 2026-12-22: an "All on page" box ticks its column, or clears it when all of it was ticked
+		if (column)
+			case (column)
+			1: ToggleColumn(guarded, min_index, max_index);
+			2: ToggleColumn(norecallto, min_index, max_index);
+			3: ToggleColumn(norecallfrom, min_index, max_index);
+			4: ToggleColumn(disabledmarking, min_index, max_index);
+			5: ToggleColumn(disablemagic, min_index, max_index);
+			6: ToggleColumn(forbiddenarea, min_index, max_index);
+			7: ToggleColumn(nolooting, min_index, max_index);
+			8: ToggleColumn(safearea, min_index, max_index);
+			9: ToggleColumn(nopk, min_index, max_index);
+			endcase
+			continue;
 		endif
 
 		if (result[0] == BTN_PAGE_PREV && page > 1)
@@ -207,7 +261,7 @@ Program areas(who, text)
 			page := page + 1;
 			continue;
 		elseif (result[0] == BTN_COMMIT)
-			var commit_result := SavePolicyArraysForRealm(who, realm, areas, guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk, rparea);
+			var commit_result := SavePolicyArraysForRealm(who, realm, areas, guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk);
 			if (commit_result == error)
 				SendSysMessage(who, commit_result.errortext);
 				return 0;
@@ -220,6 +274,25 @@ Program areas(who, text)
 	endwhile
 
 	if (did_save)
+		// 2026-12-22: single ticks only show their warning after OKAY, so it goes to the journal too
+		var saved_masks := BuildAllMasks(areas, guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk);
+		var warned := 0;
+		foreach area in areas
+			if (!saved_masks[_area_iter])
+				continue;
+			endif
+			var saved_warning := GetOwnTicksWarning(_area_iter, boxes, saved_masks);
+			if (saved_warning)
+				warned := warned + 1;
+				if (warned <= 8)
+					SendSysMessage(who, saved_warning, 3, 33);
+				endif
+			endif
+		endforeach
+		if (warned > 8)
+			SendSysMessage(who, "And "+CStr(warned-8)+" more areas: their names are red in this window.", 3, 33);
+		endif
+
 		var refreshed := RefreshOnlineAreaStateForRealm(realm);
 		if (refreshed == error)
 			SendSysMessage(who, "Data saved, but online state refresh failed: "+refreshed.errortext);
@@ -232,6 +305,117 @@ Program areas(who, text)
 
 endprogram
 
+// 2026-12-22: 1 when every area of this page is ticked in the column
+function IsColumnTicked(byref values, min_index, max_index)
+	var i;
+	for (i := min_index; i <= max_index && i <= values.size(); i := i + 1)
+		if (!values[i])
+			return 0;
+		endif
+	endfor
+
+	return 1;
+endfunction
+
+function ToggleColumn(byref values, min_index, max_index)
+	var tick := 1;
+	if (IsColumnTicked(values, min_index, max_index))
+		tick := 0;
+	endif
+
+	var i;
+	for (i := min_index; i <= max_index && i <= values.size(); i := i + 1)
+		values[i] := tick;
+	endfor
+
+	return tick;
+endfunction
+
+function AddColumnBox(byref gump, x, column, byref values, min_index, max_index)
+	if (IsColumnTicked(values, min_index, max_index))
+		GFAddButton(gump, x, 512, 9027, 9026, GF_CLOSE_BTN, BTN_COLUMN+column);
+	else
+		GFAddButton(gump, x, 512, 9026, 9027, GF_CLOSE_BTN, BTN_COLUMN+column);
+	endif
+
+	return 1;
+endfunction
+
+function BuildAllMasks(areas, guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk)
+	var masks := {};
+	foreach area in areas
+		masks.append(BuildPolicyMaskForArea(_area_iter, guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk));
+	endforeach
+
+	return masks;
+endfunction
+
+function GetAreaBoxes(areas)
+	var boxes := {};
+	foreach area in areas
+		var box := ParseAreaLine(area);
+		if (box == error)
+			box := 0;
+		endif
+		boxes.append(box);
+	endforeach
+
+	return boxes;
+endfunction
+
+// 2026-12-22: the text for an area whose own ticks hide ticks of the bigger area around it, or "". areas.cfg runs
+// from small to big, so the area whose ticks would count is the first later one that overlaps and has any.
+function GetOwnTicksWarning(index, byref boxes, byref masks)
+	var own := masks[index];
+	var box := boxes[index];
+	if (!own || !box)
+		return "";
+	endif
+
+	var i;
+	for (i := index + 1; i <= boxes.size(); i := i + 1)
+		var outer := boxes[i];
+		if (!masks[i] || !outer)
+			continue;
+		endif
+		if (outer.min_x > box.max_x || outer.max_x < box.min_x || outer.min_y > box.max_y || outer.max_y < box.min_y)
+			continue;
+		endif
+
+		var missing := masks[i] - (masks[i] & own);
+		if (HasPolicy(own, AREA_POLICY_SAFE_AREA))	// a safe area already stops guards and PKs
+			if (HasPolicy(missing, AREA_POLICY_GUARDED))
+				missing := missing - AREA_POLICY_GUARDED;
+			endif
+			if (HasPolicy(missing, AREA_POLICY_NO_PK))
+				missing := missing - AREA_POLICY_NO_PK;
+			endif
+		endif
+		if (!missing)
+			return "";
+		endif
+		return box.name+" has its own ticks, so these of "+outer.name+" don't count in it: "+GetTickNames(missing)+".";
+	endfor
+
+	return "";
+endfunction
+
+function GetTickNames(mask)
+	var names := "";
+	var bit := 1;
+	foreach tick_name in {"Guarded", "No Recall To", "No Recall From", "No Marking", "No Magic", "Forbidden", "No Looting", "Safe", "No-PK"}
+		if (HasPolicy(mask, bit))
+			if (names)
+				names := names+", ";
+			endif
+			names := names+tick_name;
+		endif
+		bit := bit * 2;
+	endforeach
+
+	return names;
+endfunction
+
 ////////////////////////////////////////////////////////////////////////////////////
 // Toadstool
 //
@@ -241,7 +425,7 @@ endprogram
 function SetPageValues(who, data, realm, areas, page, perpage)
 
 	var mine := 0;
-	var min_index := (page-1)*perpage;
+	var min_index := (page-1)*perpage+1; // 2026-12-21 (review): same rows as the page shows
 	var max_index := min_index+perpage-1;
 
 	var policy_arrays := LoadPolicyArrays(realm, areas);
@@ -258,7 +442,6 @@ function SetPageValues(who, data, realm, areas, page, perpage)
 	var nolooting := policy_arrays.nolooting;
 	var safearea := policy_arrays.safearea;
 	var nopk := policy_arrays.nopk;
-	var rparea := policy_arrays.rparea;
 	DebugPrint("SetPageValues realm="+realm+" page="+CStr(page)+" keycount="+CStr(data.size())+" keys="+DebugSummarizeData(data));
 	if (!data.size())
 		DebugPrint("SetPageValues WARNING: empty key payload; visible page entries will be zeroed by current logic.");
@@ -278,7 +461,6 @@ function SetPageValues(who, data, realm, areas, page, perpage)
 		nolooting[_area_iter] := 0;
 		safearea[_area_iter] := 0;
 		nopk[_area_iter] := 0;
-		rparea[_area_iter] := 0;
 
 		foreach val in data
 			mine := (val-(_area_iter*10));
@@ -292,13 +474,12 @@ function SetPageValues(who, data, realm, areas, page, perpage)
 			7: nolooting[_area_iter] := 1;
 			8: safearea[_area_iter] := 1;
 			9: nopk[_area_iter] := 1;
-			10: rparea[_area_iter] := 1;
 			endcase
 		endforeach
 
 	endforeach
 
-	DebugLogPageMasksFromArrays(realm, areas, page, perpage, "PRE_WRITE", guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk, rparea);
+	DebugLogPageMasksFromArrays(realm, areas, page, perpage, "PRE_WRITE", guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk);
 
 	foreach area in areas
 		if (_area_iter < min_index || _area_iter > max_index)
@@ -310,7 +491,7 @@ function SetPageValues(who, data, realm, areas, page, perpage)
 			return area_key;
 		endif
 
-		var mask := BuildPolicyMaskForArea(_area_iter, guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk, rparea);
+		var mask := BuildPolicyMaskForArea(_area_iter, guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk);
 		var set_result := SetPolicyMask(realm, area_key, mask, who.name);
 		if (set_result == error)
 			return set_result;
@@ -321,8 +502,8 @@ function SetPageValues(who, data, realm, areas, page, perpage)
 
 endfunction
 
-function ApplyPageCheckboxesToArrays(data, page, perpage, byref guarded, byref norecallto, byref norecallfrom, byref disabledmarking, byref disablemagic, byref forbiddenarea, byref nolooting, byref safearea, byref nopk, byref rparea)
-	var min_index := (page-1)*perpage;
+function ApplyPageCheckboxesToArrays(data, page, perpage, byref guarded, byref norecallto, byref norecallfrom, byref disabledmarking, byref disablemagic, byref forbiddenarea, byref nolooting, byref safearea, byref nopk)
+	var min_index := (page-1)*perpage+1; // 2026-12-21 (review): same rows as the page shows
 	var max_index := min_index+perpage-1;
 	var area_index;
 	if (min_index < 1)
@@ -343,7 +524,6 @@ function ApplyPageCheckboxesToArrays(data, page, perpage, byref guarded, byref n
 		nolooting[area_index] := 0;
 		safearea[area_index] := 0;
 		nopk[area_index] := 0;
-		rparea[area_index] := 0;
 
 		foreach val in data
 			var mine := (val-(area_index*10));
@@ -357,7 +537,6 @@ function ApplyPageCheckboxesToArrays(data, page, perpage, byref guarded, byref n
 			7: nolooting[area_index] := 1;
 			8: safearea[area_index] := 1;
 			9: nopk[area_index] := 1;
-			10: rparea[area_index] := 1;
 			endcase
 		endforeach
 	endfor
@@ -370,7 +549,7 @@ endfunction
 // open/close cycles for one Commit click on a large realm. Now builds the
 // full area_key -> mask dictionary in memory first and writes it in a single
 // SaveRealmPolicies() call, which opens the datafile once for the whole batch.
-function SavePolicyArraysForRealm(who, realm, areas, guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk, rparea)
+function SavePolicyArraysForRealm(who, realm, areas, guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk)
 	var entries := dictionary;
 	foreach area in areas
 		var area_key := BuildAreaKey(area);
@@ -378,7 +557,7 @@ function SavePolicyArraysForRealm(who, realm, areas, guarded, norecallto, noreca
 			return area_key;
 		endif
 
-		var mask := BuildPolicyMaskForArea(_area_iter, guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk, rparea);
+		var mask := BuildPolicyMaskForArea(_area_iter, guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk);
 		entries.Insert(area_key, mask);
 	endforeach
 
@@ -407,7 +586,6 @@ function LoadPolicyArrays(realm, areas)
 	arrays.+nolooting := {};
 	arrays.+safearea := {};
 	arrays.+nopk := {};
-	arrays.+rparea := {};
 
 	var policy_entries := GetPolicyEntriesDictionary(policies); // 2026-10-10: plain local for the Exists() test below
 
@@ -431,7 +609,6 @@ function LoadPolicyArrays(realm, areas)
 		arrays.nolooting.append(HasPolicy(mask, AREA_POLICY_NO_LOOTING));
 		arrays.safearea.append(HasPolicy(mask, AREA_POLICY_SAFE_AREA));
 		arrays.nopk.append(HasPolicy(mask, AREA_POLICY_NO_PK));
-		arrays.rparea.append(HasPolicy(mask, AREA_POLICY_RP_AREA));
 	endforeach
 
 	return arrays;
@@ -480,7 +657,7 @@ function RefreshOnlineAreaStateForRealm(realm)
 	return refreshed;
 endfunction
 
-function BuildPolicyMaskForArea(index, guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk, rparea)
+function BuildPolicyMaskForArea(index, guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk)
 	var mask := 0;
 
 	if (guarded[index])
@@ -509,9 +686,6 @@ function BuildPolicyMaskForArea(index, guarded, norecallto, norecallfrom, disabl
 	endif
 	if (nopk[index])
 		mask := mask + AREA_POLICY_NO_PK;
-	endif
-	if (rparea[index])
-		mask := mask + AREA_POLICY_RP_AREA;
 	endif
 
 	return mask;
@@ -547,12 +721,12 @@ function DebugSummarizeData(data)
 	return summary;
 endfunction
 
-function DebugLogPageMasksFromArrays(realm, areas, page, perpage, tag, guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk, rparea)
+function DebugLogPageMasksFromArrays(realm, areas, page, perpage, tag, guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk)
 	if (!AREAS_DEBUG)
 		return 0;
 	endif
 
-	var min_index := (page-1)*perpage;
+	var min_index := (page-1)*perpage+1; // 2026-12-21 (review): same rows as the page shows
 	var max_index := min_index+perpage-1;
 
 	foreach area in areas
@@ -560,7 +734,7 @@ function DebugLogPageMasksFromArrays(realm, areas, page, perpage, tag, guarded, 
 			continue;
 		endif
 
-		var mask := BuildPolicyMaskForArea(_area_iter, guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk, rparea);
+		var mask := BuildPolicyMaskForArea(_area_iter, guarded, norecallto, norecallfrom, disabledmarking, disablemagic, forbiddenarea, nolooting, safearea, nopk);
 		DebugPrint(tag+" realm="+realm+" page="+CStr(page)+" idx="+CStr(_area_iter)+" mask="+CStr(mask)+" area="+GetAreaName(area));
 	endforeach
 
@@ -604,6 +778,6 @@ endfunction
 ////////////////////////////////////////////////////////////////////////////////////
 function GetHelpString()
 
-	return "<BASEFONT COLOR=darkblue size=20><center><u>Area Information</u></center><BASEFONT COLOR=black size=4>This is the new command that replaces multiple other commands.  Just tick the corresponding boxes to set that property to the area.  Below are explanations for each option.<br><br><BASEFONT COLOR=darkblue><u>Guarded Area:</u><BASEFONT COLOR=black> Tick to enable the .guards command in the area<br><BASEFONT COLOR=darkblue><u>Disabled Recall To:</u><BASEFONT COLOR=black> Tick to disable recalling to the area.<br><BASEFONT COLOR=darkblue><u>Disabled Recall From:</u><BASEFONT COLOR=black> Tick to disable recalling from the area.<br><BASEFONT COLOR=darkblue><u>Disabled Marking:</u><BASEFONT COLOR=black> Tick to disable marking within the area.<br><BASEFONT COLOR=darkblue><u>Disabled Magic:</u><BASEFONT COLOR=black> Tick to disable the casting of spells in the area.<br><BASEFONT COLOR=darkblue><u>Forbidden Area:</u><BASEFONT COLOR=black> Tick to set this area as forbidden, teleporting players out.<br><BASEFONT COLOR=darkblue><u>Disabled Looting:</u><BASEFONT COLOR=black> Tick to disable looting of other players in the area.<br><BASEFONT COLOR=darkblue><u>Safe Zone:</u><BASEFONT COLOR=black> Tick to set the area as a safe zone, no damage, no guard area. Note: Only areas defined in regions.cfg fully support this feature.<br><BASEFONT COLOR=darkblue><u>NO-PK:</u><BASEFONT COLOR=black> Tick to set the area as a No-PK zone, this will only disable people from targeting eachother and will probably have some way of getting around this option. Note: Only areas defined in regions.cfg fully support this feature.<br><BASEFONT COLOR=darkblue><u>RP Area:</u><BASEFONT COLOR=black> Tick to set the area as a Roleplaying zone. This will only disable people from targeting eachother and will probably have some way of getting around this option.";
+	return "<BASEFONT COLOR=darkblue size=20><center><u>Area Information</u></center><BASEFONT COLOR=black size=4>This is the new command that replaces multiple other commands.  Just tick the corresponding boxes to set that property to the area.  Below are explanations for each option.<br><br><BASEFONT COLOR=darkblue><u>Guarded Area:</u><BASEFONT COLOR=black> Tick to enable the .guards command in the area<br><BASEFONT COLOR=darkblue><u>Disabled Recall To:</u><BASEFONT COLOR=black> Tick to disable recalling to the area.<br><BASEFONT COLOR=darkblue><u>Disabled Recall From:</u><BASEFONT COLOR=black> Tick to disable recalling from the area.<br><BASEFONT COLOR=darkblue><u>Disabled Marking:</u><BASEFONT COLOR=black> Tick to disable marking within the area.<br><BASEFONT COLOR=darkblue><u>Disabled Magic:</u><BASEFONT COLOR=black> Tick to disable the casting of spells in the area.<br><BASEFONT COLOR=darkblue><u>Forbidden Area:</u><BASEFONT COLOR=black> Tick to set this area as forbidden, teleporting players out.<br><BASEFONT COLOR=darkblue><u>Disabled Looting:</u><BASEFONT COLOR=black> Tick to disable looting of other players in the area.<br><BASEFONT COLOR=darkblue><u>Safe Zone:</u><BASEFONT COLOR=black> Tick to set the area as a safe zone, no damage, no guard area. Note: Only areas defined in regions.cfg fully support this feature.<br><BASEFONT COLOR=darkblue><u>NO-PK:</u><BASEFONT COLOR=black> Tick to set the area as a No-PK zone, this will only disable people from targeting eachother and will probably have some way of getting around this option. Note: Only areas defined in regions.cfg fully support this feature.<br><BASEFONT COLOR=darkblue><u>All on page:</u><BASEFONT COLOR=black> Click a box in the bottom row to tick that option for every area on the page, and again to clear it. Nothing is saved until OKAY.<br><BASEFONT COLOR=darkblue><u>Areas inside areas:</u><BASEFONT COLOR=black> An area without any tick uses the ticks of the bigger area around it. With any tick of its own it uses only its own. A name in red has its own ticks and misses some of the bigger area: tick those here as well if you want them.";
 
 endfunction

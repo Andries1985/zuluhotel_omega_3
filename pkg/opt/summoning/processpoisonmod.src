@@ -21,7 +21,7 @@ program processtempmods( parms )
 	var shuriken := parms[5];
 	var credit := parms[6];	// 2026-10-29: who gets the kill, set by SetPoison (ZH2.5 1.1.5 port)
 
-	if (IsInSafeArea(who) && !IsInBox(who, 5508, 5527, 1655, 1674))
+	if (IsInSafeArea(who))
 		return 0;
 	endif
 	
@@ -132,12 +132,19 @@ program processtempmods( parms )
 		if(!currPsnDmg || (currPsnDmg < newPsnDmg) )
 			SetObjProperty(who, "psnDmg", newPsnDmg);
 			SetPoisonCredit(who, credit);	// 2026-10-29: credit moves only when a stronger poisoning lands (ZH2.5 1.1.5 port)
+			// 2026-12-21 (review): history written here instead of in SetPoison, so only for a poisoning that took effect
+			if(caster)
+				RecordCharacterPoisoning(who, CStr(caster.name), plvl);
+			endif
 		endif
 		set_critical(0);
 		return;
 	else
 		SetObjProperty(who, "psnDmg", newPsnDmg);
 		SetPoisonCredit(who, credit);	// 2026-10-29: fresh poisoning lands (ZH2.5 1.1.5 port)
+		if(caster)
+			RecordCharacterPoisoning(who, CStr(caster.name), plvl); // 2026-12-21 (review): see above
+		endif
 	endif
 
 	var duration := Cint(30);
@@ -183,9 +190,17 @@ program processtempmods( parms )
 	
 	sleep(1);
 	
+	if( !who )
+		break;		// 2026-12-22: dead and gone, or logged out: the poison ends as it did, without a console error
+	endif
+
 	if(CInt(ReadGameClock() % 5) == 0)
 		// 2026-10-29: StoreDamage now happens inside ApplyTheDamage (LottoDrops); the dead KilledBy write below is gone (ZH2.5 1.1.5 port)
 		PoisonTick(who, Cint(GetObjProperty(who, "psnDmg")), tick_type);
+	endif
+
+	if( !who )
+		break;		// 2026-12-23: that tick killed a monster, so it is gone already
 	endif
 
 	timer := timer + 1;

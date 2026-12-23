@@ -13,7 +13,8 @@ program textcmd_WhereBoat( mobile )
 		return 0;
 	endif
 
-	var boat_serial := GetObjProperty( mobile, "HasBoat" );
+	// 2026-12-21 (review): the target's boat, not the staff member's own
+	var boat_serial := GetObjProperty( targ, "HasBoat" );
 	if( !boat_serial )
 		SendSysMessage( mobile, targ.name+" has no boat." );
 		return 0;
@@ -21,8 +22,9 @@ program textcmd_WhereBoat( mobile )
 
 	var boat := SystemFindObjectBySerial( boat_serial );
 	if( !boat )
-		EraseObjProperty( mobile, "HasBoat" );
+		EraseObjProperty( targ, "HasBoat" ); // 2026-12-21 (review): was the staff member's, and went on to print an empty place
 		SendSysMessage( mobile, targ.name+" has no boat." );
+		return 0;
 	endif
 
 	SendSysMessage( mobile, "Boat X: "+boat.x+" Y: "+boat.y+" Z: "+boat.z+" Realm: "+boat.realm );

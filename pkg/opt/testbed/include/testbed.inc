@@ -5,13 +5,16 @@
 // That map is empty: squares of 226 x 226 grass with 49 tiles of blocking void between them. Square 0,0 is the main center with
 // the healer, the banker, the innkeeper, the shops and the gate to Shandalaar. 2026-12-17: every family square has a small center at
 // its entry (healer, innkeeper, white ring to the main center); the family moongates are gone, the .testbed window travels instead.
-// 2026-12-16 (layout 2): a family square holds 8 rows of 14 pens side by side, 112 in all. A pen is 14 x 14. Its north, west and
+// 2026-12-22 (layout 3): the slay types share the squares, each starting on a row of its own. Two kinds of square: ordinary monsters in
+// 9 rows of 19 pens of 10 x 10, 171 in all, and bosses in 8 rows of 14 pens of 14 x 14, every other one empty. A pen's north, west and
 // east sides are iron bars 20 high, which nothing sees, shoots or casts through; its south side is a fence 6 high. The bars run on
 // for 8 tiles south of the fence, so the spot in front of a pen is a booth that only its own monster can see into. South of the
 // booths is a walkway of 3 tiles, and along the west side of the square a lane that joins all walkways.
 //
-// Global property TestBedSquares: dictionary "column,row" -> struct{ family, label, layout, sections, pens }, pens an
-// array of struct{ template, name, boss, col, row, point }. A square without layout 2 is from before 2026-12-16: remove it. Everything placed carries CProp TestBed (its kind).
+// Global property TestBedSquares: dictionary "column,row" -> struct{ family, label, layout, small, rows, pens }. rows: dictionary "row" ->
+// struct{ family, sections }, whose row of pens it is (family is the word it was built with). pens: array of struct{ template, name, boss,
+// col, row, point, spotx, spoty }. The champion squares have arena, family and sections instead of rows. A square without layout 3 is from
+// before 2026-12-22: remove it. Everything placed carries CProp TestBed (its kind).
 
 use uo;
 use os;
@@ -22,25 +25,17 @@ const TB_REALM       := "britannia";
 const TB_FIRST       := 25;		// first grass tile of square 0
 const TB_PITCH       := 275;	// from one square to the next
 const TB_SIZE        := 226;
-const TB_LAYOUT      := 2;
+const TB_LAYOUT      := 3;
 const TB_CENTER      := 112;	// the middle of a square, from its corner
-const TB_COLS        := 14;		// pens side by side
-const TB_ROWS        := 8;
-const TB_STALL_W     := 15;		// a pen and one side wall
-const TB_STALL_H     := 27;		// north wall 1, pen 14, fence 1, booth 8, walkway 3
 const TB_STALL_X     := 12;		// the west wall of column 0, from the corner of the square
-const TB_STALL_Y     := 5;		// the north wall of row 0
 const TB_BOOTH       := 8;		// how far the side walls run on past the fence
 const TB_ENTRY_X     := 6;		// where you arrive in a square: the lane, beside the walkway of the southern row
 const TB_ENTRY_Y     := 219;
-const TB_PEN_LOW     := 7;		// the inside of a pen reaches from its middle -7 ...
-const TB_PEN_HIGH    := 6;		// ... to +6
 const TB_LOBBY       := "0,0";
 
 const TB_GATE        := 0x4000D7;
 const TB_PAD         := 0x4000D8;
 
-const TB_GATE_RED    := 0x0DDA;	// the red moongate: its art takes a colour far better than the blue one (2026-12-17)
 const TB_GATE_RING   := 0x33DF;	// the ring portal, for every way back to the main center
 const TB_HUE_RING    := 1153;	// white
 
@@ -89,23 +84,62 @@ function TB_CornerOf( tb_key )
 
 endfunction
 
-// The middle tile of a pen. Columns 0 to 13 from the west, rows 0 to 7 from the north.
-function TB_PenMiddle( tb_key, tb_col, tb_row )
+// The measures of one kind of square: pens side by side, rows, the size of a stall (north wall, pen, fence, booth 8, walkway 3), the north
+// wall of row 0 from the corner, and half a pen: its inside reaches from the middle -half to +half-1.
+function TB_Measures( tb_small )
 
-	var tb_corner := TB_CornerOf( tb_key );
-	return struct{ "x" := tb_corner.x + TB_STALL_X + tb_col * TB_STALL_W + TB_PEN_LOW + 1, "y" := tb_corner.y + TB_STALL_Y + tb_row * TB_STALL_H + TB_PEN_LOW + 1 };
+	if( tb_small )
+		return struct{ "cols" := 19, "rows" := 9, "stallw" := 11, "stallh" := 23, "top" := 14, "half" := 5 };
+	endif
+	return struct{ "cols" := 14, "rows" := 8, "stallw" := 15, "stallh" := 27, "top" := 5, "half" := 7 };
+
+endfunction
+
+// The middle tile of a pen. Columns from 0 in the west, rows from 0 in the north.
+function TB_PenMiddle( tb_key, tb_small, tb_col, tb_row )
+
+	var tb_corner := TB_CornerOf( tb_key ), tb_size := TB_Measures( tb_small );
+	return struct{ "x" := tb_corner.x + TB_STALL_X + tb_col * tb_size.stallw + tb_size.half + 1, "y" := tb_corner.y + tb_size.top + tb_row * tb_size.stallh + tb_size.half + 1, "half" := tb_size.half };
 
 endfunction
 
 // The pen whose stall (pen, booth and the walkway in front) holds this spot: struct{ col, row }, or 0 in the lane and at the edge.
-function TB_StallAt( tb_key, tb_x, tb_y )
+function TB_StallAt( tb_key, tb_small, tb_x, tb_y )
 
-	var tb_corner := TB_CornerOf( tb_key );
-	var tb_dx := CInt( tb_x ) - tb_corner.x - TB_STALL_X, tb_dy := CInt( tb_y ) - tb_corner.y - TB_STALL_Y;
-	if( tb_dx < 0 or tb_dy < 0 or tb_dx >= TB_COLS * TB_STALL_W or tb_dy >= TB_ROWS * TB_STALL_H )
+	var tb_corner := TB_CornerOf( tb_key ), tb_size := TB_Measures( tb_small );
+	var tb_dx := CInt( tb_x ) - tb_corner.x - TB_STALL_X, tb_dy := CInt( tb_y ) - tb_corner.y - tb_size.top;
+	if( tb_dx < 0 or tb_dy < 0 or tb_dx >= tb_size.cols * tb_size.stallw or tb_dy >= tb_size.rows * tb_size.stallh )
 		return 0;
 	endif
-	return struct{ "col" := CInt( tb_dx / TB_STALL_W ), "row" := CInt( tb_dy / TB_STALL_H ) };
+	return struct{ "col" := CInt( tb_dx / tb_size.stallw ), "row" := CInt( tb_dy / tb_size.stallh ) };
+
+endfunction
+
+// The spot in the lane beside the walkway of a row: where Go of a slay type brings you.
+function TB_RowSpot( tb_key, tb_small, tb_row )
+
+	var tb_corner := TB_CornerOf( tb_key ), tb_size := TB_Measures( tb_small );
+	return struct{ "x" := tb_corner.x + TB_ENTRY_X, "y" := tb_corner.y + tb_size.top + ( tb_row + 1 ) * tb_size.stallh - 2 };
+
+endfunction
+
+// Who has what in a square: array of struct{ family, sections, row }. A champion square is one part with row -1, as in its pens.
+function TB_PartsOf( tb_square )
+
+	var tb_parts := array{};
+	if( tb_square.arena )
+		tb_parts.append( struct{ "family" := tb_square.family, "sections" := tb_square.sections, "row" := -1 } );
+		return tb_parts;
+	endif
+	var tb_rows := tb_square.rows;
+	if( TypeOf( tb_rows ) != "Dictionary" )
+		return tb_parts;	// the main center, or built before layout 3
+	endif
+	foreach tb_name in ( tb_rows.keys() )
+		var tb_owner := tb_rows[tb_name];
+		tb_parts.append( struct{ "family" := tb_owner.family, "sections" := tb_owner.sections, "row" := CInt( tb_name ) } );
+	endforeach
+	return tb_parts;
 
 endfunction
 
@@ -121,13 +155,9 @@ function TB_EntryOf( tb_key )
 endfunction
 
 // The spot in the booth where the menu, .testbed <monster> and the pad out of the pen bring you: 4 tiles south of the fence.
-function TB_PenSpot( tb_key, tb_pen )
+function TB_PenSpot( tb_pen )
 
-	if( tb_pen.spotx )
-		return struct{ "x" := tb_pen.spotx, "y" := tb_pen.spoty };	// 2026-12-17: a champion arena keeps its own
-	endif
-	var tb_mid := TB_PenMiddle( tb_key, tb_pen.col, tb_pen.row );
-	return struct{ "x" := tb_mid.x, "y" := tb_mid.y + TB_PEN_HIGH + 5 };
+	return struct{ "x" := CInt( tb_pen.spotx ), "y" := CInt( tb_pen.spoty ) };
 
 endfunction
 
@@ -149,74 +179,18 @@ function TB_SquareOf( tb_what )
 
 endfunction
 
-// The look of a moongate follows from where it leads (2026-12-17): a white ring to the main center, the colour of the family to a
-// family's square. The one to Shandalaar stays the blue moongate of itemdesc.cfg.
+// Every way back to the main center is a white ring (2026-12-17). The gate to Shandalaar stays the blue moongate of itemdesc.cfg.
 function TB_PaintGate( tb_gate )
 
 	if( tb_gate.objtype != TB_GATE or GetObjProperty( tb_gate, "DestRealm" ) != TB_REALM )
 		return 0;
 	endif
-	var tb_key := TB_KeyAt( CInt( GetObjProperty( tb_gate, "DestX" ) ), CInt( GetObjProperty( tb_gate, "DestY" ) ) );
-	if( tb_key == TB_LOBBY )
-		tb_gate.graphic := TB_GATE_RING;
-		tb_gate.color := TB_HUE_RING;
-		return 1;
-	endif
-	var tb_all := TB_Squares();
-	if( !tb_all.exists( tb_key ) )
+	if( TB_KeyAt( CInt( GetObjProperty( tb_gate, "DestX" ) ), CInt( GetObjProperty( tb_gate, "DestY" ) ) ) != TB_LOBBY )
 		return 0;
 	endif
-	tb_gate.graphic := TB_GATE_RED;
-	tb_gate.color := TB_FamilyHue( tb_all[tb_key] );
+	tb_gate.graphic := TB_GATE_RING;
+	tb_gate.color := TB_HUE_RING;
 	return 1;
-
-endfunction
-
-// One colour for each slay type. Goblins, kobolds and minotaurs are slay type Orc too, but have squares and a colour of their own.
-function TB_FamilyHue( tb_square )
-
-	var tb_sections := tb_square.sections;
-	case( CStr( tb_sections[1] ) )
-		"Gutterknife":
-		"Sootfinger":
-		"Howlpack":
-		"Rotcap":
-		"GoblinMother":	return 104;		// navy
-		"Deepdelve":
-		"Rattletrap":
-		"RidgeRiders":
-		"Wyrmsworn":
-		"KoboldVoice":	return 43;		// orange
-		"Mazewarden":
-		"Bronzehorn":
-		"Bloodmad":
-		"Asterion":	return 1505;	// brown
-	endcase
-
-	var tb_pens := tb_square.pens;
-	if( !tb_pens.size() )
-		return 0;
-	endif
-	var tb_first := tb_pens[1];
-	case( TB_SlayTypeOf( tb_first.template ) )
-		"Orc":		return 68;		// green
-		"Ratkin":	return 53;		// yellow
-		"Elemental":	return 88;		// light blue
-		"Slime":	return 78;		// sea green
-		"Beholder":	return 18;		// purple
-		"Broodkin":	return 28;		// pink
-		"Daemon":	return 38;		// red
-		"Dragonkin":	return 1161;	// gold
-		"Undead":	return 1;		// black
-		"Human":	return 63;		// lime
-		"Giantkin":	return 1346;	// steel
-		"Troll":	return 472;		// dark green
-		"Gargoyle":	return 1893;	// grey
-		"Plant":	return 352;		// olive
-		"Animal":	return 251;		// tan
-		"Animated":	return 2192;	// lavender
-	endcase
-	return 0;	// any other type: the red moongate as it is
 
 endfunction
 

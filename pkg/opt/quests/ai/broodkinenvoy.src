@@ -60,7 +60,7 @@ function EnvoyHears( ev_heard )
 		EnvoySay( "To " + FeudSideName( envoy_side ) + " you are: " + FeudStandingWord( ev_value ) + "." );
 		return 1;
 	endif
-	ShowQuestGiverGump( me, ev_who );
+	OpenQuestGiverWindow( me, ev_who );	// 2026-12-21 (review): in its own script, it kept the envoy from everyone else
 	return 1;
 
 endfunction

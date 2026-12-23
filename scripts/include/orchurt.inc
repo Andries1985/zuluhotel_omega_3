@@ -13,6 +13,16 @@ include "include/areas";
 
 const ORC_SLOW_THIRD := 25;	// a swing takes a third longer
 const ORC_SLOW_LITTLE := 20;	// a quarter longer
+const EVID_DAZED := 0x00004D12;	// 2026-12-22: only wakes the monster's script
+
+// 2026-12-22 (review): this monster is stunned for at most os_secs: no blows and no abilities until #Dazed is erased (ai/combat/orcabilities.inc,
+// OrcDazed). The event wakes its script at once, or it could land one more blow before it noticed.
+function OrcStunMark( os_mob, os_secs )
+
+	SetObjProperty( os_mob, "#Dazed", ReadGameClock() + os_secs );
+	return SendEvent( os_mob, struct{ "type" := EVID_DAZED } );
+
+endfunction
 
 // Does an area attack of a monster reach this mobile? Players and their pets, not staff, the dead or anyone in a safe area.
 // ok_all = 1: monsters of the Orc type as well (a blast that takes friends along).

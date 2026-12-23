@@ -1,0 +1,58 @@
+// brambles.src -- Lady Melisande's ring of thorns (2026-12-21, Daemon designer; daemonabilities.inc, word brambles). For secs seconds a
+// ring 5 tiles from where she stood tears everyone who stands in it for lo-hi, at most every 2 seconds each. It stops nobody.
+// parms: array{ Lady Melisande, x, y, z, realm, secs, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+
+const BRAMBLE_RING := 5;
+
+program brambles( parms )
+
+	var br_by := parms[1], br_x := CInt( parms[2] ), br_y := CInt( parms[3] ), br_z := CInt( parms[4] ), br_realm := parms[5];
+	var br_thorns := array{}, br_dx, br_dy;
+	for( br_dx := 0 - BRAMBLE_RING; br_dx <= BRAMBLE_RING; br_dx := br_dx + 1 )
+		for( br_dy := 0 - BRAMBLE_RING; br_dy <= BRAMBLE_RING; br_dy := br_dy + 1 )
+			if( Max( Abs( br_dx ), Abs( br_dy ) ) == BRAMBLE_RING )
+				var br_info := GetStandingHeight( br_x + br_dx, br_y + br_dy, br_z, br_realm );
+				if( br_info )
+					var br_thorn := CreateItemAtLocation( br_x + br_dx, br_y + br_dy, br_info.z, 0x4000FB, 1, br_realm );
+					if( br_thorn )
+						br_thorn.graphic := 0x0D3F + RandomInt( 2 );
+						SetName( br_thorn, "brambles" );
+						br_thorns.append( br_thorn );
+					endif
+				endif
+			endif
+		endfor
+	endfor
+	Sleep( 1 );		// a moment to choose a side
+	var br_next := dictionary, br_n;
+	for( br_n := 1; br_n <= CInt( parms[6] ) * 4; br_n := br_n + 1 )
+		if( !br_by )
+			break;
+		endif
+		if( br_by.dead )
+			break;
+		endif
+		foreach br_mob in OrcReached( br_x, br_y, br_z, BRAMBLE_RING, br_realm, 0, 0 )
+			if( CoordinateDistance( br_mob.x, br_mob.y, br_x, br_y ) == BRAMBLE_RING )
+				if( br_n >= CInt( br_next[br_mob.serial] ) )
+					br_next[br_mob.serial] := br_n + 8;
+					PrintTextAbove( br_mob, "*" + br_mob.name + " is torn by thorns*" );
+					OrcHurt( br_mob, br_by, parms[7], parms[8], "Earth" );
+				endif
+			endif
+		endforeach
+		Sleepms( 250 );
+	endfor
+	foreach br_thorn in br_thorns
+		if( br_thorn )
+			DestroyItem( br_thorn );
+		endif
+	endforeach
+	return 1;
+
+endprogram

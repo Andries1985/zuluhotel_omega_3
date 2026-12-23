@@ -16,7 +16,7 @@
 //   gathers        three Anlorzen within 4 tiles for 20 s melt into one Anlorlem
 //   voidspread     a Terathan that dies within 8 tiles rises as an Anlorzen, two at most (broodkin:brooddeath)
 //   chooses        the Insect Lord's changes at 75, 50 and 25% health
-//   rift           every 25 s a rift that pulls players in and bursts (broodkin:rift)
+//   rift lo hi     every 25 s a rift that pulls players in and bursts (broodkin:rift), 110 to 150 damage unless it says otherwise
 //   noholds        below half health: blessings on players within 8 tiles end in half the time
 //   stonegaze      every 40 s: players within 8 tiles who face her turn to stone for 4 s; Free Action does not help
 //   shedskin       at 66 and 33% health: effects drop off, heals 10%
@@ -69,10 +69,18 @@ var brood_health := dictionary;		// withering: player serial -> health last time
 var brood_ends   := dictionary;		// noholds: effect key -> when it ends now
 var brood_turned := "";			// turning: the element it is now
 var brood_fast   := 0;			// blooddance / zeal: done
+var brood_own    := 0;			// 2026-12-21 (review): 1 when it has a word of the Broodkin themselves; the two hooks below skip everybody else
 
 function BroodLoad()
 
 	brood_list := array{};
+	brood_own := 0;
+	// 2026-12-21 (review): the words BroodIdleTick and BroodCombatTick look for; a new one there must be added here too
+	var bk_ownwords := array{
+		"balance", "blessing", "blooddance", "burrow", "callsbrood", "callsknight", "cavein", "chooses", "coldblood", "deathfeeds",
+		"eggs", "fearpotion", "flood", "gathers", "groundonce", "hiveheart", "judgement", "noholds", "panics", "protector", "raisesdead",
+		"rift", "serpents", "shatter", "shedskin", "sixblades", "stonegaze", "turning", "webs", "withering", "zeal", "zenith"
+	};
 	if( GetObjProperty( me, "BroodDug" ) )	// the server stopped while it was under the ground
 		EraseObjProperty( me, "BroodDug" );
 		me.hidden := 0;
@@ -89,6 +97,9 @@ function BroodLoad()
 		bk_split.erase( 1 );
 		brood_list.append( bk_word );
 		brood_args[bk_word] := bk_split;
+		if( bk_word in bk_ownwords )
+			brood_own := 1;
+		endif
 	endforeach
 	return brood_list.size();
 
@@ -116,6 +127,16 @@ function BroodReady( bk_word, bk_secs )
 	endif
 	brood_next[bk_word] := bk_now + bk_secs;
 	return 1;
+
+endfunction
+
+// 2026-12-21 (review): 1 while a started wait still runs. It starts nothing itself: ask it before a search for players, then BroodReady.
+function BroodWaits( bk_word )
+
+	if( !brood_next.exists( bk_word ) )
+		return 0;
+	endif
+	return ( ReadGameClock() < brood_next[bk_word] );
 
 endfunction
 
@@ -244,6 +265,51 @@ function BroodHelpers( bk_template, bk_other := "" )
 
 endfunction
 
+// The same for helpers its fight hangs on (a wolf that keeps her alive). 2026-12-22 (review): once seen they are known by serial, however far
+// away they are led, and come back to it; one more than 20 tiles away used to count as dead.
+function BroodKept( bk_template, bk_other := "" )
+
+	var bk_prop := "#Kept" + bk_template, bk_known := GetObjProperty( me, "#Kept" + bk_template );
+	var bk_found := BroodHelpers( bk_template, bk_other ), bk_serials := array{};
+	foreach bk_mob in bk_found
+		bk_serials.append( CInt( bk_mob.serial ) );
+	endforeach
+	if( TypeOf( bk_known ) == "Array" )
+		foreach bk_serial in bk_known
+			var bk_far := SystemFindObjectBySerial( bk_serial );
+			if( bk_far and !( bk_serial in bk_serials ) )
+				if( !bk_far.dead and CInt( GetObjProperty( bk_far, "LeaderSerial" ) ) == me.serial )
+					bk_found.append( bk_far );
+					bk_serials.append( bk_serial );
+				endif
+			endif
+		endforeach
+	endif
+	foreach bk_mob in bk_found
+		BroodFetch( bk_mob );
+	endforeach
+	SetObjProperty( me, bk_prop, bk_serials );
+	return bk_found;
+
+endfunction
+
+// More than 14 tiles away or in another realm: back beside it, and at its target.
+function BroodFetch( bk_mob, bk_opp := 0 )
+
+	if( bk_mob.realm == me.realm and Distance( me, bk_mob ) <= 14 )
+		return 0;
+	endif
+	MoveObjectToLocation( bk_mob, me.x, me.y, me.z, me.realm, MOVEOBJECT_FORCELOCATION );
+	if( !bk_opp )
+		bk_opp := me.opponent;
+	endif
+	if( bk_opp )
+		SetObjProperty( bk_mob, "#NewTarget", array{ bk_opp.serial, ReadGameClock() + 4 } );
+	endif
+	return 1;
+
+endfunction
+
 function BroodSay( bk_text )
 
 	PrintTextAbove( me, "*" + me.name + " " + bk_text + "*" );
@@ -253,6 +319,9 @@ endfunction
 // ------------------------------------------------------------------------------------------------ the hooks
 function BroodIdleTick()
 
+	if( !brood_own )
+		return 0;	// 2026-12-21 (review): none of its words are in here
+	endif
 	if( BroodHas( "panics" ) )
 		BroodPanic();
 	endif
@@ -271,6 +340,9 @@ endfunction
 
 function BroodCombatTick( bk_opponent )
 
+	if( !brood_own )
+		return 0;	// 2026-12-21 (review): none of its words are in here
+	endif
 	BroodIdleTick();
 	if( me.hidden or me.dead )
 		return 0;
@@ -441,8 +513,8 @@ function BroodEgg()
 	SetObjProperty( bk_egg, "EggQueen", me.serial );
 	if( BroodHas( "eggselem" ) )
 		case( RandomInt( 4 ) )
-			0:	SetObjProperty( bk_egg, "EggElement", "Fire" );		bk_egg.color := 2750;
-			1:	SetObjProperty( bk_egg, "EggElement", "Water" );	bk_egg.color := 1555;
+			0:	SetObjProperty( bk_egg, "EggElement", "Fire" );		bk_egg.color := 3015;
+			1:	SetObjProperty( bk_egg, "EggElement", "Water" );	bk_egg.color := 3024;
 			2:	SetObjProperty( bk_egg, "EggElement", "Air" );		bk_egg.color := 1346;
 			3:	SetObjProperty( bk_egg, "EggElement", "Earth" );	bk_egg.color := 1134;
 		endcase
@@ -540,11 +612,11 @@ function BroodTurn()
 	case( bk_kind )
 		"Fire":		SetObjProperty( me, "WaterProtection", -100 );
 				SetObjProperty( me, "CustomSpells", array{ "flamestrike", "risingfire", "fireball" } );
-				me.color := 2750;
+				me.color := 3015;
 				BroodSay( "bursts into flame" );
 		"Water":	SetObjProperty( me, "FireProtection", -100 );
 				SetObjProperty( me, "CustomSpells", array{ "icestrike", "massicestrike" } );
-				me.color := 1555;
+				me.color := 3024;
 				BroodSay( "freezes over" );
 		"Air":		SetObjProperty( me, "EarthProtection", -100 );
 				SetObjProperty( me, "CustomSpells", array{ "lightning", "calllightning", "masscalllightning" } );
@@ -797,7 +869,7 @@ function BroodWeb()
 	SetObjProperty( bk_web, "WebVictim", bk_far.serial );
 	SetObjProperty( bk_web, "WebHealth", 150 );
 	BroodSay( "wraps " + bk_far.name + " in silk" );
-	SendSysMessage( bk_far, "You are wrapped in silk! Someone else can cut you out.", FONT_BOLD, 2601 );
+	SendSysMessage( bk_far, "You are wrapped in silk! Someone else can cut you out.", FONT_BOLD, 3871 );
 	DoTempMod( bk_far, "p", 1, 8 );
 	return 1;
 
@@ -826,7 +898,7 @@ function BroodChooses()
 		me.color := 1194;
 		BroodSay( "has tasted death, and grows stronger" );
 	elseif( bk_near.size() >= 2 )
-		me.color := 1557;
+		me.color := 3051;
 		BroodSay( "draws the hive into itself" );
 		foreach bk_mob in bk_near
 			BroodSwallow( bk_mob );
@@ -847,8 +919,8 @@ function BroodRift()
 	if( !bk_mob )
 		return 0;
 	endif
-	BroodSay( "tears the world open" );
-	Start_Script( ":broodkin:rift", array{ me, bk_mob.x, bk_mob.y, bk_mob.z, me.realm } );
+	BroodSay( OrcWords( "Rift", "tears the world open" ) );	// 2026-12-22: its own words and damage
+	Start_Script( ":broodkin:rift", array{ me, bk_mob.x, bk_mob.y, bk_mob.z, me.realm, OrcArg( "rift", 1, 110 ), OrcArg( "rift", 2, 150 ) } );
 	return 1;
 
 endfunction
@@ -910,7 +982,7 @@ function BroodSerpents()
 		return 0;
 	endif
 	SetObjProperty( me, "#BroodTake", 0 );
-	var bk_out := BroodHelpers( "serpentoforder", "serpentofchaos" );
+	var bk_out := BroodKept( "serpentoforder", "serpentofchaos" );	// 2026-12-22 (review)
 	if( !bk_out.size() )
 		EraseObjProperty( me, "#BroodTake" );
 		EraseObjProperty( me, "SerpentsOut" );
@@ -990,7 +1062,7 @@ function BroodJudge()
 	SetObjProperty( me, "#Sentence", ReadGameClock() + 6 );
 	BroodSay( "judges " + bk_mob.name );
 	PrintTextAbove( bk_mob, "*the scales of judgement hang over " + bk_mob.name + "*" );
-	SendSysMessage( bk_mob, "You are being judged: for 6 seconds, half the damage you do to him comes back to you.", FONT_BOLD, 2601 );
+	SendSysMessage( bk_mob, "You are being judged: for 6 seconds, half the damage you do to him comes back to you.", FONT_BOLD, 3871 );
 	return 1;
 
 endfunction
@@ -1139,15 +1211,23 @@ function BroodFear( bk_target )
 	if( !CheckLineOfSight( me, bk_target ) )
 		return 0;
 	endif
-	PlayMovingEffectXYZ( me.x, me.y, me.z + 15, bk_target.x, bk_target.y, bk_target.z, 0x0F0C, 8, 0, 0, me.realm );
-	BroodSay( "throws a potion of fear" );
+	// 2026-12-22: CProp SayFear, its own words (coils, venom, a grab): no bottle flies then.
+	var bk_own := GetObjProperty( me, "SayFear" );
+	if( !bk_own )
+		PlayMovingEffectXYZ( me.x, me.y, me.z + 15, bk_target.x, bk_target.y, bk_target.z, 0x0F0C, 8, 0, 0, me.realm );
+	endif
+	BroodSay( OrcWords( "Fear", "throws a potion of fear" ) );
 	if( GetObjProperty( bk_target, "FreeAction" ) )
 		return 0;
 	endif
 	if( !CanMod( bk_target, "p" ) )
 		return 0;
 	endif
-	PrintTextAbovePrivate( bk_target, "You are frozen with fear!", bk_target );
+	var bk_text := "You are frozen with fear!";
+	if( bk_own )
+		bk_text := "You are held fast!";
+	endif
+	PrintTextAbovePrivate( bk_target, bk_text, bk_target );
 	DoTempMod( bk_target, "p", 1, 2 );
 	return 1;
 
@@ -1219,7 +1299,7 @@ endfunction
 
 function BroodStoneGaze()
 
-	PrintTextAbove( me, "*" + me.name + " lifts her eyes! Look away!*" );
+	BroodSay( OrcWords( "Gaze", "lifts her eyes! Look away!" ) );	// 2026-12-22: its own words
 	PlaySoundEffect( me, 0x0614 );
 	Sleep( 2 );
 	if( me.dead )

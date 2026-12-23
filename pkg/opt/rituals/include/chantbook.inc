@@ -89,13 +89,13 @@ endfunction
 function RITUAL_ChantBookColor(ritualid)
 
 	if(ritualid == "DrawCircle")
-		return 1468;
+		return 3129;
 	elseif(ritualid == "UndoCircle")
-		return 1469;
+		return 3130;
 	endif
 
 	case(CInt(ritualid))
-		155: return 1972; // Demonstration
+		155: return 3145; // Demonstration
 
 		// Pool B - cool ore-inspired hues, from this shard's own mining
 		// itemdesc (pkg/std/mining/itemdesc.cfg).
@@ -103,34 +103,34 @@ function RITUAL_ChantBookColor(ritualid)
 		149: return 1001; // Resilience       - SilverrockOre
 		143: return 1105; // Physical Ward    - BlackdwarfOre
 		137: return 1152; // Elemental Ward   - IcerockOre
-		144: return 2730; // Planard Ward     - SpectralOre
+		144: return 3007; // Planard Ward     - SpectralOre
 		151: return 383;  // Spell Warding    - MysticOre
 		133: return 1223; // Blood Seeking    - SpikeOre
 		154: return 1247; // Vital Infusion   - AzuriteOre
-		147: return 2760; // Quick Healing    - DripstoneOre
+		147: return 3002; // Quick Healing    - DripstoneOre
 		136: return 633;  // Cursing          - UndeadOre
 		150: return 1109; // Spell Bouncing   - OnyxOre
-		153: return 2734; // Venom Mastery    - MalachiteOre
+		153: return 3009; // Venom Mastery    - MalachiteOre
 
 		// Matches Shield of Alryc's EnchantColor (pkg/systems/combat/config/itemdesc.cfg)
-		142: return 2665; // Perilous Theurgy
+		142: return 3155; // Perilous Theurgy
 
 		// Matches the ritual robe's Color / Bane of the Undead's EnchantColor
-		148: return 2173; // Racial Theurgy
+		148: return 3033; // Racial Theurgy
 
 		// Formerly untinted "Pool A" -- every ritual needs a color, so these
 		// 10 were given their own unique ore/log hue too (same source files
 		// as Pool B above and pkg/std/lumberjacking/itemdesc.cfg), picked
 		// loosely to fit each ritual's own flavor text.
-		131: return 1917; // Advanced Theurgy - OrichalcumOre (alchemical gold)
+		131: return 3006; // Advanced Theurgy - OrichalcumOre (alchemical gold)
 		132: return 2301; // Attunement       - SilverleafLog (guardian spirit, silver)
-		134: return 2299; // Consecration     - GoddessOre (four elements' blessing)
-		135: return 2243; // Create Focus     - CrystalOre (stored mana crystal)
+		134: return 3005; // Consecration     - GoddessOre (four elements' blessing)
+		135: return 3012; // Create Focus     - CrystalOre (stored mana crystal)
 		138: return 1346; // Free Movement    - StormTealLog (wind/air)
 		140: return 48;   // Mana Dissimal    - GoldenReflectionsLog (Air's gentler side)
-		141: return 2298; // Mana Flux        - DestructionOre (chaos/calm paradox)
-		145: return 2758; // Protective Aura  - PeachBlueOre (sheltering calm)
-		146: return 2741; // Purification     - JadeLog (Water's cleansing flow)
+		141: return 3014; // Mana Flux        - DestructionOre (chaos/calm paradox)
+		145: return 3001; // Protective Aura  - PeachBlueOre (sheltering calm)
+		146: return 3022; // Purification     - JadeLog (Water's cleansing flow)
 		152: return 1131; // Venom Bane       - DarkpaganOre (venom warding)
 
 		default: return 0;

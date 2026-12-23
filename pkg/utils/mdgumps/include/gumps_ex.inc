@@ -227,8 +227,31 @@ endfunction
  * The width, in pixels, of the text's width on a gump.
  *
  */
+// 2026-12-21 (review): the letter-width table, built by the first GFTextWidth() of a script and kept (was rebuilt for every word)
+var gft_length := 0;
+
 function GFTextWidth(gump_text)
-	var gft_length := struct;
+	if ( !gft_length )
+		GFBuildTextWidths();
+	endif
+
+	var points:=0;
+	var j := Len(gump_text);
+
+	for ( j; j>0; j-=1 )
+		var i := Find(gft_length.charsf, gump_text[j], 1) - 1;
+		if ( i>=0 )
+			points += gft_length.width[CInt(i/14)+1];
+		else
+			print("XGFTextWidth: Unknown Character = '"+gump_text[j]+"'");
+		endif
+	endfor
+
+	return (points);
+endfunction
+
+function GFBuildTextWidths()
+	gft_length := struct;
 	gft_length.+charsf :=
 	"||||||||||||||"+	//  2
 	"`',.;:::::::::"+	//  3
@@ -252,20 +275,6 @@ function GFTextWidth(gump_text)
 		2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
 		12, 13, 14, 15, 16, 18, 21
 	};
-
-	var points:=0;
-	var j := Len(gump_text);
-
-	for ( j; j>0; j-=1 )
-		var i := Find(gft_length.charsf, gump_text[j], 1) - 1;
-		if ( i>=0 )
-			points += gft_length.width[CInt(i/14)+1];
-		else
-			print("XGFTextWidth: Unknown Character = '"+gump_text[j]+"'");
-		endif
-	endfor
-
-	return (points);
 endfunction
 
 /*
@@ -319,8 +328,7 @@ function GFWordWrap(text, pixels)
 			cur_line += word+" ";
 			cur_length += word_width+space_size;
 		endif
-
-		SleepMS(2);
+		// 2026-12-21 (review): a SleepMS(2) per word was here; the width table is kept now, so it isn't needed
 	endforeach
 
 	//Make sure nothing got left behind.

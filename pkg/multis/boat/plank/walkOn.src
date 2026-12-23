@@ -1,8 +1,10 @@
 use uo;
 use os;
 use math;
+use polsys;	// 2026-12-21 (review): housetravel.inc calls IncRevision
 
 include "include/facings";
+include "include/housetravel";	// 2026-12-21 (review): FindHouseAtSpot, CanTravelIntoHouse
 
 program PlankWalkOn( mobile, plank, unused last_x, unused last_y, unused last_z )
 
@@ -17,6 +19,10 @@ program PlankWalkOn( mobile, plank, unused last_x, unused last_y, unused last_z 
 	var orig_multi := plank ? plank.multi : 0;
 
 	for( i := 1; i <= coords.Size(); i += 1 )
+		// 2026-12-21 (review): water and hull tiles are still skipped, a wall or a stranger's house ends the search
+		if( PlankWayBlocked( mobile, coords[i].x, coords[i].y ) )
+			break;
+		endif
 		sh := GetStandingHeight( coords[i].x, coords[i].y, mobile.z, mobile.realm );
 		if( sh.errortext )
 			continue;
@@ -34,6 +40,27 @@ program PlankWalkOn( mobile, plank, unused last_x, unused last_y, unused last_z 
 
 	return 1;
 endprogram
+
+// 2026-12-21 (review): 1 when nobody may step off onto or past this tile: a wall, window or door of the map stands
+// there, or a house this character may not travel into covers it. A boat is not a house.
+function PlankWayBlocked( mobile, x, y )
+
+	var wall_flags := TILEDATA_FLAG_WALL + TILEDATA_FLAG_WINDOW + TILEDATA_FLAG_DOOR;
+	var walls := ListStaticsNearLocationWithFlag( x, y, mobile.z, 0, wall_flags + ITEMS_IGNORE_MULTIS, mobile.realm );
+	if( len( walls ) > 0 )
+		return 1;
+	endif
+
+	var shore_house := FindHouseAtSpot( x, y, mobile.z, mobile.realm );
+	if( !shore_house )
+		return 0;
+	elseif( shore_house.isa( POLCLASS_BOAT ) )
+		return 0;
+	endif
+
+	return !CanTravelIntoHouse( mobile, shore_house, RECALL_TO );
+
+endfunction
 
 function GetCoordsInFrontOf( byref mobile, byref dist )
 

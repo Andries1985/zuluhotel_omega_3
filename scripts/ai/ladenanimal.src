@@ -1,0 +1,116 @@
+// ladenanimal.src -- the Runaway Pack Horse and Runaway Pack Llama (2026-12-21, Animals: Wildlife designer). The animal AI (runs from
+// players, fights back when hit), plus one roll at its first start: half of them carry 100 of a material or, 1 in 1,000, a rare gem, and
+// take its colour (config/ladenanimal.cfg). The stack is in its pack, so it is on the corpse. They cannot be tamed (no tameskill).
+
+use npc;
+use os;
+use uo;
+use cfgfile;
+use polsys;		// GetItemDescriptor
+use util;
+
+include "include/myutil";
+include "../pkg/mobiles/npcs/include/NPCBackpacks";
+
+include "include/eventid";
+include "include/randname";
+include "include/npcutil";
+include "include/objtype";
+include "include/anchors";
+include "ai/main/mainloopanimal";
+include "ai/combat/fight";
+include "ai/combat/defaultcombatevent";
+include "ai/setup/animalsetup";
+include "ai/main/sleepmode";
+include "ai/setup/modsetup";
+include "include/attributes";
+
+const HALT_THRESHOLD := 5; // how close before he attacks?
+
+program KillPlayers()
+
+	if (getobjproperty(me, "frozen"))
+		me.frozen := 1;
+	endif
+
+    	SetWarMode( 0 );
+
+	LadenRoll();	// 2026-12-21: once, at its first start
+
+    	main_AI_loop();
+
+endprogram
+
+function CloseDistance( opponent )
+
+	var sleepdelay := GetNpcMoveDelay(me);	// 2026-09-30: MoveSpeed template field / instance override / Dex default (attributes.inc)
+
+    case (Distance( me, opponent ))
+        1:              // the most likely, so first 
+        0:
+            return 1;
+        default:
+            RunToward( opponent );
+            Sleepms(sleepdelay);
+            return 0;
+    endcase
+
+endfunction
+
+// Once per runaway (CProp LadenRolled): laden or not, and with what.
+function LadenRoll()
+
+	if( GetObjProperty( me, "LadenRolled" ) )
+		return 0;
+	endif
+	SetObjProperty( me, "LadenRolled", 1 );
+	var la_cfg := ReadConfigFile( "::ladenanimal" );
+	if( !la_cfg )
+		return 0;
+	endif
+	var la_set := FindConfigElem( la_cfg, "Settings" );
+	if( RandomInt( 100 ) >= CInt( la_set.LadenPercent ) )
+		return 0;
+	endif
+	var la_obj := 0;
+	if( RandomInt( CInt( la_set.GemOdds ) ) == 0 )
+		var la_gems := GetConfigIntArray( FindConfigElem( la_cfg, "Gems" ), "Item" );
+		la_obj := la_gems[RandomInt( la_gems.size() ) + 1];
+	else
+		var la_elem := FindConfigElem( la_cfg, "Materials" );
+		var la_mats := GetConfigIntArray( la_elem, "Material" );
+		var la_weights := GetConfigIntArray( la_elem, "Weight" );
+		var la_total := 0;
+		foreach la_w in la_weights
+			la_total := la_total + la_w;
+		endforeach
+		var la_roll := RandomInt( la_total );
+		foreach la_w in la_weights
+			if( !la_obj )
+				if( la_roll < la_w )
+					la_obj := la_mats[_la_w_iter];
+				else
+					la_roll := la_roll - la_w;
+				endif
+			endif
+		endforeach
+	endif
+	if( !la_obj )
+		return 0;
+	endif
+	if( !me.backpack )
+		return 0;
+	endif
+	var la_stack := CreateItemInBackpack( me, la_obj, CInt( la_set.Amount ) );
+	if( !la_stack )
+		return 0;
+	endif
+	var la_desc := GetItemDescriptor( la_obj );
+	if( la_desc.Color )
+		me.color := CInt( la_desc.Color );
+	endif
+	SetObjProperty( me, "Laden", la_obj );
+	SetName( me, me.name + ", laden" );
+	return 1;
+
+endfunction

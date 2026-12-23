@@ -28,6 +28,9 @@ var me := Self();
 var master := CINT(GetObjProperty(me, "master"));
 var mastername := GetObjProperty(me, "mn");
 var cont := GetObjProperty(me, "cont");
+// 2026-12-21 (review): serial -> price of everything this vendor has put up for sale, so StockItem can
+// tell when an item comes back at another price.
+var priced_stock := dictionary;
 
 const LAYER_START := 1;
 const LAYER_END	  := 25;
@@ -76,6 +79,11 @@ program merchant()
 	endif
 	if(!inv_pb or !inv_fs or !inv_1c) exit; endif
 
+	// 2026-12-21 (review): see priced_stock; stock from before a restart counts too.
+	foreach stocked in ListRootItemsInContainer(inv_fs)
+		priced_stock[stocked.serial] := CInt(stocked.sellprice);
+	endforeach
+
 	SetObjProperty(me, "serial", me.serial);
 
 	EnableEvents( SYSEVENT_ITEM_GIVEN + SYSEVENT_MERCHANT_SOLD  );
@@ -106,21 +114,8 @@ program merchant()
 		ev := os::wait_for_event( 120 );
 		if(ev)
 			if(ev.type == "pm_force_fire")
-				var srcserial := 0;
-				var is_staff_force := 0;
-				var force_escrow := CInt(ev.force_escrow);
-				if(ev.source)
-					srcserial := ev.source.serial;
-					if(CInt(ev.source.cmdlevel) >= 4)
-						is_staff_force := 1;
-					endif
-				endif
-				Print("[PLAYERMERCHANT] Force fire event for " + me.serial + " from " + srcserial + ", master=" + master + " force_escrow=" + force_escrow);
-				if(srcserial == master or is_staff_force)
-					HandleMerchantClosure("forced_by_pmfireme_event", force_escrow);
+				if(HandleForceFire(ev))
 					break;
-				else
-					Print("[PLAYERMERCHANT] Ignored force fire event due to owner mismatch.");
 				endif
 				continue;
 			endif
@@ -138,23 +133,10 @@ program merchant()
 				SYSEVENT_SPEECH:
 					ProcessSpeech(ev);
 				SYSEVENT_MERCHANT_SOLD:
-					TurnToward( ev.source );
-					if( ev.source.serial == master )
-						// 2026-10-04: the owner buys their own stock out for free. The engine has
-						// already taken the price from the owner by the time this event arrives, so
-						// the gold is handed back and nothing goes into the wage pool.
-						RefundOwnerPurchase( ev.source, ev.amount );
-					else
-						PrintTextAbovePrivate( me, "The total of your purchase is " + ev.amount, ev.source );
-						TakeSale(ev.amount, ev.source);
-					endif
+					HandleSale(ev);
 				SYSEVENT_ITEM_GIVEN:
-					if(ev.source.serial == master)
-						StockItem(ev.item, ev.source);
-					else
-						BuyItem(ev.source, ev.item);
-					endif
-			endcase  
+					HandleGivenItem(ev);
+			endcase
 			sleep(1);
 		endif
 
@@ -479,6 +461,11 @@ function ProcessSpeech(byref ev);
 			Say("Please target an item.");
 			return;
 		endif
+		// 2026-12-21 (review): EquipItem takes an item from wherever it is, other people's gear included.
+		if(!OwnerCarries(ev.source, this))
+			SendSysMessage((ev.source), "That item has to be in your own backpack." );
+			return;
+		endif
 		var i;
 		
 		for( i := LAYER_START ; i <= LAYER_END ; i := i + 1 )
@@ -489,7 +476,7 @@ function ProcessSpeech(byref ev);
 		endif
 		endfor
 
-		WearItem(this);
+		WearItem(this, ev.source);
 
 	elseif((cmdtext["strip"]) and (ev.source.serial == master))
 		TurnToward( ev.source );
@@ -574,12 +561,63 @@ function Follow(byref mmaster)
 				else
 					Say("I am following you!");
 				endif
+			// 2026-12-21 (review): sales, gifts and the order to close used to be thrown away in here.
+			elseif(ev.type == "pm_force_fire")
+				if(HandleForceFire(ev))
+					exit;
+				endif
+			elseif(ev.type == SYSEVENT_MERCHANT_SOLD)
+				HandleSale(ev);
+			elseif(ev.type == SYSEVENT_ITEM_GIVEN)
+				HandleGivenItem(ev);
 			else
 				Say("I am following you!");
 			endif
 		endif
 	endwhile
 
+endfunction
+
+// 2026-12-21 (review): the three below came out of the main loop so Follow() can use them too.
+// Returns 1 when the vendor has closed down.
+function HandleForceFire(byref ev)
+	var srcserial := 0;
+	var is_staff_force := 0;
+	var force_escrow := CInt(ev.force_escrow);
+	if(ev.source)
+		srcserial := ev.source.serial;
+		if(CInt(ev.source.cmdlevel) >= 4)
+			is_staff_force := 1;
+		endif
+	endif
+	Print("[PLAYERMERCHANT] Force fire event for " + me.serial + " from " + srcserial + ", master=" + master + " force_escrow=" + force_escrow);
+	if(srcserial == master or is_staff_force)
+		HandleMerchantClosure("forced_by_pmfireme_event", force_escrow);
+		return 1;
+	endif
+	Print("[PLAYERMERCHANT] Ignored force fire event due to owner mismatch.");
+	return 0;
+endfunction
+
+function HandleSale(byref ev)
+	TurnToward( ev.source );
+	if( ev.source.serial == master )
+		// 2026-10-04: the owner buys their own stock out for free. The engine has
+		// already taken the price from the owner by the time this event arrives, so
+		// the gold is handed back and nothing goes into the wage pool.
+		RefundOwnerPurchase( ev.source, ev.amount );
+	else
+		PrintTextAbovePrivate( me, "The total of your purchase is " + ev.amount, ev.source );
+		TakeSale(ev.amount, ev.source);
+	endif
+endfunction
+
+function HandleGivenItem(byref ev)
+	if(ev.source.serial == master)
+		StockItem(ev.item, ev.source);
+	else
+		BuyItem(ev.source, ev.item);
+	endif
 endfunction
 
 ///////////////////
@@ -594,32 +632,42 @@ function StockItem(byref item, byref seller)
 	endif
 
 	if(IsStackableWithOtherItems(item) )
+		// 2026-12-21 (review): counted, destroyed and rebuilt in one go. There was a 100 ms sleep after the
+		// count, and units bought in that gap were in the new stack as well.
+		set_critical(1);
 		var old_item := FindObjtypeInContainer(inv_fs, item.objtype);
 		if(!old_item)
+			set_critical(0);
 			Say("Something went wrong!");
 			return;
 		endif
 
-		var newAmount := CInt(old_item.amount + item.amount);
+		var given_amount := CInt(item.amount);
+		var newAmount := CInt(old_item.amount + given_amount);
 		if(!newAmount)
+			set_critical(0);
 			Say("Something went wrong, no amounts!");
 			return;
 		endif
 
 		var itemType := item.objtype;
 		if(!itemType)
+			set_critical(0);
 			Say("Something went wrong, no item type!");
 			return;
 		endif
 
 		var sellPrice := old_item.sellprice;
 
-		var des := DestroyItem(item);
-		sleepms(100);
-		if(!des)
+		// The old stack goes first: if it can't be destroyed, nothing has changed yet.
+		if(!DestroyItem(old_item))
+			set_critical(0);
+			Say("Something went wrong!");
 			return;
 		endif
-		DestroyItem(old_item);
+		if(!DestroyItem(item))
+			newAmount := newAmount - given_amount;
+		endif
 		var theItem;
 		var stocked_any := 0;
 		Say("I'll just sell this at the same price as the others.");
@@ -634,6 +682,7 @@ function StockItem(byref item, byref seller)
 				MoveItemToContainer(theItem, seller.backpack);
 			else
 				stocked_any := 1;
+				priced_stock[theItem.serial] := sellPrice;
 			endif
 		else
 			while(newAmount > 60000)
@@ -647,6 +696,7 @@ function StockItem(byref item, byref seller)
 					MoveItemToContainer(theItem, seller.backpack);
 				else
 					stocked_any := 1;
+					priced_stock[theItem.serial] := sellPrice;
 				endif
 				newAmount := newAmount - 60000;
 			endwhile
@@ -658,6 +708,7 @@ function StockItem(byref item, byref seller)
 			MoveItemToContainer(theItem, seller.backpack);
 			Say("I can only sell one 60000 stack of that item.");
 		endif
+		set_critical(0);
 
 		if(stocked_any)
 			RecordNewStock();
@@ -683,6 +734,17 @@ function StockItem(byref item, byref seller)
 
 	var cost := CINT(SendTextEntryGump(seller, "How much shall I charge for this item?", TE_CANCEL_ENABLE, TE_STYLE_NORMAL));
 	if( cost > 0 )
+		// 2026-12-21 (review): the core charges the price an item has when the buyer clicks accept, so
+		// stock coming back at another price could cost more than an open buy window shows.
+		if(priced_stock.Exists(item.serial))
+			if(priced_stock[item.serial] != cost)
+				if(!RenewStockBox())
+					Say("I can't change that price right now, try again in a moment.");
+					MoveItemToContainer(item, seller.backpack);
+					return;
+				endif
+			endif
+		endif
 		item.sellprice := CINT(cost);
 	else
 		Say("Well, just keep it, then");
@@ -699,9 +761,47 @@ function StockItem(byref item, byref seller)
 		Say( "My inventory is too full!" );
     else
 		Say( "I will sell " + item.desc + " for " + item.sellprice);
+		priced_stock[item.serial] := cost;
 		RecordNewStock();
 	endif
 
+endfunction
+
+///////////////////
+//  2026-12-21 (review): moves the stock into a new chest. A buy window is tied to the chest it was
+//  opened on, so every window still open stops working (nothing bought, nothing charged) and the
+//  buyer has to say "buy" again. The items themselves keep their serials. Returns 1, or 0 with the
+//  stock left in the old chest.
+///////////////////
+
+function RenewStockBox()
+	set_critical(1);
+	var moved := {};
+	var all_moved := 1;
+	foreach thing in ListRootItemsInContainer(inv_fs)
+		if(MoveItemToContainer(thing, inv_pb))
+			moved.append(thing);
+		else
+			all_moved := 0;
+		endif
+	endforeach
+
+	var renewed := 0;
+	if(all_moved)
+		renewed := DestroyRootItemInStorageArea(storage, me.serial + " FS");
+		if(renewed)
+			inv_fs := CreateRootItemInStorageArea(storage, me.serial + " FS", 0xE7C);
+			if(!inv_fs)
+				inv_fs := inv_pb;	// never seen; the stock is in there and stays for sale and paid out
+			endif
+		endif
+	endif
+
+	foreach thing in moved
+		MoveItemToContainer(thing, inv_fs);
+	endforeach
+	set_critical(0);
+	return renewed;
 endfunction
 
 ///////////////////
@@ -865,7 +965,7 @@ function CreateMerchantGoldCheque(byref container, cheque_amount, payee_serial, 
 	SetObjProperty(itemcheck, "IssuingBank", "Player Merchant");
 	SetObjProperty(itemcheck, "PurchaserSerial", CInt(payee_serial));
 	SetObjProperty(itemcheck, "CreatedBy", me.name);
-	itemcheck.color := 0x501;
+	itemcheck.color := 0xbbd;
 	itemcheck.name := "A Cheque for " + cheque_amount + " Gold by " + me.name + ".";
 
 	return itemcheck;
@@ -1158,24 +1258,39 @@ function ReContact(byref who)
 
 endfunction
 
-function WearItem(byref item)
+// 2026-12-21 (review): puts back on only what it took off itself (inv_pb can hold other things of the
+// owner's), and hands a displaced piece to the owner; the ground is the last resort.
+function WearItem(byref item, byref mmaster)
 
+	var taken_off := {};
 	foreach thing in ListEquippedItems(me)
-		MoveItemToContainer(thing, inv_pb);
+		if(MoveItemToContainer(thing, inv_pb))
+			taken_off.append(thing);
+		endif
 	endforeach
 
 	EquipItem(me, item);
 
-	foreach thingie in ListRootItemsInContainer(inv_pb)
+	foreach thingie in taken_off
         	if(!EquipItem(me, thingie))
 			if(GetObjProperty(thingie, "mine"))
 				DestroyItem(thingie);
-			else
+			elseif(!MoveItemToContainer(thingie, mmaster.backpack))
 				MoveObjectToLocation(thingie, me.x, me.y, me.z, me.realm, MOVEOBJECT_FORCELOCATION );
 			endif
 		endif
 	endforeach
 
+endfunction
+
+// 2026-12-21 (review): a deep search, so an item in a bag in the pack counts. The pack itself does not.
+function OwnerCarries(byref who, byref item)
+	foreach thing in EnumerateItemsInContainer(who.backpack)
+		if(thing.serial == item.serial)
+			return 1;
+		endif
+	endforeach
+	return 0;
 endfunction
 
 function StripItems(byref mmaster)
@@ -1189,25 +1304,41 @@ function StripItems(byref mmaster)
 		EquipItem(me, newbackpack);
 	endif
 
+	// 2026-12-21 (review): straight into the owner's pack instead of through inv_pb, so what doesn't
+	// fit stays where it was (stock stays for sale) and a later "wear" can't drop it on the ground.
+	var kept := 0;
 	foreach thing in ListEquippedItems(me)
 		if(!IsHairOrBeardItem(thing) and thing != me.backpack )
 			if(!GetObjProperty(thing, "mine"))
-				MoveItemToContainer(thing, inv_pb);
+				if(!MoveItemToContainer(thing, mmaster.backpack))
+					kept := kept + 1;
+				endif
 			endif
 		endif
 	endforeach
 
 	foreach item in ListRootItemsInContainer(inv_fs)
-		MoveItemToContainer(item, inv_pb);
+		if(!MoveItemToContainer(item, mmaster.backpack))
+			kept := kept + 1;
+		endif
 	endforeach
 
 	foreach item in ListRootItemsInContainer(me.backpack)
-		MoveItemToContainer(item, inv_pb);
+		if(!MoveItemToContainer(item, mmaster.backpack))
+			kept := kept + 1;
+		endif
 	endforeach
 
+	// Anything an earlier strip left behind in here.
 	foreach thingie in ListRootItemsInContainer(inv_pb)
-		MoveItemToContainer(thingie, mmaster.backpack);
+		if(!MoveItemToContainer(thingie, mmaster.backpack))
+			kept := kept + 1;
+		endif
 	endforeach
+
+	if(kept)
+		Say("You can't carry it all, so I still have " + kept + " of your items.");
+	endif
 
 endfunction
 
@@ -1354,7 +1485,8 @@ function NotifyMaster(themessage)
 	if(len(messagelog) >= 19)
 		var newmessagelog := {};
 		var messlen := len(messagelog);
-		for i :=(messlen-19) to messlen
+		// 2026-12-21 (review): was messlen-19, which is index 0 at 19 entries and logged an error value.
+		for i :=(messlen-18) to messlen
 			newmessagelog.append(messagelog[i]);
 		endfor
 		messagelog := newmessagelog;
@@ -1399,7 +1531,11 @@ function RefundOwnerPurchase( byref who, goldamount )
 	endif
 
 	PrintTextAbovePrivate( me, "That is your own stock, " + who.name + ". There is no charge.", who );
+	HandOverGold( who, goldamount );
+endfunction
 
+// 2026-12-21 (review): split out of RefundOwnerPurchase so BuyItem pays the same way.
+function HandOverGold( byref who, goldamount )
 	var left := goldamount;
 	while( left > 0 )
 		var chunk := left;
@@ -1411,8 +1547,8 @@ function RefundOwnerPurchase( byref who, goldamount )
 			pile := CreateItemAtLocation( who.x, who.y, who.z, UOBJ_GOLD_COIN, chunk, who.realm );
 		endif
 		if( !pile )
-			Print( "[PLAYERMERCHANT] owner refund failed: " + chunk + " gold for " + who.serial + " (vendor " + me.serial + ")" );
-			SysLog( "PlayerMerchant owner refund failed: " + chunk + " gold for " + who.serial );
+			Print( "[PLAYERMERCHANT] gold payout failed: " + chunk + " gold for " + who.serial + " (vendor " + me.serial + ")" );
+			SysLog( "PlayerMerchant gold payout failed: " + chunk + " gold for " + who.serial );
 		endif
 		left := left - chunk;
 	endwhile
@@ -1521,11 +1657,8 @@ function BuyItem(byref you, byref it)
 	if( GrabItem(it, me.backpack) )
 		var goldamount := total_cost;
 		Say("Thank you!  Here's your " + goldamount + " gold.");
-		while(goldamount > 60000)
-			CreateItemInBackpack(you, UOBJ_GOLD_COIN, 60000);
-			goldamount := goldamount - 60000;
-		endwhile
-		CreateItemInBackpack(you, UOBJ_GOLD_COIN, goldamount);
+		// 2026-12-21 (review): what doesn't fit in the pack goes at the seller's feet; it used to be lost.
+		HandOverGold(you, goldamount);
 		NotifyMaster(you.name + " just sold me " + itdesc);
 	else
 		NotifyMaster("My backpack is full!");

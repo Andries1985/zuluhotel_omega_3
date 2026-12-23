@@ -37,15 +37,6 @@ const RM_ITEMS_PER_PAGE     := 10;
 // Returns total available amount of an objtype across backpack and cache.
 function GetAvailableResource(who, resourceRequest)
 	var objtype := CInt(resourceRequest.objtype);
-	var dataFileHandle := resourceRequest.dataFileHandle;
-	var exclude_lease_key := resourceRequest.leaseKey;
-
-	// Respect autodraw toggle — disable cache even if dataFileHandle was set
-	// (unless this is a cache-first request, i.e. player explicitly targeted the cache)
-	var autodraw_disabled := GetObjProperty(who, "omegacache_no_autodraw");
-	if(autodraw_disabled and resourceRequest.preferredSourceOrder and resourceRequest.preferredSourceOrder[1] == BACKPACK)
-		dataFileHandle := 0;
-	endif
 
 	// Enumerate backpack
 	var backpack_amount := 0;
@@ -57,6 +48,29 @@ function GetAvailableResource(who, resourceRequest)
 		endif
 	endforeach
 
+	var stored := GetCacheStock(who, resourceRequest);
+
+	return struct{
+		total          := backpack_amount + stored.amount,
+		backpack       := backpack_amount,
+		cache          := stored.amount,
+		backpack_items := backpack_items,
+		dataFileHandle := stored.dataFileHandle
+	};
+endfunction
+
+// The Omega Cache half of GetAvailableResource: what the cache holds for this request, and the store it is in.
+// 2026-12-21 (review): split out so HasCraftingResources can ask for it without walking the backpack again.
+function GetCacheStock(who, resourceRequest)
+	var dataFileHandle := resourceRequest.dataFileHandle;
+
+	// Respect autodraw toggle — disable cache even if dataFileHandle was set
+	// (unless this is a cache-first request, i.e. player explicitly targeted the cache)
+	var autodraw_disabled := GetObjProperty(who, "omegacache_no_autodraw");
+	if(autodraw_disabled and resourceRequest.preferredSourceOrder and resourceRequest.preferredSourceOrder[1] == BACKPACK)
+		dataFileHandle := 0;
+	endif
+
 	// Resolve cache if not provided and autodraw is enabled
 	if(!dataFileHandle and !autodraw_disabled)
 		var access := FindAccessibleContainer(who, array{REMOVE_FROM_SECURE});
@@ -67,16 +81,10 @@ function GetAvailableResource(who, resourceRequest)
 
 	var cache_amount := 0;
 	if(dataFileHandle)
-		cache_amount := GetStoredAmountByObjtype(dataFileHandle, objtype, exclude_lease_key);
+		cache_amount := GetStoredAmountByObjtype(dataFileHandle, CInt(resourceRequest.objtype), resourceRequest.leaseKey);
 	endif
 
-	return struct{
-		total          := backpack_amount + cache_amount,
-		backpack       := backpack_amount,
-		cache          := cache_amount,
-		backpack_items := backpack_items,
-		dataFileHandle := dataFileHandle
-	};
+	return struct{ amount := cache_amount, dataFileHandle := dataFileHandle };
 endfunction
 
 // ============================================================
@@ -111,7 +119,8 @@ function ConsumeResource(who, byref resourceRequest, amount)
 			remaining := ConsumeFromBackpack(res.backpack_items, remaining);
 			consumed_backpack := consumed_backpack + (before - remaining);
 		elseif(source == OMEGA_CACHE and res.dataFileHandle)
-			var consumed := ConsumeFromCache(resourceRequest, remaining);
+			// 2026-12-21 (review): the store found above, not the request's own handle: that is 0 for cooking and inscription, so nothing was taken.
+			var consumed := ConsumeFromCache(resourceRequest, remaining, res.dataFileHandle);
 			remaining := remaining - consumed;
 			consumed_cache := consumed_cache + consumed;
 		endif
@@ -157,26 +166,69 @@ endfunction
 // req2/req3 may be 0. Nested ifs on purpose: this repo compiles with
 // ShortCircuitEvaluation=0, so "req2 and GetAvailable..." would still call it.
 // 2026-12-03: optional 4th pair for Alchemy Plus (Tamla/Rebirth have 4 ingredients).
+// 2026-12-21 (review): requests for the same objtype share one stock, so their amounts are added up first (the
+// Fletching Machine takes logs twice: the first lot was charged and the second refused). The backpack is walked
+// once for all of them, and the cache is only read for what the backpack does not cover.
 function HasCraftingResources(who, req1, amt1, req2 := 0, amt2 := 0, req3 := 0, amt3 := 0, req4 := 0, amt4 := 0)
-	if(GetAvailableResource(who, req1).total < amt1)
+	var needed := dictionary{};
+	AddCraftNeed(needed, req1, amt1);
+	if(req2)
+		AddCraftNeed(needed, req2, amt2);
+	endif
+	if(req3)
+		AddCraftNeed(needed, req3, amt3);
+	endif
+	if(req4)
+		AddCraftNeed(needed, req4, amt4);
+	endif
+
+	var carried := dictionary{};
+	foreach thing in EnumerateItemsInContainer(who.backpack)
+		var thing_type := CInt(thing.objtype);
+		if(needed.Exists(thing_type))
+			carried[thing_type] := CInt(carried[thing_type]) + thing.amount;
+		endif
+	endforeach
+
+	if(!CraftNeedIsMet(who, req1, needed, carried))
 		return 0;
 	endif
 	if(req2)
-		if(GetAvailableResource(who, req2).total < amt2)
+		if(!CraftNeedIsMet(who, req2, needed, carried))
 			return 0;
 		endif
 	endif
 	if(req3)
-		if(GetAvailableResource(who, req3).total < amt3)
+		if(!CraftNeedIsMet(who, req3, needed, carried))
 			return 0;
 		endif
 	endif
 	if(req4)
-		if(GetAvailableResource(who, req4).total < amt4)
+		if(!CraftNeedIsMet(who, req4, needed, carried))
 			return 0;
 		endif
 	endif
 	return 1;
+endfunction
+
+// 2026-12-21 (review): adds amount to what a craft needs of the request's objtype. needed = dictionary objtype -> amount.
+function AddCraftNeed(byref needed, resourceRequest, amount)
+	var need_type := CInt(resourceRequest.objtype);
+	if(needed.Exists(need_type))
+		needed[need_type] := needed[need_type] + amount;
+	else
+		needed[need_type] := amount;
+	endif
+endfunction
+
+// 2026-12-21 (review): for HasCraftingResources: 1 when the counted backpack stock plus the cache covers the need.
+function CraftNeedIsMet(who, resourceRequest, byref needed, byref carried)
+	var need_type := CInt(resourceRequest.objtype);
+	var have := CInt(carried[need_type]);
+	if(have >= needed[need_type])
+		return 1;
+	endif
+	return (have + GetCacheStock(who, resourceRequest).amount) >= needed[need_type];
 endfunction
 
 // 2026-12-17: what a finished craft charges. free = RaceFreeCraft( who ), asked once per craft: the dwarves' Master Craftsman.
@@ -209,8 +261,8 @@ endfunction
 // Falls back to other keys matching the objtype prefix.
 // Sets resourceRequest.key if resolved during prefix scan (autodraw path).
 // Returns total amount consumed.
-function ConsumeFromCache(byref resourceRequest, amount)
-	var df := resourceRequest.dataFileHandle;
+// 2026-12-21 (review): df is the store GetAvailableResource counted.
+function ConsumeFromCache(byref resourceRequest, amount, df)
 	var key := resourceRequest.key;
 	var objtype := resourceRequest.objtype;
 	var exclude_lease_key := resourceRequest.leaseKey;
@@ -615,7 +667,7 @@ function SelectMaterialFromList(who, access, valid_keys, lease_totals := 0)
 		var base_name := elem.GetProp("cprop_BaseName");
 		var name;
 		if(base_name and base_name != "")
-			name := Lower(CStr(base_name));
+			name := Lower(StripPluralMarks(CStr(base_name)));
 		else
 			name := Lower(GetItemDisplayName(ot));
 		endif
@@ -709,7 +761,7 @@ function SelectMaterialFromList(who, access, valid_keys, lease_totals := 0)
 		var base_name := elem.GetProp("cprop_BaseName");
 		var item_name;
 		if(base_name and base_name != "")
-			item_name := CStr(base_name);
+			item_name := StripPluralMarks(CStr(base_name));
 		else
 			item_name := GetItemDisplayName(objtype);
 		endif
@@ -769,6 +821,14 @@ function SelectMaterialFromList(who, access, valid_keys, lease_totals := 0)
 	if(selected_index < 1 or selected_index > valid_keys.size())
 		return 0;
 	endif
+
+	// 2026-12-21 (review): look the cache up again: the player may have left, or lost access, while the list was open.
+	access := FindAccessibleContainer(who, array{REMOVE_FROM_SECURE});
+	if(!access)
+		SendSysMessage(who, "You must be near an Omega Cache Container you have access to.");
+		return 0;
+	endif
+	df := access.df;
 
 	var selected_key := valid_keys[selected_index];
 	var selected_elem := df.FindElement(selected_key);

@@ -43,6 +43,14 @@ program explode_corpse(parms)
 		endif
 	endforeach
 
+	// 2026-12-21 (review): loot that couldn't be thrown out (somebody is using it) stays, and so does its corpse,
+	// which decays as usual. Fixed pieces (hair, gear nobody can take) go with the corpse as before.
+	foreach item in EnumerateItemsInContainer(corpse, ENUMERATE_IGNORE_LOCKED)
+		if (item.movable)
+			return;
+		endif
+	endforeach
+
 	DestroyItem(corpse);
 
 endprogram
@@ -78,10 +86,13 @@ function FlingItems(range)
 	foreach item in EnumerateItemsInContainer(corpse)
 		x := (corpse.x-range) + RandomInt((range*2+1));
 		y := (corpse.y-range) + RandomInt((range*2+1));
+		// 2026-12-21 (review): a wall or water tile gives no height, so the move failed and the item was destroyed
+		// with the corpse. Anything that doesn't land in sight drops where the corpse lay.
 		z := GetStandingHeight( x, y, corpse.z, corpse.realm).z;
-		MoveObjectToLocation(item, x, y, z, corpse.realm);
-		if (!CheckLineOfSight( corpse, item ))
-			MoveObjectToLocation(item, corpse.x, corpse.y, corpse.z, corpse.realm);
+		if (!MoveObjectToLocation(item, x, y, z, corpse.realm))
+			MoveObjectToLocation(item, corpse.x, corpse.y, corpse.z, corpse.realm, MOVEOBJECT_FORCELOCATION);
+		elseif (!CheckLineOfSight( corpse, item ))
+			MoveObjectToLocation(item, corpse.x, corpse.y, corpse.z, corpse.realm, MOVEOBJECT_FORCELOCATION);
 		endif
 	endforeach
 

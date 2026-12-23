@@ -91,7 +91,7 @@ function SummonWithPortal()
 		"blueslaad",         "hydrael",           "aeolon",	// 2026-12-19: the giant super bosses take the places of the deleted
 		"laststormcrown",    "ignarr",		// hulk, thor, loke, scourgegladiator, scourgecommander and titanwarmaster
 		"worldpillar",	// 2026-12-09: hyperion + buran deleted, merged into worldpillar
-		"summonboss",        "balrongeneral",      "dreadhorn",
+		"summonboss",        "abyssalinfernal",    "dreadhorn",
 		"ladymelisande",     "darkfather",         "tiamat",
 		"scourgewyrm",       "dragonqueen",        "dragonking",
 		"ancientwyrm",       "archangel",          "nemesis",
@@ -497,6 +497,7 @@ function CloseDistance( opponent )
 				var choice := Random( 4 ) + 1;
 				if ( choice == 1 )
 					EraseObjProperty( me, "lastnolos" );
+					SetObjProperty( me, "#QuickStart", ReadGameClock() );	// 2026-12-21 (review): the setup is done already, a short start will do (ai/setup/modsetup.inc)
 					RestartScript( me );
 				elseif ( choice == 2 )
 					runaround := 0;
