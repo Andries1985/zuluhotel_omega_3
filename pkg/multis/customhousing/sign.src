@@ -280,12 +280,6 @@ program use_house_sign (character, sign)
 					endforeach
 					DestroyItem (thing);
 				endforeach
-				var addons := GetObjProperty (house, "components");
-				if (addons.size())
-					foreach item in addons
-						DestroyItem (SystemFindObjectBySerial (item));
-					endforeach
-				endif
 				var demolished_acct := GetObjProperty (sign, "owneracct");
 				if (!demolished_acct)
 					demolished_acct := GetObjProperty (sign, "account");
@@ -294,7 +288,7 @@ program use_house_sign (character, sign)
 					UnregisterAccountHouseSign (sign, demolished_acct);
 				endif
 				UnregisterCustomHouseSign (sign);
-				ReleaseAll (character, sign);
+				ReleaseAll (character, sign, character);
 
 				// 2026-08-21: the packkey/bankkey created at purchase were never
 				// destroyed on redeed, unlike :house:'s KP_DestroyOwnedKeysForLockIDs.
@@ -304,6 +298,15 @@ program use_house_sign (character, sign)
 				var house_lockid := GetObjProperty (sign, "LockID");
 				if (house_lockid)
 					KP_DestroyOwnedKeysForLockIDs (character, CP_DEFAULT_AREA, array { house_lockid });
+				endif
+
+				// 2026-12-23: only now. The sign is one of these, and everything above reads its properties: nothing was
+				// released, the house stayed on the account's list and the keys stayed.
+				var addons := GetObjProperty (house, "components");
+				if (addons.size())
+					foreach item in addons
+						DestroyItem (SystemFindObjectBySerial (item));
+					endforeach
 				endif
 
 				// 2026-08-21: a bare DestroyMulti(house) here could silently
@@ -1055,6 +1058,9 @@ function AddFriend (hsign, who)
 		SendSysMessage (who, "That character shares the owner's account and already has full owner rights.", color := 33);
 		return;
 	endif
+	if (!HouseSign_MayBeListed (hsign, who, targetchr)) // 2026-12-23
+		return;
+	endif
 	var result := hsign.AddFriend (targetchr);
 	if (!result)
 		SendSysMessage (who, "That person is already a friend.", color := 33);
@@ -1079,6 +1085,10 @@ function AddBan (hsign, who)
 	endif
 	if (!targetchr.isA (POLCLASS_MOBILE))
 		SendSysMessage (who, "That cannot be added to the list.", color := 33);
+		return;
+	endif
+	if (targetchr.isA (POLCLASS_NPC)) // 2026-12-23: a player vendor could be banned, and was thrown out of the house
+		SendSysMessage (who, "You can only ban players.", color := 33);
 		return;
 	endif
 	var result := hsign.IsBanned (targetchr);
@@ -1264,6 +1274,9 @@ function SaveHouseFriendData (sign, byref keys, byref rows, full)
 		var coowner := 0;
 		if (full)
 			coowner := ((base + 8) in keys);
+		endif
+		if (sign.IsBanned (mob)) // 2026-12-23: banned while this window was open
+			coowner := 0;
 		endif
 		var secure := ((base + 2) in keys) or ((base + 3) in keys) or ((base + 4) in keys);
 		var tele := ((base + 5) in keys) or ((base + 6) in keys) or ((base + 7) in keys);

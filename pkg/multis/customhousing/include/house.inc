@@ -226,7 +226,7 @@ function DemolishAbandonedCustomHouse (sign)
 	var sign_serial := sign.serial; // 2026-12-17: for the log line; the sign is one of the parts removed below
 
 	if (owner)
-		ReleaseAll (owner, sign);
+		ReleaseAll (owner, sign, 0);
 	endif
 
 	var addons := GetObjProperty (house, "components");
@@ -608,14 +608,23 @@ endfunction
 // to release items inline instead, mirroring how :house:'s own demolish()
 // (multiSign/use.src) does it: just clear the marking CProp and restore
 // movable/usescript directly, no external script involved.
-function ReleaseAll (owner, sign)
+// deeds_to: who gets the deeds of what was placed from one; 0 = they stay on the spot (the house decayed)
+function ReleaseAll (owner, sign, deeds_to)
 	var homeinfo := CustomHouse_HomeInfo (sign);	// 2026-12-21: rebuilt when missing; crashed the demolish halfway before
 	if (!homeinfo)
 		return;
 	endif
+	var deeds_back := 0;
 	// One tile wider on each side: the house area used to be that wide, so items
 	// locked down just outside the walls before 2026-12-14 are released too.
 	foreach item in ListObjectsInBox (homeinfo[2]-1, homeinfo[3]-1, -128, homeinfo[4]+1, homeinfo[5]+1, +127, sign.realm)
+		// 2026-12-23: what was placed from a deed becomes that deed again. It used to come loose, for anybody to take and redeed.
+		if (item and FurnitureIsDeeded (item, sign))
+			if (FurnitureDemolish (item, deeds_to))
+				deeds_back := deeds_back + 1;
+				continue;
+			endif
+		endif
 		if (!item.movable and item.isa (POLCLASS_ITEM))
 			if (!IsGMLockedDownItem (owner, item))
 				if (GetObjProperty (item, "displaycontainer") == sign.serial)
@@ -642,6 +651,10 @@ function ReleaseAll (owner, sign)
 			endif
 		endif
 	endforeach
+
+	if (deeds_to and deeds_back)
+		SendSysMessage (deeds_to, "Your deeded decorations are deeds again, in your backpack or at your feet.", color := 66);
+	endif
 
 	EraseObjProperty (sign, "lockdowns");
 	EraseObjProperty (sign, "secures" );

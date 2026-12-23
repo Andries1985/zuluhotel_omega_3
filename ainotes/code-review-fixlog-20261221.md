@@ -169,6 +169,14 @@ A quick review of the whole patch, and every script line outside the monster cod
 - **Half-typed box saved** (`areaspawnerwindow.inc`): refused with a message. Not run in game.
 - **Fletching Machine refused the same logs twice** (`carpentry.src`): one lease for both lots. Not run in game.
 
+## 23. House reports from players (2026-12-23)
+Four reports, approved by the user, and one fault found while testing them. Compiled in a copy of the repo: 1,569 scripts, 0 errors, the 4 old warnings. Tested on a copy of the server unless it says otherwise.
+- **Co-owners got no answer from the sign** (`multiSign/use.src`): transfer, demolish and the master key say that only the owner can do it. The same for giving up a static house (not run in game).
+- **A banned player could be made a friend or co-owner** (all three signs, `HouseSign_MayBeListed`): refused. The static sign is not run in game.
+- **Vendors could be banned** (`multiSign/use.src`, `customhousing/sign.src`): only players can. Old lists repair themselves (`CleanBanList` in `method.src`).
+- **Demolishing left the decorations loose** (`furnituredeed.inc`, `FurnitureDemolish`): each becomes its deed again. A house that decays leaves the deed on the spot (custom house decay not run in game).
+- **Demolishing a custom house released nothing and left the keys** (`customhousing/sign.src`): the sign was destroyed before its properties were read. It goes last now. Older than 3.2.2.
+
 ## Boss test, 2026-12-21/22 (throwaway copy of the shard, not the live world)
 - Copy: `D:\Claude Scratchpad\shard-322b`, all fixes of 2026-12-21 in it except the later loot groups for 21 ordinary monsters. 1,521 scripts compiled, 0 errors.
 - 135 bosses of the reworked types fought for 85 seconds each, 24 of them again for 118 seconds with an improved test. 133 died and left loot, none stayed frozen, hidden or held for good. Quagmire and Triwolf split into three copies at half health, as they always have; the copies were not fought.
@@ -210,3 +218,4 @@ A quick review of the whole patch, and every script line outside the monster cod
 | `scripts/include/orcdamage.inc`, `scripts/ai/combat/orcabilities.inc` | 20 |
 | `scripts/ai/combat/dragonabilities.inc`, `scripts/include/orcdamage.inc` | 21 |
 | `pkg/opt/orcs/barrels.src`, `pkg/opt/orcs/elorbit.src`, `pkg/opt/orcs/heelshadow.src`, `pkg/opt/orcs/minecarts.src`, `scripts/include/orcdamage.inc`, `pkg/std/mining/itemdesc.cfg`, `pkg/std/veterinary/vet.src`, `scripts/ai/animaltrainer.src`, `scripts/ai/tamed.src`, `pkg/mobiles/npcs/include/NPCBackpacks.inc`, `pkg/opt/townstones/tstone.src`, `pkg/opt/townstones/textcmd/admin/gettowngold.src`, `pkg/multis/customhousing/signcontrol.src`, `pkg/opt/areaspawner/include/areaspawnergump.inc`, `pkg/opt/areaspawner/include/areaspawnerwindow.inc`, `pkg/std/carpentry/carpentry.src` | 22 |
+| `pkg/multis/house/multiSign/use.src`, `pkg/multis/house/multiSign/control.src`, `pkg/multis/house/multiSign/method.src`, `pkg/multis/customhousing/sign.src`, `pkg/multis/customhousing/include/house.inc`, `pkg/multis/staticHousing/sign/use.src`, `scripts/include/furnituredeed.inc`, `scripts/include/housesigngump.inc` | 23 |

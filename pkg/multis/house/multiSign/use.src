@@ -416,6 +416,8 @@ program Mulit_House_sign(who, sign)
 					else
 						SendSysMessage(who, "House transfer was NOT successful.", color := 33);
 					endif
+				else
+					HouseSign_OwnerOnly(sign, who); // 2026-12-23
 				endif
 			14:	if(oserial == who.serial)                                   //demolish house
 					if(SmallYesNo(who, "are you sure?"))
@@ -424,9 +426,13 @@ program Mulit_House_sign(who, sign)
 						SendSysMessageCL(who, 1042023, color := 33); // Cancelled.
 					endif
 					return;
+				else
+					HouseSign_OwnerOnly(sign, who); // 2026-12-23
 				endif
 			16:	if(oserial == who.serial)                                   //change locks
 					ChangeLocks(who, house, sign);
+				else
+					HouseSign_OwnerOnly(sign, who); // 2026-12-23
 				endif
 			15:	HouseManagement(sign, house, who);
 			17:	if(SmallYesNo(who,"Clear List?"))                               //clear co-owner list
@@ -487,6 +493,9 @@ function AddFriend(hsign, who)
   if(hsign.IsOwner(targetchr))
     SendSysMessage(who, "That character shares the owner's account and already has full owner rights.", color := 33);
 	return;
+  endif
+  if(!HouseSign_MayBeListed(hsign, who, targetchr)) // 2026-12-23
+    return;
   endif
   var result := hsign.AddFriend(targetchr);
   if(!result)
@@ -579,6 +588,10 @@ function AddBan(hsign, who)
 	endif
 	if(!targetchr.isA(POLCLASS_MOBILE))
 		SendSysMessage(who, "That cannot be added to the list.", color := 33);
+		return;
+	endif
+	if(targetchr.isA(POLCLASS_NPC)) // 2026-12-23: a player vendor could be banned, and was thrown out of the house
+		SendSysMessage(who, "You can only ban players.", color := 33);
 		return;
 	endif
 	if(targetchr.serial == who.serial)
@@ -704,6 +717,9 @@ function AddCoowner(hsign, who)
 	// "Cancelled"); same-account characters are already owners.
 	if(hsign.IsOwner(targetchr))
 		SendSysMessage(who, "That character shares the owner's account and already has full owner rights.", color := 33);
+		return;
+	endif
+	if(!HouseSign_MayBeListed(hsign, who, targetchr)) // 2026-12-23
 		return;
 	endif
 	var result := hsign.AddCoOwner(targetchr);
@@ -1211,7 +1227,15 @@ function demolish(house, sign, who, bank_region)
 		foreach thing in tilelist
 			DestroyItem(SystemFindObjectBySerial(thing));
 		endforeach
+		var deeds_back := 0;
 		foreach thing in itemlist
+			// 2026-12-23: what was placed from a deed becomes that deed again. It used to come loose, for anybody to take and redeed.
+			if(thing && FurnitureIsDeeded(thing, sign))
+				if(FurnitureDemolish(thing, who))
+					deeds_back := deeds_back + 1;
+					continue;
+				endif
+			endif
 			if(CInt(thing.objtype) == OMEGACACHE_OBJTYPE)
 				EraseObjProperty(thing, "houseserial");
 				DestroyItem(thing);
@@ -1256,6 +1280,9 @@ function demolish(house, sign, who, bank_region)
 				DestroyItem(thing);
 			endif
 		endforeach
+		if(deeds_back)
+			SendSysMessage(who, "Your deeded decorations are deeds again, in your backpack or at your feet.", color := 66);
+		endif
 		// House is being demolished for good and IsOmegaCacheEmpty() already
 		// gated entry to this branch, so the cache's DataFile can go too
 		// instead of sitting around as a permanently orphaned empty file.
@@ -1429,6 +1456,9 @@ function SaveHouseFriendData(sign, byref keys, byref rows, full)
 		var coowner := 0;
 		if(full)
 			coowner := ((base + 8) in keys);
+		endif
+		if(sign.IsBanned(mob)) // 2026-12-23: banned while this window was open
+			coowner := 0;
 		endif
 		var secure := ((base + 2) in keys) || ((base + 3) in keys) || ((base + 4) in keys);
 		var tele := ((base + 5) in keys) || ((base + 6) in keys) || ((base + 7) in keys);
@@ -1896,6 +1926,9 @@ function ToggleCoOwnerStatus(sign, who)
 			SendSysMessage(who, "Could not remove that co-owner.", color := 33);
 		endif
 	else
+		if(!HouseSign_MayBeListed(sign, who, targetchr)) // 2026-12-23
+			return;
+		endif
 		if(!sign.IsAFriend(targetchr))
 			var addres := sign.AddFriend(targetchr);
 			if(addres == -1)

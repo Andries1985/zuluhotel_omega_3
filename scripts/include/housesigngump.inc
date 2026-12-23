@@ -62,6 +62,28 @@ function HouseSign_RankMayPick(sign, who, choice)
 	return allowed;
 endfunction
 
+// 2026-12-23: somebody on the ban list could be made a friend or co-owner, and NPCs a friend. 1 = go on, 0 = refused (and told so).
+function HouseSign_MayBeListed(sign, who, targetchr)
+	if (targetchr.isA(POLCLASS_NPC))
+		SendSysMessage(who, "Only players can be added to the list.", color := 33);
+		return 0;
+	endif
+	if (sign.IsBanned(targetchr))
+		SendSysMessage(who, "That person is on the ban list.", color := 33);
+		return 0;
+	endif
+	return 1;
+endfunction
+
+// 2026-12-23: a co-owner who picked an owner's line on the sign got no answer at all.
+function HouseSign_OwnerOnly(sign, who)
+	if (sign.IsOwner(who))
+		SendSysMessage(who, "Only the character that owns this house can do that.", color := 33);
+	else
+		SendSysMessage(who, "Only the owner can do that.", color := 33);
+	endif
+endfunction
+
 // 2026-12-14: closes this house's sign gump for everybody else online, for when
 // the design tool opens. 2026-12-15 (review): also when a static house goes back on sale ("why" is the message):
 // a window left open from before could still change the locks of the next owner's house.

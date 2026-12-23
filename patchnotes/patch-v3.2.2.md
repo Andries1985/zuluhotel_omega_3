@@ -442,6 +442,11 @@ What a house costs and what it holds now depend on its floor space, all floors t
 - Laying one carpet over another no longer mixes up their pieces and deeds.
 - A house teleporter kit makes one pair, and can't use the teleporter in a neighbour's house.
 - A house that decays leaves no teleporters or vendors behind.
+- **Demolishing a house** gives you back the deeds of your decorations, in your backpack or at your feet if it is full. What was stored in them lies on the ground. If a house decays, the deeds lie where the decorations stood. Before, the pieces were left loose for anybody to take.
+- Demolishing a custom house takes its keys away too.
+- Somebody on the ban list can't be made a friend or co-owner. Take the ban off first.
+- You can only ban players. Vendors that are on a ban list come off by themselves.
+- **Co-owners** are told when a line on the house sign is for the owner only: transfer, demolish and the master key. Those lines did nothing before.
 - **Static houses:** a chest or bag can only be secured now, not locked down. A secured chest opens again after you release it.
 
 ---
@@ -693,7 +698,7 @@ The new monsters have moved in. Sosaria, Malas and Tokuno have a new spawn from 
 - **Traps:** dart, gas and explosion traps work now. Containers trapped earlier go off once.
 - **House prices and storage** follow the size of the house: from 200,000 gold with 25 lockdowns to 17,560,000 gold with 1,000. That goes for custom plots and new static houses too. Merchants buy house deeds back for half their price. During the beta, a rainbow chest in the Zento plaza gives away every house deed.
 - **Cheques:** gold cheques in your backpack pay for houses, and big payouts come as a cheque.
-- **Houses:** old windows stop working when a house changes hands, friends can't place vendors, and beds change their look again.
+- **Houses:** old windows stop working when a house changes hands, friends can't place vendors, banned people can't be made friends, demolishing gives you back the deeds of your decorations, and beds change their look again.
 - **Pets:** "stop" ends a fight, stuck pets catch up, a full backpack no longer costs you a pet, a pack animal that dies or is resurrected no longer loses its load, and a pet somebody else resurrects goes back to you.
 - **Boats and fishing:** you can fish and set crustacean traps from a boat, and ghosts aboard come back to life.
 - **Crafting and farming:** seeds and raw reagents work, nothing is used up for nothing, and smelting, salvaging and cutting only touch what is in your own backpack. Decorations turn again when you double-click them, and home-made bottles stack with bought ones. Maps you draw show the land you are in.

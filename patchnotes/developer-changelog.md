@@ -8,7 +8,7 @@ Date: 2026-12-23
 
 ## Scope Summary
 
-- Total files changed: 610 (115 added, 490 modified, 5 deleted, 0 renamed). Compiled script output (`.ecl`, `.lst`, `.dbg`, `.dep`) is not counted.
+- Total files changed: 612 (115 added, 492 modified, 5 deleted, 0 renamed). Compiled script output (`.ecl`, `.lst`, `.dbg`, `.dep`) is not counted.
 - Net textual delta: about +485,000 / -104,000 lines (`git diff --numstat 7eda2bc --ignore-cr-at-eol` without `patchnotes/`), nearly all of it generated config and the fix log diffs
 - Largest shifts:
   - `config/npcdesc.cfg`: 1,907 to 4,007 templates. The giant tribes (section 6), race townsfolk (section 7), Animated, Plant, Undead, Animal, Daemon, Gargoyle, Human and Dragonkin families and the mounts (sections 14 to 20, 37, 42 and 46)
@@ -28,7 +28,8 @@ Date: 2026-12-23
   - `5a8169b`: the Brazen Warden and the Clockwork Champion (section 14)
   - `0449868`: sections 16 to 65, and the later changes to sections 14 and 15
   - `60dfdd6`: these documents and the fix logs
-  - `dd61e55`, `8ad7d58` and the commit after them: pack animal and summon loads (section 65); the change to `death.src` in the first one was taken out again
+  - `dd61e55`, `8ad7d58` and `081e646`: pack animal and summon loads (section 65); the change to `death.src` in the first one was taken out again
+  - the commit after `081e646`: section 66
 - Merge commits: none.
 
 ---
@@ -112,6 +113,7 @@ Legend: A = added, M = modified, D = deleted, R = renamed.
 | M | `pkg/multis/house/multiDeed/changeOwner.src` |
 | M | `pkg/multis/house/multiDeed/use.src` |
 | M | `pkg/multis/house/multiSign/control.src` |
+| M | `pkg/multis/house/multiSign/method.src` |
 | M | `pkg/multis/house/multiSign/use.src` |
 | M | `pkg/multis/multiCommands/include/multicommands.inc` |
 | M | `pkg/multis/staticHousing/commands/gm/housefinder.src` |
@@ -573,6 +575,7 @@ Legend: A = added, M = modified, D = deleted, R = renamed.
 | A | `scripts/include/dragonbreath.inc` |
 | M | `scripts/include/events.inc` |
 | M | `scripts/include/findcity.inc` |
+| M | `scripts/include/furnituredeed.inc` |
 | A | `scripts/include/housecurve.inc` |
 | M | `scripts/include/housesigngump.inc` |
 | M | `scripts/include/housing.inc` |
@@ -2154,6 +2157,26 @@ Expected impact:
 - Four boss fights work as they were designed, and the Spider Matron can be fought alone.
 - No money from melting coins and selling the ingots, and no lost pack loads or town gold.
 
+### 66. House sign, ban list and demolishing (player reports)
+
+Files involved:
+- `pkg/multis/house/multiSign/use.src`, `control.src`, `method.src`
+- `pkg/multis/customhousing/sign.src`, `pkg/multis/customhousing/include/house.inc`
+- `pkg/multis/staticHousing/sign/use.src`
+- `scripts/include/furnituredeed.inc`, `scripts/include/housesigngump.inc`
+
+Notable functional changes:
+- Classic house sign: Transfer, Demolish and Change the master key answer a co-owner with "Only the owner can do that." They did nothing. Another character on the owner's account hears that only the character that owns the house can do it. "Give up this house" on a static house answers too.
+- `HouseSign_MayBeListed()`: somebody on the ban list can't be made a friend or co-owner ("That person is on the ban list."), and an NPC can't be either, on classic, custom and static houses. A static house used to offer to lift the ban for a co-owner.
+- Only players can be banned. A player vendor could be, on classic and custom houses, and was thrown out of the house.
+- `CleanBanList()` runs when a sign starts and after every ban: NPCs come off the ban list, and banned people come off the friend and co-owner lists.
+- `FurnitureDemolish()`: demolishing a classic or custom house turns everything placed from a deed back into its deed, with colour, maker and name, in the owner's backpack, or at their feet when it is full. What was stored inside goes on the ground. When the house decays, the deed is left on the spot. The pieces used to come loose, so anybody could pick them up and redeed them in their own house.
+- Custom house, Demolish: the sign was destroyed before its properties were read, so nothing was released, the house stayed registered to the account and the owner kept the house keys. The sign goes last now.
+
+Expected impact:
+- Co-owners know why a line on the sign does nothing, and the lists of old houses repair themselves at the next start.
+- Decorations are not lost or left for others when a house goes.
+
 ---
 
 ## Validation Notes
@@ -2200,6 +2223,7 @@ Expected impact:
 - Section 63, 2026-12-23, on a copy of the server with a scripted client: making, editing, moving, filling and deleting spawners, search, problems, the panel; the list opens in 0.1 seconds with 325 spawners.
 - Section 64, 2026-12-23: compiled in a copy of the repo with the rest of the tree, 1,571 scripts, 0 errors, the same 4 old warnings. Not run in game.
 - Section 65, 2026-12-23: the whole tree compiled in a copy of the repo, 1,569 scripts, 0 errors, the same 4 old warnings. On a copy of the server: the props moved (with the old flag "That is immobile"), the Matron took 200 of 200 with the light out and from its carrier and 50 from anybody else, a raised pack horse left its load on the ground, the three ingots had no price at a merchant, and a changed spawner line swapped its monsters while a changed number kept them. Not run in game: the town treasury, the custom house limits, the half-typed box, the Fletching Machine, and the pack animals and summons, which were added last and only compiled (0 errors).
+- Section 66, 2026-12-23: the whole tree compiled in a copy of the repo, 1,569 scripts, 0 errors, the same 4 old warnings. On a copy of the server, on a classic house: the co-owner messages, the refusals for a banned player and an NPC, the repair of an old list, and demolishing with room in the backpack, with a full one, and by decay. Every deed came back once with its colour and maker, no piece was left, and the contents lay on the ground. On a custom house: the ban refusals, the deeds and the keys when it is demolished. Not run in game: a custom house that decays, and the static house changes.
 - Not seen in the real client.
 - On a server:
   - 258 template names are gone or changed (upper and lower case count). A saved NPC of one of them stops POL from starting: clean the beta save on patch day, and rename the saved merchants and spawnpoints to the `human...` templates. Saved animal trainers still on the old template log an error until renamed. The names: `actor`, `Airmag`, `albino_bat`, `alchemist`, `ancient_lich`, `ancient_treant`, `AnimalTrainer`, `arcanedaemon2`, `arcanedemon`, `architect`, `armorer`, `artist`, `babykodo`, `babykodo2`, `baker`, `balron1`, `balrongeneral`, `Banker`, `baragul`, `bard`, `barkeeper`, `beekeeper`, `bigtoedmonster`, `birdcreature`, `birdthing`, `blacksmith`, `boura2`, `bowyer`, `butcher`, `butcher2`, `butcher3`, `carpenter`, `child`, `chimera2`, `chimera3`, `chimera4`, `cobbler`, `cowdaemon1`, `cowdaemon2`, `cowdaemon3`, `crawlerdaemon`, `crawlingthingy`, `daemon1`, `daemon10`, `daemon11`, `daemon2`, `daemon3`, `daemon4`, `daemon5`, `daemon6`, `daemon7`, `daemon8`, `daemon9`, `daemon_lizard`, `daemondog`, `daemonfemale`, `daemonflyingtiny`, `daemonlarge`, `daemonlargewings`, `daemonlord2`, `daemonsmall`, `daemonsmith`, `daemontinywings`, `daemonzual`, `deamonblue`, `deamonhooks`, `deamonlesser`, `Deathmag`, `decorator`, `direbearblack`, `djinn2`, `djinn3`, `doppelganger`, `dragonpinetail`, `drake`, `etherealhorse`, `farmer`, `fat_giant_with_weapon`, `fire_giant`, `firedrake2`, `firesteed2`, `fisherman`, `flaminghorse`, `flatspikedmonster`, `floating_skeleton`, `Florist`, `flyingdeamon`, `Frankenstein`, `gambler`, `Gardener`, `gersangyongjo`, `giant_black_widow`, `giant_squid`, `giant_with_cauldron`, `goatmanmace2`, `gog`, `golden_snake`, `goldensnake`, `gorefiend2`, `grandsurveyor`, `greater_mummy`, `green_golem`, `gronn`, `grubmonster`, `gryphon`, `gryphon2`, `gryphon3`, `gryphon4`, `gryphon5`, `gryphon6`, `gryphon7`, `hairydaemon`, `harpy2`, `harpy_queen`, `hellhound2`, `hoovedtentaclehumanoid`, `hornedbear`, `horror`, `horrorblob`, `horse5`, `horse6`, `horse7`, `horse8`, `horse9`, `horseblonde`, `horsebrown`, `horselightbrown`, `horsesaddledblack`, `horsewhite`, `horsewhite2`, `horsewhitearmored`, `horsewithbarding`, `horsewithbarding2`, `hoveringtentaclebeast`, `hulk`, `humanoidcrustationmonster`, `hunchback`, `ice_giant`, `ice_golem`, `icedaemon2`, `Iceskeleton`, `imp2`, `imp3`, `impwarrior2`, `innkeeper`, `jeweler`, `kiljaeden`, `kodo`, `largesSpider`, `lionblack`, `lizard`, `lizardmount`, `llama2`, `loke`, `lurker`, `mage`, `magma_golem`, `mapmaker`, `masterbuilder`, `mermidon`, `mindflayer2`, `miner`, `mongbat2`, `monster`, `monster2`, `moundofmaggots2`, `mud_golem`, `mushroom_man_red`, `mutantwolfdaemon`, `mysteryvendor`, `nemesislord`, `ostard2`, `owlbear`, `packhorse2`, `performer`, `provisioner`, `Rabbit`, `ranger`, `raptor2`, `raptor3`, `raptor4`, `raptor5`, `ridableox`, `ridablewolf`, `ridgeback2`, `ridgeback3`, `rock_golem`, `sahugain`, `savageridgeback2`, `scarab_lord`, `scourgebattlemasterlord`, `scourgecommander`, `scourgegladiator`, `scourgeinfiltratorlord`, `scourgeterminatorlord`, `scribe`, `sea-serpent`, `seamonster3`, `seaserpent2`, `shipwright`, `skeletal_mage`, `skeletal_warrior2`, `slasherofveils`, `snake3`, `snakydaemon`, `snowgryphon`, `spellbooksalesman`, `sphinx3`, `sphinx4`, `spider2`, `spider5`, `spikeddaemon`, `spikedmonster`, `stone_giant`, `succubus3`, `succubus4`, `SwampBoar`, `tailor`, `tanner`, `thief`, `thor`, `tinker`, `tiny_orc`, `tinydragon`, `titan_lord`, `titanwarmaster`, `tree_monster`, `treedaemon2`, `umberhulk`, `undead_humanoid`, `undead_humanoid2`, `undead_humanoid3`, `undead_knight`, `unicorn2`, `valkerie`, `Vampire1`, `Vampire2`, `vampire_lord`, `vegseller`, `venus_fly_trap`, `waiter`, `waitress`, `warriorcowgoatee`, `weaponsalesman`, `wendigo2`, `wendigo3`, `WingedAvenger`, `wingeddaemon`, `wingeddaemon2`, `wingedscorpiondaemon`, `wolf3`, `wolf5`, `wraith_lord2`, `wyvern`, `xenomorph`, `yeti2`, `yeti3`, `zebra2`.
