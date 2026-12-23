@@ -175,7 +175,12 @@ endfunction
 
 
 function ASW_Send( who, g )
-	return SendDialogGump( who, g.layout, g.data, 40, 40 );
+	var answer := SendDialogGump( who, g.layout, g.data, 40, 40 );
+	// 2026-12-23: a window with typing fields that is closed answers button 1 instead of 0; no button here is number 1
+	if( CInt( answer[0] ) == 1 )
+		return 0;
+	endif
+	return answer;
 endfunction
 
 
