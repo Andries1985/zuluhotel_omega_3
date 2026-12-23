@@ -2361,3 +2361,50 @@ index e11cb09..94c08cb 100644
  		endif
  
  	endwhile
+--- a/scripts/misc/death.src
++++ b/scripts/misc/death.src
+@@ -101,6 +101,7 @@
+ 		corpse.color := Cint(GetObjProperty(corpse,"color"));
+ 	endif
+ 
++	DropNoLootPetLoad( corpse );	// 2026-12-23: before the load goes into the corpse
+     MoveBackpackToCorpse( corpse );
+ 	var heart;
+ 	var resnum;
+@@ -353,6 +354,36 @@
+ 		
+ endprogram
+ 
++// 2026-12-23: a pet from the stable, dismounted or raised by a vet is noloot, and everything in a noloot corpse is
++// destroyed. What it carried for its owner goes on the ground first. A pack horse or llama carries in its own backpack
++// too, which the engine has emptied into the corpse; any other creature's own things are left alone.
++function DropNoLootPetLoad( corpse )
++
++	if( !GetObjProperty( corpse, "noloot" ) or !GetObjProperty( corpse, "master" ) )
++		return;
++	endif
++
++	var loads := array{};
++	loads.append( FindExistingPack( CInt( GetObjProperty( corpse, "serial" ) ) ) );
++	var npc_cfg := ReadConfigFile( "::npcdesc" );
++	var body := CInt( npc_cfg[GetObjProperty( corpse, "npctemplate" )].ObjType );
++	if( body == 0x123 or body == 0x124 )
++		loads.append( corpse );
++	endif
++
++	foreach petload in loads
++		if( petload )
++			var carried := EnumerateItemsInContainer( petload, ENUMERATE_ROOT_ONLY );
++			foreach carrieditem in carried
++				if( !GetObjProperty( carrieditem, "noloot" ) and carrieditem.objtype != 0x1f021 )	// 0x1f021 = the mount piece
++					MoveObjectToLocation( carrieditem, corpse.x, corpse.y, corpse.z, corpse.realm, MOVEOBJECT_FORCELOCATION );
++				endif
++			endforeach
++		endif
++	endforeach
++
++endfunction
++
+ function RegisterNPC(corpse)
+ 	var killer;
+ 	if(GetObjProperty(corpse, "KilledBySerial"))

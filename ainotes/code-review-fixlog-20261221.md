@@ -161,6 +161,7 @@ A quick review of the whole patch, and every script line outside the monster cod
 - **Ingots from melted coins sold for 20 times the coins** (`pkg/std/mining/itemdesc.cfg`): `VendorBuysFor` removed from the gold, silver and copper ingot. Tested. **Players:** merchants don't buy them any more.
 - **House friends can delete a secure**: left as it is, that is correct (user).
 - **A raised pack animal lost its load** (`vet.src`, `DropCorpseLoad`): the load goes on the ground. Tested. **Players:** see the patch notes.
+- **A noloot pet lost its load when it died** (`scripts/misc/death.src`, `DropNoLootPetLoad`): pets from the stable, dismounted or raised with Veterinary are noloot, and everything in their corpse was destroyed. The load goes on the ground first. Older than 3.2.2. Compiled, not run in game (user: no test needed). **Players:** see the patch notes.
 - **Town treasury** (`tstone.src`, `gettowngold.src`): read and written in one critical step. Not run in game.
 - **Custom house over its new limit** (`signcontrol.src`): the free slots may go below 0. Not run in game.
 - **Changed spawner line kept its old monsters** (`areaspawnergump.inc`): they are removed. Tested.
@@ -207,4 +208,4 @@ A quick review of the whole patch, and every script line outside the monster cod
 | `scripts/ai/combat/broodabilities.inc`, `scripts/ai/combat/orcabilities.inc`, `scripts/ai/combat/dragonabilities.inc` | 19 |
 | `scripts/include/orcdamage.inc`, `scripts/ai/combat/orcabilities.inc` | 20 |
 | `scripts/ai/combat/dragonabilities.inc`, `scripts/include/orcdamage.inc` | 21 |
-| `pkg/opt/orcs/barrels.src`, `pkg/opt/orcs/elorbit.src`, `pkg/opt/orcs/heelshadow.src`, `pkg/opt/orcs/minecarts.src`, `scripts/include/orcdamage.inc`, `pkg/std/mining/itemdesc.cfg`, `pkg/std/veterinary/vet.src`, `pkg/opt/townstones/tstone.src`, `pkg/opt/townstones/textcmd/admin/gettowngold.src`, `pkg/multis/customhousing/signcontrol.src`, `pkg/opt/areaspawner/include/areaspawnergump.inc`, `pkg/opt/areaspawner/include/areaspawnerwindow.inc`, `pkg/std/carpentry/carpentry.src` | 22 |
+| `pkg/opt/orcs/barrels.src`, `pkg/opt/orcs/elorbit.src`, `pkg/opt/orcs/heelshadow.src`, `pkg/opt/orcs/minecarts.src`, `scripts/include/orcdamage.inc`, `pkg/std/mining/itemdesc.cfg`, `pkg/std/veterinary/vet.src`, `scripts/misc/death.src`, `pkg/opt/townstones/tstone.src`, `pkg/opt/townstones/textcmd/admin/gettowngold.src`, `pkg/multis/customhousing/signcontrol.src`, `pkg/opt/areaspawner/include/areaspawnergump.inc`, `pkg/opt/areaspawner/include/areaspawnerwindow.inc`, `pkg/std/carpentry/carpentry.src` | 22 |

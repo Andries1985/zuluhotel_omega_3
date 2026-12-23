@@ -34,7 +34,7 @@ Always check Discord announcements for all the patch notes.
 - **House prices and storage** follow the size of the house: from 200,000 gold with 25 lockdowns to 17,560,000 gold with 1,000. That goes for custom plots and new static houses too. Merchants buy house deeds back for half their price. During the beta, a rainbow chest in the Zento plaza gives away every house deed.
 - **Cheques:** gold cheques in your backpack pay for houses, and big payouts come as a cheque.
 - **Houses:** old windows stop working when a house changes hands, friends can't place vendors, and beds change their look again.
-- **Pets:** "stop" ends a fight, stuck pets catch up, a full backpack no longer costs you a pet, a pack animal that is resurrected no longer loses its load, and a pet somebody else resurrects goes back to you.
+- **Pets:** "stop" ends a fight, stuck pets catch up, a full backpack no longer costs you a pet, a pet that dies or is resurrected no longer loses its load, and a pet somebody else resurrects goes back to you.
 - **Boats and fishing:** you can fish and set crustacean traps from a boat, and ghosts aboard come back to life.
 - **Crafting and farming:** seeds and raw reagents work, nothing is used up for nothing, and smelting, salvaging and cutting only touch what is in your own backpack. Decorations turn again when you double-click them, and home-made bottles stack with bought ones. Maps you draw show the land you are in.
 - **Bulk orders** can all be filled, and new bows count for orders that ask for a material.
