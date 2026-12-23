@@ -84,6 +84,9 @@ function look_around()
 	var targ;
 
 	foreach critter in ListMobilesInLineOfSight( me , ParagonAggroRange( me, HALT_THRESHOLD ) )
+		if( !critter )
+			continue;	// 2026-12-22: it died or left since the list was made; no console error, and never the target
+		endif
 		if( ( GetMana(critter) > max_mana ) and (!critter.script["humuc"]) and (!critter.script["merchant"]) )
 			max_mana := GetMana(critter); // 2026-09-23: was critter.mana (error), so only the first mobile was ever chosen
 			targ := critter;

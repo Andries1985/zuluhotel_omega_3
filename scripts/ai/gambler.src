@@ -41,7 +41,7 @@ var layout := array(
     "page 0",
     "resizepic 30 100 5120 285 166",
     "resizepic 30 266 5120 285 100",
-    "text 45 109 1500 0",
+    "text 45 109 3132 0",
     "text 45 129 70 1",
     "text 45 190 600 2",
     "text 45 210 70 3",
@@ -72,11 +72,11 @@ var layout := array(
     "text 200 236 32 22",
     "text 240 236 32 24",
     "text 280 236 32 26",
-    "text 112 134 1500 7",
-    "text 152 134 1500 9",
-    "text 192 134 1500 11",
-    "text 232 134 1500 13",
-    "text 272 134 1500 15",
+    "text 112 134 3132 7",
+    "text 152 134 3132 9",
+    "text 192 134 3132 11",
+    "text 232 134 3132 13",
+    "text 272 134 3132 15",
     "text 112 215 600 17",
     "text 152 215 600 19",
     "text 192 215 600 21",
@@ -87,7 +87,7 @@ var layout := array(
     "text 110 271 800 30",
     "button 180 274 2117 2118 1 0 104",
     "text 200 271 800 31",
-    "text 63 155 1500 27",
+    "text 63 155 3132 27",
     "text 63 235 600 28",
     "text 80 330 800 32"
 );
@@ -130,12 +130,15 @@ var data := array(
 
 
 if( me.name["<random>"] )
-case( Random(2) )
-0: me.graphic := 400; me.gender := 0;
-1: me.graphic := 401; me.gender := 1;
-endcase
-SetName ( me , RandomName( me ) + " the gambler");
-Habille( me, "Clothes" );
+// 2026-12-19: race copies (CProp Race): gargoyle body and gargish clothes for gargoyles, the race word in the title
+me.gender := Random(2);
+TFR_SetBody( me );
+SetName ( me , RandomName( me ) + TFR_Worded( me , " the gambler" ) );
+if( TFR_IsGargoyle( me ) )
+	TFR_Dress( me , "rich" );
+else
+	Habille( me, "Clothes" );
+endif
 dealmoney := createitematlocation(me.x, me.y, me.z, 0x0e75, 1, me.realm);
 equipitem(me, dealmoney);
 CreateItemInBackpack(me, MONEY, (Random(100)+1)*300);
@@ -277,14 +280,16 @@ case (box[0])
 	    dealer(who);
 	    LookAtHands(who);
 	104: //double down
-	   if (youcards==2)
-	    dd:=1;
-	    GetPayment (who, youbet);
-	    youbet :=cint(youbet*2);
-	    data[31] :=youbet;
-	    user(who);
-	    dealer(who);
-	    LookAtHands(who);
+	   // 2026-12-21 (review): only with a hand in play (gameOver = 1 means that), and only once the extra bet is paid
+	   if ((gameOver) and (youcards==2))
+	    if (GetPayment (who, youbet))
+	     dd:=1;
+	     youbet :=cint(youbet*2);
+	     data[31] :=youbet;
+	     user(who);
+	     dealer(who);
+	     LookAtHands(who);
+	    endif
 	   endif
 	   
 	105: //bet

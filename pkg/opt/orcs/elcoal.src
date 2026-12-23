@@ -1,0 +1,89 @@
+// elcoal.src -- Cinderlord's white-hot coal (2026-12-22, Elementals designer; elementalabilities.inc, word coal). It burns whoever holds it, 5 the first second and 5 more
+// every second, and bursts after secs seconds for lo-hi within 3 tiles. Beside another player it changes hands, not straight back. Whoever
+// steps up to him with it gives it back: 3% of his health and no spells for 5 seconds.
+// parms: array{ Cinderlord, the first holder, secs, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include "include/attributes";
+
+program elcoal( parms )
+
+	var co_by := parms[1], co_who := parms[2], co_n, co_from := 0, co_held := 0, co_moved := 0;
+	if( !co_who )
+		return 0;
+	endif
+	var co_x := co_who.x, co_y := co_who.y, co_z := co_who.z, co_realm := co_who.realm;
+	for( co_n := 1; co_n <= CInt( parms[3] ) * 2; co_n := co_n + 1 )
+		Sleepms( 500 );
+		if( !co_by )
+			return 0;
+		endif
+		if( co_by.dead )
+			return 0;
+		endif
+		if( !OrcReaches( co_who ) or co_who.realm != co_realm )
+			break;		// it falls where they were
+		endif
+		co_held := co_held + 1;
+		if( co_who.x != co_x or co_who.y != co_y )
+			co_moved := co_n;	// carried, not just waited for
+		endif
+		co_x := co_who.x;
+		co_y := co_who.y;
+		co_z := co_who.z;
+		if( co_n >= 4 and co_moved and co_n - co_moved <= 2 and co_who.realm == co_by.realm )
+			if( Distance( co_who, co_by ) <= 1 )
+				return CoalBack( co_by, co_who );
+			endif
+		endif
+		if( co_held >= 2 )
+			var co_next := 0;
+			foreach co_mob in OrcReached( co_x, co_y, co_z, 1, co_realm )
+				if( !co_mob.isA( POLCLASS_NPC ) and co_mob.serial != co_who.serial and co_mob.serial != co_from )
+					co_next := co_mob;
+				endif
+			endforeach
+			if( co_next )
+				PlayMovingEffect( co_who, co_next, 0x36D4, 7, 0, 0 );
+				PrintTextAbove( co_next, "*" + co_who.name + " passes the coal to " + co_next.name + "*" );
+				PlaySoundEffect( co_next, 0x0208 );
+				co_from := co_who.serial;
+				co_who := co_next;
+				co_held := 0;
+				co_moved := 0;
+				co_x := co_who.x;
+				co_y := co_who.y;
+				co_z := co_who.z;
+			endif
+		endif
+		if( co_n % 2 == 0 )
+			var co_hot := 5 * CInt( co_n / 2 );
+			PrintTextAbove( co_who, "*the coal: " + CStr( CInt( parms[3] ) - CInt( co_n / 2 ) ) + "*" );
+			PlayObjectCenteredEffect( co_who, 0x3709, 10, 10 );
+			OrcHurt( co_who, co_by, co_hot, co_hot, "Fire" );
+		endif
+	endfor
+	PlayStationaryEffect( co_x, co_y, co_z, 0x36BD, 10, 20, 0, co_realm );
+	PlaySoundEffectXYZ( co_x, co_y, co_z, SFX_SPELL_EXPLOSION, co_realm );
+	foreach co_mob in OrcReached( co_x, co_y, co_z, 3, co_realm )
+		OrcHurt( co_mob, co_by, parms[4], parms[5], "Fire" );
+	endforeach
+	return 1;
+
+endprogram
+
+function CoalBack( co_by, co_who )
+
+	PlayMovingEffect( co_who, co_by, 0x36D4, 7, 0, 0 );
+	PlayObjectCenteredEffect( co_by, 0x36BD, 10, 20 );
+	PlaySoundEffect( co_by, SFX_SPELL_EXPLOSION );
+	PrintTextAbove( co_by, "*the coal bursts in " + co_by.name + "'s own hands*" );
+	SetObjProperty( co_by, "#lastbreath", ReadGameClock() + 5 );	// the spell AI waits for this clock
+	SetObjProperty( co_by, "#NoCasting", ReadGameClock() + 5 );
+	ApplyTheDamage( co_by, co_who, CInt( GetMaxHp( co_by ) * 3 / 100 ), DMGID_NO_RESIST, 0 );
+	return 1;
+
+endfunction

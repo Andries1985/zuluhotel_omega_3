@@ -22,6 +22,7 @@ include "include/attributes";
 include "include/difficulty";
 include "include/math";
 include "include/corpseraise";	// 2026-12-14: paragons, bosses, untamables... are never brought back
+include ":containers:storageAreas";	// 2026-12-21 (review): the bank box of an owner who is offline (ResAnimal)
 
 const SOUND_EFFECT_RES 	  := 0x215;
 const BLOODY_BANDAGE 	  := 0x0e20;
@@ -119,6 +120,13 @@ function TryToCure( who , patient , bandages )
 		return; // 2026-09-21: it said so and then rolled the cure and burned the bandage anyway
 	endif
 
+	// 2026-12-21 (review): bandages lifted out during the delay gave a free cure
+	if( !bandages or bandages.amount < BANDAGES_TO_CURE )
+		SendSysMessage( who , "You no longer have enough bandages." );
+		EraseObjProperty(who,"DoingVet");
+		return;
+	endif
+
 	var plvl 	:= PoisonLevel( patient );
 	var diff 	:= cint(plvl * 20 + 15);
 	var points 	:= diff * POINTS_MULTIPLIER;
@@ -202,6 +210,13 @@ function TryToHeal( who , patient , bandages )
 		return 0; // 2026-09-21: only the self case stopped here; a dead pet was "healed" and the bandage burned
 	endif
 
+	// 2026-12-21 (review): bandages lifted out during the delay gave a free heal
+	if( !bandages or bandages.amount < BANDAGES_TO_HEAL )
+		SendSysMessage( who , "You no longer have enough bandages." );
+		EraseObjProperty(who,"DoingVet");
+		return;
+	endif
+
 	var diff 	:= cint(GetMaxHP(patient) - GetHP(patient));
 
 	var points 	:= diff * POINTS_MULTIPLIER;
@@ -265,6 +280,83 @@ function TryToHeal( who , patient , bandages )
 
 	SubtractAmount( bandages , BANDAGES_TO_HEAL );
 	CreateItemInBackpack( who , BLOODY_BANDAGE , BANDAGES_TO_HEAL );
+
+endfunction
+
+// 2026-12-21 (review): the player this dead pet belonged to, online or not, or 0 when it had none, when the owner
+// was deleted or is an NPC, and when it is the vet's own pet. A creature held by Spellbind belongs to the player it
+// was taken from, not to the caster; one held by Control Undead or Animate Dead belongs to nobody.
+function FindPetOwner( corpse , who )
+
+	var owner_serial := CInt( GetObjProperty( corpse , "master" ) );
+	if( GetObjProperty( corpse , "charmed" ) )
+		owner_serial := CInt( GetObjProperty( corpse , "MagicBindPrevMaster" ) );
+	elseif( GetObjProperty( corpse , "animated" ) )
+		owner_serial := 0;
+	endif
+
+	if( !owner_serial || owner_serial == who.serial )
+		return 0;
+	endif
+
+	var found := SystemFindObjectBySerial( owner_serial , SYSFIND_SEARCH_OFFLINE_MOBILES );
+	if( !found )
+		return 0;
+	elseif( found.npctemplate )
+		return 0;
+	endif
+
+	return found;
+
+endfunction
+
+
+// 2026-12-23: the corpse is destroyed when the animal gets up, and a pack animal's load lies in it: the load goes on the ground.
+function DropCorpseLoad( corpse , who )
+
+	var dropped := 0;
+	foreach load_item in EnumerateItemsInContainer( corpse , ENUMERATE_ROOT_ONLY )
+		if( MoveObjectToLocation( load_item , corpse.x , corpse.y , corpse.z , corpse.realm , MOVEOBJECT_FORCELOCATION ) )
+			dropped := dropped + 1;
+		endif
+	endforeach
+	if( dropped )
+		SendSysMessage( who , "What the creature carried is on the ground." );
+	endif
+
+endfunction
+
+// 2026-12-21 (review): puts a claim ticket for this dead pet in its owner's backpack, or in the bank box when the
+// backpack is full. The same ticket the animal trainer writes for a stabled pet (animaltrainer.src Save_Pet_Data).
+// Returns 0 when it could not be made. "elem" is the pet's npcdesc entry.
+function SendClaimTicket( petowner , corpse , elem )
+
+	var ticket := CreateItemInBackpack( petowner , 0x186E , 1 );
+	if( !ticket )
+		var bankbox := CP_GetStorageContainerForMobile( petowner , CP_DEFAULT_AREA , CP_CREATE );
+		if( bankbox )
+			ticket := CreateItemInContainer( bankbox , 0x186E , 1 );
+		endif
+	endif
+	if( !ticket )
+		return 0;
+	endif
+
+	var petname := GetConfigString( elem , "Name" );
+	var pettemplate := GetObjProperty( corpse , "npctemplate" );
+	var petcolor := GetObjProperty( corpse , "color" );
+	if( petcolor == error )
+		petcolor := corpse.color;
+	endif
+
+	ticket.name := "Pet claim ticket - Name: " + petname + " - " + pettemplate;
+	ticket.graphic := 5360;
+	SetObjProperty( ticket , "petname" , petname );
+	SetObjProperty( ticket , "pethp" , CInt( GetConfigString( elem , "HITS" ) ) );
+	SetObjProperty( ticket , "petmana" , CInt( GetConfigString( elem , "MANA" ) ) );
+	SetObjProperty( ticket , "petcolor" , CInt( petcolor ) );
+	SetObjProperty( ticket , "pettemplate" , pettemplate );
+	return 1;
 
 endfunction
 
@@ -378,12 +470,33 @@ function ResAnimal( who , patient , bandages )
 
 	// First check against maxhp-hp, not good for over 130HP difference
 	if( CheckSkill( who , SKILLID_VETERINARY , diff , points ) )
+		// 2026-12-21 (review): somebody else's pet goes back to its owner, not to the vet. A live pet of an owner
+		// who is offline would starve and go wild, so that owner gets a claim ticket for the animal trainer instead.
+		var petowner := FindPetOwner( patient , who );
+		if( petowner )
+			if( !SystemFindObjectBySerial( petowner.serial ) )
+				if( SendClaimTicket( petowner , patient , npctemplate ) )
+					DropCorpseLoad( patient , who );
+					DestroyItem( patient );
+					SendSysMessage( who , "You resurrected the creature! Its owner " + petowner.name + " is away and gets a claim ticket for it." );
+				else
+					SendSysMessage( who , "Its owner " + petowner.name + " is away and has no room for a claim ticket. The creature stays dead." );
+					EraseObjProperty(patient, "#Ressing");
+				endif
+				return;
+			endif
+		endif
+
 		var npc := CreateNPCFromTemplate(GetObjProperty(patient, "npctemplate"), patient.x, patient.y, patient.z, 0, patient.realm);
 		if (npc)
 			var color := getobjproperty(patient,"color");
+			DropCorpseLoad( patient , who );
 			DestroyItem(patient);
 			SetObjProperty(npc, "nocut", 1);
-			SetObjProperty(npc, "noloot", 1);
+			// 2026-12-23: not a pack horse or llama: its corpse has to keep the load (it has no loot group of its own)
+			if(npc.graphic != 0x123 and npc.graphic != 0x124)
+				SetObjProperty(npc, "noloot", 1);
+			endif
 			SetObjProperty(npc, "VetResed", 1);
 			if(color != npc.color)
 				npc.color := color;
@@ -391,16 +504,26 @@ function ResAnimal( who , patient , bandages )
 			endif
 			// 2026-10-04: the animal comes back as the vet's own pet (same steps as a successful
 			// taming in taming.src; tamed.src sets the engine master when its AI restarts).
-			SetObjProperty( npc , "master" , who.serial );
+			// 2026-12-21 (review): or its owner's, when it had one; the pet AI brings it to an owner far away
+			var newmaster := who;
+			if( petowner )
+				newmaster := petowner;
+			endif
+			SetObjProperty( npc , "master" , newmaster.serial );
 			SetObjProperty( npc , "PreviouslyTamed" , 1 );
-			npc.setmaster( who );
+			npc.setmaster( newmaster );
 			npc.script := "tamed";
 			RestartScript( npc );
 			if( GetObjProperty( npc , "PhysicalProtection" ) > 100 )
 				SetObjProperty( npc , "PhysicalProtection" , 6 );
 				EraseObjProperty( npc , "AttackTypeImmunities" );
 			endif
-			SendSysMessage( who , "You resurrected "+npc.name+"! It accepts you as its master." );
+			if( petowner )
+				SendSysMessage( who , "You resurrected "+npc.name+"! It returns to its owner "+petowner.name+"." );
+				SendSysMessage( petowner , who.name+" resurrected your pet "+npc.name+". It returns to you." );
+			else
+				SendSysMessage( who , "You resurrected "+npc.name+"! It accepts you as its master." );
+			endif
 		endif
 	else
 		SendSysMessage(who, "You fail to resurrect the creature.");

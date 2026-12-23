@@ -169,10 +169,48 @@ function IsTownCitizen(who)
 endfunction
 
 
+// 2026-12-21 (review): takes a candidate off the stone's list (byref). A vote rune holds the candidate's PLACE in
+// the list ("opcao"): the votes for the one leaving are destroyed (those players can vote again) and the votes
+// for everyone after move up one, so they stay with their person. Returns how many votes were destroyed.
+function WithdrawCandidate(item, byref candidate_list, serial)
+	var dropped := 0;
+	var i;
+	for(i := 1; i <= candidate_list.size(); i := i + 2)
+		if(candidate_list[i] == serial)
+			var place := CInt((i + 1) / 2);
+			candidate_list.erase(i + 1);
+			candidate_list.erase(i);
+			SetObjProperty(item, "candidatos", candidate_list);
+
+			foreach runa in EnumerateItemsInContainer(item)
+				if(runa.objtype == 0xa321)
+					var voto := CInt(GetObjProperty(runa, "opcao"));
+					if(voto == place)
+						if(DestroyItem(runa))
+							dropped := dropped + 1;
+						endif
+					elseif(voto > place)
+						SetObjProperty(runa, "opcao", voto - 1);
+					endif
+				endif
+			endforeach
+			return dropped;
+		endif
+	endfor
+	return dropped;
+endfunction
+
+
 function candidato(who, item)
 
 	if(!IsTownCitizen(who))
 		SendSysMessage(who, "Only citizens of " + city + " can run for mayor.");
+		return 0;
+	endif
+
+	// 2026-12-21 (review): an old window could still put someone on the list of a finished election, or on a poll
+	if(!eleicoes)
+		SendSysMessage(who, "There is no election running.");
 		return 0;
 	endif
 
@@ -193,9 +231,10 @@ function candidato(who, item)
 
 	candidatos.append(who.serial);
 	candidatos.append(who.name);
-	set_critical(0);
 	SendSysMessage(who, "Now you are a candidate, there are  " + (candidatos.size()/2) + " others.");
 	SetObjProperty(item, "candidatos", candidatos);
+	// 2026-12-21 (review): released only once the list is stored
+	set_critical(0);
 	SyncTownstoneState(item);
 
 endfunction
@@ -415,6 +454,16 @@ function ConvocarPleibicito(who, item)
 	endif
 
 	until(!temp);
+
+	// 2026-12-21 (review): writing the options takes time; someone may have started a vote or become mayor meanwhile
+	if(CInt(GetObjProperty(item, "mayorserial")) != who.serial)
+		SendSysMessage(who, "Only the mayor can call a poll.");
+		return;
+	endif
+	if(CInt(GetObjProperty(item, "eleicao")) or GetObjProperty(item, "pleibicito"))
+		SendSysMessage(who, "Elections running.");
+		return;
+	endif
 
 	SetObjProperty(item, "candidatos", opcoes);
 	SetObjProperty(item, "pleibicito", pergunta);
@@ -877,7 +926,7 @@ function StripTownSuffix(character_name, town_name)
 endfunction
 
 function GetCityRegionsFromConfig()
-	UnloadConfigFile("regions");
+	// 2026-12-21 (review): no UnloadConfigFile here any more, it re-read a config from disk on every call; use .unloadcfg after an edit
 	var regions_cfg := ReadConfigFile("::regions/regions");
 	if(!regions_cfg)
 		return {};

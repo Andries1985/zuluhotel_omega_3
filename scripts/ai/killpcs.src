@@ -14,6 +14,7 @@ include "include/anchors";
 include "ai/main/killpcsloop";
 include "ai/combat/fight";
 include "ai/combat/defaultcombatevent";
+include "ai/combat/dragonabilities";	// 2026-12-22: the dragon super bosses, only here (see orcabilities.inc)
 include "ai/setup/modsetup";
 include "ai/setup/killpcssetup";
 include "ai/main/loot";
@@ -29,6 +30,8 @@ program KillPlayers()
 		me.frozen := 1;
 	endif
 
+	oa_dragon_always := @DragonAlways;	// 2026-12-22: called by ai/combat/orcabilities.inc
+	oa_dragon_timed := @DragonTimed;
 	SetWarMode( 0 );
 	main_AI_loop();
 

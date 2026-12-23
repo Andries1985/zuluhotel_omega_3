@@ -51,7 +51,7 @@ function ShrineSetData( setkey )
 
 	case( setkey )
 		"water":
-			return struct{ key := "water", title := "Water Pentagram", noun := "piece", shells := 0, hue := 1555,
+			return struct{ key := "water", title := "Water Pentagram", noun := "piece", shells := 0, hue := 3024,
 				objtypes := array{ 0x7587, 0x7588, 0x7589, 0x758a, 0x758b, 0x758c, 0x758d, 0x758e, 0x758f },
 				prizetitle := "Welcome to the Water Element Prize Choosing", weaponlabel := "Weapon",
 				weapontile := 5125, leathertile := leather_tile, platetile := plate_tile,
@@ -71,7 +71,7 @@ function ShrineSetData( setkey )
 			shellset.shells := 1;
 			shellset.objtypes := array{ 0x80ae, 0x80be, 0x80ce, 0x80de, 0x80ee, 0x81ae, 0x81be, 0x81ce, 0x81de };
 			shellset.+shellgraphics := array{ 0xfc4, 0xfc5, 0xfc6, 0xfc7, 0xfc8, 0xfc9, 0xfca, 0xfcb, 0xfcc };
-			shellset.+shellhues := array{ 0x504, 0xb07, 0x606, 0x505, 0x8fb, 0xac3, 0xab8, 0xab0, 0xac0 };
+			shellset.+shellhues := array{ 0xbc9, 0xc52, 0x606, 0xbca, 0xbbd, 0xbc5, 0xbcf, 0x489, 0xbd1 };
 			shellset.+shellheights := array{ 40, 26, 26, 23, 29, 35, 40, 26, 15 };
 			return shellset;
 
@@ -100,7 +100,7 @@ function ShrineSetData( setkey )
 				chant := "Vas An Air Do Air Vas Air Mani Corp Air An Vas Air", prizehue := 0, stygian := 0 };
 
 		"fire":
-			return struct{ key := "fire", title := "Fire Pentagram", noun := "piece", shells := 0, hue := 2750,
+			return struct{ key := "fire", title := "Fire Pentagram", noun := "piece", shells := 0, hue := 3015,
 				objtypes := array{ 0xf087, 0xf088, 0xf089, 0xf090, 0xf091, 0xf092, 0xf093, 0xf094, 0xf095 },
 				prizetitle := "Welcome to the Fire Element Prize Choosing", weaponlabel := "Weapon",
 				weapontile := 5118, leathertile := leather_tile, platetile := plate_tile,
@@ -112,7 +112,7 @@ function ShrineSetData( setkey )
 				chant := "Vas An Fire Do Air Vas Fire Mani Corp Fire An Vas Fire", prizehue := 0, stygian := 0 };
 
 		"shadow":
-			return struct{ key := "shadow", title := "Shadow Pentagram", noun := "piece", shells := 0, hue := 2732,
+			return struct{ key := "shadow", title := "Shadow Pentagram", noun := "piece", shells := 0, hue := 3021,
 				objtypes := array{ 0xf109, 0xf110, 0xf111, 0xf112, 0xf113, 0xf114, 0xf115, 0xf116, 0xf117 },
 				prizetitle := "Welcome to the Shadow Element Prize Choosing", weaponlabel := "Weapon",
 				weapontile := 3719, leathertile := leather_tile, platetile := plate_tile,
@@ -149,7 +149,7 @@ function ShrineSetData( setkey )
 
 		"stygian":
 			// One prize: a reward bag of random loot (stygianshrine.src MakeWeapon, unchanged).
-			return struct{ key := "stygian", title := "Stygian Pentagram", noun := "piece", shells := 0, hue := 2752,
+			return struct{ key := "stygian", title := "Stygian Pentagram", noun := "piece", shells := 0, hue := 3025,
 				objtypes := array{ 0x366, 0x367, 0x368, 0x369, 0x36a, 0x36b, 0x36c, 0x36d, 0x36e },
 				prizetitle := "Welcome to the Stygian Prize Choosing", weaponlabel := "Random Stygian Item",
 				weapontile := 5121, leathertile := 0, platetile := 0,

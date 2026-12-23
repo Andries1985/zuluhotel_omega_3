@@ -33,6 +33,15 @@ function OmegaAttack(attacker, defender)
 		return;
 	endif
 
+	// 2026-12-21 (Mounts designer): nobody spars with an Omega whistle mount: a player's swing at one does nothing
+	// (dismount.inc gives the walking mount CProp OmegaMount)
+	if( !attacker.isA( POLCLASS_NPC ) )
+		if( GetObjProperty( defender, "OmegaMount" ) )
+			SendSysMessage( attacker, "You cannot fight an Omega Mount." );
+			return;
+		endif
+	endif
+
 //	var listofanim	:=	GetConfigIntArray( attackerweaponType, "Anim" );
 
 //	Print($"listofanim " +listofanim);
@@ -116,7 +125,7 @@ function OmegaAttack(attacker, defender)
 		var msg := "Can't find a weapon hitscript: " + hitscript +"From attacker: "+ attacker.name + " using item: "+attackerweaponType;
 		foreach staff in EnumerateOnlineCharacters()
 			if( staff.cmdlevel >= 4 )
-				SendSysMessage( staff, msg, 3, 2581 );
+				SendSysMessage( staff, msg, 3, 4359 );
 			endif
 		endforeach
 		return;
@@ -177,6 +186,7 @@ function OmegaAttackItem( attacker, defender, attackerweaponType )
 	if(attackerweaponType.HitSound)
 		PlaySoundEffect( attacker, attackerweaponType.HitSound );
 	endif
+	SetObjProperty( defender, "#HitBy", attacker.serial );	// 2026-12-20: a mimic's chest springs at whoever hit it (:orcs:mimicchest)
 	return ApplyRawDamage( defender, 1 );
 
 endfunction
@@ -320,6 +330,18 @@ function checkForAndDecrementAmmunition( who, weaponType )
 		return 1;
 	endif
 
+	// 2026-12-21 (review): ask for the one ammo type instead of listing the whole backpack on every shot. Only the
+	// potion shooter (type 1, any potion of the list below) and a pile another script holds still need the list.
+	var ammo_type := weaponType.ProjectileType;
+	if( ammo_type != 1 )
+		var ammo := FindObjtypeInContainer( who.backpack, ammo_type );
+		if( !ammo )
+			return 0;
+		elseif( SubtractAmount( ammo, weaponType.Projectile ) )
+			return 1;
+		endif
+	endif
+
 	var mypack := EnumerateItemsInContainer( who.backpack );
 	var expotions := {0xdc08, 0xdc09, 0xdc07, 0xff2f, 0xff30, 0xff31, 0xff32, 0xff33, 0xff34, 0xff35, 0xff36};
 	var type;
@@ -432,17 +454,24 @@ function GetHitArmor(who)
 	best_armor.name := "nothing-"+hit_zone;
 	best_armor.desc := "nothing"+hit_zone;
 	best_armor.ar := 0;
-		
+
+	// 2026-12-22: armor worn down so far that its AR rounds to 0 (ordinary platemail at 2 durability) was passed over
+	// here, so it never took its last hits and never broke. It is hit now when nothing better covers the spot.
+	var worn_out := 0;
+	var desc_cfg := ReadConfigFile( ":*:itemdesc" );
+
 	foreach item in ( armor_hit )
 		if ( item.ar > best_armor.ar )
 			best_armor := item;
+		elseif ( !worn_out and !item.ar and CInt( desc_cfg[item.objtype].AR ) > 0 )
+			worn_out := item;
 		endif
 		SleepMS(2);
 	endforeach
 	if (best_armor.ar)
 		return best_armor;
 	else
-		return 0;
+		return worn_out;
 	endif
 
 endfunction

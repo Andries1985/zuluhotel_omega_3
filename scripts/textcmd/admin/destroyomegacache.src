@@ -28,7 +28,21 @@ program textcmd_destroyomegacache( who )
 
 	var house_serial := CInt(GetObjProperty(tgt, "houseserial"));
 	var wiped := 0;
-	if(house_serial)
+
+	// 2026-12-21 (review): the store belongs to the house, not to one container. It is only wiped with the
+	// house's last cache; destroycache.src lets any other one go without that.
+	var others := 0;
+	var house := SystemFindObjectBySerial(house_serial);
+	if(house)
+		var house_items := house.items;
+		foreach thing in house_items
+			if(thing.objtype == OMEGACACHE_OBJTYPE and thing.serial != tgt.serial)
+				others := others + 1;
+			endif
+		endforeach
+	endif
+
+	if(house_serial and !others)
 		var df := OpenOmegaCacheStore(house_serial);
 		if(df)
 			foreach key in (df.Keys())
@@ -45,7 +59,9 @@ program textcmd_destroyomegacache( who )
 		return;
 	endif
 
-	if(wiped == 1)
+	if(others)
+		SendSysMessage(who, "Omega Cache container destroyed. The house has " + others + " more, so the stored items were kept.");
+	elseif(wiped == 1)
 		SendSysMessage(who, "Omega Cache container destroyed. Cleared 1 stored entry.");
 	else
 		SendSysMessage(who, "Omega Cache container destroyed. Cleared " + wiped + " stored entries.");

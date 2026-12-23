@@ -58,8 +58,7 @@ endprogram
 
 function FindItemType(what)
 
-	UnloadConfigFile("alchemyplus");
-
+	// 2026-12-21 (review): no UnloadConfigFile here any more, it re-read the file from disk for every potion; use .unloadcfg after an edit
 	var items := ReadConfigFile( "alchemyplus" );
 	var itemtype := GetObjProperty(what,"itemtype");
 
@@ -136,8 +135,23 @@ function DoInvisEffect( me , what )
 	SetObjProperty(me, "StealthCD", ReadGameClock()+10);
 	me.hidden := 1;
 
-	Sleep( duration );
-	
+	// 2026-12-21 (review): the same stamp the Invisibility spell uses. The first dose used to reveal a drinker who had
+	// taken a second one, cast Invisibility or hidden by skill since (hiding.src clears the stamp).
+	var my_pid := GetPid();
+	SetObjProperty( me, "#InvisPid", my_pid );
+	while( duration > 0 )
+		Sleep( 1 );
+		duration := duration - 1;
+		if( CInt( GetObjProperty( me, "#InvisPid" ) ) != my_pid )
+			return;	// something newer owns the hide now
+		endif
+		if( !me.hidden )
+			EraseObjProperty( me, "#InvisPid" );
+			return;	// revealed early
+		endif
+	endwhile
+
+	EraseObjProperty( me, "#InvisPid" );
 	me.hidden := 0;
 
 endfunction
@@ -253,9 +267,12 @@ function DoBlessEffect( me , item , what )
 	endif
 
 	//if( CanMod( me , "all" ) )
-	if( CanMod( me , "all" ) && CanMod( me , "ebless" ) && CanMod( me, "poly"))
-		DoTempMod( me, "all", mod_amount, duration );
+	// 2026-12-21 (review): refused with a word and the potion kept, as for protection; it was used up for nothing
+	if( !CanModNoConflict( me , "all" ) )
+		SendSysMessage( me , "Already under the influence!" );
+		return;
 	endif
+	DoTempMod( me, "all", mod_amount, duration );
 	SubtractAmount(what, 1);
 
 endfunction
@@ -331,11 +348,15 @@ function DoPolyEffect( me , item , what )
 	endif
 	var duration 	 := strength * 720;
 	//if( CanMod( me , "poly" ) )
-	if( CanMod( me , "all" ) && CanMod( me , "ebless" ) && CanMod( me, "poly"))
-		DoTempMod( me , "poly" , mod_amount , duration );
-		if( CanMod( me , "color" , 1 ) )
-			DoPersistedMod( me , "color" , newcolor , me.color,duration );
-		endif
+	// 2026-12-21 (review): refused with a word and the potion kept, as for protection. An armor buff counts too: the bonus
+	// is refused under one (dotempmods.inc TempModConflicts)
+	if( !CanModNoConflict( me , "poly" ) )
+		SendSysMessage( me , "Already under the influence!" );
+		return;
+	endif
+	DoTempMod( me , "poly" , mod_amount , duration );
+	if( CanMod( me , "color" , 1 ) )
+		DoPersistedMod( me , "color" , newcolor , me.color,duration );
 	endif
 	SubtractAmount(what, 1);
 
@@ -447,16 +468,16 @@ endfunction
 
 function DoRess( me , what)
 
-	SendSysmessage( me, "Target a pet(corpse), player(ghost), Warrior for Hire(heart) or Omega Mount Whistle.", FONT_NORMAL, 2601 );
+	SendSysmessage( me, "Target a pet(corpse), player(ghost), Warrior for Hire(heart) or Omega Mount Whistle.", FONT_NORMAL, 3871 );
 	var patient := Target( me, TGTOPT_NEUTRAL + TGTOPT_CHECK_LOS);
 
 	if( me.dead )
-		SendSysMessage( me , "I'm dead and cannot do that.", FONT_NORMAL, 2595 );
+		SendSysMessage( me , "I'm dead and cannot do that.", FONT_NORMAL, 4372 );
 		return;
 	endif
 
 	if( Distance( me , patient ) > 2 )
-		SendSysMessage( me , "The target is too far.", FONT_NORMAL, 2595 );
+		SendSysMessage( me , "The target is too far.", FONT_NORMAL, 4372 );
 		return;
 	endif
 
@@ -467,19 +488,19 @@ function DoRess( me , what)
 				if(me.spendgold(10000))
 					var resnum := GetObjProperty( patient, "resnum" );
 					SetObjProperty(patient, "resnum", resnum -= 1);
-					SendSysMessage( me , "You removed a resurrection counter from "+patient.name+"!", FONT_NORMAL, 2601 );
-					SendSysMessage( me , "It currently has " +resnum+ " resurrection counters.", FONT_NORMAL, 2567 );
+					SendSysMessage( me , "You removed a resurrection counter from "+patient.name+"!", FONT_NORMAL, 3871 );
+					SendSysMessage( me , "It currently has " +resnum+ " resurrection counters.", FONT_NORMAL, 5735 );
 					SubtractAmount(what, 1);
 				else
-					SendSysMessage(me, "You do not have enough money!", FONT_NORMAL, 2595 );
+					SendSysMessage(me, "You do not have enough money!", FONT_NORMAL, 4372 );
 				endif
 				return;
 			else
-				SendSysMessage( me , patient.name+" has no resurrection counters! (No gold was spend)", FONT_NORMAL, 2595 );
+				SendSysMessage( me , patient.name+" has no resurrection counters! (No gold was spend)", FONT_NORMAL, 4372 );
 				return;
 			endif
 		else
-			SendSysMessage( me, "Canceled", FONT_NORMAL, 2595 );
+			SendSysMessage( me, "Canceled", FONT_NORMAL, 4372 );
 			return;
 		endif
 	endif
@@ -505,27 +526,27 @@ function DoRess( me , what)
 		if(GetObjProperty( patient, "master" ) == me.serial)
 			var npcscript := GetObjProperty(patient, "npctemplate");
 			if(npcscript == "humuc" || npcscript == "warriorforhire" || CannotBeRaisedOrBound( patient ))	// 2026-12-14: shared corpse rule
-				SendSysMessage(me, "You can't resurrect this.", FONT_NORMAL, 2595 );
+				SendSysMessage(me, "You can't resurrect this.", FONT_NORMAL, 4372 );
 				return;
 			else
 				if (GetObjProperty(patient, "#Ressing"))
-					SendSysMessage(me, "This creature is currently being aided back to life.", FONT_NORMAL, 2595 );
+					SendSysMessage(me, "This creature is currently being aided back to life.", FONT_NORMAL, 4372 );
 					return;			
 				else
 					SetObjProperty(patient, "#Ressing", 1);
-					SendSysMessage( me , "Attempting to revive " +patient.name+ "!", FONT_NORMAL, 2601 );
+					SendSysMessage( me , "Attempting to revive " +patient.name+ "!", FONT_NORMAL, 3871 );
 					while(delay)
 						Sleep(1);
 						delay := delay - 1;
 						if(delay == 5)
-							SendSysMessage( me , "Almost there...", FONT_NORMAL, 2567 );
+							SendSysMessage( me , "Almost there...", FONT_NORMAL, 5735 );
 						endif
 						if( GetHP(me) < shp )
-							SendSysMessage( me , "Your were interrupted, resurrection stopped.", FONT_NORMAL, 2595 );
+							SendSysMessage( me , "Your were interrupted, resurrection stopped.", FONT_NORMAL, 4372 );
 							EraseObjProperty(patient, "#Ressing");
 							return;
 						elseif(me.x != x || me.y != y )
-							SendSysMessage( me , "You moved, resurrection stopped.", FONT_NORMAL, 2595 );
+							SendSysMessage( me , "You moved, resurrection stopped.", FONT_NORMAL, 4372 );
 							EraseObjProperty(patient, "#Ressing");
 							return;
 						endif
@@ -547,50 +568,57 @@ function DoRess( me , what)
 							npc.color := color;
 							setobjproperty(npc,"color", color);
 						endif
-						SendSysMessage( me , "You resurrected "+npc.name+"!", FONT_NORMAL, 2601 );
+						SendSysMessage( me , "You resurrected "+npc.name+"!", FONT_NORMAL, 3871 );
 					endif
 				endif
 			endif
 		else
-			SendSysMessage( me , "You can't resurrect this!", FONT_NORMAL, 2595 );
+			SendSysMessage( me , "You can't resurrect this!", FONT_NORMAL, 4372 );
 			return;
 		endif
 	// Player
 	elseif( patient.dead )
 		if(!patient.isa(POLCLASS_NPC))
 			if (GetObjProperty(patient, "#Ressing"))
-				SendSysMessage(me, patient.name+" is currently being aided back to life.", FONT_NORMAL, 2595 );
+				SendSysMessage(me, patient.name+" is currently being aided back to life.", FONT_NORMAL, 4372 );
 				return;			
 			else
 				SetObjProperty(patient, "#Ressing", 1);
-				SendSysMessage( me , "Attempting to resurrect!", FONT_NORMAL, 2601 );
+				SendSysMessage( me , "Attempting to resurrect!", FONT_NORMAL, 3871 );
 				while(delay)
 					Sleep(1);
 					delay := delay - 1;
 					if(delay == 5)
-						SendSysMessage( me , "Almost there...", FONT_NORMAL, 2567 );
+						SendSysMessage( me , "Almost there...", FONT_NORMAL, 5735 );
 					endif
 					if( GetHP(me) < shp )
-						SendSysMessage( me , "Your were interrupted, resurrection stopped.", FONT_NORMAL, 2595 );
+						SendSysMessage( me , "Your were interrupted, resurrection stopped.", FONT_NORMAL, 4372 );
 						EraseObjProperty(patient, "#Ressing");
 						return;
 					elseif(me.x != x || me.y != y )
-						SendSysMessage( me , "You moved, resurrection stopped.", FONT_NORMAL, 2595 );
+						SendSysMessage( me , "You moved, resurrection stopped.", FONT_NORMAL, 4372 );
 						EraseObjProperty(patient, "#Ressing");
 						return;
 					endif
 				endwhile
 
+				// 2026-12-21 (review): ten seconds have passed: somebody else may have raised them, or the ghost walked off
+				if( !patient.dead || Distance( me , patient ) > 2 )
+					SendSysMessage( me , "They are no longer here to be resurrected.", FONT_NORMAL, 4372 );
+					EraseObjProperty(patient, "#Ressing");
+					return;
+				endif
+
 				ResurrectMobile( patient , me );
-				SendSysMessage( me , "You resurrected "+patient.name+"!", FONT_NORMAL, 2601 );
-				SendSysMessage( patient , me.name+" resurrected you with a rebirth potion!", FONT_NORMAL, 2601 );
+				SendSysMessage( me , "You resurrected "+patient.name+"!", FONT_NORMAL, 3871 );
+				SendSysMessage( patient , me.name+" resurrected you with a rebirth potion!", FONT_NORMAL, 3871 );
 			endif
 		else
-			SendSysMessage( me , "You cannot revive this!", FONT_NORMAL, 2595 );
+			SendSysMessage( me , "You cannot revive this!", FONT_NORMAL, 4372 );
 			return;
 		endif
 	else
-		SendSysMessage( me , "That isn't dead!", FONT_NORMAL, 2595 );
+		SendSysMessage( me , "That isn't dead!", FONT_NORMAL, 4372 );
 		return;
 	endif
 

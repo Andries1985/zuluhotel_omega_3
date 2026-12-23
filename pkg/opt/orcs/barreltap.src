@@ -1,0 +1,18 @@
+// barreltap.src -- double click on one of the Rogue King's barrels (2026-12-22, Humans designer): the same as a blow with a weapon, for whoever has none. barrels.src does the rest.
+
+use uo;
+use os;
+
+program barreltap( who, bt_barrel )
+
+	if( who.dead )
+		return 0;
+	endif
+	if( Distance( who, bt_barrel ) > 2 )
+		SendSysMessage( who, "You can't reach it." );
+		return 0;
+	endif
+	SetObjProperty( bt_barrel, "#HitBy", who.serial );
+	return 1;
+
+endprogram

@@ -313,9 +313,28 @@ function WFH_ClaimEscrowEntry(who, entry)
 		DestroyRootItemInStorageArea(area, root_key);
 		WFH_RemoveEscrowEntryById(who, entry[1]);
 		WFH_UnregisterEscrowEntry(entry[1]);
+	else
+		// 2026-12-21 (review): the fee covers the whole package; see WFH_EscrowFeePaid.
+		SetObjProperty(escrowroot, "wfhfeepaid", 1);
 	endif
 
 	return moved;
+
+endfunction
+
+// 2026-12-21 (review): 1 when this package is still there and its fee was paid, because an earlier claim
+// could not hand over everything.
+function WFH_EscrowFeePaid(entry)
+
+	var area := FindStorageArea(WFH_ESCROW_STORAGE_NAME);
+	if (!area)
+		return 0;
+	endif
+	var root_key := WFH_FindRootKey(area, entry[3], entry[2], entry[6]);
+	if (!root_key)
+		return 0;
+	endif
+	return CInt(GetObjProperty(FindRootItemInStorageArea(area, root_key), "wfhfeepaid"));
 
 endfunction
 

@@ -24,7 +24,7 @@ endif
 SetObjProperty(cutlass, "LastUsed", ReadGameClock());
 PrintTextAbovePrivate(who, "*The cutlass brims with energy!*", who);
 SetObjProperty(cutlass, "#Activated", 1);
-cutlass.color := 1482;
+cutlass.color := 3167;
 
 PlaySoundEffect(who, 0x100);
 sleep(5);

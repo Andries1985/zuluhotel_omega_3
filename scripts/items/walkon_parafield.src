@@ -47,11 +47,11 @@ program walkon_parafield( who , item )
 	PlaySoundEffect( who , SFX_SPELL_PARALYZE_FIELD );
 
 	var creator_RPer := GetObjProperty(creator, "IsRPer");
-	var creator_noPK := GetObjProperty(creator, "NOPKAREA");
+	var creator_noPK := PvpOffAt( creator );	// 2026-12-22: safe areas too
 	var creator_CW := GetObjProperty(creator, "cwarring");
 	var creator_CWcolor := GetObjProperty(creator,"cwcolor");
 	var victim_RPer := GetObjProperty(who, "IsRPer" );
-	var victim_noPK := GetObjProperty(who, "NOPKAREA");
+	var victim_noPK := PvpOffAt( who );
 	var victim_CWcolor := GetObjProperty(who,"cwcolor");
 	var same_faction := creator_RPer == victim_RPer;
 	var same_CWcolor := 0;

@@ -4,8 +4,8 @@
 // RITUAL_ChantBookColor, so the trophy always matches its reward book's tint)
 // at spawn time, separately from the generic "QuestId"/"QuestObjIndex" tags
 // TagNpcForQuest() already sets for the quest-objective advance
-// (pkg/opt/quests/include/questdeath.inc). This drops a proof-of-kill
-// trophy on the corpse -- NOT the actual chant book. The real reward comes
+// (pkg/opt/quests/include/questdeath.inc). This hands the summoner a proof-of-kill
+// trophy -- NOT the actual chant book. The real reward comes
 // from the quest's RewardItem (quests.cfg) on turn-in with the giver, so
 // killing the boss alone can't shortcut the trip back.
 //
@@ -38,9 +38,30 @@ function ProcessRitualBossTrophyDrop(corpse)
 	EraseObjProperty(corpse, "QuestTrophyName");
 	EraseObjProperty(corpse, "QuestTrophyColor");
 
-	var trophy := CreateItemInContainer(corpse, CInt(trophy_objtype));
+	// 2026-12-21 (review): the skull goes into the summoner's backpack, online or not, and only they can turn
+	// it in (QP_FindTurnInItem). On the corpse when that fails, or when the boss carries no owner.
+	var owner_serial := CInt(GetObjProperty(corpse, "QuestOwner"));
+	var trophy := 0;
+	var summoner := 0;
+	if(owner_serial)
+		summoner := SystemFindObjectBySerial(owner_serial, SYSFIND_SEARCH_OFFLINE_MOBILES);
+		if(summoner)
+			trophy := CreateItemInContainer(summoner.backpack, CInt(trophy_objtype));
+			if(trophy)
+				SendSysMessage(summoner, "Proof of the kill has been placed in your backpack.", 3, 73);
+			else
+				SendSysMessage(summoner, "Your backpack is full. Proof of the kill lies on the corpse.", 3, 33);
+			endif
+		endif
+	endif
+	if(!trophy)
+		trophy := CreateItemInContainer(corpse, CInt(trophy_objtype));
+	endif
 	if(!trophy)
 		return 0;
+	endif
+	if(owner_serial)
+		SetObjProperty(trophy, "QuestOwner", owner_serial);
 	endif
 
 	if(trophy_name)

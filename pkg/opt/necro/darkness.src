@@ -4,6 +4,7 @@ include "include/spelldata";
 include "include/dotempmods";
 include "include/client";
 include "include/attributes";
+include "include/oneeye";	// 2026-12-19: a blinded Valley Cyclops swings at whoever is nearest
 
 const SPELL_EFFECT_TYPE_MOVING 	:= MOVING_SPELL_DARKNESS;
 const SPELL_EFFECT_ID		:= FX_SPELL_DARKNESS;
@@ -81,6 +82,7 @@ program cast_darkness( parms )
 		ApplyElementalDamage( caster , cast_on , circle , (dmg/1.5) / 2 , element );
 		ApplyElementalDamage( caster , cast_on , circle , (dmg/1.5) / 2 , element2 );
 		cast_on.setlightlevel( 30 , 60 );
+		OneEyeBlind( cast_on );
 		NightSightGuardEnd( cast_on );	// 2026-12-14 (review): the night sight is gone, so is its blinding guard
 		EraseObjProperty( caster , "#Casting" );
 

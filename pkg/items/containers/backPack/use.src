@@ -9,7 +9,7 @@ use cfgfile;
 use cliloc;
 
 include ":keys:key";
-//include ":traps:traps";
+include ":traps:traps";
 include "include/housing";
 
 program useContainer( mobile, container )
@@ -23,9 +23,10 @@ program useContainer( mobile, container )
 		return 0;
 	elseif( ContainerIsLocked( mobile, container ))
 		return 0;
-//	elseif( RunTraps( container, mobile ))
-//		RemoveTrap( container );
-//		return 0;
+	// 2026-12-21 (review): back on; dart, gas and explosion trap items never went off.
+	// 2026-12-22 (review): RunTraps takes the used traps off by itself.
+	elseif( RunTraps( container, mobile ))
+		return 0;
 	endif
 
 	SendViewContainer( mobile, container );
@@ -58,11 +59,14 @@ endfunction
 
 function ContainerIsSecured( mobile, container )
 
-	var sign := GetHouseSign( mobile );
+	// 2026-12-21 (review): asked first. The house sign was looked for (65 x 65 tiles outside a house) on every bag
+	// that is opened, and hardly any is secured.
 	if ( !container.IsSecured() )
 		// Nothing to worry about.
 		return 0;
-	elseif ( sign.IsAffiliated( mobile ) >= container.GetSecureLevel() )
+	endif
+	var sign := GetHouseSign( mobile );
+	if ( sign.IsAffiliated( mobile ) >= container.GetSecureLevel() )
 		return 0;
 	elseif ( mobile.cmdlevel >= 3 )
 		SendSysMessageCL ( mobile, 501646, color := 66 ); // This item is secure but your Godly powers allow access.

@@ -5,10 +5,10 @@ use uo;
 include ":adminpanel:include/adminactions";
 
 program textcmd_rperoff( who )
-	SendSysMessage( who, "Who do you want to turn off [RPer] status for?", 3, 2567 );
+	SendSysMessage( who, "Who do you want to turn off [RPer] status for?", 3, 5735 );
 	var targ := Target( who );
 	if( !targ.isa(POLCLASS_MOBILE) )
-		SendSysMessage( who, "Canceled!", 3, 2595 );
+		SendSysMessage( who, "Canceled!", 3, 4372 );
 		return;
 	endif
 	AP_DoRPer( who, targ, 0 );

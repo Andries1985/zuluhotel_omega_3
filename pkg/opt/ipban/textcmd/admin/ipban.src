@@ -18,25 +18,13 @@ include ":mdgumps:gumps_ex";
 include ":staff:include/staff";
 include "include/ipban";
 
-// 2026-10-04: must stay equal to IPBAN_DATAFILE in include/ipban.inc (the login scripts read it).
-const DFILE := "bannedips";
-
 program IP_Ban(who)
 
-// open banned datafile
-var ipdfile := OpenDataFile( DFILE );
-
-// data file doesn't exist, create
-if (!ipdfile)
-	ipdfile := CreateDataFile( DFILE );
-endif
-
-// open element
-var bannedele := ipdfile.FindElement("BannedIPS");
-
-// no element, create it
+// 2026-12-21 (review): the list comes from include/ipban.inc, the same file the login check and the admin panel use
+var bannedele := IPBan_GetList();
 if (!bannedele)
-	bannedele := ipdfile.CreateElement("BannedIPS");
+	SendSysMessage(who, "Could not open the banned IP list.");
+	return 0;
 endif
 
 var iplist := bannedele.PropNames();
@@ -151,15 +139,12 @@ endprogram
 
 function RemoveIP(who, data)
 
-// open banned datafile
-var ipdfile := OpenDataFile( DFILE );
-
-// open element
-var bannedele := ipdfile.FindElement("BannedIPS");
+// open banned list
+var bannedele := IPBan_GetList();
 
 var ips := bannedele.PropNames();
 
-var pressed := data.keys();
+var pressed := data.keys; // 2026-12-22: no brackets: a window's answer has no keys() method, so the loop never ran
 foreach key in pressed
 	if (key > 0 && key != 5)
 		SendSysMessage(who, "IP address "+ips[key-10]+" removed from ban list.", 3, 57);
@@ -168,7 +153,7 @@ foreach key in pressed
 	endif
 endforeach
 
-UnloadDataFile(DFILE);
+UnloadDataFile(IPBAN_DATAFILE);
 
 endfunction
 
@@ -246,15 +231,12 @@ endfunction
 
 function BanIP(ip, reason)
 
-// open banned datafile
-var ipdfile := OpenDataFile( DFILE );
-
-// open element
-var bannedele := ipdfile.FindElement("BannedIPS");
+// open banned list
+var bannedele := IPBan_GetList();
 
 bannedele.SetProp(ip, reason);
 
-UnloadDataFile(DFILE);
+UnloadDataFile(IPBAN_DATAFILE);
 
 var num := {};
 

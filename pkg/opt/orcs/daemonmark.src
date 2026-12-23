@@ -1,0 +1,14 @@
+// daemonmark.src -- control script of the marks the daemon super bosses put down (2026-12-21, Daemon designer): a rift, a tear in the Veil,
+// a bubble of air, brambles. The script that made one takes it away; this is the end of it when that script died first (20 seconds).
+
+use uo;
+use os;
+
+program daemonmark( mark )
+
+	Sleep( 20 );
+	if( mark.serial )
+		DestroyItem( mark );
+	endif
+
+endprogram

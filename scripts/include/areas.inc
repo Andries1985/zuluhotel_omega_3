@@ -8,24 +8,6 @@ include ":areas:include/areapolicy";
 include "include/constants/cfgfiles";
 include "include/constants/propids";
 
-const AREAID_BRITAIN		:= "Britain";
-const AREAID_BRITISH_CASTLE	:= "British Castle";
-const AREAID_BLACKTHORN_CASTLE	:= "Blackthorn Castle";
-const AREAID_BUCCANEERS_DEN	:= "Buccaneer's Den";
-const AREAID_COVE		:= "Cove";
-const AREAID_DELUCIA		:= "Delucia";
-const AREAID_JHELOM		:= "Jhelom";
-const AREAID_MAGINCIA		:= "Magincia";
-const AREAID_MINOC		:= "Minoc";
-const AREAID_MOONGLOW		:= "Moonglow";
-const AREAID_NUJELM		:= "Nujel'm";
-const AREAID_OCLLO		:= "Ocllo";
-const AREAID_PAPUA		:= "Papua";
-const AREAID_SERPENTS_HOLD	:= "Serpent's Hold";
-const AREAID_SKARA_BRAE		:= "Skara Brae";
-const AREAID_TRINSIC		:= "Trinsic";
-const AREAID_YEW		:= "Yew";
-
 function GetAreaPolicyMaskForWho(byref who)
 	var mask := ResolvePolicyAtLocation(who.x, who.y, who.realm);
 	if (mask == error)
@@ -42,69 +24,6 @@ function GetAreaPolicyMaskAtLocation(byref x, byref y, byref realm)
 	endif
 
 	return CInt(mask);
-endfunction
-
-
-
-function CheckPoz( byref x, byref y )
-
-	// Arena
-	if( x >= 1385 )
-		if( x <= 1414 )
-			if( y >= 3729 )
-				if( y <= 3758 )
-					return 0;
-				endif
-			endif
-		endif
-		
-		// Wind
-		if( x >= 5120 )
-			if( x <= 5374 )
-				if( y >= 0 )
-					if( y <= 254 )
-						return 0;
-					endif
-				endif
-			endif
-			
-			// Jail
-			if( x >= 5272 )
-				if( x <= 5310 )
-					if( y >= 1160 )
-						if( y <= 1190 )
-							return 0;
-						endif
-					endif
-				endif
-				
-				// Newbie Dungeon
-				if( x >= 5487 )
-					if( x <= 5488 )
-						if( y >= 344 )
-							if( y <= 345 )
-								return 0;
-							endif
-						endif
-					endif
-					
-					// Race Gates
-					if( x >= 5536 )
-						if( x <= 5537 )
-							if( y >= 1154 )
-								if( y <= 1155 )
-									return 0;
-								endif
-							endif
-						endif
-					endif
-				endif
-			endif
-		endif
-	endif
-
-	return 1;
-	
 endfunction
 
 
@@ -152,11 +71,6 @@ function IsForbiddenAreaToRecallTo( byref who, byref x, byref y, byref realm )
 
 	var old_prio := set_priority(100);
 
-	if( !CheckPoz( x, y ) )
-		set_priority(old_prio);
-		return 1;
-	endif
-
 	var mask := GetAreaPolicyMaskAtLocation(x, y, realm);
 	if (HasPolicy(mask, AREA_POLICY_NO_RECALL_TO) || HasPolicy(mask, AREA_POLICY_FORBIDDEN))
 		set_priority(old_prio);
@@ -169,35 +83,39 @@ function IsForbiddenAreaToRecallTo( byref who, byref x, byref y, byref realm )
 endfunction
 
 
+// 2026-12-22: any region of type City (regions/regions.cfg). It was a list of old Britannia boxes, tested on every map.
+// The old britannia map has no towns left, only the test bed, whose squares are of type City too.
 function IsInACity( byref what )
-			// 		min_x	max_x	min_y	max_y	name
-	var cities := {		
-				{	1361,	1589,	1536,	1765,	AREAID_BRITAIN		},	// Britain
-				{	1295,	1360,	1558,	1765,	AREAID_BRITISH_CASTLE	},	// British Castle
-				{	1500,	1545,	1400,	1490,	AREAID_BLACKTHORN_CASTLE},	// Blackthorn Castle
-				{	2592,	2783,	2080,	2271,	AREAID_BUCCANEERS_DEN	},	// Buccanner's Den
-				{	2207,	2292,	1114,	1241,	AREAID_COVE		},	// Cove
-				{	5151,	5312,	3930,	4059,	AREAID_DELUCIA		},	// Delucia
-				{	1020,	1531,	3340,	4055,	AREAID_JHELOM		},	// Jhelom
-				{	3644,	3839,	2040,	2283,	AREAID_MAGINCIA		},	// Magincia
-				{	2385,	2635,	376,	626,	AREAID_MINOC		},	// Minoc
-				{	4368,	4495,	1020,	1235,	AREAID_MOONGLOW		},	// Moonglow
-				{	3484,	3819,	1064,	1399,	AREAID_NUJELM		},	// Nujel'm
-				{	3592,	3763,	2440,	2699,	AREAID_OCLLO		},	// Ocllo
-				{	5652,	5840,	3116,	3309,	AREAID_PAPUA		},	// Papua
-				{	2865,	3069,	3334,	3582,	AREAID_SERPENTS_HOLD	},	// Serpent's Hold
-				{	532,	695,	2108,	2271,	AREAID_SKARA_BRAE	},	// Skara Brae
-				{	1822,	2145,	2654,	2899,	AREAID_TRINSIC		},	// Rennance
-				{	494,	600,	927,	1033,	AREAID_YEW		}};	// Yew
-		
-	foreach city in cities
-		if( IsInBox( what, city[1], city[2], city[3], city[4] ) )
-			return city[5];
-		endif
-	endforeach
-	
-	return 0;
-	
+
+	if( what.realm == "britannia" )
+		return 0;
+	endif
+	return ( RegionTypeOf( what ) == "city" );
+
+endfunction
+
+
+// 2026-12-23: any region of type Dungeon (regions/regions.cfg)
+function IsInDungeon( byref what )
+
+	return ( RegionTypeOf( what ) == "dungeon" );
+
+endfunction
+
+
+// The Type line of the region something stands in, in lower case; "" outside every region
+function RegionTypeOf( byref what )
+
+	var region_name := GetRegionNameAtLocation( what.x, what.y, what.realm );
+	if( !region_name )
+		return "";
+	endif
+	var region_elem := FindConfigElem( ReadConfigFile( "::regions/regions" ), region_name );
+	if( !region_elem )
+		return "";
+	endif
+	return Lower( CStr( region_elem.Type ) );
+
 endfunction
 
 
@@ -221,10 +139,6 @@ function IsInAntiMagicArea( byref who )
 		return 0;
 	endif
 
-	if(IsInBox(who, 5508, 5527, 1655, 1674))
-		return 0;
-	endif
-
 	var old_prio	:= set_priority(100);
 	var antimagic_mask := GetAreaPolicyMaskForWho(who);
 	set_priority(old_prio);
@@ -233,56 +147,13 @@ function IsInAntiMagicArea( byref who )
 endfunction
 
 
+// 2026-12-22: a city with guards: the Guarded tick in .areas. It was the same old list of boxes.
 function IsInAProtectedCity( byref what )
-			// 		min_x	max_x	min_y	max_y	name
-	var p_cities := {	{	1361,	1589,	1536,	1765,	AREAID_BRITAIN		},	// Britain
-				{	1295,	1360,	1558,	1765,	AREAID_BRITISH_CASTLE	},	// British Castle
-				{	1500,	1545,	1400,	1490,	AREAID_BLACKTHORN_CASTLE},	// Blackthorn Castle
-				{	2207,	2292,	1114,	1241,	AREAID_COVE		},	// Cove
-				{	1292,	1508,	3667,	3883,	AREAID_JHELOM		},	// Jhelom
-				{	3647,	3837,	2041,	2280,	AREAID_MAGINCIA		},	// Magincia
-				{	2385,	2635,	376,	626,	AREAID_MINOC		},	// Minoc
-				{	4371,	4493,	1023,	1232,	AREAID_MOONGLOW		},	// Moonglow
-				{	3487,	3817,	1067,	1397,	AREAID_NUJELM		},	// Nujel'm
-				{	3591,	3761,	2441,	2696,	AREAID_OCLLO		},	// Ocllo
-				{	534,	692,	2111,	2269,	AREAID_SKARA_BRAE	},	// Skara Brae
-				{	288,	480,	1408,	1504,	AREAID_TRINSIC		},	// Rennance
-				{	494,	600,	927,	1033,	AREAID_YEW		}};	// Yew
-		
-	foreach protected_city in p_cities
-		if( IsInBox( what, protected_city[1], protected_city[2], protected_city[3], protected_city[4] ) )
-			return protected_city[5];
-		endif
-	endforeach
-	
-	return 0;
-	
-endfunction
 
-
-function IsInArea( byref what, byref area )
-
-	case( area )				//		      x1    x2    y1    y2
-		AREAID_BRITAIN:			return IsInBox( what, 1361, 1589, 1536, 1765 );
-		AREAID_BRITISH_CASTLE:		return IsInBox( what, 1295, 1360, 1558, 1765 );
-		AREAID_BLACKTHORN_CASTLE:	return IsInBox( what, 1500, 1545, 1400, 1490 );
-		AREAID_BUCCANEERS_DEN:		return IsInBox( what, 2592, 2783, 2080, 2271 );
-		AREAID_COVE:			return IsInBox( what, 2207, 2292, 1114, 1241 );
-		AREAID_DELUCIA:			return IsInBox( what, 5151, 5312, 3930, 4059 );
-		AREAID_JHELOM:			return IsInBox( what, 1292, 1508, 3667, 3883 );
-		AREAID_MAGINCIA:		return IsInBox( what, 3647, 3837, 2041, 2280 );
-		AREAID_MINOC:			return IsInBox( what, 2385, 2635, 376 , 626  );
-		AREAID_MOONGLOW:		return IsInBox( what, 4371, 4493, 1023, 1232 );
-		AREAID_NUJELM:			return IsInBox( what, 3487, 3817, 1067, 1397 );
-		AREAID_OCLLO:			return IsInBox( what, 3591, 3761, 2441, 2696 );
-		AREAID_PAPUA:			return IsInBox( what, 5652, 5840, 3116, 3309 );
-		AREAID_SERPENTS_HOLD:		return IsInBox( what, 2865, 3069, 3334, 3582 );
-		AREAID_SKARA_BRAE:		return IsInBox( what, 534 , 692 , 2111, 2269 );
-		AREAID_TRINSIC:			return IsInBox( what, 1791, 2160, 2639, 2905 );
-		AREAID_YEW:			return IsInBox( what, 494 , 600 , 927 , 1033 );
-	endcase
-	
-	return 0;
+	if( !IsInGuardedArea( what ) )
+		return 0;
+	endif
+	return IsInACity( what );
 
 endfunction
 
@@ -341,9 +212,4 @@ endfunction
 function IsInNOPKArea(who)
 
 	return HasPolicy(GetAreaPolicyMaskForWho(who), AREA_POLICY_NO_PK);
-endfunction
-
-function IsInRPArea(who)
-
-	return HasPolicy(GetAreaPolicyMaskForWho(who), AREA_POLICY_RP_AREA);
 endfunction

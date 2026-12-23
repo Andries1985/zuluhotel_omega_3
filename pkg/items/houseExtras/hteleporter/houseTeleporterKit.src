@@ -52,6 +52,13 @@ program HouseTeleporterKit(who, htelekit)
 		return 0;
 	endif
 
+	// 2026-12-21 (review): held for the whole placement (the engine lets go when this script ends). The kit could be
+	// traded between the two windows and make a second pair.
+	if(!ReserveItem(htelekit))
+		SendSysMessage(who, "That kit is already being used.", color := 33);
+		return 0;
+	endif
+
 	result := SendGump(who, housesign1);
 	if(!result)
 		SendSysMessage(who, "Cancelled.", color := 33);
@@ -100,6 +107,20 @@ program HouseTeleporterKit(who, htelekit)
 		endif
 		if(!(housesign2 && (housesign2.IsOwner(who)/*who.serial == GetObjProperty(housesign2, "ownerserial")*/)))
 			SendSysMessage(who, "You can only place house teleporters inside a house that you own.", color := 33);
+			SendSysMessage(who, "Removing the primary teleporter and aborting.", color := 33);
+			DestroyItem(htele1);
+			return 0;
+		endif
+		// 2026-12-21 (review): the bag around the kit can still be handed over.
+		inpack := 0;
+		bpack := EnumerateItemsInContainer(who.backpack);
+		foreach item in bpack
+			if (item.serial == htelekit.serial)
+				inpack := 1;
+			endif
+		endforeach
+		if(inpack == 0)
+			SendSysMessage(who, "The House Teleporter Kit must be in your backpack to use it.", color := 33);
 			SendSysMessage(who, "Removing the primary teleporter and aborting.", color := 33);
 			DestroyItem(htele1);
 			return 0;

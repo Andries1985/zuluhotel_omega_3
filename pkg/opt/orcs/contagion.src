@@ -1,0 +1,35 @@
+// contagion.src -- the Plague Father's contagion (2026-12-21, Undead designer; undeadabilities.inc, word contagion). delay seconds after
+// a player is marked, the rot jumps to every player within r of them; every carrier keeps it 20 seconds (CProp #Contagion, healing turns to
+// harm while the Plague Father is near: UndeadHealHurts). parms: array{ the marked player, delay, r }
+
+use uo;
+use os;
+
+include "include/orchurt";
+
+program contagion( parms )
+
+	var ct_who := parms[1], ct_delay := CInt( parms[2] ), ct_range := CInt( parms[3] );
+	if( !ct_who )
+		return 0;
+	endif
+	PrintTextAbovePrivate( ct_who, "*rot spreads over you! Move away from the others!*", ct_who );
+	PlayObjectCenteredEffect( ct_who, 0x374A, 10, 40 );
+	Sleep( ct_delay );
+	if( !ct_who )
+		return 0;
+	endif
+	if( ct_who.dead )
+		return 0;
+	endif
+	var ct_until := ReadGameClock() + 20;
+	foreach ct_mob in OrcReached( ct_who.x, ct_who.y, ct_who.z, ct_range, ct_who.realm, 0, 0 )
+		if( ct_mob != ct_who )
+			SetObjProperty( ct_mob, "#Contagion", ct_until );
+			PlayObjectCenteredEffect( ct_mob, 0x374A, 10, 40 );
+			PrintTextAbovePrivate( ct_mob, "*the rot jumps to you!*", ct_mob );
+		endif
+	endforeach
+	return 1;
+
+endprogram

@@ -46,7 +46,7 @@ program gump_CarpetSelection(who, carpet_deed)
 	GFResizePic(gump, 0, 0, 9250, 390, 265);
 	GFPicTiled(gump, 15, 35, 360, 215, 2624);
 	GFAddAlphaRegion(gump, 15, 35, 360, 215);
-	GFTextLine(gump, 15, 12, 1915, "Select Carpet Style:");
+	GFTextLine(gump, 15, 12, 3362, "Select Carpet Style:");
 	GFAddButton(gump, 20, 42, 2328, 2329, GF_CLOSE_BTN, 1);
 	GFTilePic(gump, 36, 49, 16136, hue);
 	GFAddButton(gump, 110, 42, 2328, 2329, GF_CLOSE_BTN, 2);

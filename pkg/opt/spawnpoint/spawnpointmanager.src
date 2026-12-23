@@ -35,6 +35,9 @@ var wait_for_event_time;
 program SpawnPointManager()
 
 	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	// 2026-12-23: the default queue holds 20 events. Decorating a map makes hundreds of points at once, and those whose
+	// event was lost stayed empty until the next restart.
+	set_event_queue_size( 5000 );
 	
 	RegisterSpawnPoints();
 	InitializeManagerSettings();
@@ -208,7 +211,8 @@ function RegisterSpawnPoints()
 			spawnpoints.append(object);
 		endif
 	endforeach
-	foreach object in ListObjectsInBox( 0, 0, -128, 2304, 1600, 128, "termur" )
+	// 2026-12-21 (review): Ter Mur is 1280 x 4096; this was Ilshenar's box, so everything south of y 1600 was missed
+	foreach object in ListObjectsInBox( 0, 0, -128, 1280, 4096, 128, "termur" )
 		if( object.objtype == UOBJ_SPAWNPOINT )
 			spawnpoints.append(object);
 		endif

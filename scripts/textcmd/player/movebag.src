@@ -36,6 +36,15 @@ program movebag(who)
 
 	var all := YesNo(who, "Move everything from one bag into another?");
 	if(all)
+		// 2026-12-21 (review): the window can stay open for hours, so check both bags again before moving
+		if (!InBackpack(who, src))
+			SendSysMessage(who, "The container must be in your backpack.");
+			return 0;
+		elseif (!InBackpack(who, dest))
+			SendSysMessage(who, "The container must be in your backpack.");
+			return 0;
+		endif
+
 		var matches := array{};
 		foreach item in EnumerateItemsInContainer(src, ENUMERATE_ROOT_ONLY)
 			if (item.serial != dest.serial && Accessible(who, item))
@@ -120,12 +129,15 @@ function MoveConsolidated(matches, cont)
 			if (carrier)
 				var space := STACK_CAP - carrier.amount;
 				if (item.amount <= space)
-					AddAmount(carrier, item.amount);
-					SubtractAmount(item, item.amount);
-					count := count + 1;
+					// 2026-12-21 (review): only counts when both stacks really changed; a stack in use used to be copied
+					if (MergeStackAmount(item, carrier, item.amount))
+						count := count + 1;
+					elseif (MoveItemToContainer(item, cont))
+						count := count + 1;
+						RegisterCarrier(carriers, item.objtype, item);
+					endif
 				else
-					AddAmount(carrier, space);
-					SubtractAmount(item, space);
+					MergeStackAmount(item, carrier, space);
 					if (MoveItemToContainer(item, cont))
 						count := count + 1;
 						RegisterCarrier(carriers, item.objtype, item);

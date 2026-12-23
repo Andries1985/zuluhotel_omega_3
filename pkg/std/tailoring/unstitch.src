@@ -27,11 +27,11 @@ endfunction
 
 program unstitch(character)
 
-	SendSysmessage( character, "What do you wish to unstitch into hides?", FONT_NORMAL, 2601 );
+	SendSysmessage( character, "What do you wish to unstitch into hides?", FONT_NORMAL, 3871 );
 	var use_on := Target( character , TGTOPT_CHECK_LOS );
 
 	if(is_hide(use_on))
-		SendSysMessage( character, "That cannot be unstitched!", FONT_NORMAL, 2595 );
+		SendSysMessage( character, "That cannot be unstitched!", FONT_NORMAL, 4372 );
 		return;
 	endif
 
@@ -40,14 +40,20 @@ program unstitch(character)
 	endif
 
 	if( !use_on )
-		SendSysmessage( character, "Canceled", FONT_NORMAL, 2595 );
+		SendSysmessage( character, "Canceled", FONT_NORMAL, 4372 );
 		return;
 	endif
-	
+
+	// 2026-12-21 (review): never worn gear, never somebody else's
+	if( !IsInOwnPack( character, use_on ) )
+		SendSysmessage( character, "That item has to be in your backpack.", FONT_NORMAL, 4372 );
+		return;
+	endif
+
 	if( tailor_cfg[use_on.objtype] && !GetObjProperty( use_on, "ownerserial" ) )
 		UnstitchToHides(character, use_on);
 	else
-        SendSysMessage( character, "That cannot be unstitched into hides!", FONT_NORMAL, 2595 );
+        SendSysMessage( character, "That cannot be unstitched into hides!", FONT_NORMAL, 4372 );
 	endif
 	
 endprogram
@@ -72,19 +78,30 @@ function UnstitchToHides( character, tbunstitched )
 	loop := 0;
 	while( AutoLoop_more() && !character.dead)
 		loop := loop +1;
+		// 2026-12-21 (review): the list was made before the "How many loops?" prompt, so an item may have been traded,
+		// dropped or put on since: skip it. Reserving keeps it in place until its turn is over.
+		if( loop <= len( to_unstitch ) )
+			if( !IsInOwnPack( character, to_unstitch[loop] ) )
+				continue;
+			endif
+			if( !ReserveItem( to_unstitch[loop] ) )
+				continue;
+			endif
+		endif
+		skill := 60;	// 2026-12-21 (review): fresh for every item, it added up over the whole batch
 		what := to_unstitch[loop].objtype;
 		element := FindConfigElem( tailor_cfg , what );
 		
 		if (element)
 			material := element.Material;
 		else
-			SendSysmessage( character , "Unstitching terminated.", FONT_NORMAL, 2595 );
+			SendSysmessage( character , "Unstitching terminated.", FONT_NORMAL, 4372 );
 			return;
 		endif
 		
 		hidetype := GetObjProperty( to_unstitch[loop] , "CraftedWith" );
 		if(!hidetype)
-			SendSysmessage( character , "Found an old leather item. This only works on newly crafted items. Terminating.", FONT_NORMAL, 2595 );
+			SendSysmessage( character , "Found an old leather item. This only works on newly crafted items. Terminating.", FONT_NORMAL, 4372 );
 			return;
 		endif
 		
@@ -101,7 +118,13 @@ function UnstitchToHides( character, tbunstitched )
 		Sleep( 1 );
 		PlaySoundEffect( character, SCISSORS_SOUND );
 		Sleep( 1 );
-		
+
+		// 2026-12-21 (review): once more after the pause
+		if( !IsInOwnPack( character, to_unstitch[loop] ) )
+			continue;
+		endif
+		var unstitched_desc := to_unstitch[loop].desc;
+
 		if (CheckSkill( character , SKILLID_TAILORING , skill , 0 ))
 		
 			if( giveback > 95 )
@@ -113,13 +136,16 @@ function UnstitchToHides( character, tbunstitched )
 				giveback := 1;
 			endif
 			
-			var item := CreateItemInBackpack( character , hidetype , giveback );
+			// 2026-12-21 (review): the item goes first, then the hides are made
+			if( !DestroyItem( to_unstitch[loop] ) )
+				continue;
+			endif
+			var item := CreateInPackOrAtFeet( character , hidetype , giveback );
 			if( item )
-				SendSysmessage( character , "You turned your " + to_unstitch[loop].desc + " back into " + giveback + " " + tailor_cfg[hidetype].Name + " hides.", FONT_NORMAL, 2601 );
-				DestroyItem( to_unstitch[loop] );
+				SendSysmessage( character , "You turned your " + unstitched_desc + " back into " + giveback + " " + tailor_cfg[hidetype].Name + " hides.", FONT_NORMAL, 3871 );
 			endif
 		else
-			SendSysmessage( character , "You fail to unstitch down the item and destroy it in your attempt!", FONT_NORMAL, 2595 );
+			SendSysmessage( character , "You fail to unstitch down the item and destroy it in your attempt!", FONT_NORMAL, 4372 );
 			DestroyItem( to_unstitch[loop] );
 		endif
 	endwhile

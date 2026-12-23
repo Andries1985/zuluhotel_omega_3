@@ -14,7 +14,12 @@ var settings := HE_GetSettingsCfgElem("settings");
 
 program teleporter_use(who, teleporter)
 
-	sign := FindHouseForLocation(who.x, who.y, who.z, who.realm);
+	// 2026-12-21 (review): the teleporter's own house, not the one you stand in: a neighbour could rename or remove
+	// a teleporter through a shared wall. By its spot only when it names no house.
+	sign := SystemFindObjectBySerial(CInt(GetObjProperty(teleporter, "signserial")));
+	if(!sign)
+		sign := FindHouseForLocation(teleporter.x, teleporter.y, teleporter.z, teleporter.realm);
+	endif
 	if(!sign || !sign.IsOwner(who)) // 2026-10-09: same account counts as the owner
 		SendSysMessage(who, "Only the house owner can access teleporter functions.", color := 33);
 		return 0;
@@ -41,11 +46,27 @@ program teleporter_use(who, teleporter)
 
 endprogram
 
+// 2026-12-21 (review): asked again after every window, the house may have a new owner by then.
+function StillTeleporterOwner(who, tele)
+	if(!tele)
+		SendSysMessage(who, "That teleporter is gone.", color := 33);
+		return 0;
+	endif
+	if(!sign.IsOwner(who))
+		SendSysMessage(who, "Only the house owner can access teleporter functions.", color := 33);
+		return 0;
+	endif
+	return 1;
+endfunction
+
 function RenameTele(who, tele)
 
 	var new_name := RequestGump(who, "What do you want to name it?", "", "", CANCEL_BTN_ON, txt_lmt := 0);
 	if(!new_name)
 		SendSysMessageCL(who, 1042023, color := 33); // Cancelled.
+		return 0;
+	endif
+	if(!StillTeleporterOwner(who, tele))
 		return 0;
 	endif
 
@@ -79,6 +100,9 @@ function SetAccess(who, sign, tele)
 		3:	access_level := "F";
 		4:	access_level := "A";
 	endcase
+	if(!StillTeleporterOwner(who, tele))
+		return;
+	endif
 	SetObjProperty(tele,  "houseserial", sign.serial);
 	SetObjProperty(tele, "AccessLevel", access_level);
 	SetObjProperty(tele,  "secure",      1);
@@ -92,6 +116,9 @@ function RemoveTeleporter(who, tele)
 
 	var msg := "This will remove both teleporters, both this one and the destination teleporter. Do you want to do this?";
 	if(confirmationSizable(who, msg))
+		if(!StillTeleporterOwner(who, tele))
+			return;
+		endif
 		var othertele := SystemFindObjectBySerial(GetObjProperty(tele, "Othertele"));
 		if(!othertele)
 			SendSysMessage(who, "I cannot locate the destination teleporter!", color := 33);
@@ -176,7 +203,7 @@ function TeleFunctionsGump( mobile, title, options, btn_type:=BTN_TYPE_NORMAL )
 				break;
 		endcase
 
-		GFTextLine( s_gump, 60, y_pos, 2100, entry );
+		GFTextLine( s_gump, 60, y_pos, 3464, entry );
 		y_pos := y_pos+20;
 
 		SleepMS(2);

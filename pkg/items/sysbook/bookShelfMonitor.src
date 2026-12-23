@@ -47,15 +47,16 @@ program shelfstock();
 			// If the object does not exist then remove it from the database.
 			// This condition should never be met because onDestroy should remove the shelf
 			// but just in case there is some malfunction, I put this in here anyway.
+			// 2026-12-21 (review): delete by key (a missing shelf has no serial) and go on; "return" ended restocking for every shelf
 			if(!bookshelf_object)
-				shelfdata.DeleteElement(bookshelf_object.serial);
-				return 0;
+				shelfdata.DeleteElement(key);
+				continue;
 			// Though not likely to happen, if somehow there is an object in the database
 			// that is not a bookshelf, this condition will be triggered and remove it from
 			// the database.
 			elseif(!bookshelf_object.IsBookshelf())
-				shelfdata.DeleteElement(bookshelf_object.serial);
-				return 0;
+				shelfdata.DeleteElement(key);
+				continue;
 			endif
 			max_books := CInt(shelf.GetProp("MaxBooks"));
 			// Retrieve the current number of sysbooks in the bookshelf.

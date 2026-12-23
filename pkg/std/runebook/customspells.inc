@@ -149,11 +149,6 @@ function CustomRecall( caster, x, y, z, realm, from_charge := 0 )
 	var toz := z;
 	var torealm := realm;
 
-	if( !Checkpoz(tox,toy) )
-		SendSysMessage( caster , "The destination is a magic place with protection." );
-		return 0;
-	endif
-
 	if( IsForbiddenAreaToRecallTo( caster , tox , toy, torealm ) )
 		SendsysMessage( caster , "The destination is a magic place with protection." );
 		return 0;

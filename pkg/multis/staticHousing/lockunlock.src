@@ -151,20 +151,20 @@ endprogram
 ///////////////////
 
 function HouseLockUnlockItem (sign, character, item)
-	var containerthingie := 0;
 	NormalizeLegacySecureItem(sign, item);
 	SHDebug("Lock/release request by " + character.name + " item=" + item.serial + " sign=" + sign.serial + " movable=" + item.movable);
-	//if (IsContainer (item) and (item.movable))
-	if (item.container && (item.movable))
-		if (len (EnumerateItemsInContainer (item)) or item.locked)
-			SHDebug("Lockdown denied container has contents/locked item=" + item.serial);
-			SendSysMessage(character, "You cannot lockdown containers.");
-			SendSysMessage(character, "Wish to secure it instead.");
-			return;
-		//Fix for spellbooks, trashcans and potion kegs
-		else
-			containerthingie := 1;
-		endif
+	// 2026-12-21 (review): this asked whether the item LIES in a container (item.container), so the refusal never ran
+	// and every lockdown was a free chest. Empty ones are refused too: the lookalike they were swapped for lost
+	// the maker, quality and spells. A spellbook holds nothing else, so it is locked down as it is.
+	if (item.container)
+		SendSysMessage(character, "Put it down in your house first.", color := 33);
+		return;
+	endif
+	if (item.movable && item.isA(POLCLASS_CONTAINER) && !item.isA(POLCLASS_SPELLBOOK))
+		SHDebug("Lockdown denied container item=" + item.serial);
+		SendSysMessage(character, "You cannot lockdown containers.");
+		SendSysMessage(character, "Wish to secure it instead.");
+		return;
 	endif
 
 	if (GetObjProperty (item, "secured"))
@@ -236,30 +236,11 @@ function HouseLockUnlockItem (sign, character, item)
 			return;
 		endif
 
-		if (!containerthingie)
-			item.movable := 0;
-			SetObjProperty (item, "lockeddown", sign.serial);
-			sign.UpdateLockdowns(1);
-			SHDebug("Item locked down item=" + item.serial + " sign=" + sign.serial + " remaining=" + sign.GetLockdowns());
-			PrintTextAbovePrivate( item, "That is lockeddown.", character, 0x3, 0x42 );
-		//we can lock down containers with no items in them, but to prevent the player from using them
-		//for storage, we replace them with another item with a changed graphic
-		else
-			var newitem := CreateItemAtLocation (item.x, item.y, item.z, 0X0A2A, 1, item.realm);
-			newitem.graphic := item.graphic;
-			newitem.name := item.desc;
-			newitem.color := item.color;
-			if ( GetObjProperty (item, "LockID") )
-				SetObjProperty (newitem, "LockID", GetObjProperty (item, "LockID") );
-			endif
-			SetObjProperty (newitem, "olditem", item.objtype);
-			newitem.movable := 0;
-			SetObjProperty (newitem, "lockeddown", sign.serial);
-			sign.UpdateLockdowns(1);
-			SHDebug("Container visual locked down olditem=" + item.serial + " newitem=" + newitem.serial + " sign=" + sign.serial);
-			PrintTextAbovePrivate( item, "That is lockeddown.", character, 0x3, 0x42 );
-			DestroyItem (item);
-		endif
+		item.movable := 0;
+		SetObjProperty (item, "lockeddown", sign.serial);
+		sign.UpdateLockdowns(1);
+		SHDebug("Item locked down item=" + item.serial + " sign=" + sign.serial + " remaining=" + sign.GetLockdowns());
+		PrintTextAbovePrivate( item, "That is lockeddown.", character, 0x3, 0x42 );
 	elseif (GetObjProperty (item, "lockeddown"))
 		// 2026-12-15: .redeed keeps the deed's colour, maker and quality.
 		if (GetObjProperty (item, "DeedObjType") && CInt(GetObjProperty(item, "signserial")) == sign.serial)
@@ -311,6 +292,13 @@ function HouseSecureReleaseContainer (sign, character, item)
 
 	if (item == sign or item.IsStaticHouseSign())
 		SendSysmessage( character, "Canceled." );
+		return;
+	endif
+
+	// 2026-12-21 (review): a house teleporter carries the "secure" mark of this house (its access level), so
+	// releasing one gave back a secure nobody had used and left the teleporter movable.
+	if (item.objtype == 0x15000)
+		SendSysmessage( character, "Double-click a house teleporter to manage it.", color := 33 );
 		return;
 	endif
 
@@ -374,10 +362,13 @@ function HouseSecureReleaseContainer (sign, character, item)
 				EraseObjProperty(item, "secured");
 				EraseObjProperty(item, "SecuredLevel");
 				EraseObjProperty(item, "houseserial");
+				// 2026-12-21 (review): "" when nothing was kept. The secure script stayed on a released chest, and
+				// it answered "no longer linked to a house sign" for good.
 				var oldscript := GetObjProperty(item, "oldscript");
-				if(oldscript)
-					item.usescript := oldscript;
+				if(!oldscript)
+					oldscript := "";
 				endif
+				item.usescript := CStr(oldscript);
 				EraseObjProperty(item, "oldscript");
 				EraseObjProperty(item, "boxserial");
 				sign.UpdateSecures(-1);
@@ -394,6 +385,14 @@ function HouseSecureReleaseContainer (sign, character, item)
 				eraseobjproperty(item, "secured");
 				eraseobjproperty(item, "SecuredLevel");
 				eraseobjproperty(item, "houseserial");
+				// 2026-12-21 (review): the secure script comes off here as well.
+				var kept_script := GetObjProperty(item, "oldscript");
+				if(!kept_script)
+					kept_script := "";
+				endif
+				item.usescript := CStr(kept_script);
+				eraseobjproperty(item, "oldscript");
+				eraseobjproperty(item, "boxserial");
 				item.movable := 1;
 				PrintTextAbovePrivate( item, "(no longer secure)", character, 0x3, 0x21 );
 				return;

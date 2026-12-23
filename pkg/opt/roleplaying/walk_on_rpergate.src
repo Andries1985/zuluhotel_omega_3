@@ -13,7 +13,7 @@ program walk_on_rpergate( mobile, gate )
 
     if(mobile.cmdlevel < 1)
         if(!GetObjProperty(mobile, "IsRPer"))
-            SendSysmessage( mobile, "Only players with the [RPer] tag may enter this gate!", FONT_NORMAL, 2595 );
+            SendSysmessage( mobile, "Only players with the [RPer] tag may enter this gate!", FONT_NORMAL, 4372 );
             return;
         endif
     endif
@@ -23,7 +23,8 @@ program walk_on_rpergate( mobile, gate )
     	y := GetObjProperty( gate, "GateDestY" );
     	z := GetObjProperty( gate, "GateDestZ" );
 	
-    	SetObjProperty(mobile,"#justgated",1);
+		// 2026-12-21 (review): off together with the move below; without it the flag stayed on the player and the next gate did nothing
+    	//SetObjProperty(mobile,"#justgated",1);
 		//Needs to be fixed for new maps
     	//MoveObjectToLocation( mobile, x, y, z , "britannia" , MOVEOBJECT_FORCELOCATION );
 

@@ -30,8 +30,8 @@ SetObjProperty(staff, "LastUsed", ReadGameClock());
 PerformAction(who,0x0011);
 sleep(2);
 PlaySoundEffect(who, 0x1EA);
-staff.color := 1473;
-PlayObjectCenteredEffectEx( who, 14089, 7, 22, 1950 );
+staff.color := 3166;
+PlayObjectCenteredEffectEx( who, 14089, 7, 22, 3174 );
 
 var range := GetEffectiveSkill(who, SKILLID_MAGERY)/20; // 130 magery is 6 range
 range := range + IsMage(who); // level 4 130 magery is 10 range
@@ -59,15 +59,15 @@ foreach person in affected
 	
 		sleep(2);
 		if (first == 0)
-			PlayMovingEffectEx( who, person, 14052, 1, 10, 1950 );
+			PlayMovingEffectEx( who, person, 14052, 1, 10, 3174 );
 			first := 1;
 		else
-			PlayMovingEffectEx( lasthit, person, 14052, 1, 10, 1950 );
+			PlayMovingEffectEx( lasthit, person, 14052, 1, 10, 3174 );
 		endif
 
 		sleep(1);
 		ApplyBuff(person, mod_amount, duration);
-		PlayObjectCenteredEffectEx( person, 14089, 7, 22, 1950 );
+		PlayObjectCenteredEffectEx( person, 14089, 7, 22, 3174 );
 		PlaySoundEffect(person, 0x1EA);
 		lasthit := person;
 

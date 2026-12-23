@@ -59,7 +59,8 @@ program spell_gate( caster, spell_id )
 	elseif( !Accessible( caster, cast_on ) )
 		SendSysMessage( caster, "You can't reach that." );
 		return 0;
-	elseif( cast_on.objtype != UOBJ_RUNE && cast_on.objtype != 0x7100 && cast_on.objtype != UOBJ_RUNIC_ATLAS_EW && cast_on.objtype != UOBJ_RUNIC_ATLAS_NS )
+	// 2026-12-22: 0x1f17 is a blank rune; it is told so below
+	elseif( cast_on.objtype != UOBJ_RUNE && cast_on.objtype != 0x1f17 && cast_on.objtype != 0x7100 && cast_on.objtype != UOBJ_RUNIC_ATLAS_EW && cast_on.objtype != UOBJ_RUNIC_ATLAS_NS )
 		SendSysmessage( caster, "You can only cast that on a recall rune or a runebook!" );
 		return 0;
 	elseif( !ReserveItem( cast_on ) )

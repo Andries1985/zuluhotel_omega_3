@@ -53,6 +53,11 @@ program cast_summon( parms, spell_id )
         if (!cast_loc)
             return;
         endif
+		// 2026-12-21 (review): not into a house, a boat or any other multi, as for the other summons (summoning.src)
+		if (GetStandingHeight( cast_loc.x, cast_loc.y, cast_loc.z, cast_loc.realm ).multi)
+			SendSysMessage( caster, "Can't summon creatures inside multis." );
+			return 0;
+		endif
 	endif
 
 	var thecreature := "bladespirit";

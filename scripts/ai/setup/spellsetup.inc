@@ -78,6 +78,15 @@ if (!me.backpack)
 		EquipItem(me, mymount);
 	endif
 
+	// 2026-12-21: worn gear shows but is never looted: CProp WornNoLoot marks every worn item noloot (misc/death destroys noloot items)
+	if( GetObjProperty( me, "WornNoLoot" ) )
+		foreach wnl_item in ListEquippedItems( me )
+			if( wnl_item != me.backpack )
+				SetObjProperty( wnl_item, "noloot", 1 );
+			endif
+		endforeach
+	endif
+
 	// MagicalEquip(me);
 
 endif

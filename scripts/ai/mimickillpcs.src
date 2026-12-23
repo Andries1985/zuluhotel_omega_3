@@ -1,0 +1,197 @@
+// mimickillpcs.src -- 2026-12-20 (Animated designer): the Mimic and the Hoard Mimic. killpcs, but it waits as a treasure chest.
+// A chest item (:orcs:mimicchest, never saved) lies on its tile while the mimic is frozen and concealed. Whoever opens or hits the
+// chest is bitten and fought. After MIMIC_QUIET seconds with no player within MIMIC_RANGE tiles it heals and closes up again where it
+// stands; after a restart it makes a new chest. A mimic called in as a helper (CProp LeaderSerial), a pet, a summon or one staff froze
+// (CProp frozen) fights like killpcs and never hides.
+
+use npc;
+use os;
+use uo;
+use cfgfile;
+
+include "include/myutil";
+include "../pkg/mobiles/npcs/include/NPCBackpacks";
+
+include "include/eventid";
+include "include/randname";
+include "include/npcutil";
+include "include/objtype";
+include "include/anchors";
+include "ai/main/killpcsloop";
+include "ai/combat/fight";
+include "ai/combat/defaultcombatevent";
+include "ai/setup/modsetup";
+include "ai/setup/killpcssetup";
+include "ai/main/loot";
+include "ai/main/sleepmode";
+include "include/attributes";
+
+const HALT_THRESHOLD := 8; // how close before he attacks?
+const EVID_MIMIC_SPRING := 0x00004D11;	// sent by :orcs:mimicchest when its chest is opened or hit
+const MIMIC_CHEST := 0x4000F8;		// :orcs: itemdesc, mimicchest
+const MIMIC_QUIET := 180;		// seconds with no player near before it closes up again
+const MIMIC_RANGE := 10;
+
+program MimicKillPlayers()
+
+	if( GetObjProperty( me, "frozen" ) )
+		me.frozen := 1;
+		main_AI_loop();
+		return 0;
+	endif
+
+	SetWarMode( 0 );
+	if( GetObjProperty( me, "LeaderSerial" ) or GetObjProperty( me, "summoned" ) or me.master )
+		me.concealed := 0;
+		me.frozen := 0;
+		main_AI_loop();
+		return 0;
+	endif
+
+	// 2026-12-21 (review): running away restarts this script; a Mimic that was awake stays awake instead of healing up and closing again.
+	// The mark is not saved, so after a server restart it is a chest again
+	if( GetObjProperty( me, "#MimicAwake" ) )
+		MimicAwake( 0 );
+	endif
+	while( me )
+		MimicAwake( MimicWait() );
+	endwhile
+
+endprogram
+
+function CloseDistance( opponent )
+
+	var sleepdelay := GetNpcMoveDelay(me);	// 2026-09-30: MoveSpeed template field / instance override / Dex default (attributes.inc)
+
+	if( Distance( me, opponent ) <= 1)
+		return 1;
+	else
+		WalkToward( opponent );
+		Sleepms(sleepdelay);
+		return 0;
+	endif
+
+endfunction
+
+// Waits as a chest until the chest says it was opened or hit; returns who did it (or 0).
+function MimicWait()
+
+	EraseObjProperty( me, "#MimicAwake" );	// 2026-12-21 (review): closed again, see the program above
+	var mw_tries := 0;
+	while( me.hidden and mw_tries < 120 )	// a spawner keeps a new monster hidden at its staging spot until it places it
+		Sleep( 1 );
+		mw_tries := mw_tries + 1;
+	endwhile
+
+	SetWarMode( 0 );
+	SetHp( me, GetMaxHp( me ) );
+	DisableMainEvents();
+	var mw_chest := MimicChest();
+	me.frozen := 1;
+	me.concealed := 1;
+
+	var mw_who := 0;
+	while( me )
+		var mw_ev := os::wait_for_event( 5 );
+		if( mw_ev )
+			if( mw_ev.type == EVID_MIMIC_SPRING )
+				mw_who := mw_ev.source;
+				break;
+			endif
+		endif
+		if( !SystemFindObjectBySerial( CInt( GetObjProperty( me, "#MimicChest" ) ) ) )
+			mw_chest := MimicChest();	// staff took it away: put another one down
+		endif
+	endwhile
+
+	mw_chest := SystemFindObjectBySerial( CInt( GetObjProperty( me, "#MimicChest" ) ) );
+	if( mw_chest )
+		DestroyItem( mw_chest );
+	endif
+	EraseObjProperty( me, "#MimicChest" );
+	me.concealed := 0;
+	me.frozen := 0;
+	SetObjProperty( me, "#MimicAwake", 1 );	// 2026-12-21 (review)
+	PlaySoundEffect( me, 0x44D );
+	PrintTextAbove( me, "*the chest springs open!*" );
+	return mw_who;
+
+endfunction
+
+// The chest it waits as, on its own tile.
+function MimicChest()
+
+	var mc_old := SystemFindObjectBySerial( CInt( GetObjProperty( me, "#MimicChest" ) ) );
+	if( mc_old )
+		return mc_old;
+	endif
+	var mc_new := CreateItemAtLocation( me.x, me.y, me.z, MIMIC_CHEST, 1, me.realm );
+	if( !mc_new )
+		return 0;
+	endif
+	SetObjProperty( mc_new, "MimicSerial", me.serial );
+	SetObjProperty( me, "#MimicChest", mc_new.serial );
+	return mc_new;
+
+endfunction
+
+// Fights whoever sprang it and anyone who comes close; returns after MIMIC_QUIET seconds with no player near.
+function MimicAwake( ma_who )
+
+	EnableMainEvents();
+	if( ma_who )
+		if( ma_who.isA( POLCLASS_MOBILE ) and !ma_who.dead )
+			Fight( ma_who );
+		endif
+	endif
+	look_around();
+
+	var ma_quiet := ReadGameClock() + MIMIC_QUIET;
+	while( me )
+		if( MimicPlayerNear() )
+			ma_quiet := ReadGameClock() + MIMIC_QUIET;
+		endif
+		if( ReadGameClock() >= ma_quiet )
+			return 1;
+		endif
+		var ma_ev := os::wait_for_event( 2 );
+		if( ma_ev )
+			case( ma_ev.type )
+				// 2026-12-21 (review): the same checks as main_AI_loop (ai/main/killpcsloop.inc): a freshly resurrected player (ResProtection),
+				// a safe area and the feud rules count for an awake Mimic too
+				SYSEVENT_ENTEREDAREA:
+					if( !ma_ev.source.npctemplate or ma_ev.source.script == "tamed" or GetObjProperty( ma_ev.source, "NPCAttack" ) )
+						var ma_res := GetObjProperty( ma_ev.source, "ResProtection" );
+						if( ma_res )
+							if( ma_res < ReadGameClock() )
+								Fight( ma_ev.source );
+							endif
+						else
+							Fight( ma_ev.source );
+						endif
+					elseif( FeudMayAttack( ma_ev.source, HALT_THRESHOLD ) )
+						Fight( ma_ev.source );
+					endif
+				SYSEVENT_ENGAGED:
+				SYSEVENT_DAMAGED:
+					if( !IsInSafeArea( me ) )
+						if( ma_ev.source )
+							Fight( ma_ev.source );
+						endif
+					endif
+			endcase
+		endif
+	endwhile
+
+endfunction
+
+function MimicPlayerNear()
+
+	foreach mp_mob in ListMobilesNearLocation( me.x, me.y, me.z, MIMIC_RANGE, me.realm )
+		if( !mp_mob.npctemplate and !mp_mob.dead and !mp_mob.cmdlevel )
+			return 1;
+		endif
+	endforeach
+	return 0;
+
+endfunction

@@ -12,17 +12,28 @@ const HOUSE_PLACEMENT_STAFF_LEVEL  := 3; // not held to the distance and ground 
 // Why this house can't go here, as the message for the player, or "" when it can.
 // blocked_ground: pass ListBlockedHouseGround() of a wider area when trying many
 // spots in a row; left out, the ground under this one spot is read.
-function GetHousePlacementBlock(who, housetype, where, blocked_ground := 0)
-  if(IsHousePlacementBlockedByRegionType(housetype, where, "city"))
-    return "You can't build in cities.";
+// 2026-12-21 (review): blocked_regions (ListBlockedHouseRegions) and blocked_things (ListHouseBlockingThings) work
+// the same way. A search used to read all 535 regions twice, and list everything around, for each of up to 440 spots.
+function GetHousePlacementBlock(who, housetype, where, blocked_ground := 0, blocked_regions := 0, blocked_things := 0)
+  var bounds := GetHouseFootprintBounds(housetype, where.x, where.y);
+  if(bounds)
+    if(!blocked_regions)
+      blocked_regions := ListBlockedHouseRegions(bounds[1], bounds[2], bounds[3], bounds[4], where.realm);
+    endif
+    foreach region_box in blocked_regions
+      if((bounds[1] <= region_box[3]) && (bounds[3] >= region_box[1]) && (bounds[2] <= region_box[4]) && (bounds[4] >= region_box[2]))
+        return region_box[5];
+      endif
+    endforeach
   endif
-  if(IsHousePlacementBlockedByRegionType(housetype, where, "dungeon"))
-    return "You can't build in dungeons.";
+  if(!blocked_things)
+    blocked_things := ListHouseBlockingThings(where.x, where.y, where.x, where.y, where.realm);
   endif
-  var special := IsHousePlacementBlockedByNearbySpecialObjects(where);
-  if(special)
-    return special;
-  endif
+  foreach thing in blocked_things
+    if((thing[1] >= where.x-25) && (thing[1] <= where.x+25) && (thing[2] >= where.y-25) && (thing[2] <= where.y+25) && (thing[3] >= where.z-25) && (thing[3] <= where.z+25))
+      return thing[4];
+    endif
+  endforeach
 
   if(who.cmdlevel >= HOUSE_PLACEMENT_STAFF_LEVEL)
     return "";
@@ -31,7 +42,6 @@ function GetHousePlacementBlock(who, housetype, where, blocked_ground := 0)
     return "You are too far from where you are trying to build.";
   endif
 
-  var bounds := GetHouseFootprintBounds(housetype, where.x, where.y);
   if(!bounds)
     return "";
   endif
@@ -89,24 +99,19 @@ function GetLandTileBlock(landtile)
   return "";
 endfunction
 
-function IsHousePlacementBlockedByRegionType(housetype, where, region_type)
-  var bounds := GetHouseFootprintBounds(housetype, where.x, where.y);
-  if(!bounds)
-    return 0;
-  endif
-
+// Every city and dungeon that touches the box, as { x1, y1, x2, y2, message }, cities first.
+function ListBlockedHouseRegions(x1, y1, x2, y2, realm)
+  var cities := {};
   var regions_cfg := ReadConfigFile("::regions/regions");
   if(!regions_cfg)
-    return 0;
+    return cities;
   endif
 
+  var dungeons := {};
   var keys := GetConfigStringKeys(regions_cfg);
   var region;
   var range;
-  var x1 := bounds[1];
-  var y1 := bounds[2];
-  var x2 := bounds[3];
-  var y2 := bounds[4];
+  var region_type;
 
   foreach key in keys
     region := FindConfigElem(regions_cfg, key);
@@ -114,12 +119,13 @@ function IsHousePlacementBlockedByRegionType(housetype, where, region_type)
       continue;
     endif
 
-    if(Lower(GetConfigString(region, "Type")) != Lower(region_type))
+    region_type := Lower(GetConfigString(region, "Type"));
+    if((region_type != "city") && (region_type != "dungeon"))
       continue;
     endif
 
     var region_realm := Lower(GetConfigString(region, "Realm"));
-    if(len(region_realm) && (region_realm != Lower(where.realm)))
+    if(len(region_realm) && (region_realm != Lower(realm)))
       continue;
     endif
 
@@ -134,26 +140,39 @@ function IsHousePlacementBlockedByRegionType(housetype, where, region_type)
     var ry2 := CInt(range[4]);
 
     if((x1 <= rx2) && (x2 >= rx1) && (y1 <= ry2) && (y2 >= ry1))
-      return 1;
+      if(region_type == "city")
+        cities.append({rx1, ry1, rx2, ry2, "You can't build in cities."});
+      else
+        dungeons.append({rx1, ry1, rx2, ry2, "You can't build in dungeons."});
+      endif
     endif
   endforeach
 
-  return 0;
+  foreach dungeon_box in dungeons
+    cities.append(dungeon_box);
+  endforeach
+  return cities;
 endfunction
 
-function IsHousePlacementBlockedByNearbySpecialObjects(where)
-  var nearby := ListObjectsInBox(where.x-25, where.y-25, where.z-25, where.x+25, where.y+25, where.z+25, where.realm);
-  foreach item in nearby
-    if(item.objtype == 0xa3c8)
-      return "Anti-House Nearby.";
-    endif
-
-    if(item.objtype == 0x6200)
-      return "Dungeon teleporter nearby, no house allowed.";
-    endif
+// Every item within 25 tiles of the box that keeps houses away, at any height, as { x, y, z, message }.
+function ListHouseBlockingThings(x1, y1, x2, y2, realm)
+  var found := {};
+  // The engine refuses a box that starts below 0.
+  var from_x := x1 - 25;
+  if(from_x < 0)
+    from_x := 0;
+  endif
+  var from_y := y1 - 25;
+  if(from_y < 0)
+    from_y := 0;
+  endif
+  foreach item in ListItemsInBoxOfObjType(0xa3c8, from_x, from_y, -128, x2+25, y2+25, 127, realm)
+    found.append({item.x, item.y, item.z, "Anti-House Nearby."});
   endforeach
-
-  return "";
+  foreach item in ListItemsInBoxOfObjType(0x6200, from_x, from_y, -128, x2+25, y2+25, 127, realm)
+    found.append({item.x, item.y, item.z, "Dungeon teleporter nearby, no house allowed."});
+  endforeach
+  return found;
 endfunction
 
 function GetHouseFootprintBounds(housetype, x, y)

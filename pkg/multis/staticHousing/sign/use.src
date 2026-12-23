@@ -7,6 +7,7 @@ use cfgfile;
 include ":keys:key";
 include ":containers:storageAreas";
 include ":currency:currency";
+include ":currency:cheque";
 include ":mdgumps:yesNo";
 include "include/housing";
 include "include/housesigngump";
@@ -124,20 +125,20 @@ function ShowHouseSignGump(who, sign, owner_name, decay_display, lockdowns, secu
 	GFAddButton( gump, 430,308,247,248, GF_CLOSE_BTN,0);
 
 	GFPage(gump, 1);
-	GFTextLine( gump, 135, 95, 2020, "Owned by:");
-	GFTextLine( gump, 220, 95, 2590, owner_name);
-	GFTextLine( gump, 135, 118, 2020, "House Type:");
-	GFTextLine( gump, 220, 118, 2590, "Static House");
-	GFTextLine( gump, 135, 141, 2020, "House Decays At:");
-	GFTextLine( gump, 250, 141, 2590, decay_display);
-	GFTextLine( gump, 135, 164, 2020, "Remaining lockdowns:");
-	GFTextLine( gump, 370, 164, 2590, CStr(lockdowns));
-	GFTextLine( gump, 135, 187, 2020, "Remaining secures:");
-	GFTextLine( gump, 370, 187, 2590, CStr(secures));
-	GFTextLine( gump, 135, 210, 2020, "Number of Omega Cache containers:");
-	GFTextLine( gump, 370, 210, 2590, GetOmegaCacheCountDisplay(sign));
-	GFTextLine( gump, 135, 233, 2020, "Number of Teleporters:");
-	GFTextLine( gump, 370, 233, 2590, GetTeleporterCountDisplay(sign));
+	GFTextLine( gump, 135, 95, 3417, "Owned by:");
+	GFTextLine( gump, 220, 95, 3679, owner_name);
+	GFTextLine( gump, 135, 118, 3417, "House Type:");
+	GFTextLine( gump, 220, 118, 3679, "Static House");
+	GFTextLine( gump, 135, 141, 3417, "House Decays At:");
+	GFTextLine( gump, 250, 141, 3679, decay_display);
+	GFTextLine( gump, 135, 164, 3417, "Remaining lockdowns:");
+	GFTextLine( gump, 370, 164, 3679, CStr(lockdowns));
+	GFTextLine( gump, 135, 187, 3417, "Remaining secures:");
+	GFTextLine( gump, 370, 187, 3679, CStr(secures));
+	GFTextLine( gump, 135, 210, 3417, "Number of Omega Cache containers:");
+	GFTextLine( gump, 370, 210, 3679, GetOmegaCacheCountDisplay(sign));
+	GFTextLine( gump, 135, 233, 3417, "Number of Teleporters:");
+	GFTextLine( gump, 370, 233, 3679, GetTeleporterCountDisplay(sign));
 
 	GFPage(gump, 2);
 	GFTextLine( gump, 155, 95, 2302, "Manage house friends");
@@ -322,7 +323,7 @@ sign := sgn;
 		// If not does he have enough gold in the bank plus the gold in his pack?
 		// If so spend all the gold in his bank and the difference in his pack.
 		// Else tell him he's sore out of luck.
-		if (!who.spendgold (price))
+		if (!GoldCheque_Pay (who, CInt(price))) // 2026-12-23: cheques in the backpack too
 			SendSysMessage(who, "You don't have enough money in your backpack to buy it.", 1, 33);
 			SendSysMessage(who, "Checking your bank box...", color := 56);
 			// 2026-09-22: the Sleep(2) that sat here was the one yield inside the
@@ -481,7 +482,7 @@ sign := sgn;
 					SendSysMessageCL(who, 1042023, color := 33);
 				elseif((len(newname) > 20))
 					SendSysMessage(who, "House sign names may not be longer than 20 characters.", color := 33);
-				else
+				elseif(HouseSign_StillAllowed(sign, who)) // 2026-12-21 (review)
 					SetObjProperty(sign, "signname", newname);
 					STH_UpdateSignName(sign);
 				endif
@@ -502,6 +503,8 @@ sign := sgn;
 				if(sign.IsOwner(who) || (who.cmdlevel > 2)) // 2026-10-09: same account counts
 					SHDebug("Action relinquish by " + who.name + " sign=" + sign.serial);
 					RelinquishHouse(sign, who);
+				else
+					HouseSign_OwnerOnly(sign, who); // 2026-12-23
 				endif
 			default:
 				SHDebug("Unhandled manage action result=" + result[0] + " who=" + who.name + " sign=" + sign.serial);
@@ -535,6 +538,9 @@ function DeleteFriend(hsign, who)
 	if(retval1[0] > 2 && retval1[0] <= 22)
 		returncheck := retval1[0] - 2;
 		friendcheck := newlist[returncheck];
+		if(!HouseSign_StillAllowed(hsign, who)) // 2026-12-21 (review)
+			return 0;
+		endif
 		var unfriended := SystemFindObjectBySerial(friendcheck);
 		if(!unfriended)
 			unfriended := SystemFindObjectBySerial(friendcheck, SYSFIND_SEARCH_OFFLINE_MOBILES);
@@ -595,6 +601,9 @@ function DeleteBan(hsign, who)
 	if(retval1[0] > 2 && retval1[0] <= 22)
 		returncheck := retval1[0] - 2;
 		bancheck := newlist[returncheck];
+		if(!HouseSign_StillAllowed(hsign, who)) // 2026-12-21 (review)
+			return 0;
+		endif
 		var unbanned := SystemFindObjectBySerial(bancheck);
 		if(!unbanned)
 			unbanned := SystemFindObjectBySerial(bancheck, SYSFIND_SEARCH_OFFLINE_MOBILES);
@@ -658,6 +667,9 @@ function DeleteCoowner(hsign, who)
 	if(retvalue[0] > 2 && retvalue[0] <= 22)
 		returncheck := retvalue[0] - 2;
 		cocheck := newlist[returncheck];
+		if(!HouseSign_StillAllowed(hsign, who)) // 2026-12-21 (review)
+			return 0;
+		endif
 		var uncoowner := SystemFindObjectBySerial(cocheck);
 		if(!uncoowner)
 			uncoowner := SystemFindObjectBySerial(cocheck, SYSFIND_SEARCH_OFFLINE_MOBILES);
@@ -762,6 +774,9 @@ function ToggleCoOwnerStatus(sign, who)
 		SendSysMessage(who, "That cannot be added to house lists.", color := 33);
 		return;
 	endif
+	if(!HouseSign_StillAllowed(sign, who)) // 2026-12-21 (review)
+		return;
+	endif
 	if(sign.IsOwner(targetchr)) // 2026-10-09: same account counts as the owner
 		SendSysMessage(who, "You cannot modify the house owner.", color := 33);
 		return;
@@ -774,6 +789,9 @@ function ToggleCoOwnerStatus(sign, who)
 			SendSysMessage(who, "Could not remove that co-owner.", color := 33);
 		endif
 	else
+		if(!HouseSign_MayBeListed(sign, who, targetchr)) // 2026-12-23
+			return;
+		endif
 		if(!sign.IsAFriend(targetchr))
 			var addres := sign.AddFriend(targetchr);
 			if(addres == -1)
@@ -806,6 +824,9 @@ function ToggleHousePermission(sign, who, perm_key, label)
 	endif
 	if(!targetchr.isa(POLCLASS_MOBILE))
 		SendSysMessage(who, "That cannot be modified.", color := 33);
+		return;
+	endif
+	if(!HouseSign_StillAllowed(sign, who)) // 2026-12-21 (review)
 		return;
 	endif
 	if(sign.IsOwner(targetchr)) // 2026-10-09: same account counts as the owner
@@ -1031,6 +1052,9 @@ function StaticHouseFunctionRemoveOmegaCache(sign, who)
 		SendSysMessageCL(who, 1042023, color := 33);
 		return;
 	endif
+	if(!HouseSign_StillAllowed(sign, who)) // 2026-12-21 (review)
+		return;
+	endif
 
 	// Avoid destroycache.src's non-empty block re-triggering on a manual,
 	// already-confirmed-empty removal.
@@ -1167,7 +1191,12 @@ function Eject(who)
 	var targ := Target(who, TGTOPT_NOCHECK_LOS);
 	if(!targ)
 		SendSysMessage(who, "Canceled.", 3, 40);
-	elseif(!targ.isa(POLCLASS_MOBILE))
+		return;
+	endif
+	if(!HouseSign_StillAllowed(sign, who, "eject")) // 2026-12-21 (review)
+		return;
+	endif
+	if(!targ.isa(POLCLASS_MOBILE))
 		SendSysMessage(who, "You may only eject mobiles.", 3, 40);
 	elseif(targ.cmdlevel)
 		SendSysMessage(who, "You cannot eject staff!", 3, 40);
@@ -1256,6 +1285,9 @@ function ChangeLocks(sign, byref who)
 		SendSysMessage(who, "Cancelled.", 1, 33);
 		return 0;
 	endif
+	if(!HouseSign_StillAllowed(sign, who)) // 2026-12-21 (review)
+		return 0;
+	endif
 	if(newkey.IsKey() && !newkey.IsKeyring())
 		if(newkey.GetLockId())
 			SendSysMessage(who, "That is not a blank key.", color := 33);
@@ -1331,12 +1363,18 @@ function AddFriend( sign, who )
 		SendSysMessage(who, "That character shares the owner's account and already has full owner rights.", color := 33);
 		return 0;
 	endif
+	if(!HouseSign_MayBeListed(sign, who, targetchr)) // 2026-12-23
+		return 0;
+	endif
 	if(sign.IsACoOwner(targetchr))
 		if (!YesNo(who, targetchr.name + " is a co-owner. Are you sure?"))
 			SendSysMessageCL(who, 1042023, color := 33); // Cancelled.
 			return 0;
 		endif
 		removecoown := 1;
+	endif
+	if(!HouseSign_StillAllowed(sign, who)) // 2026-12-21 (review): after the target and the question
+		return 0;
 	endif
 	var test := sign.AddFriend(targetchr);
 	if (!test)
@@ -1372,34 +1410,51 @@ function addenemy( sign, who )
 	elseif(targetchr.cmdlevel >= 2)
 		SendSysMessage(who, "You cannot ban staff!", 3, 33);
 		return 0;
+	endif
+	// 2026-12-21 (review): a co-owner stands on the friend list too, and only the friend half was taken away, so a
+	// banned co-owner kept every right. Both go now, and a friend with the ban permission can't ban a co-owner.
+	if(sign.IsACoOwner(targetchr))
+		if(!sign.IsFullHouseManager(who))
+			SendSysMessage(who, "Only the owner or a co-owner can ban a co-owner.", color := 33);
+			return 0;
+		endif
+		if (!YesNo(who, targetchr.name + " is a co-owner. Are you sure?"))
+			SendSysMessageCL(who, 1042023, color := 33); // Cancelled.
+			return 0;
+		endif
+		removecoown := 1;
+		removefrnd := 1;
 	elseif(sign.IsAFriend(targetchr))
 		if (!YesNo(who, targetchr.name + " is a friend. Are you sure?"))
 			SendSysMessageCL(who, 1042023, color := 33); // Cancelled.
 			return 0;
-		else
-			removefrnd := 1;
 		endif
-	elseif(sign.IsACoOwner(targetchr))
-		if (!YesNo(who, targetchr.name + " is a co-owner. Are you sure?"))
-			SendSysMessageCL(who, 1042023, color := 33); // Cancelled.
-			return 0;
-		else
-			removecoown := 1;
-		endif
+		removefrnd := 1;
+	endif
+	// 2026-12-21 (review): asked again, after the target and the question. Without a perm key: only a manager takes a co-owner off.
+	var ban_perm := "ban";
+	if(removecoown)
+		ban_perm := "";
+	endif
+	if(!HouseSign_StillAllowed(sign, who, ban_perm))
+		return 0;
 	endif
 	var test := sign.AddBan(targetchr);
 	if(test == -1)
 		SendSysMessageCL(who, 1149994, color := 33); // Your ban list is full!
 		SendSysMessage(who, "You need to remove a ban before you can ban " + targetchr.name + ".", color := 33);
 		return 0;
-	elseif(!test)
-		SendSysMessageCL(who, 501356, color := 33);	// This person is already banned!
-		return 0;
 	endif
+	// Before the "already banned" answer, so banning again repairs somebody who was left a banned co-owner.
 	if(removefrnd)
 		sign.RemoveFriend(targetchr);
-	elseif(removecoown)
+	endif
+	if(removecoown)
 		sign.RemoveCoOwner(targetchr);
+	endif
+	if(!test)
+		SendSysMessageCL(who, 501356, color := 33);	// This person is already banned!
+		return 0;
 	endif
 	SendSysMessageCL(who, 1042839, CAscZ(targetchr.name), color := 66); // ~1_PLAYER_NAME~ has been banned from this house.
 	// 2026-12-15: only moved when inside. It pulled people in from the street, and a
@@ -1414,7 +1469,6 @@ endfunction
 
 function addcoowner( sign, who )
 
-	var removeban := 0;
 	SendSysMessageCL(who, 501328, color := 88); // Target the person you wish to name a co-owner of your household.
 	var targetchr := Target(who);
 	if(!targetchr)
@@ -1429,15 +1483,12 @@ function addcoowner( sign, who )
 	elseif(!targetchr.acct)
 		SendSysMessageCL(who, 501362, color := 33); // That can't be a co-owner of the house.
 		return 0;
+	elseif(!HouseSign_StillAllowed(sign, who)) // 2026-12-21 (review)
+		return 0;
+	elseif(!HouseSign_MayBeListed(sign, who, targetchr)) // 2026-12-23: refused, like a friend; it offered to lift the ban
+		return 0;
 	elseif(sign.IsAFriend(targetchr))
 		sign.RemoveFriend(targetchr);
-	elseif(sign.IsBanned(targetchr))
-		if (!YesNo(who, targetchr.name + " is on your ban list. Are you sure?"))
-			SendSysMessageCL(who, 1042023, color := 33); // Cancelled.
-			return 0;
-		else
-			removeban := 1;
-		endif
 	endif
 	var test := sign.AddCoOwner(targetchr);
 	if(test == -1)
@@ -1447,9 +1498,6 @@ function addcoowner( sign, who )
 	elseif(!test)
 		SendSysMessageCL(who, 501369, color := 33);	// This person is already on your co-owner list!
 		return 0;
-	endif
-	if(removeban)
-		sign.RemoveBan(targetchr);
 	endif
 	SendSysMessage(who, targetchr.name + " is now a co-owner of this house.", color := 66);
 	SendSysMessageCL(targetchr, 501343, color := 88); // You have been made a co-owner of this house.

@@ -62,6 +62,16 @@ var circle := 3;
 		SendSysMessage(caster, "That object is already locked.");
 		return 0;
 	endif
+	// 2026-12-21 (review): not a container someone else wears or has in their pack.
+	// The walk ends at the wearer (a mobile), or at nothing for a container on the ground.
+	var holder := cast_on.container;
+	while( holder.isa( POLCLASS_CONTAINER ) )
+		holder := holder.container;
+	endwhile
+	if( holder.serial and holder.serial != caster.serial )
+		SendSysMessage(caster, "That belongs to someone else!");
+		return 0;
+	endif
 	if( GetObjProperty( cast_on, PROPID_CHEST_SPAWNPOINT_CHEST ) )
 		SendSysMessage(caster,"That cannot be locked with this spell!");
 		return 0;

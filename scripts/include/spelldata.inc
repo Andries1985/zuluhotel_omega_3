@@ -114,44 +114,7 @@ const ERROR_MSG_WRONG_EQUIPMENT		:= "Your hands must be free to cast spells.";
 // needs no extra include. Returns 1 when the damage must NOT be applied.
 function IsSpellPvPBlockedByArea( caster, cast_on )
 
-	if( caster.cmdlevel )
-		return 0;
-	endif
-	if( !cast_on.isa(POLCLASS_MOBILE) )
-		return 0;
-	endif
-	if( cast_on.isa(POLCLASS_NPC) )
-		return 0;
-	endif
-	if( cast_on == caster )
-		return 0;
-	endif
-
-	// An NPC caster only counts as player-caused when a player owns it.
-	if( caster.isa(POLCLASS_NPC) )
-		var pet_owner := caster.master;
-		if( !pet_owner )
-			return 0;
-		endif
-		if( pet_owner.isa(POLCLASS_NPC) )
-			return 0;
-		endif
-	endif
-
-	if( GetObjProperty(caster, "NOPKAREA") )
-		return 1;
-	endif
-	if( GetObjProperty(cast_on, "NOPKAREA") )
-		return 1;
-	endif
-	if( GetObjProperty(caster, "InSafeArea") )
-		return 1;
-	endif
-	if( GetObjProperty(cast_on, "InSafeArea") )
-		return 1;
-	endif
-
-	return 0;
+	return PvpBlockedByArea( caster, cast_on );	// 2026-12-22: one rule with the blows (include/damages.inc)
 
 endfunction
 
@@ -161,9 +124,8 @@ function ApplyElementalDamage( caster, cast_on, circle, dmg, element )
 	if(caster.dead) return; endif
 	if(cast_on.dead) return; endif
 	if(cast_on.hidden) return; endif
-	var noPKatk := GetObjProperty(caster, "NOPKAREA");
-	var noPKdef := GetObjProperty(cast_on, "NOPKAREA");
-	if((!caster.cmdlevel && cast_on.isa(POLCLASS_MOBILE) && !cast_on.isa(POLCLASS_NPC) && cast_on != caster) && (!caster.isa(POLCLASS_NPC) || (caster.master && !caster.master.isa(POLCLASS_NPC))) && (noPKatk || noPKdef))
+	// 2026-12-22: safe areas too (somebody inside, who can't be hurt, could cast at people outside)
+	if( IsSpellPvPBlockedByArea( caster, cast_on ) )
 		return;
 	endif
 
@@ -194,9 +156,8 @@ function ApplyElementalDamageNoResist( on_who, by_who, dmg, element )
 	if(by_who.dead) return; endif
 	if(on_who.dead) return; endif
 	if(on_who.hidden) return; endif
-	var noPKatk := GetObjProperty(by_who, "NOPKAREA");
-	var noPKdef := GetObjProperty(on_who, "NOPKAREA");
-	if((!by_who.cmdlevel && on_who.isa(POLCLASS_MOBILE) && !on_who.isa(POLCLASS_NPC) && on_who != by_who) && (!by_who.isa(POLCLASS_NPC) || (by_who.master && !by_who.master.isa(POLCLASS_NPC))) && (noPKatk || noPKdef))
+	// 2026-12-22: safe areas too (somebody inside, who can't be hurt, could cast at people outside)
+	if( IsSpellPvPBlockedByArea( by_who, on_who ) )
 		return;
 	endif
 
@@ -223,9 +184,8 @@ function ApplyPlanarDamage( caster, cast_on, circle, dmg, plane )
 	if(caster.dead) return; endif
 	if(cast_on.dead) return; endif
 	if(cast_on.hidden) return; endif
-	var noPKatk := GetObjProperty(caster, "NOPKAREA");
-	var noPKdef := GetObjProperty(cast_on, "NOPKAREA");
-	if((!caster.cmdlevel && cast_on.isa(POLCLASS_MOBILE) && !cast_on.isa(POLCLASS_NPC) && cast_on != caster) && (!caster.isa(POLCLASS_NPC) || (caster.master && !caster.master.isa(POLCLASS_NPC))) && (noPKatk || noPKdef))
+	// 2026-12-22: safe areas too (somebody inside, who can't be hurt, could cast at people outside)
+	if( IsSpellPvPBlockedByArea( caster, cast_on ) )
 		return;
 	endif
 
@@ -269,9 +229,9 @@ function CalcSpellDamage( caster, cast_on, circle, area_spell := SINGLE_TARGET_S
 	if(caster.dead) return 0; endif
 	if(cast_on.dead) return 0; endif
 	if(cast_on.hidden) return 0; endif
-	var noPKatk := GetObjProperty(caster, "NOPKAREA");
-	var noPKdef := GetObjProperty(cast_on, "NOPKAREA");
-	if((!caster.cmdlevel && cast_on.isa(POLCLASS_MOBILE) && !cast_on.isa(POLCLASS_NPC) && cast_on != caster) && (noPKatk || noPKdef))
+	// 2026-12-21 (review): monsters are let through as in ApplyElementalDamage; their spells did nothing to players in a No-PK area
+	// 2026-12-22: safe areas too (somebody inside, who can't be hurt, could cast at people outside)
+	if( IsSpellPvPBlockedByArea( caster, cast_on ) )
 		return 0;
 	endif
 
@@ -337,9 +297,10 @@ function can_cast( me, circle )
 		return 0;
 	endif
 
-	// 2026-09-22: a wand cast (magicwands.src sets #WandCast for 30 s) skips the
-	// circle limit: classic wands, any character, the charge is the cost.
-	if( CInt( GetObjProperty( me, "#WandCast" ) ) >= ReadGameClock() )
+	// 2026-09-22: a wand cast skips the circle limit: classic wands, any character, the charge is the cost.
+	// 2026-12-21 (review): only the wand's own spell. #WandCast holds the process id of that spell's script (magicwands.src);
+	// it was a 30 second pass that let any book spell through as well.
+	if( CInt( GetObjProperty( me, "#WandCast" ) ) == GetPid() )
 		return 1;
 	endif
 
@@ -622,8 +583,14 @@ function GetMagicEfficiencyPenalty( who )
 
 	if( who.npctemplate ) return 0; endif
 
+	// 2026-12-21 (review): the list was built again for every worn item, for everybody
+	var mage_gear := {};
+	if( GetObjProperty( who , CLASSEID_MAGE ) )
+		mage_gear := ByPassForMages( CLASSEID_MAGE );
+	endif
+
 	foreach item in ListEquippedItems( who )
-		if(GetObjProperty( who , CLASSEID_MAGE ) && item.graphic in ByPassForMages(CLASSEID_MAGE))
+		if( item.graphic in mage_gear )
 		elseif( GetObjProperty( item , "MagicPenalty" ) )
 			penalty := penalty + GetObjProperty( item , "MagicPenalty" );
 		endif
@@ -1283,6 +1250,16 @@ function TryToCast( caster, spell, anim := ANIM_CAST_DIR )
 		return 0;
 	endif
 
+	// 2026-12-22: silenced for a few seconds by a gargoyle Court Mage (gargoyleabilities.inc, silence)
+	if( ReadGameClock() < CInt( GetObjProperty( caster, "#Silenced" ) ) )
+		SendSysMessage( caster, "You are silenced and cannot speak the words." );
+		return 0;
+	endif
+	// 2026-12-22: somebody is listening (#Hush): Ishtass (:orcs:thehush) and the Buried King (:orcs:ordanord) hear a spell begin
+	if( ReadGameClock() <= CInt( GetObjProperty( caster, "#Hush" ) ) )
+		SetObjProperty( caster, "#HushHeard", ReadGameClock() );
+	endif
+
 	//Variables declaration and initialisation
 	var conf	 := ReadConfigFile( ":*:spells" );
 	var elem	 := FindConfigElem( conf, spell );
@@ -1302,6 +1279,13 @@ function TryToCast( caster, spell, anim := ANIM_CAST_DIR )
 			options := "";
 		endif
 	else
+		// 2026-12-22: a Magery scroll over the class's circle limit is refused here, with the options still set, so
+		// the scroll is kept (ScrollSpellReachedCast). The spell's own check, the same one, only comes after TryToCast.
+		if( FindOption( options, CASTINGOPT_USE_SCROLL ) and spell <= 64 )
+			if( !can_cast( caster, circ ) )
+				return 0;
+			endif
+		endif
 		EraseObjProperty( caster, CASTINGOPT_PROP_NAME );
 	endif
 	
@@ -1510,13 +1494,18 @@ endfunction
 
 function SmartAoE( caster, victims)
 
+	// 2026-12-21 (review): field tiles call this every second or so, mostly with nobody in them
+	if( !victims.Size() )
+		return victims;
+	endif
+
 	// 2026-10-25: NPC casters follow the monster-side / player-side rules in NpcSmartAoE (ZH2.5 1.1.5 port)
 	if( caster.isa(POLCLASS_NPC) )
 		return NpcSmartAoE( caster, victims );
 	endif
 
 	var caster_RPer := GetObjProperty(caster, "IsRPer");
-	var caster_noPK := GetObjProperty(caster, "NOPKAREA");
+	var caster_noPK := PvpOffAt( caster );	// 2026-12-22: safe areas too
 	var caster_CW := GetObjProperty(caster, "cwarring");
 	var caster_CWcolor := GetObjProperty(caster,"cwcolor");
 	var to_remove := {};
@@ -1528,7 +1517,7 @@ function SmartAoE( caster, victims)
 	endif
 	for(i:=1; i<=victims.Size(); i:=i+1)
 		var victim_RPer := GetObjProperty(victims[i], "IsRPer" );
-		var victim_noPK := GetObjProperty(victims[i], "NOPKAREA");
+		var victim_noPK := PvpOffAt( victims[i] );
 		var victim_CWcolor := GetObjProperty(victims[i],"cwcolor");
 		var same_faction := caster_RPer == victim_RPer;
 		var same_CWcolor := 0;
@@ -1768,7 +1757,7 @@ function NpcPetCanHitPlayer( master, victim )
 		same_CWcolor := GetObjProperty( victim, "cwcolor" ) == GetObjProperty( master, "cwcolor" );
 	endif
 
-	if( GetObjProperty( master, "NOPKAREA" ) || GetObjProperty( victim, "NOPKAREA" ) || !same_faction || same_CWcolor )
+	if( PvpOffAt( master ) || PvpOffAt( victim ) || !same_faction || same_CWcolor )
 		return 0;
 	endif
 
@@ -1786,24 +1775,31 @@ function NpcSmartAoE( caster, victims )
 			continue;
 		endif
 		var bystander := IsBystanderNpc( victim );	// 2026-10-25: looked up once per victim
-		if( bystander || IsInSafeArea( victim ) )
+		if( bystander )
 			continue;
 		endif
 
+		// 2026-12-21 (review): the area lookup comes last, only for those the rules below would hit
+		var can_hit := 0;
 		if( !master )
 			// A monster hits players and pets, never other monsters or its own side's minions
 			if( !IsMonsterSide( victim, bystander ) )
-				kept.append( victim );
+				can_hit := 1;
 			endif
 		elseif( victim.isa(POLCLASS_NPC) )
 			// A pet hits monsters and other players' pets, not its master's or his party's pets
 			if( !victim.master )
-				kept.append( victim );
+				can_hit := 1;
 			elseif( victim.master != master && !(master.party && victim.master.party == master.party) )
-				kept.append( victim );
+				can_hit := 1;
 			endif
 		elseif( victim.serial != master.serial && NpcPetCanHitPlayer( master, victim ) )
-			kept.append( victim );
+			can_hit := 1;
+		endif
+		if( can_hit )
+			if( !IsInSafeArea( victim ) )
+				kept.append( victim );
+			endif
 		endif
 	endforeach
 
@@ -1843,7 +1839,7 @@ endfunction
 function SmartAoEPartyAgnostic( caster, victims)
 
 	var caster_RPer := GetObjProperty(caster, "IsRPer");
-	var caster_noPK := GetObjProperty(caster, "NOPKAREA");
+	var caster_noPK := PvpOffAt( caster );	// 2026-12-22: safe areas too
 	var caster_CW := GetObjProperty(caster, "cwarring");
 	var caster_CWcolor := GetObjProperty(caster,"cwcolor");
 	var to_remove := {};
@@ -1855,7 +1851,7 @@ function SmartAoEPartyAgnostic( caster, victims)
 	endif
 	for(i:=1; i<=victims.Size(); i:=i+1)
 		var victim_RPer := GetObjProperty(victims[i], "IsRPer" );
-		var victim_noPK := GetObjProperty(victims[i], "NOPKAREA");
+		var victim_noPK := PvpOffAt( victims[i] );
 		var victim_CWcolor := GetObjProperty(victims[i],"cwcolor");
 		var same_faction := caster_RPer == victim_RPer;
 		var same_CWcolor := 0;
@@ -1943,8 +1939,11 @@ endfunction
 // Returns 1 when TryToCast took the options, 0 when the spell script ended without reaching it.
 function ScrollSpellReachedCast( who, spell_process )
 
+	// 2026-12-22: a script that has ended has no pid any more, which logged an error for every refused scroll: read it first.
+	var spell_pid := spell_process.pid;
+
 	while( GetObjProperty( who, CASTINGOPT_PROP_NAME ) )
-		if( !GetProcess( spell_process.pid ) )
+		if( !GetProcess( spell_pid ) )
 			return 0;
 		endif
 		SleepMS( 50 );

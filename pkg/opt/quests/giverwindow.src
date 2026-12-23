@@ -1,0 +1,21 @@
+// 2026-12-21 (review): a quest giver's window for one player. Started by OpenQuestGiverWindow
+// (questnpcgump.inc), so that one player's open window no longer keeps the giver from everyone else.
+use uo;
+use os;
+use npc;	// TurnToward in questnpcgump.inc
+
+include "include/attributes";	// GetEffectiveSkill for queststate.inc
+include ":quests:questnpcgump";
+
+program quest_giver_window(params)
+
+	var npc := params[1];
+	var who := params[2];
+	if(!npc || !who)
+		return 0;
+	endif
+
+	ShowQuestGiverGump(npc, who);
+	return 1;
+
+endprogram

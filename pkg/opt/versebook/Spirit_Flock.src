@@ -17,7 +17,7 @@ var FLOCK_AMOUNT := 4;
 var SUMMON_LOOP := 3;
 
 const GFX_EFFECT := 14089;
-const GFX_COLOUR := 1463;
+const GFX_COLOUR := 3253;
 const SOUND_EFFECT := 0x216;
 
 var base_dex;
@@ -136,7 +136,7 @@ function SummonSpiritFlock(who)
 
 		repeat
 
-			override.+color := 1473;
+			override.+color := 3166;
 			override.+name := "spirit of the goat";
 			override.+script := ":versebook:ai_spirit_flock";
 			override.+use_adjustments := 1;

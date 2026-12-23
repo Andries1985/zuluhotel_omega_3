@@ -20,6 +20,7 @@ include "include/constants/propids";
 include "include/packets";
 include ":areas:include/areafunctions";
 include ":adminpanel:include/adminpanel";
+include "include/racebody";	// 2026-12-19: RB_GhostOf, the ghost of the real body
 
 program chrdeath(corpse,ghost) 
 
@@ -262,8 +263,14 @@ program chrdeath(corpse,ghost)
 		RemoveCamouflage( ghost );
 	endif
 
-	if( ghost.dead and (ghost.graphic != 0x192) and (ghost.graphic != 0x193) )
-	  	ghost.graphic := 402 + Cint(ghost.gender);
+	// 2026-12-19: the ghost of the real body (elf ghost 607/608 for an elf), not always the human one: the engine brings
+	// a human ghost back with the human body. A monster form or staff body still gets the human ghost.
+	var ghost_body := RB_GhostOf( ghost.trueobjtype );
+	if( !ghost_body )
+		ghost_body := 402 + CInt( ghost.gender );
+	endif
+	if( ghost.dead and ghost.graphic != ghost_body )
+		ghost.graphic := ghost_body;
 	endif
 
 

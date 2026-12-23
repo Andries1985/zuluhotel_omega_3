@@ -36,8 +36,6 @@ include "ai/main/sleepmode";
 const HALT_THRESHOLD := 8; // how close before he attacks?
 
 var runaway := 0;
-var najs := 0;
-var najs2 := 0;
 var thecritter;
 
 program KillPlayers()
@@ -143,6 +141,7 @@ function CloseDistance( opponent )
 			var choice := Random (4) + 1;
 			if (choice == 1)
 				EraseObjProperty(me,"lastnolos");
+				SetObjProperty( me, "#QuickStart", ReadGameClock() );	// 2026-12-21 (review): the setup is done already, a short start will do (ai/setup/modsetup.inc)
 				RestartScript(me);
 			elseif (choice == 2)
 				runaround := 0;
@@ -163,7 +162,9 @@ function CloseDistance( opponent )
 			return 2;
 		else
 			if(Gethp(me) <= Getmaxhp(me)/10*8)
-				if(najs == 0)
+				// 2026-12-21 (review): each wave comes once per boss, kept on the boss itself; a script variable forgot it with every restart of this AI
+				if( !GetObjProperty( me, "SumWave80" ) )
+				SetObjProperty( me, "SumWave80", 1 );
 				//undre raden
 				thecritter := CreateNPCfromTemplate( "skeletalwarrior" ,me.x ,me.y ,me.z ,1 , me.realm );
 				thecritter := CreateNPCfromTemplate( "occultliche" ,me.x ,me.y ,me.z ,1 , me.realm );
@@ -177,12 +178,12 @@ function CloseDistance( opponent )
 				thecritter := CreateNPCfromTemplate( "umbralflickerminion" ,me.x ,me.y ,me.z ,1 , me.realm );
 				thecritter := CreateNPCfromTemplate( "skeletalwarrior" ,me.x ,me.y ,me.z ,1 , me.realm );
 				thecritter := CreateNPCfromTemplate( "ebonyhorror" ,me.x ,me.y ,me.z ,1 , me.realm );
-				najs := 1;
 				endif
 			endif
 
 			If(Gethp(me) <= Getmaxhp(me)/10*4)
-				if(najs2 == 0)
+				if( !GetObjProperty( me, "SumWave40" ) )	// 2026-12-21 (review): see above
+				SetObjProperty( me, "SumWave40", 1 );
 				//undre raden
 				thecritter := CreateNPCfromTemplate( "skeletalwarrior" ,me.x ,me.y ,me.z ,1 , me.realm );
 				thecritter := CreateNPCfromTemplate( "occultliche" ,me.x ,me.y ,me.z ,1 , me.realm );
@@ -195,7 +196,6 @@ function CloseDistance( opponent )
 				thecritter := CreateNPCfromTemplate( "umbralflickerminion" ,me.x ,me.y ,me.z ,1 , me.realm );
 				thecritter := CreateNPCfromTemplate( "skeletalwarrior" ,me.x ,me.y ,me.z ,1 , me.realm );
 				thecritter := CreateNPCfromTemplate( "ebonyhorror" ,me.x ,me.y ,me.z ,1 , me.realm );
-				najs2 := 1;
 				endif
 			endif
 

@@ -1,0 +1,2993 @@
+--- a/pkg/opt/spawnpoint/config/groups.cfg
++++ b/pkg/opt/spawnpoint/config/groups.cfg
+@@ -28,8 +28,10 @@ group 2
+     spawn undeadpirate1
+     spawn undeadpirate2
+     spawn wight
+-    spawn vampiress	// 2026-12-21: was Vampire1
+-    spawn vampirefledgling	// 2026-12-21: was Vampire2
++    // 2026-12-21: was Vampire1
++    spawn vampiress
++    // 2026-12-21: was Vampire2
++    spawn vampirefledgling
+     spawn patchworkskeleton
+ }
+ 
+@@ -64,7 +66,8 @@ group 6
+     spawn huntingdog
+     spawn guarddog
+     spawn pig
+-    spawn rabbit	// 2026-12-21: was Rabbit
++    // 2026-12-21: was Rabbit
++    spawn rabbit
+     spawn sheep
+     spawn sheep2
+     spawn chicken
+@@ -942,7 +945,8 @@ group 37
+     spawn ratman2
+     spawn ratman3
+     spawn blightwood
+-    spawn ironheartwarrior	// 2026-12-19: was umberhulk
++    // 2026-12-19: was umberhulk
++    spawn ironheartwarrior
+     spawn carnivorousplant
+ }
+ 
+@@ -978,7 +982,8 @@ group 39
+     spawn snoworcarcher
+     spawn iceelemental
+     spawn iceelementallord
+-    spawn iceskeleton	// 2026-12-21: was Iceskeleton
++    // 2026-12-21: was Iceskeleton
++    spawn iceskeleton
+     spawn icefiend
+     spawn frostgargoyle
+     spawn abominablesnowman
+@@ -991,7 +996,8 @@ group 39
+ # Swamp_Creatures
+ group 40
+ {
+-    spawn swampboar	// 2026-12-21: was SwampBoar
++    // 2026-12-21: was SwampBoar
++    spawn swampboar
+     spawn toad
+     spawn snake
+     spawn slime
+@@ -1326,7 +1332,8 @@ group 67
+     spawn greaterbonedaemon
+     spawn darknightcreeper
+     spawn nagaqueen
+-    spawn argoth	// 2026-12-19: was hunchback
++    // 2026-12-19: was hunchback
++    spawn argoth
+     spawn glutton
+ }
+ 
+@@ -1343,7 +1350,8 @@ group 68
+     spawn dreadhorn
+     spawn ladymelisande
+     spawn monstrousgrizzle
+-    spawn ignarr	// 2026-12-19: was hulk
++    // 2026-12-19: was hulk
++    spawn ignarr
+ }
+ 
+ # Rare_Mounts
+@@ -1603,8 +1611,10 @@ group 84
+     spawn bonemage
+     spawn bonewarlock
+     spawn wight
+-    spawn vampiress	// 2026-12-21: was Vampire1
+-    spawn vampirefledgling	// 2026-12-21: was Vampire2
++    // 2026-12-21: was Vampire1
++    spawn vampiress
++    // 2026-12-21: was Vampire2
++    spawn vampirefledgling
+     spawn umbralflicker
+     spawn slime
+     spawn snake
+@@ -1768,8 +1778,10 @@ group 92
+     spawn bonemage
+     spawn bonewarlock
+     spawn wight
+-    spawn vampiress	// 2026-12-21: was Vampire1
+-    spawn vampirefledgling	// 2026-12-21: was Vampire2
++    // 2026-12-21: was Vampire1
++    spawn vampiress
++    // 2026-12-21: was Vampire2
++    spawn vampirefledgling
+     spawn undeaddrake
+     spawn skeletaldrake
+     spawn banshee
+@@ -1815,8 +1827,10 @@ group 94
+     spawn bonemage
+     spawn bonewarlock
+     spawn wight
+-    spawn vampiress	// 2026-12-21: was Vampire1
+-    spawn vampirefledgling	// 2026-12-21: was Vampire2
++    // 2026-12-21: was Vampire1
++    spawn vampiress
++    // 2026-12-21: was Vampire2
++    spawn vampirefledgling
+     spawn blightling
+ }
+ 
+@@ -1881,7 +1895,8 @@ group 98
+     spawn snowelementallord
+     spawn iceelemental
+     spawn iceelementallord
+-    spawn iceskeleton	// 2026-12-21: was Iceskeleton
++    // 2026-12-21: was Iceskeleton
++    spawn iceskeleton
+     spawn icefiend
+     spawn frostgargoyle
+     spawn abominablesnowman
+@@ -1921,7 +1936,8 @@ group 100
+     spawn lizardmanwarlock
+     spawn lizardmandefender
+     spawn lizardmanking
+-    spawn swampboar	// 2026-12-21: was SwampBoar
++    // 2026-12-21: was SwampBoar
++    spawn swampboar
+     spawn toad
+     spawn snake
+     spawn slime
+@@ -2381,7 +2397,8 @@ group 117
+     spawn vortexsorcerer
+     spawn grat
+     spawn servantofcain
+-    spawn ironheartwarrior	// 2026-12-19: was umberhulk
++    // 2026-12-19: was umberhulk
++    spawn ironheartwarrior
+     spawn evilspellbook
+     spawn rogueknight
+     spawn earthelementallord
+@@ -2436,8 +2453,10 @@ group 119
+     spawn archangel
+     spawn nemesis
+     spawn legendaryhunter
+-    spawn laststormcrown	// 2026-12-19: was thor
+-    spawn hydrael	// 2026-12-19: was loke
++    // 2026-12-19: was thor
++    spawn laststormcrown
++    // 2026-12-19: was loke
++    spawn hydrael
+ }
+ # Ostards
+ group 120
+@@ -2627,7 +2646,8 @@ group 200
+     spawn airmaster
+     spawn summoner
+     spawn vortexsorcerer
+-    spawn ironheartwarrior	// 2026-12-19: was umberhulk
++    // 2026-12-19: was umberhulk
++    spawn ironheartwarrior
+     spawn brigandking
+     spawn brigand1
+     spawn brigandmarksmen
+@@ -2796,7 +2816,8 @@ group 204
+ {
+     spawn werewolf2
+     spawn scorpion
+-    spawn brineserpent	// 2026-12-21: was sea-serpent
++    // 2026-12-21: was sea-serpent
++    spawn brineserpent
+     spawn werewolf4
+     spawn bigwolf2
+     spawn horsewithbarding
+@@ -2815,7 +2836,8 @@ group 204
+     spawn wolf4
+     spawn horsewhitearmored
+     spawn moose
+-    spawn highlandox	// 2026-12-21: was ridableox
++    // 2026-12-21: was ridableox
++    spawn highlandox
+     spawn ridablewolf
+     spawn eagle2
+     spawn cat3
+@@ -2848,8 +2870,10 @@ group 204
+     spawn lizard
+     spawn smegol_fish
+     spawn bat3
+-    spawn albinobat	// 2026-12-21: was albino_bat
+-    spawn goldencobra	// 2026-12-21: was golden_snake
++    // 2026-12-21: was albino_bat
++    spawn albinobat
++    // 2026-12-21: was golden_snake
++    spawn goldencobra
+     spawn tiny_orc
+     spawn sealion
+     spawn archeopteryx
+--- a/pkg/opt/areaspawner/config/areagroups.cfg
++++ b/pkg/opt/areaspawner/config/areagroups.cfg
+@@ -1825,7 +1825,8 @@ group 610
+     spawn jungleparrot
+     spawn parrot
+     spawn penguin
+-    spawn rabbit	// 2026-12-21: was Rabbit
++    // 2026-12-21: was Rabbit
++    spawn rabbit
+     spawn rabbit2
+     spawn rat
+     spawn rat2
+@@ -2713,7 +2714,8 @@ group 850
+ group 851
+ {
+     label Beasts_Warband
+-    spawn swampboar	// 2026-12-21: was SwampBoar
++    // 2026-12-21: was SwampBoar
++    spawn swampboar
+     spawn hildisvini
+     spawn bat3
+     spawn albinobat
+@@ -3131,7 +3133,8 @@ group 1602
+     spawn skeletonaxe
+     spawn skeletalarcher
+     spawn skeletonprotector
+-    spawn iceskeleton	// 2026-12-21: was Iceskeleton
++    // 2026-12-21: was Iceskeleton
++    spawn iceskeleton
+     spawn flamingskeleton
+     spawn patchworkskeleton
+ }
+--- a/config/npcdesc.cfg
++++ b/config/npcdesc.cfg
+@@ -112046,7 +112046,8 @@ NpcTemplate undeadllama
+ 	CProp                       HolyProtection          s1d76-74
+ 	CProp                       PermPoisonImmunity      i3
+ 	CProp                       RangedSpit              i2
+-	CProp                       tamableAt               s1d11+144
++	// 2026-12-21 (review): the roll was 145-155; taming never asks more than 150
++	CProp                       tamableAt               s1d11+139
+ }
+ 
+ NpcTemplate deadlizard
+@@ -112494,7 +112495,8 @@ NpcTemplate undeadhorse
+ 	CProp                       FreeAction              i1
+ 	CProp                       Tricks                  scharge:18:2:8:1500:40:60
+ 	CProp                       BroodHook               i1
+-	CProp                       tamableAt               s1d11+144
++	// 2026-12-21 (review): the roll was 145-155; taming never asks more than 150
++	CProp                       tamableAt               s1d11+139
+ }
+ 
+ ///////////////////////////////////
+--- a/pkg/opt/orcs/bloodmist.src
++++ b/pkg/opt/orcs/bloodmist.src
+@@ -15,6 +15,8 @@ program bloodmist( parms )
+ 	endif
+ 	PlayStationaryEffect( bm_by.x, bm_by.y, bm_by.z, 0x3728, 10, 20, 0, bm_by.realm );
+ 	SetObjProperty( bm_by, "#SleepUntil", ReadGameClock() + bm_secs );
++	// 2026-12-21 (review): a saved mark, so a restart in the middle cannot leave it frozen and hidden for good (ai/setup/modsetup.inc clears it)
++	SetObjProperty( bm_by, "AbilityHeld", 1 );
+ 	bm_by.frozen := 1;
+ 	bm_by.hidden := 1;
+ 	Sleep( bm_secs );
+@@ -31,6 +33,7 @@ program bloodmist( parms )
+ 	endif
+ 	bm_by.hidden := 0;
+ 	bm_by.frozen := 0;
++	EraseObjProperty( bm_by, "AbilityHeld" );
+ 	PlayStationaryEffect( bm_by.x, bm_by.y, bm_by.z, 0x3728, 10, 20, 0, bm_by.realm );
+ 	if( bm_who )
+ 		if( !bm_who.dead and Distance( bm_by, bm_who ) <= 2 )
+--- a/pkg/opt/orcs/unseen.src
++++ b/pkg/opt/orcs/unseen.src
+@@ -15,6 +15,8 @@ program unseen( parms )
+ 		return 0;
+ 	endif
+ 	SetObjProperty( un_by, "#SleepUntil", ReadGameClock() + un_secs );
++	// 2026-12-21 (review): a saved mark, so a restart in the middle cannot leave it frozen and hidden for good (ai/setup/modsetup.inc clears it)
++	SetObjProperty( un_by, "AbilityHeld", 1 );
+ 	un_by.frozen := 1;
+ 	un_by.hidden := 1;
+ 	Sleep( un_secs );
+@@ -37,6 +39,7 @@ program unseen( parms )
+ 	endif
+ 	un_by.hidden := 0;
+ 	un_by.frozen := 0;
++	EraseObjProperty( un_by, "AbilityHeld" );
+ 	if( un_weak )
+ 		PrintTextAbove( un_by, "*strikes from the dark!*" );
+ 		OrcHurt( un_weak, un_by, CInt( parms[3] ), CInt( parms[4] ), "" );
+--- a/pkg/opt/orcs/hibernate.src
++++ b/pkg/opt/orcs/hibernate.src
+@@ -13,6 +13,8 @@ program hibernate( parms )
+ 	if( !hb_by )
+ 		return 0;
+ 	endif
++	// 2026-12-21 (review): a saved mark, so a restart in the middle cannot leave it frozen for good (ai/setup/modsetup.inc clears it)
++	SetObjProperty( hb_by, "AbilityHeld", 1 );
+ 	hb_by.frozen := 1;
+ 	var hb_n;
+ 	for( hb_n := 1; hb_n <= hb_secs; hb_n := hb_n + 1 )
+@@ -38,6 +40,7 @@ program hibernate( parms )
+ 		HealDamage( hb_by, CInt( GetMaxHp( hb_by ) * hb_pct / 100 ) );
+ 	endfor
+ 	hb_by.frozen := 0;
++	EraseObjProperty( hb_by, "AbilityHeld" );
+ 	return 1;
+ 
+ endprogram
+--- a/scripts/ai/setup/modsetup.inc
++++ b/scripts/ai/setup/modsetup.inc
+@@ -22,6 +22,14 @@ ApplyNameOption( modnpc );
+ // 2026-12-09: dice-string protection CProps (CProp FireProtection s1d21+99) become a rolled number, once per NPC
+ RollTemplateCProps( modnpc );
+ 
++// 2026-12-21 (review): a boss that was mid-ability (blood mist, unseen, hibernate: CProp AbilityHeld) when the shard stopped comes back
++// frozen and hidden, and the script that would undo it is gone. Its AI starting again lets it go.
++if( GetObjProperty( modnpc, "AbilityHeld" ) )
++	modnpc.frozen := 0;
++	modnpc.hidden := 0;
++	EraseObjProperty( modnpc, "AbilityHeld" );
++endif
++
+ // 2026-09-30: the BaseStrmod/BaseIntmod/BaseDexmod CProps were folded into each template's
+ // STR/INT/DEX (and RunSpeed pinned to the old DEX), so there is no stat mod to apply here any
+ // more. The engine fills HP/Mana/Stam to max itself when an NPC spawns (npc.cpp).
+--- a/pkg/opt/areaspawner/include/areaspawner.inc
++++ b/pkg/opt/areaspawner/include/areaspawner.inc
+@@ -15,6 +15,7 @@ include "include/all";	// KillMobile
+ include "include/attributes";	// GetStrength/GetDexterity/GetIntelligence/GetMaxHp/GetMaxStamina/GetMaxMana/SetBaseStrength/SetBaseDexterity/SetBaseIntelligence/VITALID_* - custom npc stat capture/apply
+ include ":attributes:npcvitals";	// SetNpcVitalOverride - custom npc max HP/Stam/Mana ceilings and HITSREGEN/MANAREGEN (2026-09-30)
+ include "include/npcdifficulty";	// GetSnoopDifficulty/GetStealDifficulty - snoopme/stealme are template fields now (2026-09-30)
++include "include/npcrollprops";	// 2026-12-21 (review): RollTemplateCProps for the scratch npc below (RandomDiceStr comes in with include/starteqp)
+ include "include/starteqp";	// MakeLoot - chest kind loot rolling, matches pkg/opt/spawnpoint's CreateSpawnPointContainer
+ include ":areas:include/areapolicy";	// pulls in :datafile:datafile for DFOpenDataFile/DFFindElement/DFGetProp
+ include ":paragon:include/paragonspawn";	// 2026-12-11: ParagonSpawnRoll (a rare spawn comes up as a Copper, Silver or Gold paragon)
+@@ -1122,6 +1123,9 @@ function GetNpcTemplateBaseStats(template)
+ 		return 0;
+ 	endif
+ 	scratch.hidden := 1;
++	// 2026-12-21 (review): its AI has not rolled the dice-string CProps yet (protections, tamableAt, provoke, snoopme...):
++	// CInt("1d16+29") is 1, which then beat the template field. Roll them here, as ai/setup/modsetup.inc would.
++	RollTemplateCProps( scratch );
+ 
+ 	// CreateNpcFromTemplate runs the scratch npc's normal AI startup just
+ 	// like any other spawn, so every CProp npcdesc.cfg sets on this template
+--- a/pkg/opt/orcs/wellofsouls.src
++++ b/pkg/opt/orcs/wellofsouls.src
+@@ -1,5 +1,5 @@
+ // wellofsouls.src -- Horance the Liche's Well of Souls (2026-12-21, Undead designer; undeadabilities.inc, word wellofsouls). The Well
+-// glows where he stood for 4 seconds. If a player stands on it (within 1 tile) when it opens, it closes; if not, every player within r of
++// glows 3 tiles from where he stood for 4 seconds. If a player stands on it (within 1 tile) when it opens, it closes; if not, every player within r of
+ // Horance loses pct% of their health and he heals by all it took. parms: array{ Horance, x, y, z, realm, r, pct }
+ 
+ use uo;
+@@ -12,6 +12,11 @@ program wellofsouls( parms )
+ 
+ 	var ws_by := parms[1], ws_x := CInt( parms[2] ), ws_y := CInt( parms[3] ), ws_z := CInt( parms[4] ), ws_realm := parms[5];
+ 	var ws_range := CInt( parms[6] ), ws_pct := CInt( parms[7] );
++	// 2026-12-21 (review): the Well opens 3 tiles from Horance, not under him: whoever fought at his side stood on it every time
++	var ws_spot := WellOfSoulsSpot( ws_x, ws_y, ws_z, ws_realm );
++	ws_x := ws_spot[1];
++	ws_y := ws_spot[2];
++	ws_z := ws_spot[3];
+ 	var ws_n;
+ 	for( ws_n := 1; ws_n <= 4; ws_n := ws_n + 1 )
+ 		PlayStationaryEffect( ws_x, ws_y, ws_z, 0x3789, 10, 30, 0, ws_realm );
+@@ -23,11 +28,14 @@ program wellofsouls( parms )
+ 	if( ws_by.dead )
+ 		return 0;
+ 	endif
+-	if( OrcReached( ws_x, ws_y, ws_z, 1, ws_realm, 0, 0 ).size() )
+-		PrintTextAbove( ws_by, "*the Well of Souls closes*" );
+-		PlaySoundEffect( ws_by, 0x01F9 );
+-		return 1;
+-	endif
++	// 2026-12-21 (review): only a player closes it; a pet standing there does not
++	foreach ws_on in OrcReached( ws_x, ws_y, ws_z, 1, ws_realm, 0, 0 )
++		if( !ws_on.isA( POLCLASS_NPC ) )
++			PrintTextAbove( ws_by, "*the Well of Souls closes*" );
++			PlaySoundEffect( ws_by, 0x01F9 );
++			return 1;
++		endif
++	endforeach
+ 	var ws_took := 0;
+ 	foreach ws_mob in OrcReached( ws_by.x, ws_by.y, ws_by.z, ws_range, ws_by.realm, 0, 0 )
+ 		var ws_amount := CInt( GetMaxHp( ws_mob ) * ws_pct / 100 );
+@@ -44,3 +52,22 @@ program wellofsouls( parms )
+ 	return 1;
+ 
+ endprogram
++
++// a walkable spot 3 tiles from where Horance stood, in a random direction he can see; his own spot if there is none
++function WellOfSoulsSpot( wo_x, wo_y, wo_z, wo_realm )
++
++	var wo_dirs := array{ array{ 3, 0 }, array{ -3, 0 }, array{ 0, 3 }, array{ 0, -3 }, array{ 2, 2 }, array{ -2, 2 }, array{ 2, -2 }, array{ -2, -2 } };
++	var wo_first := RandomInt( wo_dirs.size() );
++	var wo_i;
++	for( wo_i := 0; wo_i < wo_dirs.size(); wo_i := wo_i + 1 )
++		var wo_d := wo_dirs[( ( wo_first + wo_i ) % wo_dirs.size() ) + 1];
++		var wo_info := GetStandingHeight( wo_x + wo_d[1], wo_y + wo_d[2], wo_z, wo_realm );
++		if( wo_info )
++			if( CheckLosBetween( wo_x, wo_y, wo_z, wo_x + wo_d[1], wo_y + wo_d[2], wo_info.z, wo_realm ) )
++				return array{ wo_x + wo_d[1], wo_y + wo_d[2], wo_info.z };
++			endif
++		endif
++	endfor
++	return array{ wo_x, wo_y, wo_z };
++
++endfunction
+--- a/scripts/ai/combat/undeadabilities.inc
++++ b/scripts/ai/combat/undeadabilities.inc
+@@ -2,7 +2,7 @@
+ // Tricks like the orc, troll, giant and plant ones, numbers behind colons; ai/combat/orcabilities.inc calls them. The rest of the undead's
+ // abilities are orc and Broodkin words.
+ //
+-//   wellofsouls sec r pct     every sec seconds the Well of Souls opens under its feet for 4 seconds (:orcs:wellofsouls): unless a player
++//   wellofsouls sec r pct     every sec seconds the Well of Souls opens 3 tiles away for 4 seconds (:orcs:wellofsouls): unless a player
+ //                             stands on it, every player within r loses pct% of their health and it heals by all it took (Horance)
+ //   contagion sec delay r     every sec seconds a player is marked with rot; delay seconds later it jumps to every player within r of them.
+ //                             A carrier is hurt by healing instead of mended for 20 seconds (CProp #Contagion) (the Plague Father)
+@@ -54,7 +54,7 @@ function UndeadWell()
+ 	if( !BroodPlayers( OrcArg( "wellofsouls", 2, 10 ) ).size() )
+ 		return 0;
+ 	endif
+-	BroodSay( "opens the Well of Souls beneath it. Stand on the Well to close it!" );
++	BroodSay( "opens the Well of Souls beside it. Stand on the Well to close it!" );
+ 	Start_Script( ":orcs:wellofsouls", array{ me, me.x, me.y, me.z, me.realm, OrcArg( "wellofsouls", 2, 10 ), OrcArg( "wellofsouls", 3, 10 ) } );
+ 	return 1;
+ 
+--- a/scripts/include/teleporters.inc
++++ b/scripts/include/teleporters.inc
+@@ -2442,7 +2442,7 @@ var teleporters := {
+     { 1006, 1127, -42, 1009, 1144, -65, "termur", "termur" }, // 2026-12-18 was 1010,1144,-65: landed on its partner teleporter (endless bounce froze the server)
+     { 1010, 1144, -65, 1005, 1127, -42, "termur", "termur" }, // 2026-12-18 was 1006,1127,-42: landed on its partner teleporter (endless bounce froze the server)
+     { 1012, 1071, -32, 1005, 1110, -42, "termur", "termur" }, // 2026-12-18 was 1006,1110,-42: landed on its partner teleporter (endless bounce froze the server)
+-    { 1042, 1047, -33, 1238, 1151, -42, "termur", "termur" },
++    { 1042, 1047, -33, 1140, 951, -42, "termur", "termur" }, // 2026-12-21 (review) was 1238,1151,-42: landed on another teleporter, which the 800 ms guard now leaves standing; straight to where that one sends
+     { 1079, 882, 0, 1080, 977, -21, "termur", "termur" },
+     { 1079, 883, 0, 1080, 977, -21, "termur", "termur" },
+     { 1079, 884, 0, 1080, 977, -21, "termur", "termur" },
+--- a/scripts/ai/mimickillpcs.src
++++ b/scripts/ai/mimickillpcs.src
+@@ -150,14 +150,27 @@ function MimicAwake( ma_who )
+ 		var ma_ev := os::wait_for_event( 2 );
+ 		if( ma_ev )
+ 			case( ma_ev.type )
++				// 2026-12-21 (review): the same checks as main_AI_loop (ai/main/killpcsloop.inc): a freshly resurrected player (ResProtection),
++				// a safe area and the feud rules count for an awake Mimic too
+ 				SYSEVENT_ENTEREDAREA:
+-					if( !ma_ev.source.npctemplate or ma_ev.source.script == "tamed" )
++					if( !ma_ev.source.npctemplate or ma_ev.source.script == "tamed" or GetObjProperty( ma_ev.source, "NPCAttack" ) )
++						var ma_res := GetObjProperty( ma_ev.source, "ResProtection" );
++						if( ma_res )
++							if( ma_res < ReadGameClock() )
++								Fight( ma_ev.source );
++							endif
++						else
++							Fight( ma_ev.source );
++						endif
++					elseif( FeudMayAttack( ma_ev.source, HALT_THRESHOLD ) )
+ 						Fight( ma_ev.source );
+ 					endif
+ 				SYSEVENT_ENGAGED:
+ 				SYSEVENT_DAMAGED:
+-					if( ma_ev.source )
+-						Fight( ma_ev.source );
++					if( !IsInSafeArea( me ) )
++						if( ma_ev.source )
++							Fight( ma_ev.source );
++						endif
+ 					endif
+ 			endcase
+ 		endif
+--- a/scripts/ai/combat/orcabilities.inc
++++ b/scripts/ai/combat/orcabilities.inc
+@@ -373,12 +373,16 @@ function OrcAlways( oa_word, oa_opp )
+ 		"eyeofstorm":	if( BroodStage( "StormStage", array{ 75, 50, 25 } ) )
+ 					return GiantEyeOfStorm();
+ 				endif
+-		"burningground":	if( BroodStage( "BurnStage", array{ 75, 50, 25 } ) )
+-					return GiantBurningGround();
++		"burningground":	if( BroodPlayers( OrcArg( "burningground", 1, 10 ) ).size() )	// 2026-12-21 (review): the stage is spent only when a player is in reach; it used to be lost
++					if( BroodStage( "BurnStage", array{ 75, 50, 25 } ) )
++						return GiantBurningGround();
++					endif
+ 				endif
+ 		// 2026-12-21: the predator super bosses (predatorabilities.inc), at 75, 50 and 25% health
+-		"cocoon":	if( BroodStage( "CocoonStage", array{ 75, 50, 25 } ) )
+-					return PredCocoon();
++		"cocoon":	if( BroodPlayers( 10 ).size() )	// 2026-12-21 (review): the stage is spent only when a player is in reach; it used to be lost
++					if( BroodStage( "CocoonStage", array{ 75, 50, 25 } ) )
++						return PredCocoon();
++					endif
+ 				endif
+ 		"hibernate":	if( BroodStage( "HibernateStage", array{ 75, 50, 25 } ) )
+ 					return PredHibernate();
+@@ -396,8 +400,10 @@ function OrcAlways( oa_word, oa_opp )
+ 		"heartrot":	if( BroodStage( "HeartStage", array{ 75, 50, 25 } ) )
+ 					return PlantHeartRot();
+ 				endif
+-		"sporebloom":	if( BroodStage( "BloomStage", array{ 75, 50, 25 } ) )
+-					return PlantSporeBloom();
++		"sporebloom":	if( BroodPlayers( OrcArg( "sporebloom", 1, 10 ) ).size() )	// 2026-12-21 (review): the stage is spent only when a player is in reach; it used to be lost
++					if( BroodStage( "BloomStage", array{ 75, 50, 25 } ) )
++						return PlantSporeBloom();
++					endif
+ 				endif
+ 	endcase
+ 	return 0;
+diff --git a/D:/Zuluhotel2/_backups/daemons-engage-20261221/before-standstill/config/npcdesc.cfg b/config/npcdesc.cfg
+index 94f68a9..877017f 100644
+--- a/D:/Zuluhotel2/_backups/daemons-engage-20261221/before-standstill/config/npcdesc.cfg
++++ b/config/npcdesc.cfg
+@@ -114155,3 +114155,3 @@ NpcTemplate sutek
+ // Abilities: CProp Tricks, words in ai/combat/orcabilities.inc, broodabilities.inc and daemonabilities.inc (rifts, virtuebane, doomchain,
+-// veiltear, judgement, naughty, stampede, airbubble, brambles). Kept as they are: the nine ritual bosses (only their altars call them).
++// veiltear, standstill, naughty, stampede, airbubble, brambles). Kept as they are: the nine ritual bosses (only their altars call them).
+ // The Nightmares, the Fire Steed, the Poisonmare and the Skeletal Horse are mounts now (sAnimal); the Peacock is wildlife.
+@@ -129196,3 +129196,3 @@ NpcTemplate fallenangel
+ 	CProp                       FreeAction              i1
+-	CProp                       Tricks                  sjudgement:25:3:110:150,volley:20:110:150,smokestep:20:12:2:0
++	CProp                       Tricks                  sstandstill:25:3:110:150,volley:20:110:150,smokestep:20:12:2:0
+ 	CProp                       BroodHook               i1
+diff --git a/D:/Zuluhotel2/_backups/daemons-engage-20261221/before-standstill/pkg/opt/orcs/judgement.src b/pkg/opt/orcs/judgement.src
+index e9ed351..42f9174 100644
+--- a/D:/Zuluhotel2/_backups/daemons-engage-20261221/before-standstill/pkg/opt/orcs/judgement.src
++++ b/pkg/opt/orcs/judgement.src
+@@ -1,2 +1,2 @@
+-// judgement.src -- the Fallen Angel's judgement (2026-12-21, Daemon designer; daemonabilities.inc, word judgement). One second to stop;
++// judgement.src -- the Fallen Angel's judgement (2026-12-21, Daemon designer; daemonabilities.inc, word standstill). One second to stop;
+ // then whoever leaves their tile in the next secs seconds is struck once for lo-hi necromantic fire. Pets are not judged.
+diff --git a/D:/Zuluhotel2/_backups/daemons-engage-20261221/before-standstill/scripts/ai/combat/daemonabilities.inc b/scripts/ai/combat/daemonabilities.inc
+index e2520cf..c02f59c 100644
+--- a/D:/Zuluhotel2/_backups/daemons-engage-20261221/before-standstill/scripts/ai/combat/daemonabilities.inc
++++ b/scripts/ai/combat/daemonabilities.inc
+@@ -13,3 +13,3 @@
+ //                               shuts after secs seconds on whoever is within 2 tiles, lo-hi (:orcs:veiltear) (the Slasher of Veils)
+-//   judgement sec secs lo hi    every sec seconds "Stand still!": whoever moves in the next secs seconds is struck for lo-hi
++//   standstill sec secs lo hi   every sec seconds "Stand still!": whoever moves in the next secs seconds is struck for lo-hi
+ //                               (:orcs:judgement) (the Fallen Angel)
+@@ -142,3 +142,3 @@ function DaemonJudgement()
+ 	PlaySoundEffect( me, 0x01FB );
+-	Start_Script( ":orcs:judgement", array{ me, OrcArg( "judgement", 2, 3 ), OrcArg( "judgement", 3, 110 ), OrcArg( "judgement", 4, 150 ) } );
++	Start_Script( ":orcs:judgement", array{ me, OrcArg( "standstill", 2, 3 ), OrcArg( "standstill", 3, 110 ), OrcArg( "standstill", 4, 150 ) } );
+ 	return 1;
+diff --git a/D:/Zuluhotel2/_backups/daemons-engage-20261221/before-standstill/scripts/ai/combat/orcabilities.inc b/scripts/ai/combat/orcabilities.inc
+index ec72af3..6019eec 100644
+--- a/D:/Zuluhotel2/_backups/daemons-engage-20261221/before-standstill/scripts/ai/combat/orcabilities.inc
++++ b/scripts/ai/combat/orcabilities.inc
+@@ -766,3 +766,3 @@ function OrcTimed( oa_word, oa_opp )
+ 				endif
+-		"judgement":	if( BroodReady( oa_word, oa_secs ) )
++		"standstill":	if( BroodReady( oa_word, oa_secs ) )	// 2026-12-21: not "judgement", that one is the Ophidian Justicar's
+ 					return DaemonJudgement();
+diff --git a/D:/Zuluhotel2/_backups/daemons-engage-20261221/before-bosstest/virtuebane.src b/pkg/opt/orcs/virtuebane.src
+index ba58ffd..6d24144 100644
+--- a/D:/Zuluhotel2/_backups/daemons-engage-20261221/before-bosstest/virtuebane.src
++++ b/pkg/opt/orcs/virtuebane.src
+@@ -14,3 +14,3 @@ program virtuebane( parms )
+ 	var vb_by := parms[1], vb_which := CInt( parms[2] );
+-	var vb_hp := dictionary, vb_spot := dictionary, vb_n;
++	var vb_hp := dictionary, vb_spot := dictionary, vb_since := dictionary, vb_n;
+ 	for( vb_n := 0; vb_n <= CInt( parms[3] ) * 2; vb_n := vb_n + 1 )
+@@ -36,12 +36,18 @@ program virtuebane( parms )
+ 					vb_hp[vb_mob.serial] := vb_now;
+-				elseif( vb_n % 4 == 0 )
++				else
++					// 2026-12-21 (boss test): looks every half second; it compared places 2 seconds apart, so stepping back and forth burned too
+ 					var vb_here := CStr( vb_mob.x ) + " " + CStr( vb_mob.y );
++					var vb_moved := 1;
+ 					if( vb_spot.exists( vb_mob.serial ) )
+-						if( vb_spot[vb_mob.serial] == vb_here )
+-							PlayObjectCenteredEffect( vb_mob, 0x3709, 10, 15 );
+-							PrintTextAbovePrivate( vb_mob, "Keep moving!", vb_mob );
+-							OrcHurt( vb_mob, vb_by, parms[4], parms[5], "Fire" );
+-						endif
++						vb_moved := ( vb_spot[vb_mob.serial] != vb_here );
++					endif
++					if( vb_moved )
++						vb_spot[vb_mob.serial] := vb_here;
++						vb_since[vb_mob.serial] := vb_n;
++					elseif( vb_n - vb_since[vb_mob.serial] >= 4 )
++						vb_since[vb_mob.serial] := vb_n;
++						PlayObjectCenteredEffect( vb_mob, 0x3709, 10, 15 );
++						PrintTextAbovePrivate( vb_mob, "Keep moving!", vb_mob );
++						OrcHurt( vb_mob, vb_by, parms[4], parms[5], "Fire" );
+ 					endif
+-					vb_spot[vb_mob.serial] := vb_here;
+ 				endif
+diff --git a/D:/Zuluhotel2/_backups/review-fixes-20261221/before-deadcaster/attributes.inc b/scripts/include/attributes.inc
+index 32f27f9..3309c4d 100644
+--- a/D:/Zuluhotel2/_backups/review-fixes-20261221/before-deadcaster/attributes.inc
++++ b/scripts/include/attributes.inc
+@@ -1102,3 +1102,9 @@ function GetEffectiveSkill( who, skillid )
+ 
+-	return GetAttribute(who, GetAttributeIdBySkillId(skillid));
++	// 2026-12-22: 0 for a mobile that is gone. A monster killed while its spell was on the way gave an error here, and every
++	// spell script that did sums with it printed one on the console.
++	var effective_skill := GetAttribute(who, GetAttributeIdBySkillId(skillid));
++	if( !effective_skill )
++		return 0;
++	endif
++	return effective_skill;
+ 
+diff --git a/D:/Zuluhotel2/_backups/review-fixes-20261221/before-deadcaster/sorcerersbane.src b/pkg/opt/necro/sorcerersbane.src
+index bd75a49..7514e5a 100644
+--- a/D:/Zuluhotel2/_backups/review-fixes-20261221/before-deadcaster/sorcerersbane.src
++++ b/pkg/opt/necro/sorcerersbane.src
+@@ -81,2 +81,5 @@ program sorcerersbane( parms )
+ 	
++	if( !caster )
++		return;		// 2026-12-22: the monster died while its spell was on the way: no mana is stolen (as before), no console error
++	endif
+ 	var stolen := Resisted( caster , cast_on , circle , ModifyWithMagicEfficiency( caster , GetMana(cast_on) ) );
+diff --git a/D:/Zuluhotel2/_backups/review-fixes-20261221/before-deadcaster/angelicaura.src b/pkg/opt/holybook/angelicaura.src
+index 017f62b..e62e1ba 100644
+--- a/D:/Zuluhotel2/_backups/review-fixes-20261221/before-deadcaster/angelicaura.src
++++ b/pkg/opt/holybook/angelicaura.src
+@@ -50,2 +50,5 @@ program cast_natures_touch( parms )
+ 	endif
++	if( !caster )
++		return;		// 2026-12-22: the monster died while its spell was on the way: nothing happens (as before), no console error
++	endif
+ 	var affected := ListMobilesNearLocation( caster.x , caster.y , caster.z , cint( (magery / 40)+specbonus ), caster.realm );
+diff --git a/D:/Zuluhotel2/_backups/review-fixes-20261221/before-deadcaster/liche.src b/pkg/opt/necro/liche.src
+index 4c8273a..80e3772 100644
+--- a/D:/Zuluhotel2/_backups/review-fixes-20261221/before-deadcaster/liche.src
++++ b/pkg/opt/necro/liche.src
+@@ -76,2 +76,5 @@ program cast_liche( parms )
+ 
++	if( !caster )
++		return;		// 2026-12-22: the monster died while its spell was on the way: nothing happens (as before), no console error
++	endif
+ 	var casterskill	:= GetEffectiveSkill( caster, SKILLID_MAGERY );
+diff --git a/D:/Zuluhotel2/_backups/review-fixes-20261221/before-deadcaster/mindblast.src b/pkg/std/spells/mindblast.src
+index d44b6d3..aaf60c8 100644
+--- a/D:/Zuluhotel2/_backups/review-fixes-20261221/before-deadcaster/mindblast.src
++++ b/pkg/std/spells/mindblast.src
+@@ -64,2 +64,5 @@ program cast_mind_blast( parms, spell_id )
+ 	
++	if( !caster )
++		return;		// 2026-12-22: the monster died while its spell was on the way: nothing happens (as before), no console error
++	endif
+ 	var my_int := ModifyWithMagicEfficiency( caster , GetIntelligence(caster) );
+diff --git a/D:/Zuluhotel2/_backups/review-fixes-20261221/before-deadcaster/teleport.src b/pkg/std/spells/teleport.src
+index 9f663f2..afbc3b8 100644
+--- a/D:/Zuluhotel2/_backups/review-fixes-20261221/before-deadcaster/teleport.src
++++ b/pkg/std/spells/teleport.src
+@@ -69,2 +69,5 @@ program cast_teleport( parms, spell_id )
+ 	
++	if( !caster )
++		return;		// 2026-12-22: the monster died while its spell was on the way: nothing happens (as before), no console error
++	endif
+ 	Bx:=caster.x;
+diff --git a/D:/Zuluhotel2/_backups/review-fixes-20261221/before-deadtarget/fight.inc b/scripts/ai/combat/fight.inc
+index a5a22f4..0f981da 100644
+--- a/D:/Zuluhotel2/_backups/review-fixes-20261221/before-deadtarget/fight.inc
++++ b/scripts/ai/combat/fight.inc
+@@ -85,2 +85,5 @@ function Fight( opponent )
+ 	cd := CloseDistance( opponent );
++	if( !opponent )
++		break;		// 2026-12-22: it was gone after the step (killed, logged out): the loop ends as it did, without a console error
++	endif
+ 	case (cd)
+diff --git a/D:/Zuluhotel2/_backups/review-fixes-20261221/before-deadtarget/processtempmod.src b/pkg/opt/summoning/processtempmod.src
+index 75a854d..b485706 100644
+--- a/D:/Zuluhotel2/_backups/review-fixes-20261221/before-deadtarget/processtempmod.src
++++ b/pkg/opt/summoning/processtempmod.src
+@@ -32,2 +32,6 @@ program processtempmods( parms )
+ 	Set_Critical(1);
++	if( !who )
++		Set_Critical(0);
++		return;		// 2026-12-22: it died before the spell took hold: nothing to change, no console error
++	endif
+ 	var allmods	:= GetObjProperty( who , "#mods" );
+diff --git a/D:/Zuluhotel2/_backups/review-fixes-20261221/before-deadtarget/processpoisonmod.src b/pkg/opt/summoning/processpoisonmod.src
+index ebb978b..95632fd 100644
+--- a/D:/Zuluhotel2/_backups/review-fixes-20261221/before-deadtarget/processpoisonmod.src
++++ b/pkg/opt/summoning/processpoisonmod.src
+@@ -192,2 +192,6 @@ program processtempmods( parms )
+ 	
++	if( !who )
++		break;		// 2026-12-22: dead and gone, or logged out: the poison ends as it did, without a console error
++	endif
++
+ 	if(CInt(ReadGameClock() % 5) == 0)
+diff --git a/D:/Zuluhotel2/_backups/review-fixes-20261221/before-deadtarget/vortexloopkill.inc b/scripts/ai/main/vortexloopkill.inc
+index 199a30a..10c6776 100644
+--- a/D:/Zuluhotel2/_backups/review-fixes-20261221/before-deadtarget/vortexloopkill.inc
++++ b/scripts/ai/main/vortexloopkill.inc
+@@ -86,2 +86,5 @@ function look_around()
+ 	foreach critter in ListMobilesInLineOfSight( me , ParagonAggroRange( me, HALT_THRESHOLD ) )
++		if( !critter )
++			continue;	// 2026-12-22: it died or left since the list was made; no console error, and never the target
++		endif
+ 		if( ( GetMana(critter) > max_mana ) and (!critter.script["humuc"]) and (!critter.script["merchant"]) )
+--- a/pkg/systems/combat/include/hitscriptinc.inc
++++ b/pkg/systems/combat/include/hitscriptinc.inc
+@@ -134,6 +134,11 @@
+ 
+ 
+ function RecalcDmg( attacker, defender, weapon, armor, byref basedamage, piercing := 0 )
++
++	// 2026-12-22: a fighter that died during the swing is gone by now, so the blow does nothing.
++	if( !attacker || !defender )
++		return 0;
++	endif
+ 
+ 	var noPKatk := GetObjProperty(attacker, "NOPKAREA");
+ 	var noPKdef := GetObjProperty(defender, "NOPKAREA");
+@@ -497,7 +502,7 @@
+ 		//Upped Str damage to 0.005 from 0.002
+ 		//Added Paladin damage based on INT to 0.002
+ 		if(!attacker.isA(POLCLASS_NPC))
+-			basedamage *= 1 + GetStrength(attacker) *0.005;
++			basedamage *= 1 + CInt(GetStrength(attacker)) *0.005;	// 2026-12-22: CInt, an attacker can die between two lines
+ 		endif
+ 		if(DEBUG_MODE)
+ 			SendSysMessage( attacker, "Stat Bonus: "+basedamage, FONT_NORMAL, 2569 );
+@@ -826,6 +831,10 @@
+ 
+ function DealDamage( attacker, defender, weapon, armor, basedamage, rawdamage )
+ 
++	if( !attacker || !defender )	// 2026-12-22: gone, see RecalcDmg
++		return 0;
++	endif
++
+ 	//Warrior for Hire damage moderation - applied before any routing (astral/onhit/normal)
+ 	//so it covers every downstream path, not just the plain ApplyTheDamage() case.
+ 	rawdamage := WFHModifyDamage(attacker, defender, rawdamage);
+--- a/pkg/systems/combat/manadrainscript.src
++++ b/pkg/systems/combat/manadrainscript.src
+@@ -20,7 +20,7 @@
+ 		
+         var drained;
+         var drainer;
+-        var amount := RandomInt(40) + GetObjProperty(weapon , "dmg_mod");
++        var amount := 0;	// 2026-12-22: was a roll plus dmg_mod, never used: it is set to half the damage below
+         var cursed := GetObjProperty( weapon , "Cursed" );
+             
+         rawdamage := RecalcDmg( attacker , defender , weapon , armor , basedamage);
+@@ -36,6 +36,9 @@
+             drainer := attacker;
+         endif
+ 		
++		if( !attacker || !defender )	// 2026-12-22: one of them died in this swing, nothing to drain or to give it to
++			return 0;
++		endif
+ 		if(GetObjProperty(defender, "InSafeArea"))
+ 			return 0;
+ 		endif
+--- a/pkg/systems/combat/lifedrainscript.src
++++ b/pkg/systems/combat/lifedrainscript.src
+@@ -31,6 +31,9 @@
+             drainer := attacker;
+         endif
+ 				
++		if( !attacker || !defender )	// 2026-12-22: one of them died in this swing, nothing to drain or to give it to
++			return 0;
++		endif
+ 		if(GetObjProperty(defender, "InSafeArea"))
+ 			return 0;
+ 		endif
+--- a/pkg/systems/combat/voidscript.src
++++ b/pkg/systems/combat/voidscript.src
+@@ -33,6 +33,9 @@
+ 		drainer := attacker;
+ 	endif
+ 	
++	if( !attacker || !defender )	// 2026-12-22: one of them died in this swing, nothing to drain or to give it to
++		return 0;
++	endif
+ 	if(GetObjProperty(defender, "InSafeArea"))
+ 		return 0;
+ 	endif
+diff --git a/D:/Zuluhotel2/_backups/gargoyles-engage-20261222/before/pkg/systems/combat/include/hitscriptinc.inc b/pkg/systems/combat/include/hitscriptinc.inc
+index 30a367f..dff933a 100644
+--- a/D:/Zuluhotel2/_backups/gargoyles-engage-20261222/before/pkg/systems/combat/include/hitscriptinc.inc
++++ b/pkg/systems/combat/include/hitscriptinc.inc
+@@ -619,6 +619,10 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
+ 			endif
+ 		endif
+ 	endif
++	// 2026-12-22: either of them can also die between two lines up there
++	if( !attacker || !defender )
++		return 0;
++	endif
+ 	//================================= Global changes ===================================\\
+ 	// Physical PvP slowdown.
+ 	// if(DEBUG_MODE)
+diff --git a/D:/Claude Backups/2026-12-22 plates fix/orcabilities.inc b/scripts/ai/combat/orcabilities.inc
+index e11cb09..94c08cb 100644
+--- a/D:/Claude Backups/2026-12-22 plates fix/orcabilities.inc	
++++ b/scripts/ai/combat/orcabilities.inc
+@@ -1799,6 +1799,7 @@ endfunction
+ // Ice plates: how many have fallen is kept on the NPC, so an AI restart gives none back for free and takes none off twice.
+ function OrcPlateFalls()
+ 
++	OrcPlatesBack();	// 2026-12-22: 30 seconds without fire count first; this hit restarted the timer before the check
+ 	SetObjProperty( me, "#PlatesAt", ReadGameClock() );
+ 	var oa_gone := CInt( GetObjProperty( me, "#PlatesGone" ) );
+ 	if( oa_gone >= 6 )
+--- a/scripts/ai/banker.src
++++ b/scripts/ai/banker.src
+@@ -172,12 +172,13 @@ function IsNearestBanker(me, speaker)
+ 		return 1;
+ 	endif
+ 	var my_dist := CoordinateDistance(me.x, me.y, speaker.x, speaker.y);
+-	var my_template := me.npctemplate;
+ 	foreach other in ListMobilesNearLocation(speaker.x, speaker.y, speaker.z, REACT_THRESHOLD, speaker.realm)
+ 		if(other.serial == me.serial)
+ 			continue;
+ 		endif
+-		if(other.npctemplate != my_template)
++		// 2026-12-22 (review): by script. Each race has a banker template of its own, and two of
++		// them side by side both answered: "withdraw 5000 gold" took it out twice.
++		if(other.script != me.script)
+ 			continue;
+ 		endif
+ 		var other_dist := CoordinateDistance(other.x, other.y, speaker.x, speaker.y);
+--- a/pkg/std/traps/include/traps.inc
++++ b/pkg/std/traps/include/traps.inc
+@@ -109,7 +109,7 @@ endfunction
+  *
+  * Parameters
+  * object:	Object to remove the trap from.
+- * index:	Index in the list's array to remove the trap from.
++ * index:	Index in the list's array to remove the trap from, or "all" for every trap.
+  *
+  * Return value
+  * Returns 1 on success.
+@@ -122,8 +122,27 @@ function RemoveTrap(object,  index:="all")
+ 		return error{"errortext":="Object has no traps."};
+ 	endif
+ 
+-	trap_list.Erase(index);
++	// 2026-12-22 (review): "all" is no index, so Erase removed nothing and a disarmed trap stayed armed.
++	if ( CStr(index) == "all" )
++		trap_list := array{};
++	else
++		trap_list.Erase(index);
++	endif
++
++	StoreTrapList(object, trap_list);
++
++	return 1;
++endfunction
+ 
++/*
++ * StoreTrapList(object, trap_list)
++ *
++ * Purpose
++ * Saves the traps that are left on an object. An empty list takes the property and
++ * the "[trapped]" in its name away.
++ *
++ */
++function StoreTrapList(object, trap_list)
+ 	if ( trap_list.Size() > 0 )
+ 		SetObjProperty(object, "TrapList", trap_list);
+ 	else
+@@ -166,24 +185,28 @@ function RunTraps(object, mobile)
+ 		return 0;
+ 	endif
+ 
++	// 2026-12-22 (review): the traps that are left are stored once, at the end. Used traps were
++	// removed one by one by their number in this copy, which is wrong after the first one, so
++	// the second of two traps went off again. The count of a trap with more uses is kept too.
++	var traps_left := array{};
+ 	foreach trap_info in ( trap_list )
+ 		var cfg_info := GetTrapInfo(trap_info.name);
+ 
+ 		var result := Start_Script(cfg_info.Script, {mobile, object, trap_info, _trap_info_iter});
+ 		if ( result.errortext )
+ 			PrintTextAbove(object, result.errortext);
++			traps_left.Append(trap_info);
+ 			continue;
+ 		endif
+ 
+ 		if ( trap_info.Count > 0 ) // -1 = permanent trap
+ 			trap_info.Count := trap_info.Count - 1;
+-
+-			if ( trap_info.count == 0 )
+-				RemoveTrap(object, _trap_info_iter);
+-			endif
+ 		endif
+-		SleepMS(2);
++		if ( trap_info.Count != 0 )
++			traps_left.Append(trap_info);
++		endif
+ 	endforeach
++	StoreTrapList(object, traps_left);
+ 
+ 	return 1;
+ endfunction
+--- a/pkg/items/containers/container/use.src
++++ b/pkg/items/containers/container/use.src
+@@ -37,8 +37,8 @@ program useContainer( mobile, container )
+ 	elseif( ContainerIsLocked( mobile, container ))
+ 		return 0;
+ 	// 2026-12-21 (review): back on; dart, gas and explosion trap items never went off.
++	// 2026-12-22 (review): RunTraps takes the used traps off by itself.
+ 	elseif( RunTraps( container, mobile ))
+-		RemoveTrap( container );
+ 		return 0;
+ 	endif
+ 
+--- a/pkg/items/containers/backPack/use.src
++++ b/pkg/items/containers/backPack/use.src
+@@ -24,8 +24,8 @@ program useContainer( mobile, container )
+ 	elseif( ContainerIsLocked( mobile, container ))
+ 		return 0;
+ 	// 2026-12-21 (review): back on; dart, gas and explosion trap items never went off.
++	// 2026-12-22 (review): RunTraps takes the used traps off by itself.
+ 	elseif( RunTraps( container, mobile ))
+-		RemoveTrap( container );
+ 		return 0;
+ 	endif
+ 
+--- a/pkg/std/bulkorders/bulkorder_matching.inc
++++ b/pkg/std/bulkorders/bulkorder_matching.inc
+@@ -55,6 +55,14 @@ function BOD_TryFill(byref deed, byref item)
+ 	// the reward's quality bonus stays well-defined for the whole order.
+ 	var material := CInt(GetObjProperty(item, "CraftedWith"));
+ 	var existing := BOD_GetFilledMaterial(deed);
++	// 2026-12-22 (review): plain glassware (empty bottles) records no material, or crafted ones
++	// would not stack with bought ones. It counts as glass here; every bottle was refused.
++	if( !material )
++		var requested := CInt(BOD_GetItemObjtype(deed));
++		if( BOD_OrderFamily(skillid, { requested }) == "Glass" and !BOD_CanBeExceptional(skillid, requested) )
++			material := UOBJ_GLASS;
++		endif
++	endif
+ 	// 2026-12-21 (review): an item with no recorded material (bought or looted) is
+ 	// refused where the material sets the reward. They filled the order unlocked, and
+ 	// one rare item at the end then paid for all of them.
+--- a/scripts/include/damages.inc
++++ b/scripts/include/damages.inc
+@@ -522,6 +522,58 @@
+ 	
+ endfunction
+ 
++// 2026-12-22: 1 while this player stands in a No-PK or safe area (EnterAreaDelay.src keeps the two CProps).
++function PvpOffAt( mob )
++
++	if( GetObjProperty( mob, "NOPKAREA" ) )
++		return 1;
++	endif
++	if( GetObjProperty( mob, "InSafeArea" ) )
++		return 1;
++	endif
++	return 0;
++
++endfunction
++
++// 2026-12-22: the player behind a pet, summon or hireling, or 0. An energy vortex is its own .master, so the
++// master CProp is asked as well.
++function PetOwnerPlayer( mob )
++
++	var owner := mob.master;
++	if( !owner || owner.isa(POLCLASS_NPC) )
++		owner := FindMaster( mob );
++	endif
++	if( !owner || owner.isa(POLCLASS_NPC) )
++		return 0;
++	endif
++	return owner;
++
++endfunction
++
++// 2026-12-22: 1 when what this attacker does to this player must have no effect, because either side stands in a
++// No-PK or safe area. A pet, summon or hireling counts as its owner; monsters nobody owns are never stopped.
++function PvpBlockedByArea( attacker, defender )
++
++	if( !defender.isa(POLCLASS_MOBILE) || defender.isa(POLCLASS_NPC) || defender == attacker )
++		return 0;
++	endif
++	var by := attacker;
++	if( attacker.isa(POLCLASS_NPC) )
++		by := PetOwnerPlayer( attacker );
++		if( !by )
++			return 0;
++		endif
++	endif
++	if( by.cmdlevel )
++		return 0;
++	endif
++	if( PvpOffAt( by ) )
++		return 1;
++	endif
++	return PvpOffAt( defender );
++
++endfunction
++
+ function FindMaster( byref mobile )
+ 
+ 	var serial := Cint( GetObjProperty( mobile, PROPID_MOBILE_MASTER_SERIAL ) );
+--- a/scripts/include/spelldata.inc
++++ b/scripts/include/spelldata.inc
+@@ -114,44 +114,7 @@
+ // needs no extra include. Returns 1 when the damage must NOT be applied.
+ function IsSpellPvPBlockedByArea( caster, cast_on )
+ 
+-	if( caster.cmdlevel )
+-		return 0;
+-	endif
+-	if( !cast_on.isa(POLCLASS_MOBILE) )
+-		return 0;
+-	endif
+-	if( cast_on.isa(POLCLASS_NPC) )
+-		return 0;
+-	endif
+-	if( cast_on == caster )
+-		return 0;
+-	endif
+-
+-	// An NPC caster only counts as player-caused when a player owns it.
+-	if( caster.isa(POLCLASS_NPC) )
+-		var pet_owner := caster.master;
+-		if( !pet_owner )
+-			return 0;
+-		endif
+-		if( pet_owner.isa(POLCLASS_NPC) )
+-			return 0;
+-		endif
+-	endif
+-
+-	if( GetObjProperty(caster, "NOPKAREA") )
+-		return 1;
+-	endif
+-	if( GetObjProperty(cast_on, "NOPKAREA") )
+-		return 1;
+-	endif
+-	if( GetObjProperty(caster, "InSafeArea") )
+-		return 1;
+-	endif
+-	if( GetObjProperty(cast_on, "InSafeArea") )
+-		return 1;
+-	endif
+-
+-	return 0;
++	return PvpBlockedByArea( caster, cast_on );	// 2026-12-22: one rule with the blows (include/damages.inc)
+ 
+ endfunction
+ 
+@@ -161,9 +124,8 @@
+ 	if(caster.dead) return; endif
+ 	if(cast_on.dead) return; endif
+ 	if(cast_on.hidden) return; endif
+-	var noPKatk := GetObjProperty(caster, "NOPKAREA");
+-	var noPKdef := GetObjProperty(cast_on, "NOPKAREA");
+-	if((!caster.cmdlevel && cast_on.isa(POLCLASS_MOBILE) && !cast_on.isa(POLCLASS_NPC) && cast_on != caster) && (!caster.isa(POLCLASS_NPC) || (caster.master && !caster.master.isa(POLCLASS_NPC))) && (noPKatk || noPKdef))
++	// 2026-12-22: safe areas too (somebody inside, who can't be hurt, could cast at people outside)
++	if( IsSpellPvPBlockedByArea( caster, cast_on ) )
+ 		return;
+ 	endif
+ 
+@@ -194,9 +156,8 @@
+ 	if(by_who.dead) return; endif
+ 	if(on_who.dead) return; endif
+ 	if(on_who.hidden) return; endif
+-	var noPKatk := GetObjProperty(by_who, "NOPKAREA");
+-	var noPKdef := GetObjProperty(on_who, "NOPKAREA");
+-	if((!by_who.cmdlevel && on_who.isa(POLCLASS_MOBILE) && !on_who.isa(POLCLASS_NPC) && on_who != by_who) && (!by_who.isa(POLCLASS_NPC) || (by_who.master && !by_who.master.isa(POLCLASS_NPC))) && (noPKatk || noPKdef))
++	// 2026-12-22: safe areas too (somebody inside, who can't be hurt, could cast at people outside)
++	if( IsSpellPvPBlockedByArea( by_who, on_who ) )
+ 		return;
+ 	endif
+ 
+@@ -223,9 +184,8 @@
+ 	if(caster.dead) return; endif
+ 	if(cast_on.dead) return; endif
+ 	if(cast_on.hidden) return; endif
+-	var noPKatk := GetObjProperty(caster, "NOPKAREA");
+-	var noPKdef := GetObjProperty(cast_on, "NOPKAREA");
+-	if((!caster.cmdlevel && cast_on.isa(POLCLASS_MOBILE) && !cast_on.isa(POLCLASS_NPC) && cast_on != caster) && (!caster.isa(POLCLASS_NPC) || (caster.master && !caster.master.isa(POLCLASS_NPC))) && (noPKatk || noPKdef))
++	// 2026-12-22: safe areas too (somebody inside, who can't be hurt, could cast at people outside)
++	if( IsSpellPvPBlockedByArea( caster, cast_on ) )
+ 		return;
+ 	endif
+ 
+@@ -269,10 +229,9 @@
+ 	if(caster.dead) return 0; endif
+ 	if(cast_on.dead) return 0; endif
+ 	if(cast_on.hidden) return 0; endif
+-	var noPKatk := GetObjProperty(caster, "NOPKAREA");
+-	var noPKdef := GetObjProperty(cast_on, "NOPKAREA");
+ 	// 2026-12-21 (review): monsters are let through as in ApplyElementalDamage; their spells did nothing to players in a No-PK area
+-	if((!caster.cmdlevel && cast_on.isa(POLCLASS_MOBILE) && !cast_on.isa(POLCLASS_NPC) && cast_on != caster) && (!caster.isa(POLCLASS_NPC) || (caster.master && !caster.master.isa(POLCLASS_NPC))) && (noPKatk || noPKdef))
++	// 2026-12-22: safe areas too (somebody inside, who can't be hurt, could cast at people outside)
++	if( IsSpellPvPBlockedByArea( caster, cast_on ) )
+ 		return 0;
+ 	endif
+ 
+@@ -1546,7 +1505,7 @@
+ 	endif
+ 
+ 	var caster_RPer := GetObjProperty(caster, "IsRPer");
+-	var caster_noPK := GetObjProperty(caster, "NOPKAREA");
++	var caster_noPK := PvpOffAt( caster );	// 2026-12-22: safe areas too
+ 	var caster_CW := GetObjProperty(caster, "cwarring");
+ 	var caster_CWcolor := GetObjProperty(caster,"cwcolor");
+ 	var to_remove := {};
+@@ -1558,7 +1517,7 @@
+ 	endif
+ 	for(i:=1; i<=victims.Size(); i:=i+1)
+ 		var victim_RPer := GetObjProperty(victims[i], "IsRPer" );
+-		var victim_noPK := GetObjProperty(victims[i], "NOPKAREA");
++		var victim_noPK := PvpOffAt( victims[i] );
+ 		var victim_CWcolor := GetObjProperty(victims[i],"cwcolor");
+ 		var same_faction := caster_RPer == victim_RPer;
+ 		var same_CWcolor := 0;
+@@ -1798,7 +1757,7 @@
+ 		same_CWcolor := GetObjProperty( victim, "cwcolor" ) == GetObjProperty( master, "cwcolor" );
+ 	endif
+ 
+-	if( GetObjProperty( master, "NOPKAREA" ) || GetObjProperty( victim, "NOPKAREA" ) || !same_faction || same_CWcolor )
++	if( PvpOffAt( master ) || PvpOffAt( victim ) || !same_faction || same_CWcolor )
+ 		return 0;
+ 	endif
+ 
+@@ -1880,7 +1839,7 @@
+ function SmartAoEPartyAgnostic( caster, victims)
+ 
+ 	var caster_RPer := GetObjProperty(caster, "IsRPer");
+-	var caster_noPK := GetObjProperty(caster, "NOPKAREA");
++	var caster_noPK := PvpOffAt( caster );	// 2026-12-22: safe areas too
+ 	var caster_CW := GetObjProperty(caster, "cwarring");
+ 	var caster_CWcolor := GetObjProperty(caster,"cwcolor");
+ 	var to_remove := {};
+@@ -1892,7 +1851,7 @@
+ 	endif
+ 	for(i:=1; i<=victims.Size(); i:=i+1)
+ 		var victim_RPer := GetObjProperty(victims[i], "IsRPer" );
+-		var victim_noPK := GetObjProperty(victims[i], "NOPKAREA");
++		var victim_noPK := PvpOffAt( victims[i] );
+ 		var victim_CWcolor := GetObjProperty(victims[i],"cwcolor");
+ 		var same_faction := caster_RPer == victim_RPer;
+ 		var same_CWcolor := 0;
+--- a/scripts/include/areas.inc
++++ b/scripts/include/areas.inc
+@@ -8,24 +8,6 @@
+ include "include/constants/cfgfiles";
+ include "include/constants/propids";
+ 
+-const AREAID_BRITAIN		:= "Britain";
+-const AREAID_BRITISH_CASTLE	:= "British Castle";
+-const AREAID_BLACKTHORN_CASTLE	:= "Blackthorn Castle";
+-const AREAID_BUCCANEERS_DEN	:= "Buccaneer's Den";
+-const AREAID_COVE		:= "Cove";
+-const AREAID_DELUCIA		:= "Delucia";
+-const AREAID_JHELOM		:= "Jhelom";
+-const AREAID_MAGINCIA		:= "Magincia";
+-const AREAID_MINOC		:= "Minoc";
+-const AREAID_MOONGLOW		:= "Moonglow";
+-const AREAID_NUJELM		:= "Nujel'm";
+-const AREAID_OCLLO		:= "Ocllo";
+-const AREAID_PAPUA		:= "Papua";
+-const AREAID_SERPENTS_HOLD	:= "Serpent's Hold";
+-const AREAID_SKARA_BRAE		:= "Skara Brae";
+-const AREAID_TRINSIC		:= "Trinsic";
+-const AREAID_YEW		:= "Yew";
+-
+ function GetAreaPolicyMaskForWho(byref who)
+ 	var mask := ResolvePolicyAtLocation(who.x, who.y, who.realm);
+ 	if (mask == error)
+@@ -45,7 +27,6 @@
+ endfunction
+ 
+ 
+-
+ function CheckPoz( byref x, byref y )
+ 
+ 	// Arena
+@@ -169,35 +150,23 @@
+ endfunction
+ 
+ 
++// 2026-12-22: any region of type City (regions/regions.cfg). It was a list of old Britannia boxes, tested on every map.
++// The old britannia map has no towns left, only the test bed, whose squares are of type City too.
+ function IsInACity( byref what )
+-			// 		min_x	max_x	min_y	max_y	name
+-	var cities := {		
+-				{	1361,	1589,	1536,	1765,	AREAID_BRITAIN		},	// Britain
+-				{	1295,	1360,	1558,	1765,	AREAID_BRITISH_CASTLE	},	// British Castle
+-				{	1500,	1545,	1400,	1490,	AREAID_BLACKTHORN_CASTLE},	// Blackthorn Castle
+-				{	2592,	2783,	2080,	2271,	AREAID_BUCCANEERS_DEN	},	// Buccanner's Den
+-				{	2207,	2292,	1114,	1241,	AREAID_COVE		},	// Cove
+-				{	5151,	5312,	3930,	4059,	AREAID_DELUCIA		},	// Delucia
+-				{	1020,	1531,	3340,	4055,	AREAID_JHELOM		},	// Jhelom
+-				{	3644,	3839,	2040,	2283,	AREAID_MAGINCIA		},	// Magincia
+-				{	2385,	2635,	376,	626,	AREAID_MINOC		},	// Minoc
+-				{	4368,	4495,	1020,	1235,	AREAID_MOONGLOW		},	// Moonglow
+-				{	3484,	3819,	1064,	1399,	AREAID_NUJELM		},	// Nujel'm
+-				{	3592,	3763,	2440,	2699,	AREAID_OCLLO		},	// Ocllo
+-				{	5652,	5840,	3116,	3309,	AREAID_PAPUA		},	// Papua
+-				{	2865,	3069,	3334,	3582,	AREAID_SERPENTS_HOLD	},	// Serpent's Hold
+-				{	532,	695,	2108,	2271,	AREAID_SKARA_BRAE	},	// Skara Brae
+-				{	1822,	2145,	2654,	2899,	AREAID_TRINSIC		},	// Rennance
+-				{	494,	600,	927,	1033,	AREAID_YEW		}};	// Yew
+-		
+-	foreach city in cities
+-		if( IsInBox( what, city[1], city[2], city[3], city[4] ) )
+-			return city[5];
+-		endif
+-	endforeach
+-	
+-	return 0;
+-	
++
++	if( what.realm == "britannia" )
++		return 0;
++	endif
++	var city_name := GetRegionNameAtLocation( what.x, what.y, what.realm );
++	if( !city_name )
++		return 0;
++	endif
++	var city_elem := FindConfigElem( ReadConfigFile( "::regions/regions" ), city_name );
++	if( !city_elem )
++		return 0;
++	endif
++	return ( GetConfigString( city_elem, "Type" ) == "City" );
++
+ endfunction
+ 
+ 
+@@ -233,56 +202,13 @@
+ endfunction
+ 
+ 
++// 2026-12-22: a city with guards: the Guarded tick in .areas. It was the same old list of boxes.
+ function IsInAProtectedCity( byref what )
+-			// 		min_x	max_x	min_y	max_y	name
+-	var p_cities := {	{	1361,	1589,	1536,	1765,	AREAID_BRITAIN		},	// Britain
+-				{	1295,	1360,	1558,	1765,	AREAID_BRITISH_CASTLE	},	// British Castle
+-				{	1500,	1545,	1400,	1490,	AREAID_BLACKTHORN_CASTLE},	// Blackthorn Castle
+-				{	2207,	2292,	1114,	1241,	AREAID_COVE		},	// Cove
+-				{	1292,	1508,	3667,	3883,	AREAID_JHELOM		},	// Jhelom
+-				{	3647,	3837,	2041,	2280,	AREAID_MAGINCIA		},	// Magincia
+-				{	2385,	2635,	376,	626,	AREAID_MINOC		},	// Minoc
+-				{	4371,	4493,	1023,	1232,	AREAID_MOONGLOW		},	// Moonglow
+-				{	3487,	3817,	1067,	1397,	AREAID_NUJELM		},	// Nujel'm
+-				{	3591,	3761,	2441,	2696,	AREAID_OCLLO		},	// Ocllo
+-				{	534,	692,	2111,	2269,	AREAID_SKARA_BRAE	},	// Skara Brae
+-				{	288,	480,	1408,	1504,	AREAID_TRINSIC		},	// Rennance
+-				{	494,	600,	927,	1033,	AREAID_YEW		}};	// Yew
+-		
+-	foreach protected_city in p_cities
+-		if( IsInBox( what, protected_city[1], protected_city[2], protected_city[3], protected_city[4] ) )
+-			return protected_city[5];
+-		endif
+-	endforeach
+-	
+-	return 0;
+-	
+-endfunction
+ 
+-
+-function IsInArea( byref what, byref area )
+-
+-	case( area )				//		      x1    x2    y1    y2
+-		AREAID_BRITAIN:			return IsInBox( what, 1361, 1589, 1536, 1765 );
+-		AREAID_BRITISH_CASTLE:		return IsInBox( what, 1295, 1360, 1558, 1765 );
+-		AREAID_BLACKTHORN_CASTLE:	return IsInBox( what, 1500, 1545, 1400, 1490 );
+-		AREAID_BUCCANEERS_DEN:		return IsInBox( what, 2592, 2783, 2080, 2271 );
+-		AREAID_COVE:			return IsInBox( what, 2207, 2292, 1114, 1241 );
+-		AREAID_DELUCIA:			return IsInBox( what, 5151, 5312, 3930, 4059 );
+-		AREAID_JHELOM:			return IsInBox( what, 1292, 1508, 3667, 3883 );
+-		AREAID_MAGINCIA:		return IsInBox( what, 3647, 3837, 2041, 2280 );
+-		AREAID_MINOC:			return IsInBox( what, 2385, 2635, 376 , 626  );
+-		AREAID_MOONGLOW:		return IsInBox( what, 4371, 4493, 1023, 1232 );
+-		AREAID_NUJELM:			return IsInBox( what, 3487, 3817, 1067, 1397 );
+-		AREAID_OCLLO:			return IsInBox( what, 3591, 3761, 2441, 2696 );
+-		AREAID_PAPUA:			return IsInBox( what, 5652, 5840, 3116, 3309 );
+-		AREAID_SERPENTS_HOLD:		return IsInBox( what, 2865, 3069, 3334, 3582 );
+-		AREAID_SKARA_BRAE:		return IsInBox( what, 534 , 692 , 2111, 2269 );
+-		AREAID_TRINSIC:			return IsInBox( what, 1791, 2160, 2639, 2905 );
+-		AREAID_YEW:			return IsInBox( what, 494 , 600 , 927 , 1033 );
+-	endcase
+-	
+-	return 0;
++	if( !IsInGuardedArea( what ) )
++		return 0;
++	endif
++	return IsInACity( what );
+ 
+ endfunction
+ 
+--- a/pkg/systems/combat/include/hitscriptinc.inc
++++ b/pkg/systems/combat/include/hitscriptinc.inc
+@@ -102,33 +102,7 @@
+ // Returns 1 when the effect must NOT be applied.
+ function IsPvPBlockedByArea( attacker, defender )
+ 
+-	if( attacker.cmdlevel )
+-		return 0;
+-	endif
+-	if( attacker.isa(POLCLASS_NPC) )
+-		return 0;
+-	endif
+-	if( defender.isa(POLCLASS_NPC) )
+-		return 0;
+-	endif
+-	if( defender == attacker )
+-		return 0;
+-	endif
+-
+-	if( GetObjProperty(attacker, "NOPKAREA") )
+-		return 1;
+-	endif
+-	if( GetObjProperty(defender, "NOPKAREA") )
+-		return 1;
+-	endif
+-	if( GetObjProperty(attacker, "InSafeArea") )
+-		return 1;
+-	endif
+-	if( GetObjProperty(defender, "InSafeArea") )
+-		return 1;
+-	endif
+-
+-	return 0;
++	return PvpBlockedByArea( attacker, defender );	// 2026-12-22: pets and summons count as their owner (include/damages.inc)
+ 
+ endfunction
+ 
+@@ -140,6 +114,13 @@
+ 		return 0;
+ 	endif
+ 
++	// 2026-12-22: a pet or summon that followed its target into a No-PK or safe area kept hitting
++	if( attacker.isa(POLCLASS_NPC) )
++		if( PvpBlockedByArea( attacker, defender ) )
++			return 0;
++		endif
++	endif
++
+ 	var noPKatk := GetObjProperty(attacker, "NOPKAREA");
+ 	var noPKdef := GetObjProperty(defender, "NOPKAREA");
+ 
+@@ -843,6 +824,13 @@
+ 	//so it covers every downstream path, not just the plain ApplyTheDamage() case.
+ 	rawdamage := WFHModifyDamage(attacker, defender, rawdamage);
+ 
++	// 2026-12-22: a pet or summon that followed its target into a No-PK or safe area kept hitting
++	if( attacker.isa(POLCLASS_NPC) )
++		if( PvpBlockedByArea( attacker, defender ) )
++			return 0;
++		endif
++	endif
++
+ 	var noPKatk := GetObjProperty(attacker, "NOPKAREA");
+ 	var noPKdef := GetObjProperty(defender, "NOPKAREA");
+ 
+--- a/pkg/systems/combat/poisonhit.src
++++ b/pkg/systems/combat/poisonhit.src
+@@ -27,12 +27,11 @@
+         endif
+         
+ 		
+-		var noPKatk := GetObjProperty(attacker, "NOPKAREA");
+-		var noPKdef := GetObjProperty(defender, "NOPKAREA");
+-		if(attacker.isa(POLCLASS_NPC) && GetObjProperty( attacker , CLASSEID_THIEF ))
++		// 2026-12-22: the shared rule, so safe areas and pets are covered as well
++		if( IsPvPBlockedByArea( attacker, defender ) )
++			targ := 0;
++		elseif(attacker.isa(POLCLASS_NPC) && GetObjProperty( attacker , CLASSEID_THIEF ))
+ 			SetPoison( targ , poison , "You have been poisoned by " + attacker.name, attacker);
+-		elseif((!attacker.cmdlevel && defender.isa(POLCLASS_MOBILE) && !defender.isa(POLCLASS_NPC) && defender != attacker) && (noPKatk || noPKdef))	
+-		
+ 		else
+ 			// 2026-10-29: wielder only gets the kill credit (6th param), not the caster's damage table (ZH2.5 1.1.5 port)
+ 			SetPoison( targ , poison , "You have been poisoned by " + attacker.name, 0, 0, attacker);
+--- a/pkg/systems/combat/lifedrainscript.src
++++ b/pkg/systems/combat/lifedrainscript.src
+@@ -34,7 +34,7 @@
+ 		if( !attacker || !defender )	// 2026-12-22: one of them died in this swing, nothing to drain or to give it to
+ 			return 0;
+ 		endif
+-		if(GetObjProperty(defender, "InSafeArea"))
++		if( GetObjProperty(defender, "InSafeArea") || IsPvPBlockedByArea( attacker, defender ) )	// 2026-12-22: No-PK areas and pets too
+ 			return 0;
+ 		endif
+ 
+--- a/pkg/systems/combat/manadrainscript.src
++++ b/pkg/systems/combat/manadrainscript.src
+@@ -39,7 +39,7 @@
+ 		if( !attacker || !defender )	// 2026-12-22: one of them died in this swing, nothing to drain or to give it to
+ 			return 0;
+ 		endif
+-		if(GetObjProperty(defender, "InSafeArea"))
++		if( GetObjProperty(defender, "InSafeArea") || IsPvPBlockedByArea( attacker, defender ) )	// 2026-12-22: No-PK areas and pets too
+ 			return 0;
+ 		endif
+ 		amount := rawdamage/2;
+--- a/pkg/systems/combat/staminadrainscript.src
++++ b/pkg/systems/combat/staminadrainscript.src
+@@ -31,7 +31,7 @@
+             drainer := attacker;
+         endif
+ 		
+-		if(GetObjProperty(defender, "InSafeArea"))
++		if( GetObjProperty(defender, "InSafeArea") || IsPvPBlockedByArea( attacker, defender ) )	// 2026-12-22: No-PK areas and pets too
+ 			return 0;
+ 		endif
+         var amount := rawdamage / 2;
+--- a/pkg/systems/combat/voidscript.src
++++ b/pkg/systems/combat/voidscript.src
+@@ -36,7 +36,7 @@
+ 	if( !attacker || !defender )	// 2026-12-22: one of them died in this swing, nothing to drain or to give it to
+ 		return 0;
+ 	endif
+-	if(GetObjProperty(defender, "InSafeArea"))
++	if( GetObjProperty(defender, "InSafeArea") || IsPvPBlockedByArea( attacker, defender ) )	// 2026-12-22: No-PK areas and pets too
+ 		return 0;
+ 	endif
+ 	var amount := rawdamage/2;
+--- a/pkg/systems/combat/blackrockscript.src
++++ b/pkg/systems/combat/blackrockscript.src
+@@ -70,7 +70,7 @@
+             endif
+         else
+ 		
+-		if(GetObjProperty(defender, "InSafeArea"))
++		if( GetObjProperty(defender, "InSafeArea") || IsPvPBlockedByArea( attacker, defender ) )	// 2026-12-22: No-PK areas and pets too
+ 			defender := attacker;
+ 		endif
+ 
+--- a/pkg/systems/combat/critstaminahit.src
++++ b/pkg/systems/combat/critstaminahit.src
+@@ -49,6 +49,11 @@
+ 
+ 	DealDamage( attacker , defender , weapon , armor , basedamage , rawdamage );
+ 
++	// 2026-12-22: nothing drained in No-PK and safe areas
++	if( IsPvPBlockedByArea( attacker, defender ) )
++		return;
++	endif
++
+ 	// Stamina drain based on absorbed damage (from staminadrainonhit.src)
+ 	if(staminaDrainInput > 0)
+ 		var drained;
+--- a/pkg/systems/combat/blindingscript.src
++++ b/pkg/systems/combat/blindingscript.src
+@@ -31,6 +31,10 @@
+ 		endif
+ 		
+         var chance := GetObjProperty(weapon, "ChanceOfEffect");
++        // 2026-12-22: nobody is blinded in No-PK and safe areas
++        if( IsPvPBlockedByArea( attacker, defender ) )
++            chance := 0;
++        endif
+         if(RandomDiceStr("1d100") <= chance)
+ 
+             var targ;
+--- a/pkg/packethooks/packethook/packethook.src
++++ b/pkg/packethooks/packethook/packethook.src
+@@ -218,13 +218,20 @@
+ 	var noPKatk := GetObjProperty(who, "NOPKAREA");
+ 	var noPKdef := GetObjProperty(obj, "NOPKAREA");
+ 	var target_type := packet.GetInt8(6) == 2;
++	// 2026-12-22: from or into a safe area only harmful cursors are refused; neutral ones (party, trade, house) stay open there
++	var area_word := "NO-PK";
++	if( !noPKatk && !noPKdef && packet.GetInt8(6) == 1 )
++		noPKatk := GetObjProperty(who, "InSafeArea");
++		noPKdef := GetObjProperty(obj, "InSafeArea");
++		area_word := "safe";
++	endif
+ 	if((!who.cmdlevel && obj.isa(POLCLASS_MOBILE) && !obj.isa(POLCLASS_NPC) && obj != who) && (noPKatk || noPKdef) && (!target_type))
+ 		var newpacket := CreatePacket(0x6C, 0x13);
+ 		newpacket.SetInt8(1, 0);
+ 		newpacket.SetInt32(2, 00000000);
+ 		newpacket.SetInt8(6, 3);
+ 		newpacket.SendPacket(who);
+-		SendSysMessage(who, "You can't target players in a NO-PK zone!", FONT_NORMAL, 4372 );
++		SendSysMessage(who, "You can't target players in a " + area_word + " zone!", FONT_NORMAL, 4372 );
+ 		EraseObjProperty( who , "#Casting" );
+ 		// Neutering the target serial (rather than CORE_IGNORE-dropping the packet)
+ 		// still lets core resolve any script blocked in a Target() call, just with
+--- a/pkg/opt/loot/antiloot.inc
++++ b/pkg/opt/loot/antiloot.inc
+@@ -100,6 +100,8 @@
+ 						AutoJail(who);
+ 					elseif (amode == "ON")
+ 					SendSysMessage( who, "You have been reported for attempted illegal looting" );
++					else	// 2026-12-22: it was refused without a word
++						SendSysMessage( who, "The town guards do not allow that.", FONT_NORMAL, 4372 );
+ 					endif
+ 					return 0;
+ 				endif		
+--- a/scripts/ai/tamed.src
++++ b/scripts/ai/tamed.src
+@@ -184,6 +184,11 @@
+ 	if ( (opponent.serial == me.serial) or (opponent.serial == master.serial) )
+ 		return;
+ 	endif
++	// 2026-12-22: no fight with a player in a No-PK or safe area
++	if( IsSpellPvPBlockedByArea( me, opponent ) )
++		following := oldfollowing;
++		return;
++	endif
+ 
+ 	TurnToward( opponent );
+ 	SetOpponent( opponent );
+@@ -252,6 +257,19 @@
+ 				return;
+ 		endcase
+ 
++		// 2026-12-22: its target reached a No-PK or safe area, or its owner stands in one
++		if( opponent )
++			if( IsSpellPvPBlockedByArea( me, opponent ) )
++				SendSysMessage( master, me.name + " will not fight a player in a protected area." );
++				SetWarMode( 0 );
++				opponent := 0;
++				if( !following )
++					following := oldfollowing;
++				endif
++				return;
++			endif
++		endif
++
+ 		// 2026-12-21 (review): "stop" ends the fight; it used to clear the orders only and the pet fought on
+ 		if (stopfight)
+ 			SetWarMode( 0 );
+--- a/scripts/items/walkon_efield.src
++++ b/scripts/items/walkon_efield.src
+@@ -44,11 +44,11 @@
+ 	PlaySoundEffect( who , SFX_SPELL_ENERGY_FIELD );
+ 		
+ 	var creator_RPer := GetObjProperty(creator, "IsRPer");
+-	var creator_noPK := GetObjProperty(creator, "NOPKAREA");
++	var creator_noPK := PvpOffAt( creator );	// 2026-12-22: safe areas too
+ 	var creator_CW := GetObjProperty(creator, "cwarring");
+ 	var creator_CWcolor := GetObjProperty(creator,"cwcolor");
+ 	var victim_RPer := GetObjProperty(who, "IsRPer" );
+-	var victim_noPK := GetObjProperty(who, "NOPKAREA");
++	var victim_noPK := PvpOffAt( who );
+ 	var victim_CWcolor := GetObjProperty(who,"cwcolor");
+ 	var same_faction := creator_RPer == victim_RPer;
+ 	var same_CWcolor := 0;
+--- a/scripts/items/walkon_firefield.src
++++ b/scripts/items/walkon_firefield.src
+@@ -40,11 +40,11 @@
+ 	PlaySoundEffect( who , SFX_SPELL_FIRE_FIELD );
+ 	
+ 	var creator_RPer := GetObjProperty(creator, "IsRPer");
+-	var creator_noPK := GetObjProperty(creator, "NOPKAREA");
++	var creator_noPK := PvpOffAt( creator );	// 2026-12-22: safe areas too
+ 	var creator_CW := GetObjProperty(creator, "cwarring");
+ 	var creator_CWcolor := GetObjProperty(creator,"cwcolor");
+ 	var victim_RPer := GetObjProperty(who, "IsRPer" );
+-	var victim_noPK := GetObjProperty(who, "NOPKAREA");
++	var victim_noPK := PvpOffAt( who );
+ 	var victim_CWcolor := GetObjProperty(who,"cwcolor");
+ 	var same_faction := creator_RPer == victim_RPer;
+ 	var same_CWcolor := 0;
+--- a/scripts/items/walkon_parafield.src
++++ b/scripts/items/walkon_parafield.src
+@@ -47,11 +47,11 @@
+ 	PlaySoundEffect( who , SFX_SPELL_PARALYZE_FIELD );
+ 
+ 	var creator_RPer := GetObjProperty(creator, "IsRPer");
+-	var creator_noPK := GetObjProperty(creator, "NOPKAREA");
++	var creator_noPK := PvpOffAt( creator );	// 2026-12-22: safe areas too
+ 	var creator_CW := GetObjProperty(creator, "cwarring");
+ 	var creator_CWcolor := GetObjProperty(creator,"cwcolor");
+ 	var victim_RPer := GetObjProperty(who, "IsRPer" );
+-	var victim_noPK := GetObjProperty(who, "NOPKAREA");
++	var victim_noPK := PvpOffAt( who );
+ 	var victim_CWcolor := GetObjProperty(who,"cwcolor");
+ 	var same_faction := creator_RPer == victim_RPer;
+ 	var same_CWcolor := 0;
+--- a/scripts/items/walkon_pfield.src
++++ b/scripts/items/walkon_pfield.src
+@@ -46,11 +46,11 @@
+ 	PlaySoundEffect( item , SFX_SPELL_POISON_FIELD );
+ 
+ 	var creator_RPer := GetObjProperty(creator, "IsRPer");
+-	var creator_noPK := GetObjProperty(creator, "NOPKAREA");
++	var creator_noPK := PvpOffAt( creator );	// 2026-12-22: safe areas too
+ 	var creator_CW := GetObjProperty(creator, "cwarring");
+ 	var creator_CWcolor := GetObjProperty(creator,"cwcolor");
+ 	var victim_RPer := GetObjProperty(who, "IsRPer" );
+-	var victim_noPK := GetObjProperty(who, "NOPKAREA");
++	var victim_noPK := PvpOffAt( who );
+ 	var victim_CWcolor := GetObjProperty(who,"cwcolor");
+ 	var same_faction := creator_RPer == victim_RPer;
+ 	var same_CWcolor := 0;
+--- a/pkg/opt/versebook/include/versefunctions.inc
++++ b/pkg/opt/versebook/include/versefunctions.inc
+@@ -705,8 +705,8 @@
+ 
+ 	if (!person.isa(POLCLASS_NPC) && !who.isa(POLCLASS_NPC) && !who.cmdlevel)
+ 		
+-		var who_noPK := GetObjProperty(who, "NOPKAREA");
+-		var person_noPK := GetObjProperty(person, "NOPKAREA");
++		var who_noPK := PvpOffAt( who );	// 2026-12-22: safe areas too
++		var person_noPK := PvpOffAt( person );
+ 		
+ 		var who_CW := GetObjProperty(who, "cwarring");
+ 		var same_CWcolor := 0;
+--- a/scripts/ai/combat/chaosfight.inc
++++ b/scripts/ai/combat/chaosfight.inc
+@@ -172,6 +172,9 @@
+ 	if (!opponent)
+ 		break;	// it logged out while an ability was running
+ 	endif
++	if (!me.opponent)
++		SetOpponent(opponent);	// 2026-12-22 (review): an ability took its target, as in fight.inc
++	endif
+ 	newtarget := NpcAbilNewTarget(opponent);
+ 	if (newtarget and !held)
+ 		opponent := newtarget;
+--- a/scripts/ai/combat/dragonabilities.inc
++++ b/scripts/ai/combat/dragonabilities.inc
+@@ -247,12 +247,50 @@
+ 
+ endfunction
+ 
+-// ------------------------------------------------------------------------------------------------ the Endless Coil
++// ------------------------------------------------------------------------------------------------ the Endless Coil and the Dragoon General
++// The one that fights beside him, or 0 when it is dead. 2026-12-22 (review): by its serial, however far away it is; it used to count as dead
++// more than 20 tiles away, and he got a second one. One that was led away comes back to him.
++function DragonPartner( dr_template, dr_opp )
++
++	var dr_mob := SystemFindObjectBySerial( CInt( GetObjProperty( me, "#Partner" ) ) );
++	if( dr_mob )
++		if( dr_mob.dead or dr_mob.npctemplate != dr_template )
++			dr_mob := 0;
++		endif
++	endif
++	if( !dr_mob )
++		var dr_near := BroodHelpers( dr_template );	// after a shard stop the serial is not known
++		if( !dr_near.size() )
++			return 0;
++		endif
++		dr_mob := dr_near[1];
++		SetObjProperty( me, "#Partner", CInt( dr_mob.serial ) );
++	endif
++	if( dr_mob.realm != me.realm or Distance( me, dr_mob ) > 14 )
++		MoveObjectToLocation( dr_mob, me.x, me.y, me.z, me.realm, MOVEOBJECT_FORCELOCATION );
++		if( dr_opp )
++			SetObjProperty( dr_mob, "#NewTarget", array{ dr_opp.serial, ReadGameClock() + 4 } );
++		endif
++	endif
++	return dr_mob;
++
++endfunction
++
++function DragonNewMount()
++
++	var dr_new := BroodHelper( "drgdragoonmount", me.x + 1, me.y, me.z );
++	if( dr_new )
++		SetObjProperty( me, "#Partner", CInt( dr_new.serial ) );
++	endif
++	return dr_new;
++
++endfunction
++
+ // One end hard, one soft: CProp #HardEnd on whichever it is. The tail has CProp EndOf with his serial: what it takes goes to him.
+ function DragonTwoEnds( dr_opp )
+ 
+-	var dr_tails := BroodHelpers( "drgcoiltail" );
+-	if( !dr_tails.size() )
++	var dr_tail := DragonPartner( "drgcoiltail", dr_opp );
++	if( !dr_tail )
+ 		if( !OrcEvery( "coiltail", 5 ) )
+ 			return 0;
+ 		endif
+@@ -260,6 +298,7 @@
+ 		if( !dr_new )
+ 			return 0;
+ 		endif
++		SetObjProperty( me, "#Partner", CInt( dr_new.serial ) );
+ 		SetObjProperty( dr_new, "EndOf", CInt( me.serial ) );
+ 		SetObjProperty( dr_new, "#HardEnd", 1 );
+ 		EraseObjProperty( me, "#HardEnd" );
+@@ -267,7 +306,6 @@
+ 		BroodSay( "has two ends. Strike the soft one, the one that glows!" );
+ 		return DragonTailBehind( dr_new, dr_opp );
+ 	endif
+-	var dr_tail := dr_tails[1];
+ 	SetHp( dr_tail, Max( 1, CInt( GetMaxHp( dr_tail ) * BroodPercent() / 100 ) ) );	// one health bar
+ 	if( BroodReady( "twoends", OrcArg( "twoends", 1, 10 ) ) )
+ 		if( GetObjProperty( me, "#HardEnd" ) )
+@@ -318,14 +356,14 @@
+ 			endif
+ 		endforeach
+ 		BroodSay( "jumps down, and his dragon fights beside him" );
+-		BroodHelper( "drgdragoonmount", me.x + 1, me.y, me.z );
++		DragonNewMount();
+ 		return 1;
+ 	endif
+ 	if( !CInt( GetObjProperty( me, "MountStage" ) ) )
+ 		return 0;
+ 	endif
+-	var dr_mounts := BroodHelpers( "drgdragoonmount" );
+-	if( !dr_mounts.size() )
++	var dr_mount := DragonPartner( "drgdragoonmount", dr_opp );
++	if( !dr_mount )
+ 		EraseObjProperty( me, "#HpFloor" );
+ 		var dr_fell := CInt( GetObjProperty( me, "#MountFell" ) );
+ 		if( !dr_fell )
+@@ -333,7 +371,7 @@
+ 			BroodSay( "stands over his dragon. Now, before it gets up!" );
+ 		elseif( ReadGameClock() >= dr_fell + dr_secs )
+ 			EraseObjProperty( me, "#MountFell" );
+-			DragonGetsUp( BroodHelper( "drgdragoonmount", me.x + 1, me.y, me.z ) );
++			DragonGetsUp( DragonNewMount() );
+ 		endif
+ 		return 0;
+ 	endif
+@@ -345,7 +383,7 @@
+ 
+ 	// he is down while his dragon stands
+ 	BroodSay( "falls. Kill the dragon, or he gets up!" );
+-	OrcBoost( dr_mounts[1], 125, dr_secs );
++	OrcBoost( dr_mount, 125, dr_secs );
+ 	SetOpponent( 0 );
+ 	SetObjProperty( me, "AbilityHeld", 1 );
+ 	me.frozen := 1;
+@@ -356,14 +394,14 @@
+ 			PerformAction( me, 0x15 );
+ 		endif
+ 		Sleepms( 500 );
+-		if( !BroodHelpers( "drgdragoonmount" ).size() )
++		if( !DragonPartner( "drgdragoonmount", dr_opp ) )
+ 			break;
+ 		endif
+ 	endfor
+ 	me.frozen := 0;
+ 	EraseObjProperty( me, "AbilityHeld" );
+ 	EraseObjProperty( me, "#SleepUntil" );
+-	if( BroodHelpers( "drgdragoonmount" ).size() )
++	if( DragonPartner( "drgdragoonmount", dr_opp ) )
+ 		DragonGetsUp( me );
+ 	else
+ 		EraseObjProperty( me, "#HpFloor" );
+--- a/scripts/ai/combat/fight.inc
++++ b/scripts/ai/combat/fight.inc
+@@ -192,6 +192,9 @@
+ 	if (!opponent)
+ 		break;	// 2026-12-17: it logged out while an ability was running
+ 	endif
++	if (!me.opponent)
++		SetOpponent(opponent);	// 2026-12-22 (review): an ability took its target (a charge broken off by a paralyse): it goes on hitting
++	endif
+ 	newtarget := NpcAbilNewTarget(opponent);	// 2026-12-17: an ability or an order picked somebody else (orcabilities.inc)
+ 	if (newtarget and !held)
+ 		opponent := newtarget;
+--- a/scripts/ai/combat/npcabilities.inc
++++ b/scripts/ai/combat/npcabilities.inc
+@@ -143,6 +143,7 @@
+ 		NpcAbilReflect( na );
+ 	endif
+ 	if( na.brood )
++		OrcDazed( na_opponent );		// 2026-12-22
+ 		BroodCombatTick( na_opponent );	// 2026-12-15
+ 		OrcCombatTick( na_opponent );	// 2026-12-17
+ 	endif
+--- a/scripts/ai/combat/orcabilities.inc
++++ b/scripts/ai/combat/orcabilities.inc
+@@ -402,7 +402,7 @@
+ 					endif
+ 				endif
+ 		"hibernate":	if( BroodStage( "HibernateStage", array{ 75, 50, 25 } ) )
+-					return PredHibernate();
++					return PredHibernate( oa_opp );
+ 				endif
+ 		"toadcurse":	if( BroodStage( "ToadStage", array{ 75, 50, 25 } ) )
+ 					return PredToadCurse();
+@@ -1388,6 +1388,21 @@
+ 
+ endfunction
+ 
++// Stunned or asleep by a script of :orcs: (CProp #Dazed: until when, erased when it is over): no blows and no abilities. Frozen alone does not
++// stop its blows (combat.cfg AttackWhileFrozen). 2026-12-22 (review)
++function OrcDazed( oa_opp )
++
++	if( ReadGameClock() >= CInt( GetObjProperty( me, "#Dazed" ) ) )
++		return 0;
++	endif
++	SetOpponent( 0 );
++	while( ReadGameClock() < CInt( GetObjProperty( me, "#Dazed" ) ) and !me.dead )
++		Sleepms( 250 );
++	endwhile
++	return OrcStandStill( oa_opp, 0 );
++
++endfunction
++
+ // Out of the fight for a moment: no swings, no steps.
+ function OrcStandStill( oa_opp, oa_secs )
+ 
+--- a/scripts/ai/combat/predatorabilities.inc
++++ b/scripts/ai/combat/predatorabilities.inc
+@@ -184,11 +184,12 @@
+ 
+ endfunction
+ 
+-function PredHibernate()
++function PredHibernate( pr_opp )
+ 
+ 	BroodSay( "curls up to sleep off its wounds. Wake it!" );
++	SetObjProperty( me, "#Dazed", ReadGameClock() + OrcArg( "hibernate", 1, 8 ) + 2 );	// 2026-12-22: the script erases it when it wakes
+ 	Start_Script( ":orcs:hibernate", array{ me, OrcArg( "hibernate", 1, 8 ), OrcArg( "hibernate", 2, 2 ), OrcArg( "hibernate", 3, 500 ) } );
+-	return 1;
++	return OrcDazed( pr_opp );
+ 
+ endfunction
+ 
+--- a/scripts/include/orchurt.inc
++++ b/scripts/include/orchurt.inc
+@@ -13,6 +13,16 @@
+ 
+ const ORC_SLOW_THIRD := 25;	// a swing takes a third longer
+ const ORC_SLOW_LITTLE := 20;	// a quarter longer
++const EVID_DAZED := 0x00004D12;	// 2026-12-22: only wakes the monster's script
++
++// 2026-12-22 (review): this monster is stunned for at most os_secs: no blows and no abilities until #Dazed is erased (ai/combat/orcabilities.inc,
++// OrcDazed). The event wakes its script at once, or it could land one more blow before it noticed.
++function OrcStunMark( os_mob, os_secs )
++
++	SetObjProperty( os_mob, "#Dazed", ReadGameClock() + os_secs );
++	return SendEvent( os_mob, struct{ "type" := EVID_DAZED } );
++
++endfunction
+ 
+ // Does an area attack of a monster reach this mobile? Players and their pets, not staff, the dead or anyone in a safe area.
+ // ok_all = 1: monsters of the Orc type as well (a blast that takes friends along).
+--- a/pkg/opt/orcs/barrels.src
++++ b/pkg/opt/orcs/barrels.src
+@@ -40,6 +40,7 @@
+ 	PrintTextAbove( bl_barrels[bl_right], "*in here!*" );
+ 	SetObjProperty( bl_by, "AbilityHeld", 1 );	// a restart in the middle: ai/setup/modsetup.inc lets him go
+ 	bl_by.frozen := 1;	// a second in sight, so that everybody sees which one
++	OrcStunMark( bl_by, 45 );	// 2026-12-22: no blows and no abilities until he is out again (orchurt.inc)
+ 	Sleepms( 1000 );
+ 	if( !bl_by )
+ 		BarrelsGone( bl_barrels );
+@@ -127,12 +128,14 @@
+ 	if( bl_found )
+ 		PrintTextAbove( bl_by, "*" + bl_by.name + " falls out, and sees stars*" );
+ 		PlaySoundEffect( bl_by, 0x0133 );
++		OrcStunMark( bl_by, 6 );
+ 		Sleep( 5 );
+ 	else
+ 		PrintTextAbove( bl_by, "*" + bl_by.name + " climbs out behind you*" );
+ 	endif
+ 	if( bl_by )
+ 		bl_by.frozen := 0;
++		EraseObjProperty( bl_by, "#Dazed" );
+ 		EraseObjProperty( bl_by, "AbilityHeld" );
+ 	endif
+ 	return 1;
+--- a/pkg/opt/orcs/hibernate.src
++++ b/pkg/opt/orcs/hibernate.src
+@@ -40,6 +40,7 @@
+ 		HealDamage( hb_by, CInt( GetMaxHp( hb_by ) * hb_pct / 100 ) );
+ 	endfor
+ 	hb_by.frozen := 0;
++	EraseObjProperty( hb_by, "#Dazed" );	// 2026-12-22: it hits again (ai/combat/orcabilities.inc, OrcDazed)
+ 	EraseObjProperty( hb_by, "AbilityHeld" );
+ 	return 1;
+ 
+--- a/pkg/opt/orcs/include/strikes.inc
++++ b/pkg/opt/orcs/include/strikes.inc
+@@ -70,8 +70,10 @@
+ 
+ 	SetObjProperty( sk_by, "AbilityHeld", 1 );
+ 	sk_by.frozen := 1;
++	OrcStunMark( sk_by, sk_secs + 1 );	// 2026-12-22: no blows and no abilities either (orchurt.inc)
+ 	Sleep( sk_secs );
+ 	if( sk_by )
++		EraseObjProperty( sk_by, "#Dazed" );
+ 		sk_by.frozen := 0;
+ 		EraseObjProperty( sk_by, "AbilityHeld" );
+ 	endif
+--- a/scripts/ai/combat/broodabilities.inc
++++ b/scripts/ai/combat/broodabilities.inc
+@@ -265,6 +265,51 @@
+ 
+ endfunction
+ 
++// The same for helpers its fight hangs on (a wolf that keeps her alive). 2026-12-22 (review): once seen they are known by serial, however far
++// away they are led, and come back to it; one more than 20 tiles away used to count as dead.
++function BroodKept( bk_template, bk_other := "" )
++
++	var bk_prop := "#Kept" + bk_template, bk_known := GetObjProperty( me, "#Kept" + bk_template );
++	var bk_found := BroodHelpers( bk_template, bk_other ), bk_serials := array{};
++	foreach bk_mob in bk_found
++		bk_serials.append( CInt( bk_mob.serial ) );
++	endforeach
++	if( TypeOf( bk_known ) == "Array" )
++		foreach bk_serial in bk_known
++			var bk_far := SystemFindObjectBySerial( bk_serial );
++			if( bk_far and !( bk_serial in bk_serials ) )
++				if( !bk_far.dead and CInt( GetObjProperty( bk_far, "LeaderSerial" ) ) == me.serial )
++					bk_found.append( bk_far );
++					bk_serials.append( bk_serial );
++				endif
++			endif
++		endforeach
++	endif
++	foreach bk_mob in bk_found
++		BroodFetch( bk_mob );
++	endforeach
++	SetObjProperty( me, bk_prop, bk_serials );
++	return bk_found;
++
++endfunction
++
++// More than 14 tiles away or in another realm: back beside it, and at its target.
++function BroodFetch( bk_mob, bk_opp := 0 )
++
++	if( bk_mob.realm == me.realm and Distance( me, bk_mob ) <= 14 )
++		return 0;
++	endif
++	MoveObjectToLocation( bk_mob, me.x, me.y, me.z, me.realm, MOVEOBJECT_FORCELOCATION );
++	if( !bk_opp )
++		bk_opp := me.opponent;
++	endif
++	if( bk_opp )
++		SetObjProperty( bk_mob, "#NewTarget", array{ bk_opp.serial, ReadGameClock() + 4 } );
++	endif
++	return 1;
++
++endfunction
++
+ function BroodSay( bk_text )
+ 
+ 	PrintTextAbove( me, "*" + me.name + " " + bk_text + "*" );
+@@ -937,7 +982,7 @@
+ 		return 0;
+ 	endif
+ 	SetObjProperty( me, "#BroodTake", 0 );
+-	var bk_out := BroodHelpers( "serpentoforder", "serpentofchaos" );
++	var bk_out := BroodKept( "serpentoforder", "serpentofchaos" );	// 2026-12-22 (review)
+ 	if( !bk_out.size() )
+ 		EraseObjProperty( me, "#BroodTake" );
+ 		EraseObjProperty( me, "SerpentsOut" );
+--- a/scripts/ai/combat/orcabilities.inc
++++ b/scripts/ai/combat/orcabilities.inc
+@@ -2325,7 +2325,7 @@
+ 	if( !CInt( GetObjProperty( me, "ChampionStage" ) ) )
+ 		return 0;
+ 	endif
+-	if( BroodHelpers( "clanchampion" ).size() )
++	if( BroodKept( "clanchampion" ).size() )	// 2026-12-22 (review)
+ 		SetObjProperty( me, "#BroodTake", 50 );
+ 	elseif( GetObjProperty( me, "#BroodTake" ) )
+ 		EraseObjProperty( me, "#BroodTake" );
+@@ -2382,7 +2382,7 @@
+ 	if( !CInt( GetObjProperty( me, "WolfStage" ) ) )
+ 		return 0;
+ 	endif
+-	if( BroodHelpers( "yarraswolf" ).size() )
++	if( BroodKept( "yarraswolf" ).size() )	// 2026-12-22 (review)
+ 		SetObjProperty( me, "#HpFloor", ReadGameClock() + 4 );	// brooddamage.inc
+ 		EraseObjProperty( me, "#WolfFell" );
+ 		return 1;
+@@ -2497,7 +2497,7 @@
+ 	if( !oa_until )
+ 		return 0;
+ 	endif
+-	var oa_left := BroodHelpers( "voicecopy" );
++	var oa_left := BroodKept( "voicecopy" );	// 2026-12-22 (review)
+ 	if( ReadGameClock() >= oa_until )
+ 		foreach oa_copy in oa_left
+ 			SetObjProperty( oa_copy, "guardkill", 1 );
+--- a/scripts/ai/combat/dragonabilities.inc
++++ b/scripts/ai/combat/dragonabilities.inc
+@@ -266,12 +266,7 @@
+ 		dr_mob := dr_near[1];
+ 		SetObjProperty( me, "#Partner", CInt( dr_mob.serial ) );
+ 	endif
+-	if( dr_mob.realm != me.realm or Distance( me, dr_mob ) > 14 )
+-		MoveObjectToLocation( dr_mob, me.x, me.y, me.z, me.realm, MOVEOBJECT_FORCELOCATION );
+-		if( dr_opp )
+-			SetObjProperty( dr_mob, "#NewTarget", array{ dr_opp.serial, ReadGameClock() + 4 } );
+-		endif
+-	endif
++	BroodFetch( dr_mob, dr_opp );
+ 	return dr_mob;
+ 
+ endfunction
+--- a/scripts/include/orcdamage.inc
++++ b/scripts/include/orcdamage.inc
+@@ -361,10 +361,18 @@
+ endfunction
+ 
+ // Yarra cannot die while her wolf lives: never her last hit point.
++// 2026-12-23: #HpFloorBy, the serial of the wolf, holds for as long as it lives; #HpFloor alone ran out in a long chase or when they left her.
+ function OrcHpFloor( od_who, od_dmg )
+ 
+ 	if( ReadGameClock() > CInt( GetObjProperty( od_who, "#HpFloor" ) ) )
+-		return od_dmg;
++		var od_by := CInt( GetObjProperty( od_who, "#HpFloorBy" ) );
++		if( !od_by )
++			return od_dmg;
++		endif
++		od_by := SystemFindObjectBySerial( od_by );
++		if( !od_by or od_by.dead )
++			return od_dmg;
++		endif
+ 	endif
+ 	if( od_dmg >= CInt( GetHP( od_who ) ) )
+ 		return CInt( GetHP( od_who ) ) - 1;
+--- a/scripts/ai/combat/orcabilities.inc
++++ b/scripts/ai/combat/orcabilities.inc
+@@ -2382,12 +2382,15 @@
+ 	if( !CInt( GetObjProperty( me, "WolfStage" ) ) )
+ 		return 0;
+ 	endif
+-	if( BroodKept( "yarraswolf" ).size() )	// 2026-12-22 (review)
+-		SetObjProperty( me, "#HpFloor", ReadGameClock() + 4 );	// brooddamage.inc
++	var oa_kept := BroodKept( "yarraswolf" );	// 2026-12-22 (review)
++	if( oa_kept.size() )
++		SetObjProperty( me, "#HpFloor", ReadGameClock() + 4 );	// orcdamage.inc
++		SetObjProperty( me, "#HpFloorBy", CInt( oa_kept[1].serial ) );	// 2026-12-23: and for as long as this one lives
+ 		EraseObjProperty( me, "#WolfFell" );
+ 		return 1;
+ 	endif
+ 	EraseObjProperty( me, "#HpFloor" );
++	EraseObjProperty( me, "#HpFloorBy" );
+ 	var oa_fell := CInt( GetObjProperty( me, "#WolfFell" ) );
+ 	if( !oa_fell )
+ 		SetObjProperty( me, "#WolfFell", ReadGameClock() );
+--- a/scripts/ai/combat/dragonabilities.inc
++++ b/scripts/ai/combat/dragonabilities.inc
+@@ -339,7 +339,7 @@
+ endfunction
+ 
+ // ------------------------------------------------------------------------------------------------ the Dragoon General
+-// Neither stays down unless the other falls too: like Yarra and her wolf (#HpFloor, include/brooddamage.inc).
++// Neither stays down unless the other falls too: like Yarra and her wolf (#HpFloor and #HpFloorBy, include/orcdamage.inc).
+ function DragonRider( dr_opp )
+ 
+ 	var dr_secs := OrcArg( "riderandmount", 1, 15 );
+@@ -360,6 +360,7 @@
+ 	var dr_mount := DragonPartner( "drgdragoonmount", dr_opp );
+ 	if( !dr_mount )
+ 		EraseObjProperty( me, "#HpFloor" );
++		EraseObjProperty( me, "#HpFloorBy" );
+ 		var dr_fell := CInt( GetObjProperty( me, "#MountFell" ) );
+ 		if( !dr_fell )
+ 			SetObjProperty( me, "#MountFell", ReadGameClock() );
+@@ -372,6 +373,7 @@
+ 	endif
+ 	EraseObjProperty( me, "#MountFell" );
+ 	SetObjProperty( me, "#HpFloor", ReadGameClock() + 4 );
++	SetObjProperty( me, "#HpFloorBy", CInt( dr_mount.serial ) );	// 2026-12-23: for as long as this dragon lives; the 4 seconds ran out when they left him
+ 	if( GetHp( me ) > CInt( GetMaxHp( me ) / 100 ) )
+ 		return 0;
+ 	endif
+@@ -400,6 +402,7 @@
+ 		DragonGetsUp( me );
+ 	else
+ 		EraseObjProperty( me, "#HpFloor" );
++		EraseObjProperty( me, "#HpFloorBy" );
+ 		SetObjProperty( me, "#MountFell", ReadGameClock() );
+ 		BroodSay( "sees his dragon fall. One blow more!" );
+ 	endif
+--- a/scripts/include/orcdamage.inc
++++ b/scripts/include/orcdamage.inc
+@@ -361,7 +361,7 @@
+ endfunction
+ 
+ // Yarra cannot die while her wolf lives: never her last hit point.
+-// 2026-12-23: #HpFloorBy, the serial of the wolf, holds for as long as it lives; #HpFloor alone ran out in a long chase or when they left her.
++// 2026-12-23: #HpFloorBy, the serial of the wolf (or the Dragoon General's dragon), holds for as long as it lives; #HpFloor alone ran out in a long chase or when they left her.
+ function OrcHpFloor( od_who, od_dmg )
+ 
+ 	if( ReadGameClock() > CInt( GetObjProperty( od_who, "#HpFloor" ) ) )
+--- a/pkg/opt/orcs/barrels.src
++++ b/pkg/opt/orcs/barrels.src
+@@ -202,7 +202,8 @@
+ 	if( bl_info )
+ 		bl_z := CInt( bl_info.z );
+ 	endif
+-	return MoveObjectToLocation( bl_barrel, bl_x, bl_y, bl_z, bl_realm, MOVEOBJECT_FORCELOCATION );
++	// 2026-12-23: the item is Movable 0, so without the second flag it stayed where it was made
++	return MoveObjectToLocation( bl_barrel, bl_x, bl_y, bl_z, bl_realm, MOVEOBJECT_FORCELOCATION + MOVEITEM_IGNOREMOVABLE );
+ 
+ endfunction
+ 
+--- a/pkg/opt/orcs/elorbit.src
++++ b/pkg/opt/orcs/elorbit.src
+@@ -52,7 +52,8 @@
+ 						SetName( eo_stones[eo_i], "a rolling boulder" );
+ 					endif
+ 				else
+-					MoveObjectToLocation( eo_stones[eo_i], eo_x, eo_y, eo_info.z, eo_realm, MOVEOBJECT_FORCELOCATION );
++					// 2026-12-23: the item is Movable 0, so without the second flag it stayed where it was made
++					MoveObjectToLocation( eo_stones[eo_i], eo_x, eo_y, eo_info.z, eo_realm, MOVEOBJECT_FORCELOCATION + MOVEITEM_IGNOREMOVABLE );
+ 				endif
+ 				if( eo_stones[eo_i] )
+ 					eo_stones[eo_i].graphic := 0x11B8 + eo_n % 4;
+--- a/pkg/opt/orcs/heelshadow.src
++++ b/pkg/opt/orcs/heelshadow.src
+@@ -40,7 +40,8 @@
+ 					hs_one.path.erase( 1 );
+ 					var hs_at := hs_one.path[1];
+ 					if( hs_one.mark.x != hs_at[1] or hs_one.mark.y != hs_at[2] )
+-						MoveObjectToLocation( hs_one.mark, hs_at[1], hs_at[2], hs_at[3], hs_realm, MOVEOBJECT_FORCELOCATION );
++						// 2026-12-23: the item is Movable 0, so without the second flag it stayed where it was made
++						MoveObjectToLocation( hs_one.mark, hs_at[1], hs_at[2], hs_at[3], hs_realm, MOVEOBJECT_FORCELOCATION + MOVEITEM_IGNOREMOVABLE );
+ 						PlayStationaryEffectEx( hs_at[1], hs_at[2], hs_at[3], hs_realm, 0x3728, 10, 5, 1 );
+ 					endif
+ 					if( hs_one.rest > 0 )
+--- a/pkg/opt/orcs/minecarts.src
++++ b/pkg/opt/orcs/minecarts.src
+@@ -51,7 +51,8 @@
+ 					mc_at := mc_carts[mc_which].at + mc_carts[mc_which].way;
+ 				endif
+ 				mc_carts[mc_which].at := mc_at;
+-				MoveObjectToLocation( mc_carts[mc_which].cart, mc_rail[mc_at][1], mc_rail[mc_at][2], mc_rail[mc_at][3], mc_realm, MOVEOBJECT_FORCELOCATION );
++				// 2026-12-23: the item is Movable 0, so without the second flag it stayed where it was made
++				MoveObjectToLocation( mc_carts[mc_which].cart, mc_rail[mc_at][1], mc_rail[mc_at][2], mc_rail[mc_at][3], mc_realm, MOVEOBJECT_FORCELOCATION + MOVEITEM_IGNOREMOVABLE );
+ 				if( mc_n % 5 == 1 )
+ 					PlaySoundEffect( mc_carts[mc_which].cart, 0x0221 );
+ 				endif
+--- a/scripts/include/orcdamage.inc
++++ b/scripts/include/orcdamage.inc
+@@ -175,7 +175,8 @@
+ 	// 2026-12-22: the Spider Matron's faerie fire (humanabilities.inc, faeriefire): only the player with the light on them hurts her in full
+ 	var od_light := GetObjProperty( od_who, "#FaerieLight" );
+ 	if( TypeOf( od_light ) == "Array" )
+-		if( ReadGameClock() <= CInt( od_light[2] ) )
++		// 2026-12-23: serial 0 = the light is out for a moment, then everybody hurts her in full (a lone player did a quarter)
++		if( CInt( od_light[1] ) and ReadGameClock() <= CInt( od_light[2] ) )
+ 			var od_lit := OrcPlayerOf( od_by );
+ 			if( od_lit )
+ 				if( od_lit.serial != CInt( od_light[1] ) )
+--- a/pkg/std/mining/itemdesc.cfg
++++ b/pkg/std/mining/itemdesc.cfg
+@@ -609,7 +609,7 @@
+ 	Color		0x0
+ 	Weight		1/4
+ 	VendorSellsFor  30
+-	VendorBuysFor   4
++	// 2026-12-23: no VendorBuysFor: made of melted coins, 20 copper (0.2 gold) sold for 4 gold
+ }
+ 
+ // Coin-melted precious metal, not mined -- see pkg/std/blacksmithy/meltdown.src.
+@@ -621,7 +621,7 @@
+ 	Color		0x0
+ 	Weight		1/4
+ 	VendorSellsFor  30
+-	VendorBuysFor   4
++	// 2026-12-23: no VendorBuysFor: made of melted coins, 20 copper (0.2 gold) sold for 4 gold
+ }
+ 
+ // Coin-melted precious metal, not mined -- see pkg/std/blacksmithy/meltdown.src.
+@@ -635,7 +635,7 @@
+ 	Color		0x0
+ 	Weight		1/4
+ 	VendorSellsFor  30
+-	VendorBuysFor   4
++	// 2026-12-23: no VendorBuysFor: made of melted coins, 20 copper (0.2 gold) sold for 4 gold
+ }
+ 
+ Item 0x6011
+--- a/pkg/std/veterinary/vet.src
++++ b/pkg/std/veterinary/vet.src
+@@ -310,6 +310,22 @@
+ 
+ endfunction
+ 
++
++// 2026-12-23: the corpse is destroyed when the animal gets up, and a pack animal's load lies in it: the load goes on the ground.
++function DropCorpseLoad( corpse , who )
++
++	var dropped := 0;
++	foreach load_item in EnumerateItemsInContainer( corpse , ENUMERATE_ROOT_ONLY )
++		if( MoveObjectToLocation( load_item , corpse.x , corpse.y , corpse.z , corpse.realm , MOVEOBJECT_FORCELOCATION ) )
++			dropped := dropped + 1;
++		endif
++	endforeach
++	if( dropped )
++		SendSysMessage( who , "What the creature carried is on the ground." );
++	endif
++
++endfunction
++
+ // 2026-12-21 (review): puts a claim ticket for this dead pet in its owner's backpack, or in the bank box when the
+ // backpack is full. The same ticket the animal trainer writes for a stabled pet (animaltrainer.src Save_Pet_Data).
+ // Returns 0 when it could not be made. "elem" is the pet's npcdesc entry.
+@@ -460,6 +476,7 @@
+ 		if( petowner )
+ 			if( !SystemFindObjectBySerial( petowner.serial ) )
+ 				if( SendClaimTicket( petowner , patient , npctemplate ) )
++					DropCorpseLoad( patient , who );
+ 					DestroyItem( patient );
+ 					SendSysMessage( who , "You resurrected the creature! Its owner " + petowner.name + " is away and gets a claim ticket for it." );
+ 				else
+@@ -473,6 +490,7 @@
+ 		var npc := CreateNPCFromTemplate(GetObjProperty(patient, "npctemplate"), patient.x, patient.y, patient.z, 0, patient.realm);
+ 		if (npc)
+ 			var color := getobjproperty(patient,"color");
++			DropCorpseLoad( patient , who );
+ 			DestroyItem(patient);
+ 			SetObjProperty(npc, "nocut", 1);
+ 			SetObjProperty(npc, "noloot", 1);
+--- a/pkg/opt/townstones/tstone.src
++++ b/pkg/opt/townstones/tstone.src
+@@ -152,7 +152,17 @@
+ 
+ 	ticket.name := "Ticket for " + upgrade_desc;
+ 
++	// 2026-12-23: read and written in one step, or a donation in between was lost
++	set_critical(1);
++	current_gold := GetTownBankGold(city);
++	if(current_gold < upgrade_cost)
++		set_critical(0);
++		DestroyItem(ticket);
++		SendSysMessage(who, "Not enough town treasury gold. Required: " + FormatGoldAmount(upgrade_cost) + ".");
++		return;
++	endif
+ 	SetTownBankGold(city, current_gold - upgrade_cost);
++	set_critical(0);
+ 	TouchTownstoneRegionEntry(item, city);
+ 	SendSysMessage(who, "Purchased upgrade ticket: " + upgrade_desc + " for " + FormatGoldAmount(upgrade_cost) + " gold.");
+ endfunction
+@@ -526,9 +536,12 @@
+ 		return;
+ 	endif
+ 
++	// 2026-12-23: read and written in one step, or two donations at once lost one of them
++	set_critical(1);
+ 	var current_gold := GetTownBankGold(city);
+ 	var new_total := current_gold + amount;
+ 	SetTownBankGold(city, new_total);
++	set_critical(0);
+ 	TouchTownstoneRegionEntry(item, city);
+ 	SendSysMessage(who, "You donated " + amount + " gold to " + city + ". New town balance: " + new_total + " gold.");
+ endfunction
+--- a/pkg/opt/townstones/textcmd/admin/gettowngold.src
++++ b/pkg/opt/townstones/textcmd/admin/gettowngold.src
+@@ -76,7 +76,17 @@
+ 	cheque.color := 51;
+ 	cheque.name := "A Treasury Cheque for " + withdraw_amount + " Gold (" + region_name + ").";
+ 
++	// 2026-12-23: read and written in one step, or a donation in between was lost
++	set_critical(1);
++	current_gold := GetTownBankGold(region_name);
++	if(withdraw_amount > current_gold)
++		set_critical(0);
++		DestroyItem(cheque);
++		SendSysMessage(who, "Not enough gold in treasury. Available: " + current_gold + ".");
++		return;
++	endif
+ 	SetTownBankGold(region_name, current_gold - withdraw_amount);
++	set_critical(0);
+ 	UpdateTownstoneRegionEntry(region_name, town_id, stone.serial);
+ 
+ 	SendSysMessage(who, "Withdrew " + withdraw_amount + " gold from " + region_name + ". Remaining treasury: " + (current_gold - withdraw_amount) + " gold.");
+--- a/pkg/multis/customhousing/signcontrol.src
++++ b/pkg/multis/customhousing/signcontrol.src
+@@ -119,9 +119,7 @@
+ 	var old_max := GetObjProperty (sign, max_prop);
+ 	if (!old_max.errortext)
+ 		var free_slots := CInt (GetObjProperty (sign, free_prop)) + new_max - CInt (old_max);
+-		if (free_slots < 0)
+-			free_slots := 0;
+-		endif
++		// 2026-12-23: may be below 0: that many are too much, and what is released pays that off first
+ 		SetObjProperty (sign, free_prop, free_slots);
+ 	endif
+ 	SetObjProperty (sign, max_prop, new_max);
+--- a/pkg/opt/areaspawner/include/areaspawnergump.inc
++++ b/pkg/opt/areaspawner/include/areaspawnergump.inc
+@@ -127,6 +127,7 @@
+ 		SendSysMessage(who, "That area spawner no longer exists.");
+ 		return 0;
+ 	endif
++	var old_serials := array{};
+ 	if( !entry_id )
+ 		record := AddAreaSpawnerEntry(record, source, ref, emin, emax, efreq, overrides, ebatch);
+ 		entry_id := record.entries[record.entries.size()].id;
+@@ -135,9 +136,15 @@
+ 		SendSysMessage(who, "That entry was removed while you were editing it.");
+ 		return 0;
+ 	else
++		// 2026-12-23: the line spawns something else now: what it had goes, it counted against the new one
++		var old_entry := record.entries[FindAreaSpawnerEntryIndex(record, entry_id)];
++		if( Lower(CStr(old_entry.source)) != Lower(CStr(source)) || Lower(CStr(old_entry.ref)) != Lower(CStr(ref)) )
++			old_serials := TakeAreaSpawnerSerials(record, entry_id);
++		endif
+ 		record := UpdateAreaSpawnerEntry(record, entry_id, source, ref, emin, emax, efreq, overrides, ebatch);
+ 	endif
+ 	SaveAreaSpawner(realm, name, record, who, prefix);
++	DespawnAreaSpawnerSerials(old_serials);
+ 	if( record.enabled )
+ 		AreaSpawnerMarkAndKickEntry(realm, name, prefix, record, entry_id, 0);
+ 	endif
+--- a/pkg/opt/areaspawner/include/areaspawnerwindow.inc
++++ b/pkg/opt/areaspawner/include/areaspawnerwindow.inc
+@@ -903,7 +903,12 @@
+ 		y2 := CInt( ASW_Typed( answer, ASW_TXT_Y2 ) );
+ 	endif
+ 	if( x1 != CInt( drawn.minx ) || y1 != CInt( drawn.miny ) || x2 != CInt( drawn.maxx ) || y2 != CInt( drawn.maxy ) )
+-		ASW_SaveBox( who, realm, name, prefix, x1, y1, x2, y2 );
++		// 2026-12-23: a half-typed box was saved as one from 0,0 and filled at once
++		if( x1 < 1 || y1 < 1 || x2 < 1 || y2 < 1 )
++			SendSysMessage( who, uses_box ? "The box was not saved: fill in all four numbers, 1 or higher." : "The place was not saved: fill in both numbers, 1 or higher.", 3, COLOR_RED );
++		else
++			ASW_SaveBox( who, realm, name, prefix, x1, y1, x2, y2 );
++		endif
+ 	endif
+ 
+ 	foreach line in shown
+--- a/pkg/std/carpentry/carpentry.src
++++ b/pkg/std/carpentry/carpentry.src
+@@ -359,9 +359,20 @@
+ 		endif
+ 	endif
+ 
+-	LeaseResource( character, primaryRequest, material );
++	// 2026-12-23: the Fletching Machine takes the same logs twice. One lease for both lots, or the second lot found the
++	// first one's lease in its way and the craft was refused.
++	var same_material := 0;
+ 	if( secondaryRequest and material2 )
+-		LeaseResource( character, secondaryRequest, material2 );
++		same_material := ( CInt( primaryRequest.objtype ) == CInt( secondaryRequest.objtype ) );
++	endif
++	if( same_material )
++		LeaseResource( character, primaryRequest, material + material2 );
++		secondaryRequest.leaseKey := primaryRequest.leaseKey;
++	else
++		LeaseResource( character, primaryRequest, material );
++		if( secondaryRequest and material2 )
++			LeaseResource( character, secondaryRequest, material2 );
++		endif
+ 	endif
+ 
+ 	// Loop count was already fixed by CraftMenu_ShowDetailGump
+@@ -615,13 +626,20 @@
+ 	// endif for second check else
+ 	endif
+ 
+-		if( !ExtendResourceLease(primaryRequest, character, material) )
+-			break;
+-		endif
+-		if( secondaryRequest and material2 )
+-			if( !ExtendResourceLease(secondaryRequest, character, material2) )
++		if( same_material )
++			if( !ExtendResourceLease(primaryRequest, character, material + material2) )
++				break;
++			endif
++			secondaryRequest.leaseKey := primaryRequest.leaseKey;
++		else
++			if( !ExtendResourceLease(primaryRequest, character, material) )
+ 				break;
+ 			endif
++			if( secondaryRequest and material2 )
++				if( !ExtendResourceLease(secondaryRequest, character, material2) )
++					break;
++				endif
++			endif
+ 		endif
+ 
+ 	endwhile
+--- a/scripts/ai/animaltrainer.src
++++ b/scripts/ai/animaltrainer.src
+@@ -566,7 +566,10 @@
+     RestartScript(newpet);
+ 
+     SetObjProperty(newpet, "nocut", 1);
+-    SetObjProperty(newpet, "noloot", 1);
++    // 2026-12-23: not a pack horse or llama: its corpse has to keep the load (it has no loot group of its own)
++    if(newpet.graphic != 0x123 and newpet.graphic != 0x124)
++      SetObjProperty(newpet, "noloot", 1);
++    endif
+ 
+     if(GetObjProperty(newpet, "PhysicalProtection") > 100)
+       SetObjProperty(newpet, "PhysicalProtection", 1);
+@@ -604,7 +607,10 @@
+     RestartScript(newpet);
+   
+     SetObjProperty(newpet, "nocut", 1);
+-    SetObjProperty(newpet, "noloot", 1);
++    // 2026-12-23: not a pack horse or llama: its corpse has to keep the load (it has no loot group of its own)
++    if(newpet.graphic != 0x123 and newpet.graphic != 0x124)
++      SetObjProperty(newpet, "noloot", 1);
++    endif
+ 
+     if(GetObjProperty(newpet, "PhysicalProtection") > 100)
+       SetObjProperty(newpet, "PhysicalProtection", 1);
+--- a/pkg/std/veterinary/vet.src
++++ b/pkg/std/veterinary/vet.src
+@@ -493,7 +493,10 @@
+ 			DropCorpseLoad( patient , who );
+ 			DestroyItem(patient);
+ 			SetObjProperty(npc, "nocut", 1);
+-			SetObjProperty(npc, "noloot", 1);
++			// 2026-12-23: not a pack horse or llama: its corpse has to keep the load (it has no loot group of its own)
++			if(npc.graphic != 0x123 and npc.graphic != 0x124)
++				SetObjProperty(npc, "noloot", 1);
++			endif
+ 			SetObjProperty(npc, "VetResed", 1);
+ 			if(color != npc.color)
+ 				npc.color := color;
+--- a/scripts/ai/tamed.src
++++ b/scripts/ai/tamed.src
+@@ -167,6 +167,11 @@
+ 	SetWarMode( 0 );
+ 	SetObjProperty(me, "serial", me.serial);
+ 
++	// 2026-12-23: pack animals marked noloot before this day, and a stabled horse that gets a pack, keep their load too
++	if( ( me.graphic == 0x123 or me.graphic == 0x124 ) and !GetObjProperty( me, "summoned" ) )
++		EraseObjProperty( me, "noloot" );
++	endif
++
+ 	MainAILoop();
+ 
+ endprogram
+--- a/pkg/mobiles/npcs/include/NPCBackpacks.inc
++++ b/pkg/mobiles/npcs/include/NPCBackpacks.inc
+@@ -44,7 +44,8 @@
+   if(GetObjProperty(container, "summoned"))
+     foreach thingie in EnumerateItemsInContainer(mypack)
+ 	  if(Distance(thingie,container) != 0)
+-		MoveObjectToLocation(thingie, container.x, container.y, container.z, 0);
++		// 2026-12-23: the realm was 0, so the move failed and the load was destroyed with the corpse
++		MoveObjectToLocation(thingie, container.x, container.y, container.z, container.realm, MOVEOBJECT_FORCELOCATION);
+ 	  endif
+     endforeach
+     return 0;
+diff --git a/pkg/multis/customhousing/include/house.inc b/pkg/multis/customhousing/include/house.inc
+index 6118b8c..e7dd090 100644
+--- a/pkg/multis/customhousing/include/house.inc
++++ b/pkg/multis/customhousing/include/house.inc
+@@ -226,7 +226,7 @@ function DemolishAbandonedCustomHouse (sign)
+ 	var sign_serial := sign.serial; // 2026-12-17: for the log line; the sign is one of the parts removed below
+ 
+ 	if (owner)
+-		ReleaseAll (owner, sign);
++		ReleaseAll (owner, sign, 0);
+ 	endif
+ 
+ 	var addons := GetObjProperty (house, "components");
+@@ -608,14 +608,23 @@ endfunction
+ // to release items inline instead, mirroring how :house:'s own demolish()
+ // (multiSign/use.src) does it: just clear the marking CProp and restore
+ // movable/usescript directly, no external script involved.
+-function ReleaseAll (owner, sign)
++// deeds_to: who gets the deeds of what was placed from one; 0 = they stay on the spot (the house decayed)
++function ReleaseAll (owner, sign, deeds_to)
+ 	var homeinfo := CustomHouse_HomeInfo (sign);	// 2026-12-21: rebuilt when missing; crashed the demolish halfway before
+ 	if (!homeinfo)
+ 		return;
+ 	endif
++	var deeds_back := 0;
+ 	// One tile wider on each side: the house area used to be that wide, so items
+ 	// locked down just outside the walls before 2026-12-14 are released too.
+ 	foreach item in ListObjectsInBox (homeinfo[2]-1, homeinfo[3]-1, -128, homeinfo[4]+1, homeinfo[5]+1, +127, sign.realm)
++		// 2026-12-23: what was placed from a deed becomes that deed again. It used to come loose, for anybody to take and redeed.
++		if (item and FurnitureIsDeeded (item, sign))
++			if (FurnitureDemolish (item, deeds_to))
++				deeds_back := deeds_back + 1;
++				continue;
++			endif
++		endif
+ 		if (!item.movable and item.isa (POLCLASS_ITEM))
+ 			if (!IsGMLockedDownItem (owner, item))
+ 				if (GetObjProperty (item, "displaycontainer") == sign.serial)
+@@ -643,6 +652,10 @@ function ReleaseAll (owner, sign)
+ 		endif
+ 	endforeach
+ 
++	if (deeds_to and deeds_back)
++		SendSysMessage (deeds_to, "Your deeded decorations are deeds again, in your backpack or at your feet.", color := 66);
++	endif
++
+ 	EraseObjProperty (sign, "lockdowns");
+ 	EraseObjProperty (sign, "secures" );
+ endfunction
+diff --git a/pkg/multis/customhousing/sign.src b/pkg/multis/customhousing/sign.src
+index 6141ac1..dc0d210 100644
+--- a/pkg/multis/customhousing/sign.src
++++ b/pkg/multis/customhousing/sign.src
+@@ -280,12 +280,6 @@ program use_house_sign (character, sign)
+ 					endforeach
+ 					DestroyItem (thing);
+ 				endforeach
+-				var addons := GetObjProperty (house, "components");
+-				if (addons.size())
+-					foreach item in addons
+-						DestroyItem (SystemFindObjectBySerial (item));
+-					endforeach
+-				endif
+ 				var demolished_acct := GetObjProperty (sign, "owneracct");
+ 				if (!demolished_acct)
+ 					demolished_acct := GetObjProperty (sign, "account");
+@@ -294,7 +288,7 @@ program use_house_sign (character, sign)
+ 					UnregisterAccountHouseSign (sign, demolished_acct);
+ 				endif
+ 				UnregisterCustomHouseSign (sign);
+-				ReleaseAll (character, sign);
++				ReleaseAll (character, sign, character);
+ 
+ 				// 2026-08-21: the packkey/bankkey created at purchase were never
+ 				// destroyed on redeed, unlike :house:'s KP_DestroyOwnedKeysForLockIDs.
+@@ -306,6 +300,15 @@ program use_house_sign (character, sign)
+ 					KP_DestroyOwnedKeysForLockIDs (character, CP_DEFAULT_AREA, array { house_lockid });
+ 				endif
+ 
++				// 2026-12-23: only now. The sign is one of these, and everything above reads its properties: nothing was
++				// released, the house stayed on the account's list and the keys stayed.
++				var addons := GetObjProperty (house, "components");
++				if (addons.size())
++					foreach item in addons
++						DestroyItem (SystemFindObjectBySerial (item));
++					endforeach
++				endif
++
+ 				// 2026-08-21: a bare DestroyMulti(house) here could silently
+ 				// leave the house base standing (structure not removed, or
+ 				// removed server-side but not refreshed client-side) even
+@@ -1055,6 +1058,9 @@ function AddFriend (hsign, who)
+ 		SendSysMessage (who, "That character shares the owner's account and already has full owner rights.", color := 33);
+ 		return;
+ 	endif
++	if (!HouseSign_MayBeListed (hsign, who, targetchr)) // 2026-12-23
++		return;
++	endif
+ 	var result := hsign.AddFriend (targetchr);
+ 	if (!result)
+ 		SendSysMessage (who, "That person is already a friend.", color := 33);
+@@ -1081,6 +1087,10 @@ function AddBan (hsign, who)
+ 		SendSysMessage (who, "That cannot be added to the list.", color := 33);
+ 		return;
+ 	endif
++	if (targetchr.isA (POLCLASS_NPC)) // 2026-12-23: a player vendor could be banned, and was thrown out of the house
++		SendSysMessage (who, "You can only ban players.", color := 33);
++		return;
++	endif
+ 	var result := hsign.IsBanned (targetchr);
+ 	if (result)
+ 		SendSysMessage (who, "This person is already banned!", color := 42);
+@@ -1265,6 +1275,9 @@ function SaveHouseFriendData (sign, byref keys, byref rows, full)
+ 		if (full)
+ 			coowner := ((base + 8) in keys);
+ 		endif
++		if (sign.IsBanned (mob)) // 2026-12-23: banned while this window was open
++			coowner := 0;
++		endif
+ 		var secure := ((base + 2) in keys) or ((base + 3) in keys) or ((base + 4) in keys);
+ 		var tele := ((base + 5) in keys) or ((base + 6) in keys) or ((base + 7) in keys);
+ 		if (coowner)
+diff --git a/pkg/multis/house/multiSign/control.src b/pkg/multis/house/multiSign/control.src
+index a701c05..d99495a 100644
+--- a/pkg/multis/house/multiSign/control.src
++++ b/pkg/multis/house/multiSign/control.src
+@@ -469,6 +469,12 @@ function demolish(sign)
+ 		endif
+ 	endif
+ 	foreach thing in itemlist
++		// 2026-12-23: what was placed from a deed leaves its deed on the spot, not loose pieces
++		if(thing && FurnitureIsDeeded(thing, sign))
++			if(FurnitureDemolish(thing, 0))
++				continue;
++			endif
++		endif
+ 		if(GetObjProperty(thing, "houseserial") == house.serial)
+ 			if ((GetObjProperty(thing, "secure") == 1) && (thing.movable == 0))
+ 				EraseObjProperty(thing, "secure");
+diff --git a/pkg/multis/house/multiSign/method.src b/pkg/multis/house/multiSign/method.src
+index e8bee63..c1f29a6 100644
+--- a/pkg/multis/house/multiSign/method.src
++++ b/pkg/multis/house/multiSign/method.src
+@@ -1476,10 +1476,37 @@ exported function HasHousePermission(sign, byref mobile, perm_key)
+ 	return 0;
+ endfunction
+ 
++// 2026-12-23: repairs lists from before that day. An NPC (a player vendor could be banned) comes off the ban list, and
++// somebody banned comes off the friend and co-owner lists. The owner's own account is never banned and is left alone.
++function CleanBanList(sign)
++	var banned := GetObjProperty(sign, "banlist");
++	if(TypeOf(banned) != "Array")
++		return;
++	endif
++	var kept := array{};
++	foreach banned_serial in banned
++		var mob := SystemFindObjectBySerial(CInt(banned_serial), SYSFIND_SEARCH_OFFLINE_MOBILES);
++		if(mob)
++			if(mob.isA(POLCLASS_NPC))
++				continue;
++			endif
++			if(!IsOwner(sign, mob))
++				RemoveFriend(sign, mob);
++				RemoveCoOwner(sign, mob);
++			endif
++		endif
++		kept.append(banned_serial);
++	endforeach
++	if(kept.size() != banned.size())
++		SetObjProperty(sign, "banlist", kept);
++	endif
++endfunction
++
+ // 2026-12-14: the invisible ban tiles are gone. Puts this sign on the list that
+ // :house:banwatch checks; called by AddBan and by every sign's control script at
+ // load ("#" globals are never saved). Does nothing when nobody is banned.
+ exported function RegisterBanWatch(sign)
++	CleanBanList(sign);
+ 	var banned := GetObjProperty(sign, "banlist");
+ 	if(!banned)
+ 		return 0;
+diff --git a/pkg/multis/house/multiSign/use.src b/pkg/multis/house/multiSign/use.src
+index 7fab28b..ba44edb 100644
+--- a/pkg/multis/house/multiSign/use.src
++++ b/pkg/multis/house/multiSign/use.src
+@@ -416,6 +416,8 @@ program Mulit_House_sign(who, sign)
+ 					else
+ 						SendSysMessage(who, "House transfer was NOT successful.", color := 33);
+ 					endif
++				else
++					HouseSign_OwnerOnly(sign, who); // 2026-12-23
+ 				endif
+ 			14:	if(oserial == who.serial)                                   //demolish house
+ 					if(SmallYesNo(who, "are you sure?"))
+@@ -424,9 +426,13 @@ program Mulit_House_sign(who, sign)
+ 						SendSysMessageCL(who, 1042023, color := 33); // Cancelled.
+ 					endif
+ 					return;
++				else
++					HouseSign_OwnerOnly(sign, who); // 2026-12-23
+ 				endif
+ 			16:	if(oserial == who.serial)                                   //change locks
+ 					ChangeLocks(who, house, sign);
++				else
++					HouseSign_OwnerOnly(sign, who); // 2026-12-23
+ 				endif
+ 			15:	HouseManagement(sign, house, who);
+ 			17:	if(SmallYesNo(who,"Clear List?"))                               //clear co-owner list
+@@ -488,6 +494,9 @@ function AddFriend(hsign, who)
+     SendSysMessage(who, "That character shares the owner's account and already has full owner rights.", color := 33);
+ 	return;
+   endif
++  if(!HouseSign_MayBeListed(hsign, who, targetchr)) // 2026-12-23
++    return;
++  endif
+   var result := hsign.AddFriend(targetchr);
+   if(!result)
+     SendSysMessage(who, "That person is already a friend.", color := 33);
+@@ -581,6 +590,10 @@ function AddBan(hsign, who)
+ 		SendSysMessage(who, "That cannot be added to the list.", color := 33);
+ 		return;
+ 	endif
++	if(targetchr.isA(POLCLASS_NPC)) // 2026-12-23: a player vendor could be banned, and was thrown out of the house
++		SendSysMessage(who, "You can only ban players.", color := 33);
++		return;
++	endif
+ 	if(targetchr.serial == who.serial)
+ 		SendSysMessageCL(who, 1115838, color := 33); // You cannot ban yourself!
+ 		return;
+@@ -706,6 +719,9 @@ function AddCoowner(hsign, who)
+ 		SendSysMessage(who, "That character shares the owner's account and already has full owner rights.", color := 33);
+ 		return;
+ 	endif
++	if(!HouseSign_MayBeListed(hsign, who, targetchr)) // 2026-12-23
++		return;
++	endif
+ 	var result := hsign.AddCoOwner(targetchr);
+ 	if(!result)
+ 		SendSysMessageCL(who, 501369, color := 33); // This person is already on your co-owner list!
+@@ -1211,7 +1227,15 @@ function demolish(house, sign, who, bank_region)
+ 		foreach thing in tilelist
+ 			DestroyItem(SystemFindObjectBySerial(thing));
+ 		endforeach
++		var deeds_back := 0;
+ 		foreach thing in itemlist
++			// 2026-12-23: what was placed from a deed becomes that deed again. It used to come loose, for anybody to take and redeed.
++			if(thing && FurnitureIsDeeded(thing, sign))
++				if(FurnitureDemolish(thing, who))
++					deeds_back := deeds_back + 1;
++					continue;
++				endif
++			endif
+ 			if(CInt(thing.objtype) == OMEGACACHE_OBJTYPE)
+ 				EraseObjProperty(thing, "houseserial");
+ 				DestroyItem(thing);
+@@ -1256,6 +1280,9 @@ function demolish(house, sign, who, bank_region)
+ 				DestroyItem(thing);
+ 			endif
+ 		endforeach
++		if(deeds_back)
++			SendSysMessage(who, "Your deeded decorations are deeds again, in your backpack or at your feet.", color := 66);
++		endif
+ 		// House is being demolished for good and IsOmegaCacheEmpty() already
+ 		// gated entry to this branch, so the cache's DataFile can go too
+ 		// instead of sitting around as a permanently orphaned empty file.
+@@ -1430,6 +1457,9 @@ function SaveHouseFriendData(sign, byref keys, byref rows, full)
+ 		if(full)
+ 			coowner := ((base + 8) in keys);
+ 		endif
++		if(sign.IsBanned(mob)) // 2026-12-23: banned while this window was open
++			coowner := 0;
++		endif
+ 		var secure := ((base + 2) in keys) || ((base + 3) in keys) || ((base + 4) in keys);
+ 		var tele := ((base + 5) in keys) || ((base + 6) in keys) || ((base + 7) in keys);
+ 		if(coowner)
+@@ -1896,6 +1926,9 @@ function ToggleCoOwnerStatus(sign, who)
+ 			SendSysMessage(who, "Could not remove that co-owner.", color := 33);
+ 		endif
+ 	else
++		if(!HouseSign_MayBeListed(sign, who, targetchr)) // 2026-12-23
++			return;
++		endif
+ 		if(!sign.IsAFriend(targetchr))
+ 			var addres := sign.AddFriend(targetchr);
+ 			if(addres == -1)
+diff --git a/pkg/multis/staticHousing/sign/use.src b/pkg/multis/staticHousing/sign/use.src
+index 5f80070..37fd810 100644
+--- a/pkg/multis/staticHousing/sign/use.src
++++ b/pkg/multis/staticHousing/sign/use.src
+@@ -503,6 +503,8 @@ sign := sgn;
+ 				if(sign.IsOwner(who) || (who.cmdlevel > 2)) // 2026-10-09: same account counts
+ 					SHDebug("Action relinquish by " + who.name + " sign=" + sign.serial);
+ 					RelinquishHouse(sign, who);
++				else
++					HouseSign_OwnerOnly(sign, who); // 2026-12-23
+ 				endif
+ 			default:
+ 				SHDebug("Unhandled manage action result=" + result[0] + " who=" + who.name + " sign=" + sign.serial);
+@@ -787,6 +789,9 @@ function ToggleCoOwnerStatus(sign, who)
+ 			SendSysMessage(who, "Could not remove that co-owner.", color := 33);
+ 		endif
+ 	else
++		if(!HouseSign_MayBeListed(sign, who, targetchr)) // 2026-12-23
++			return;
++		endif
+ 		if(!sign.IsAFriend(targetchr))
+ 			var addres := sign.AddFriend(targetchr);
+ 			if(addres == -1)
+@@ -1358,6 +1363,9 @@ function AddFriend( sign, who )
+ 		SendSysMessage(who, "That character shares the owner's account and already has full owner rights.", color := 33);
+ 		return 0;
+ 	endif
++	if(!HouseSign_MayBeListed(sign, who, targetchr)) // 2026-12-23
++		return 0;
++	endif
+ 	if(sign.IsACoOwner(targetchr))
+ 		if (!YesNo(who, targetchr.name + " is a co-owner. Are you sure?"))
+ 			SendSysMessageCL(who, 1042023, color := 33); // Cancelled.
+@@ -1461,7 +1469,6 @@ endfunction
+ 
+ function addcoowner( sign, who )
+ 
+-	var removeban := 0;
+ 	SendSysMessageCL(who, 501328, color := 88); // Target the person you wish to name a co-owner of your household.
+ 	var targetchr := Target(who);
+ 	if(!targetchr)
+@@ -1478,18 +1485,10 @@ function addcoowner( sign, who )
+ 		return 0;
+ 	elseif(!HouseSign_StillAllowed(sign, who)) // 2026-12-21 (review)
+ 		return 0;
++	elseif(!HouseSign_MayBeListed(sign, who, targetchr)) // 2026-12-23: refused, like a friend; it offered to lift the ban
++		return 0;
+ 	elseif(sign.IsAFriend(targetchr))
+ 		sign.RemoveFriend(targetchr);
+-	elseif(sign.IsBanned(targetchr))
+-		if (!YesNo(who, targetchr.name + " is on your ban list. Are you sure?"))
+-			SendSysMessageCL(who, 1042023, color := 33); // Cancelled.
+-			return 0;
+-		else
+-			removeban := 1;
+-		endif
+-		if(!HouseSign_StillAllowed(sign, who)) // 2026-12-21 (review): after the question too
+-			return 0;
+-		endif
+ 	endif
+ 	var test := sign.AddCoOwner(targetchr);
+ 	if(test == -1)
+@@ -1500,9 +1499,6 @@ function addcoowner( sign, who )
+ 		SendSysMessageCL(who, 501369, color := 33);	// This person is already on your co-owner list!
+ 		return 0;
+ 	endif
+-	if(removeban)
+-		sign.RemoveBan(targetchr);
+-	endif
+ 	SendSysMessage(who, targetchr.name + " is now a co-owner of this house.", color := 66);
+ 	SendSysMessageCL(targetchr, 501343, color := 88); // You have been made a co-owner of this house.
+ 
+diff --git a/scripts/include/furnituredeed.inc b/scripts/include/furnituredeed.inc
+index 3d71e46..e151e71 100644
+--- a/scripts/include/furnituredeed.inc
++++ b/scripts/include/furnituredeed.inc
+@@ -16,21 +16,7 @@ function FurnitureToDeed( who, fd_item, fd_empty )
+ 		return 0;
+ 	endif
+ 
+-	var fd_parts := array{};
+-	var fd_seen := array{};
+-	var fd_serials := GetObjProperty( fd_item, "OtherItems" );
+-	if( TypeOf( fd_serials ) == "Array" )
+-		foreach fd_serial in fd_serials
+-			var fd_found := SystemFindObjectBySerial( CInt( fd_serial ) );
+-			if( fd_found and !( CInt( fd_serial ) in fd_seen ) )
+-				fd_seen.append( CInt( fd_serial ) );
+-				fd_parts.append( fd_found );
+-			endif
+-		endforeach
+-	endif
+-	if( !( fd_item.serial in fd_seen ) )
+-		fd_parts.append( fd_item );
+-	endif
++	var fd_parts := FurnitureParts( fd_item );
+ 
+ 	// Somebody else is using a part: it could not be removed, and the deed would be a second copy of it.
+ 	var fd_held := array{};
+@@ -62,6 +48,42 @@ function FurnitureToDeed( who, fd_item, fd_empty )
+ 		return 0;
+ 	endif
+ 
++	FurnitureCopy( fd_item, fd_deed );
++
++	foreach fd_part in fd_parts
++		fd_part.movable := 1;
++		DestroyItem( fd_part );
++	endforeach
++	set_critical( 0 );
++	return fd_deed;
++
++endfunction
++
++// 2026-12-23: every piece that was placed from the same deed as fd_item.
++function FurnitureParts( fd_item )
++
++	var fd_parts := array{};
++	var fd_seen := array{};
++	var fd_serials := GetObjProperty( fd_item, "OtherItems" );
++	if( TypeOf( fd_serials ) == "Array" )
++		foreach fd_serial in fd_serials
++			var fd_found := SystemFindObjectBySerial( CInt( fd_serial ) );
++			if( fd_found and !( CInt( fd_serial ) in fd_seen ) )
++				fd_seen.append( CInt( fd_serial ) );
++				fd_parts.append( fd_found );
++			endif
++		endforeach
++	endif
++	if( !( fd_item.serial in fd_seen ) )
++		fd_parts.append( fd_item );
++	endif
++	return fd_parts;
++
++endfunction
++
++// 2026-12-23: what the deed knew: colour, maker, quality, name, picture.
++function FurnitureCopy( fd_item, fd_deed )
++
+ 	var fd_color := GetObjProperty( fd_item, "DeedColor" );
+ 	if( fd_color != error )
+ 		fd_deed.color := CInt( fd_color );
+@@ -84,6 +106,73 @@ function FurnitureToDeed( who, fd_item, fd_empty )
+ 		SetObjProperty( fd_deed, "PaintingPicture", fd_item.graphic - 1 );
+ 	endif
+ 
++endfunction
++
++// 2026-12-23: 1 for a piece placed from a deed and fixed in this sign's house. Older pieces carry no sign.
++function FurnitureIsDeeded( fd_item, fd_sign )
++
++	if( !CInt( GetObjProperty( fd_item, "DeedObjType" ) ) )
++		return 0;
++	endif
++	if( fd_item.movable or fd_item.container or GetObjProperty( fd_item, "gmlockeddown" ) )
++		return 0;
++	endif
++	if( !GetObjProperty( fd_item, "lockeddown" ) and !GetObjProperty( fd_item, "secure" ) and !GetObjProperty( fd_item, "secured" ) )
++		return 0;
++	endif
++	var fd_home := CInt( GetObjProperty( fd_item, "signserial" ) );
++	if( fd_home and fd_home != fd_sign.serial )
++		return 0;
++	endif
++	return 1;
++
++endfunction
++
++// 2026-12-23: the house goes away. Turns the furniture back into its deed: in who's backpack, at their feet when that is
++// full, or on the spot without who (the house decayed). What is stored inside goes on the ground where it stood.
++// Returns the deed, or 0 when it could not be done; then the pieces are still there.
++function FurnitureDemolish( fd_item, who )
++
++	var fd_deed_objtype := CInt( GetObjProperty( fd_item, "DeedObjType" ) );
++	if( !fd_deed_objtype )
++		return 0;
++	endif
++
++	var fd_parts := FurnitureParts( fd_item );
++	var fd_held := array{};
++	foreach fd_part in fd_parts
++		if( !ReserveItem( fd_part ) )
++			FurnitureLetGo( fd_held );
++			return 0;
++		endif
++		fd_held.append( fd_part );
++	endforeach
++
++	foreach fd_part in fd_parts
++		if( fd_part.isA( POLCLASS_CONTAINER ) )
++			if( !FurnitureSpill( fd_part ) )
++				FurnitureLetGo( fd_held );
++				return 0;
++			endif
++		endif
++	endforeach
++
++	set_critical( 1 );
++	var fd_deed := 0;
++	if( who )
++		fd_deed := CreateItemInBackpack( who, fd_deed_objtype );
++		if( !fd_deed )
++			fd_deed := CreateItemAtLocation( who.x, who.y, who.z, fd_deed_objtype, 1, who.realm );
++		endif
++	else
++		fd_deed := CreateItemAtLocation( fd_item.x, fd_item.y, fd_item.z, fd_deed_objtype, 1, fd_item.realm );
++	endif
++	if( !fd_deed )
++		set_critical( 0 );
++		FurnitureLetGo( fd_held );
++		return 0;
++	endif
++	FurnitureCopy( fd_item, fd_deed );
+ 	foreach fd_part in fd_parts
+ 		fd_part.movable := 1;
+ 		DestroyItem( fd_part );
+@@ -93,6 +182,29 @@ function FurnitureToDeed( who, fd_item, fd_empty )
+ 
+ endfunction
+ 
++// 2026-12-23: puts what is inside on the ground, but not the keys to the thing itself, which go with it. 0 when something stays inside.
++function FurnitureSpill( fd_box )
++
++	var fd_lock := GetObjProperty( fd_box, "LockID" );
++	var fd_contents := EnumerateItemsInContainer( fd_box, ENUMERATE_ROOT_ONLY + ENUMERATE_IGNORE_LOCKED );
++	foreach fd_thing in fd_contents
++		var fd_own_key := 0;
++		if( fd_lock and fd_thing.IsKey() )
++			if( GetObjProperty( fd_thing, "LockID" ) == fd_lock )
++				fd_own_key := 1;
++			endif
++		endif
++		if( !fd_own_key )
++			fd_thing.movable := 1;
++			if( !MoveObjectToLocation( fd_thing, fd_box.x, fd_box.y, fd_box.z, fd_box.realm, MOVEOBJECT_FORCELOCATION ) )
++				return 0;
++			endif
++		endif
++	endforeach
++	return 1;
++
++endfunction
++
+ // 1 when nothing is left inside but keys to the thing itself, which go with it.
+ function FurnitureEmpty( who, fd_box, fd_empty )
+ 
+diff --git a/scripts/include/housesigngump.inc b/scripts/include/housesigngump.inc
+index 3671507..cf7c3b5 100644
+--- a/scripts/include/housesigngump.inc
++++ b/scripts/include/housesigngump.inc
+@@ -62,6 +62,28 @@ function HouseSign_RankMayPick(sign, who, choice)
+ 	return allowed;
+ endfunction
+ 
++// 2026-12-23: somebody on the ban list could be made a friend or co-owner, and NPCs a friend. 1 = go on, 0 = refused (and told so).
++function HouseSign_MayBeListed(sign, who, targetchr)
++	if (targetchr.isA(POLCLASS_NPC))
++		SendSysMessage(who, "Only players can be added to the list.", color := 33);
++		return 0;
++	endif
++	if (sign.IsBanned(targetchr))
++		SendSysMessage(who, "That person is on the ban list.", color := 33);
++		return 0;
++	endif
++	return 1;
++endfunction
++
++// 2026-12-23: a co-owner who picked an owner's line on the sign got no answer at all.
++function HouseSign_OwnerOnly(sign, who)
++	if (sign.IsOwner(who))
++		SendSysMessage(who, "Only the character that owns this house can do that.", color := 33);
++	else
++		SendSysMessage(who, "Only the owner can do that.", color := 33);
++	endif
++endfunction
++
+ // 2026-12-14: closes this house's sign gump for everybody else online, for when
+ // the design tool opens. 2026-12-15 (review): also when a static house goes back on sale ("why" is the message):
+ // a window left open from before could still change the locks of the next owner's house.

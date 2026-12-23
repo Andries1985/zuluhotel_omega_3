@@ -27,8 +27,9 @@ program shelfstock(who);
 		return 0;
 	endif
 
-	var bookshelf_keys := {};
 	var shelfdata := RetrieveOrInitBookshelfDB();
+	// 2026-12-21 (review): the list stayed empty, so the command did nothing
+	var bookshelf_keys := shelfdata.Keys();
 	var shelf, bookshelf_object;
 	var max_books := 0;
 	var num_books := 0;
@@ -40,15 +41,16 @@ program shelfstock(who);
 		// If the object does not exist then remove it from the database.
 		// This condition should never be met because onDestroy should remove the shelf
 		// but just in case there is some malfunction, I put this in here anyway.
+		// 2026-12-21 (review): delete by key (a missing shelf has no serial) and go on with the next one
 		if(!bookshelf_object)
-			shelfdata.DeleteElement(bookshelf_object.serial);
-			return 0;
+			shelfdata.DeleteElement(key);
+			continue;
 		// Though not likely to happen, if somehow there is an object in the database
 		// that is not a bookshelf, this condition will be triggered and remove it from
 		// the database.
 		elseif(!bookshelf_object.IsBookshelf())
-			shelfdata.DeleteElement(bookshelf_object.serial);
-			return 0;
+			shelfdata.DeleteElement(key);
+			continue;
 		endif
 		// Retrieve the current number of sysbooks in the bookshelf.
 		num_books := GetSysBookCount(bookshelf_object);

@@ -1,0 +1,91 @@
+// Synopsis: Drop a metal chest at your feet with one deed to every house, sorted by price into bags. It refills itself, so testers don't have to buy them
+// 2026-12-23: reads the deeds from the house packages, so new houses and prices show up by themselves. A deed that
+// is taken out is put back at once (deedchest/onRemove). The chest can't be picked up and doesn't decay; remove it with
+// .destroy.
+use uo;
+use os;
+use basic;
+use cfgfile;
+
+include ":staff:include/staff";
+
+const DEED_CHEST		:= 0x39701;
+const DEED_BAG			:= 0x39702;
+const CHEST_COLOUR		:= 3112; // rainbow
+// Garden sheds: no sign or door, so nobody sells them either.
+const SHED_DEED_SOUTH		:= 0x16034;
+const SHED_DEED_EAST		:= 0x16035;
+const CUSTOM_DEED_THREE_STORY	:= 0x16230;
+const CUSTOM_DEED_TWO_STORY	:= 0x16231;
+
+program housedeeds(who)
+
+	var cfg := ReadConfigFile(":house:itemdesc");
+	if (!cfg)
+		SendSysMessage(who, "The house deeds could not be loaded.");
+		return 0;
+	endif
+
+	var chest := CreateItemAtLocation(who.x, who.y, who.z, DEED_CHEST, 1, who.realm);
+	if (!chest)
+		SendSysMessage(who, "Couldn't create the chest: " + chest.errortext);
+		return 0;
+	endif
+	chest.name := "Free House Deeds";
+	chest.color := CHEST_COLOUR;
+	chest.decayat := 0;
+
+	// Each bag takes the houses under its price; the last one takes the rest.
+	var bag_names := array{"Houses under 500,000 gold", "Houses from 500,000 gold", "Houses from 1,500,000 gold", "Houses from 4,000,000 gold", "Houses from 8,000,000 gold"};
+	var bag_limits := array{500000, 1500000, 4000000, 8000000};
+	var bags := array{};
+	foreach bag_name in bag_names
+		var deed_bag := CreateItemInContainer(chest, DEED_BAG, 1);
+		if (!deed_bag)
+			SendSysMessage(who, "Couldn't create a bag: " + deed_bag.errortext);
+			DestroyItem(chest);
+			return 0;
+		endif
+		deed_bag.name := bag_name;
+		bags.append(deed_bag);
+	endforeach
+
+	var deed_count := 0;
+	var objtypes := GetConfigIntKeys(cfg);
+	foreach objtype in objtypes
+		if (objtype == SHED_DEED_SOUTH || objtype == SHED_DEED_EAST)
+			continue;
+		endif
+		var elem := FindConfigElem(cfg, objtype);
+		if (!GetConfigString(elem, "HouseObjType"))
+			continue;
+		endif
+		var price := GetConfigInt(elem, "VendorSellsFor");
+		var bag_number := 1;
+		foreach limit in bag_limits
+			if (price >= limit)
+				bag_number += 1;
+			endif
+		endforeach
+		deed_count += AddDeed(who, bags[bag_number], objtype);
+	endforeach
+
+	// The two custom plots lie loose in the chest. The plot itself is still paid for when it is placed.
+	deed_count += AddDeed(who, chest, CUSTOM_DEED_TWO_STORY);
+	deed_count += AddDeed(who, chest, CUSTOM_DEED_THREE_STORY);
+
+	SendSysMessage(who, "House deed chest at your feet: " + deed_count + " deeds.");
+	LogCommand(who, GetProcess(GetPid()).name);
+	return 1;
+
+endprogram
+
+// Returns 1 when the deed was made.
+function AddDeed(who, container, objtype)
+	var deed := CreateItemInContainer(container, objtype, 1);
+	if (!deed)
+		SendSysMessage(who, "Couldn't create " + Hex(objtype) + ": " + deed.errortext);
+		return 0;
+	endif
+	return 1;
+endfunction

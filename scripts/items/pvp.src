@@ -17,7 +17,8 @@ program pvp (who)
 		SendSysMessage( who, "Cancelled, you are not in the arena." );
 		return;
 	endif
-	if (GetGlobalProperty("ArenaInUse"))
+	// 2026-12-21 (review): "#" = not saved, so a restart during a match can't leave the arena in use for good (pvp2vs2.src too)
+	if (GetGlobalProperty("#ArenaInUse"))
 		SendSysMessage( who, "Cancelled, the arena is in use" );
 		return;
 	endif
@@ -48,11 +49,11 @@ program pvp (who)
 	endif
 	SendSysMessage(player,"You have accepted the challenge.");
 	SendSysMessage(who,player.name + " has accepted.");
-	if (GetGlobalProperty("ArenaInUse"))
+	if (GetGlobalProperty("#ArenaInUse"))
 		SendSysMessage( who, "Cancelled, the arena is in use" );
 		return;
 	endif
-	SetGlobalProperty("ArenaInUse", 1 );
+	SetGlobalProperty("#ArenaInUse", 1 );
 	MakeFence ();
 	MoveObjectToLocation( who, 775, 1467, -28, "ilshenar");
 	MoveObjectToLocation( player, 775, 1492, -28, "ilshenar");
@@ -301,7 +302,7 @@ PrintTextAbove( ref , character,player.name+" defeated "+who.name+" in the PvP a
 	EraseObjProperty( player, "pvping" );
 	EraseObjProperty( who, "pvping" );
 	DeleteFence(ref);
-	EraseGlobalProperty("ArenaInUse");
+	EraseGlobalProperty("#ArenaInUse");
 	EraseObjProperty( who, "lkarma" );
 	EraseObjProperty( who, "lfame" );
 	EraseObjProperty( player, "lkarma" );
@@ -345,105 +346,105 @@ function MakeFence ()
 	var fnc;
 	fnc := CreateItemAtLocation(776, 1493, -28, 2083, 1, "ilshenar");
 	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 2750;
+	fnc.color := 3015;
 	fnc := CreateItemAtLocation(775, 1493, -28, 2083, 1, "ilshenar");
 	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 2750;
+	fnc.color := 3015;
 	fnc := CreateItemAtLocation(774, 1493, -28, 2083, 1, "ilshenar");
 	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 2750;
+	fnc.color := 3015;
 	fnc := CreateItemAtLocation(776, 1490, -28, 2083, 1, "ilshenar");
 	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 2750;
+	fnc.color := 3015;
 	fnc := CreateItemAtLocation(775, 1490, -28, 2083, 1, "ilshenar");
 	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 2750;
+	fnc.color := 3015;
 	fnc := CreateItemAtLocation(774, 1490, -28, 2083, 1, "ilshenar");
 	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 2750;
+	fnc.color := 3015;
 	fnc := CreateItemAtLocation(776,1493, -28, 2081, 1, "ilshenar");
 	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 2750;
+	fnc.color := 3015;
 	fnc := CreateItemAtLocation(776,1492, -28, 2081, 1, "ilshenar");
 	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 2750;
+	fnc.color := 3015;
 	fnc := CreateItemAtLocation(776,1491, -28, 2081, 1, "ilshenar");
 	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 2750;
+	fnc.color := 3015;
 	fnc := CreateItemAtLocation(773,1493, -28, 2081, 1, "ilshenar");
 	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 2750;
+	fnc.color := 3015;
 	fnc := CreateItemAtLocation(773,1492, -28, 2081, 1, "ilshenar");
 	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 2750;
+	fnc.color := 3015;
 	fnc := CreateItemAtLocation(773,1491, -28, 2081, 1, "ilshenar");
 	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 2750;
+	fnc.color := 3015;
 //lampor
  	fnc := CreateItemAtLocation(776,1493, -28, 2848, 1, "ilshenar");
  	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 2737;
+ 	fnc.color := 3178;
  	fnc := CreateItemAtLocation(773,1493, -28, 2848, 1, "ilshenar");
  	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 2737;
+ 	fnc.color := 3178;
  	fnc := CreateItemAtLocation(773,1490, -28, 2848, 1, "ilshenar");
  	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 2737;
+ 	fnc.color := 3178;
  	fnc := CreateItemAtLocation(776,1490, -28, 2848, 1, "ilshenar");
  	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 2737;
+ 	fnc.color := 3178;
 
 //andra h�lft
  	fnc := CreateItemAtLocation(774,1465, -28, 2083, 1, "ilshenar");
  	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 2750;
+ 	fnc.color := 3015;
  	fnc := CreateItemAtLocation(775,1465, -28, 2083, 1, "ilshenar");
  	SetObjProperty( fnc, "pvpfence",1); 
- 	fnc.color := 2750;
+ 	fnc.color := 3015;
  	fnc := CreateItemAtLocation(776,1465, -28, 2083, 1, "ilshenar");
  	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 2750;
+ 	fnc.color := 3015;
  	fnc := CreateItemAtLocation(776,1466, -28, 2081, 1, "ilshenar");
  	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 2750;
+ 	fnc.color := 3015;
  	fnc := CreateItemAtLocation(776,1467, -28, 2081, 1, "ilshenar");
  	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 2750;
+ 	fnc.color := 3015;
  	fnc := CreateItemAtLocation(776,1468, -28, 2081, 1, "ilshenar");
  	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 2750;
+ 	fnc.color := 3015;
  	fnc := CreateItemAtLocation(773,1466, -28, 2081, 1, "ilshenar");
  	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 2750;
+ 	fnc.color := 3015;
  	fnc := CreateItemAtLocation(773,1467, -28, 2081, 1, "ilshenar");
  	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 2750;
+ 	fnc.color := 3015;
  	fnc := CreateItemAtLocation(773,1468, -28, 2081, 1, "ilshenar");
  	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 2750;
+ 	fnc.color := 3015;
  	fnc := CreateItemAtLocation(774,1468, -28, 2083, 1, "ilshenar");
  	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 2750;
+ 	fnc.color := 3015;
  	fnc := CreateItemAtLocation(775,1468, -28, 2083, 1, "ilshenar");
  	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 2750;
+ 	fnc.color := 3015;
  	fnc := CreateItemAtLocation(776,1468, -28, 2083, 1, "ilshenar");
  	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 2750;
+ 	fnc.color := 3015;
 
 //lampor andra h�lft
 	fnc := CreateItemAtLocation(773,1465, -28, 2848, 1, "ilshenar");
  	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 2737;
+ 	fnc.color := 3178;
  	fnc := CreateItemAtLocation(776,1468, -28, 2848, 1, "ilshenar");
  	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 2737;
+ 	fnc.color := 3178;
  	fnc := CreateItemAtLocation(776,1465, -28, 2848, 1, "ilshenar");
  	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 2737;
+ 	fnc.color := 3178;
  	fnc := CreateItemAtLocation(773,1468, -28, 2848, 1, "ilshenar");
  	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 2737;
+ 	fnc.color := 3178;
 
 endfunction
 

@@ -4,6 +4,12 @@ use basic;
 include "gamedict";
 include "gamehelp";
 include "gamelist";
+include ":mdgumps:yesNo";
+
+// 2026-12-22: Black's Quit was ignored, and New Game and Offer Draw only ended the game.
+const CHESS_QUIT     := 65;
+const CHESS_NEWGAME  := 66;
+const CHESS_DRAW     := 67;
 
 var layout := { };
 var data := { };
@@ -26,63 +32,69 @@ program boardtest(who, board)
 		return;
 	endif
 	
-	var stopper;
+	// PlayTurn: 1 = moved, 0 = the game is over, CHESS_NEWGAME = a fresh board, White moves first
 	while(who.ip && targ.ip)	 //If someone logs, end the game.
 		if (distance(who, board) > 5 || distance(targ, board) > 5)
+			SendSysMessage(who, "The game is over: a player walked away.");
+			SendSysMessage(targ, "The game is over: a player walked away.");
 			break;
-		else
-			stopper := whiteplayer(who, piecestring, dictchess);
-			if (!stopper)
-				break;
-			else
-				blackplayer(targ, piecestring, dictchess);
-				if (!stopper)
-					break;
-				endif
-			endif
+		endif
+		var turn_result := PlayTurn(who, targ, piecestring, dictChess);
+		if (turn_result == 1)
+			turn_result := PlayTurn(targ, who, piecestring, dictChess);
+		endif
+		if (!turn_result)
+			break;
 		endif
 	endwhile
 
 endprogram
 
-function whiteplayer(who, byref piecestring, dictchess)
-		var SqFrom, SqTo;
-		Sendsysmessage(who, "Click the piece to move.", 3, 75);
-		renderboard(piecestring, dictchess);
-		SqFrom := getinput(who);
-		
-		if (SqFrom > 64)
-			return 0;
-		endif
-		Sendsysmessage(who, "Click where you want to move the piece.", 3, 75);
-		renderboard(piecestring, dictchess);
-		SqTo:= getinput(who);
-		
-		if (SqTo > 64)
-			return 0;
-		endif
-		movepiece(sqTo, SqFrom, piecestring);
-		return 1;
+function PlayTurn(who, other, byref piecestring, dictchess)
+	var SqFrom := PickSquare(who, other, "Click the piece to move.", piecestring, dictchess);
+	if (!SqFrom || SqFrom == CHESS_NEWGAME)
+		return SqFrom;
+	endif
+	var SqTo := PickSquare(who, other, "Click where you want to move the piece.", piecestring, dictchess);
+	if (!SqTo || SqTo == CHESS_NEWGAME)
+		return SqTo;
+	endif
+	if (SqTo != SqFrom)	// the same square twice wiped the piece off the board; it is a skipped turn
+		movepiece(SqTo, SqFrom, piecestring);
+	endif
+	return 1;
 endfunction
 
-function blackplayer(who, byref piecestring, dictchess)
-		var SqFrom, SqTo;
-		Sendsysmessage(who, "Click the piece to move.", 3, 75);
+// A square (1-64), CHESS_NEWGAME when the board was set up again, or 0 when the game is over.
+function PickSquare(who, other, msg, byref piecestring, dictchess)
+	while(who.ip && other.ip)
+		SendSysMessage(who, msg, 3, 75);
 		renderboard(piecestring, dictchess);
-		SqFrom := getinput(who);
-		
-		if (SqFrom > 64)
-			return 0;
+		var picked := CInt(getinput(who));
+		if (picked >= 1 && picked <= 64)
+			return picked;
 		endif
-		Sendsysmessage(who, "Click where you want to move the piece.", 3, 75);
-		renderboard(piecestring, dictchess);
-		SqTo:= getinput(who);
-		
-		if (SqTo > 64)
-			return 0;
-		endif
-		movepiece(sqTo, SqFrom, piecestring);
-		return 1;	
+		case (picked)
+			CHESS_NEWGAME:
+				piecestring := setupchess(0);
+				SendSysMessage(who, "You set up a new game. White moves first.");
+				SendSysMessage(other, who.name + " set up a new game. White moves first.");
+				return CHESS_NEWGAME;
+			CHESS_DRAW:
+				SendSysMessage(who, "You offer " + other.name + " a draw.");
+				if (YesNo(other, who.name + " offers a draw. Accept?"))
+					SendSysMessage(who, "The game is a draw.");
+					SendSysMessage(other, "The game is a draw.");
+					return 0;
+				endif
+				SendSysMessage(who, other.name + " does not accept the draw.");
+			default:
+				SendSysMessage(who, "You quit the game.");
+				SendSysMessage(other, who.name + " quit the game.");
+				return 0;
+		endcase
+	endwhile
+	return 0;
 endfunction
 
 function movepiece(sqto, sqfrom, byref piecestring)
@@ -96,15 +108,15 @@ function getinput(who)
 endfunction
 
 function boardtray()
-	layout.append("button 100 330 2151 2154 1 0 66");
+	layout.append("button 100 330 2151 2154 1 0 " + CHESS_NEWGAME);
 	data.append("New Game");
 	layout.append("text 135 335 500 " + (data.size()-1));
 	
-	layout.append("button 100 360 2151 2154 1 0 67");
+	layout.append("button 100 360 2151 2154 1 0 " + CHESS_DRAW);
 	data.append("Offer Draw");
 	layout.append("text 135 365 500 " + (data.size()-1));
 	
-	layout.append("button 300 330 2151 2154 1 0 65");
+	layout.append("button 300 330 2151 2154 1 0 " + CHESS_QUIT);
 	data.append("Quit");
 	layout.append("text 335 335 500 " + (data.size()-1));
 endfunction

@@ -1,0 +1,59 @@
+// 2026-12-22, Dev Alryc: session helper. Details are in the private staff notes.
+use uo;
+use os;
+use polsys;
+
+include ":sessionUtil:session";
+
+const F0_FAST	:= 2500;
+
+program sessionHook()
+	return 1;
+endprogram
+
+exported function hookCE( who, byref pkt )
+	if( who.isA( POLCLASS_MOBILE ) )
+		var packet_id := pkt.GetInt16( 3 );
+		if( packet_id == 1 || packet_id == 2 )
+			SetObjProperty( who, SESSION_CE_PROP, 1 );
+			Session_Refresh( who );
+		endif
+	endif
+	return 1;
+endfunction
+
+exported function hookBE( who, byref unused pkt )
+	if( who.isA( POLCLASS_MOBILE ) )
+		SetObjProperty( who, SESSION_BE_PROP, 1 );
+		Session_Refresh( who );
+	endif
+	return 1;
+endfunction
+
+exported function hookF0( who, byref unused pkt )
+	if( who.isA( POLCLASS_MOBILE ) )
+		var asked := GetObjProperty( who, SESSION_ASKED_PROP );
+		if( asked && !GetObjProperty( who, SESSION_F0_PROP ) )
+			if( ReadMillisecondClock() - asked < F0_FAST )
+				SetObjProperty( who, SESSION_F0_PROP, "fast" );
+			else
+				SetObjProperty( who, SESSION_F0_PROP, "slow" );
+			endif
+			Session_Refresh( who );
+		endif
+	endif
+	return 1;
+endfunction
+
+exported function hookBF( who, byref unused pkt )
+	if( who.isA( POLCLASS_MOBILE ) )
+		if( !GetObjProperty( who, SESSION_PING_PROP ) )
+			SetObjProperty( who, SESSION_PING_PROP, 1 );
+			var client_name := GetObjProperty( who, SESSION_PROP );
+			if( client_name && client_name != SESSION_WAITING )
+				Start_Script( ":sessionUtil:late", who );
+			endif
+		endif
+	endif
+	return 0;
+endfunction

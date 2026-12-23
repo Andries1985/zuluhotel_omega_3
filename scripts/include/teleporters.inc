@@ -522,7 +522,7 @@ var teleporters := {
     {5277, 2128, 0, 5938, 1990, 0, "britannia_alt", "britannia_alt" }, //Nexus -> Nexus Mine
     {5277, 2129, 0, 5938, 1991, 0, "britannia_alt", "britannia_alt" }, //Nexus -> Nexus Mine
     {5277, 2130, 0, 5938, 1992, 0, "britannia_alt", "britannia_alt" }, //Nexus -> Nexus Mine
-    {5277, 2131, 0, 5938, 1993, 0, "britannia_alt", "britannia_alt" }, //Nexus -> Nexus Mine
+    {5277, 2131, 0, 5938, 1992, 0, "britannia_alt", "britannia_alt" }, //Nexus -> Nexus Mine // 2026-12-18 was 5938, 1993, 0: landed on a wall tile; its neighbour lands on 1992
 
     //Nexus Outpost
     {5857,  390,    1,      5918,  549,     5,      "britannia_alt",    "britannia_alt"},   //Nexus Outpost to Outpost Mine - Fixed for New Map
@@ -547,8 +547,8 @@ var teleporters := {
     {5844,  1858,  0,  3553,  1454,  20,     "britannia_alt",    "britannia_alt"}, //Faymoor Mining
 
     //Winterwyn
-    {1068,  629,  20,  5184,  1160,  0,     "britannia_alt",    "britannia_alt"},   //Winterwyn Mining - Need added back to map
-    {1069,  629,  20,  5183,  1160,  0,     "britannia_alt",    "britannia_alt"},   //Winterwyn Mining
+    // {1068,  629,  20,  5184,  1160,  0,     "britannia_alt",    "britannia_alt"},   //Winterwyn Mining - Need added back to map // 2026-12-19 taken out: lands in the Lair of Golaroth, player stuck (Nagash: no longer valid); Winterwyn -> Winterwyn Mine is further down
+    // {1069,  629,  20,  5183,  1160,  0,     "britannia_alt",    "britannia_alt"},   //Winterwyn Mining // 2026-12-19 taken out: see the line above
     // //BAD TELEPORTER - REMOVE
     // {5183,  1161,  0,  1068,  630,  20,     "britannia_alt",    "britannia_alt"},   //Winterwyn Mining
     // //BAD TELEPORTER - REMOVE
@@ -582,7 +582,7 @@ var teleporters := {
     ///////////////////////////////
 
     //Great Maze
-    { 2785, 1956, 8, 2784, 1985, 7, "britannia_alt", "britannia_alt" }, //Great Maze  - Fixed for New Map
+    { 2785, 1956, 8, 2783, 1985, 7, "britannia_alt", "britannia_alt" }, //Great Maze  - Fixed for New Map // 2026-12-19 lands at 2783 (was 2784, the way-back tile; Nagash's sheet)
 
     //Waygate of Khaz Darak
     { 3005, 1920, 85, 3127, 1923, 87, "britannia_alt", "britannia_alt" }, //Mainland to Faymoor Island  - Fixed for New Map
@@ -666,7 +666,7 @@ var teleporters := {
     { 5555, 1484, 0, 5541, 1051, 0, "britannia_alt", "britannia_alt" }, //Kaz Darak Ruins -> Kaz Darak
     { 5556, 1484, 0, 5542, 1051, 0, "britannia_alt", "britannia_alt" }, //Kaz Darak Ruins -> Kaz Darak
     { 5557, 1484, 0, 5543, 1051, 0, "britannia_alt", "britannia_alt" }, //Kaz Darak Ruins -> Kaz Darak
-    { 5558, 1484, 0, 5544, 1051, 0, "britannia_alt", "britannia_alt" }, //Kaz Darak Ruins -> Kaz Darak
+    { 5558, 1484, 0, 5543, 1051, 0, "britannia_alt", "britannia_alt" }, //Kaz Darak Ruins -> Kaz Darak // 2026-12-18 was 5544, 1051, 0: landed on a wall tile; its neighbour lands on 5543
 
     //Winterwyrn Dungeon (Needs a Name)
     {820,  573,  -35,  5484,  892,  75,     "britannia_alt",    "britannia_alt"},  //Winterwyn Dungeon Entrance - Fixed for New Map
@@ -899,7 +899,7 @@ var teleporters := {
     { 6012, 3250, 0, 7109, 3954, 0, "britannia_alt", "britannia_alt" }, //Underworld -> Tartarus - Fixed for New Map
     { 6013, 3250, 0, 7110, 3954, 0, "britannia_alt", "britannia_alt" }, //Underworld -> Tartarus
     { 6014, 3250, 0, 7111, 3954, 0, "britannia_alt", "britannia_alt" }, //Underworld -> Tartarus
-    { 6015, 3250, 0, 7112, 3954, 0, "britannia_alt", "britannia_alt" }, //Underworld -> Tartarus
+    { 6015, 3250, 0, 7111, 3954, 0, "britannia_alt", "britannia_alt" }, //Underworld -> Tartarus // 2026-12-18 was 7112, 3954, 0: landed on a wall tile; its neighbour lands on 7111
     { 7109, 3955, 0, 6012, 3251, 0, "britannia_alt", "britannia_alt" }, //Tartarus -> Underworld
     { 7110, 3955, 0, 6013, 3251, 0, "britannia_alt", "britannia_alt" }, //Tartarus -> Underworld
     { 7111, 3955, 0, 6014, 3251, 0, "britannia_alt", "britannia_alt" }, //Tartarus -> Underworld
@@ -914,7 +914,7 @@ var teleporters := {
     { 5285, 492, 25, 5284, 508, 22, "britannia_alt", "britannia_alt" }, //Rikktors Lair
     { 5153, 610, 25, 5144, 716, 22, "britannia_alt", "britannia_alt" }, //Rikktors Lair
     { 5145, 716, 25, 5152, 610, 22, "britannia_alt", "britannia_alt" }, //Rikktors Lair
-    { 5226, 620, 25, 5204, 628, 22, "britannia_alt", "britannia_alt" }, //Rikktors Lair
+    // { 5226, 620, 25, 5204, 628, 22, "britannia_alt", "britannia_alt" }, //Rikktors Lair // 2026-12-18 taken out: 620 is black, nobody can step on it; line 1037 has the real one at 5226 650
     { 5227, 650, 25, 5205, 628, 22, "britannia_alt", "britannia_alt" }, //Rikktors Lair
     { 5204, 629, 25, 5226, 651, 22, "britannia_alt", "britannia_alt" }, //Rikktors Lair
     { 5205, 629, 25, 5227, 651, 22, "britannia_alt", "britannia_alt" }, //Rikktors Lair
@@ -939,14 +939,14 @@ var teleporters := {
     {6652,  79,     11,     6385,   534,    0,      "britannia_alt",    "britannia_alt"},   //To Rebellion Island From Level 2 to Level 1
 
     //Nexus Outpost (Needs a teleporter still to a dungeon, its under the top area buildings)
-    { 5863, 355, 1, 5939, 2750, 0, "britannia_alt", "britannia_alt" }, //Nexus Outpost -> Underworld
-    { 5864, 355, 1, 5940, 2750, -1, "britannia_alt", "britannia_alt" }, //Nexus Outpost -> Underworld
-    { 5865, 355, 0, 5941, 2750, -2, "britannia_alt", "britannia_alt" }, //Nexus Outpost -> Underworld
-    { 5866, 355, 0, 5942, 2750, 2, "britannia_alt", "britannia_alt" }, //Nexus Outpost -> Underworld
-    { 5939, 2749, 0, 5863, 354, 3, "britannia_alt", "britannia_alt" }, //Underworld -> Nexus Outpost 
-    { 5940, 2749, 0, 5864, 354, 2, "britannia_alt", "britannia_alt" }, //Underworld -> Nexus Outpost 
-    { 5941, 2749, -1, 5865, 354, 1, "britannia_alt", "britannia_alt" }, //Underworld -> Nexus Outpost 
-    { 5942, 2749, 5, 5866, 354, 1, "britannia_alt", "britannia_alt" }, //Underworld -> Nexus Outpost
+    // { 5863, 355, 1, 5939, 2750, 0, "britannia_alt", "britannia_alt" }, //Nexus Outpost -> Underworld // 2026-12-18 taken out: both ends are empty map since the new map: nobody can step on them and the arrival is stuck (needs new spots)
+    // { 5864, 355, 1, 5940, 2750, -1, "britannia_alt", "britannia_alt" }, //Nexus Outpost -> Underworld // 2026-12-18 taken out: both ends are empty map since the new map: nobody can step on them and the arrival is stuck (needs new spots)
+    // { 5865, 355, 0, 5941, 2750, -2, "britannia_alt", "britannia_alt" }, //Nexus Outpost -> Underworld // 2026-12-18 taken out: both ends are empty map since the new map: nobody can step on them and the arrival is stuck (needs new spots)
+    // { 5866, 355, 0, 5942, 2750, 2, "britannia_alt", "britannia_alt" }, //Nexus Outpost -> Underworld // 2026-12-18 taken out: both ends are empty map since the new map: nobody can step on them and the arrival is stuck (needs new spots)
+    // { 5939, 2749, 0, 5863, 354, 3, "britannia_alt", "britannia_alt" }, //Underworld -> Nexus Outpost // 2026-12-18 taken out: both ends are empty map since the new map: nobody can step on them and the arrival is stuck (needs new spots)
+    // { 5940, 2749, 0, 5864, 354, 2, "britannia_alt", "britannia_alt" }, //Underworld -> Nexus Outpost // 2026-12-18 taken out: both ends are empty map since the new map: nobody can step on them and the arrival is stuck (needs new spots)
+    // { 5941, 2749, -1, 5865, 354, 1, "britannia_alt", "britannia_alt" }, //Underworld -> Nexus Outpost // 2026-12-18 taken out: both ends are empty map since the new map: nobody can step on them and the arrival is stuck (needs new spots)
+    // { 5942, 2749, 5, 5866, 354, 1, "britannia_alt", "britannia_alt" }, //Underworld -> Nexus Outpost // 2026-12-18 taken out: both ends are empty map since the new map: nobody can step on them and the arrival is stuck (needs new spots)
 
     //Top Unnamed big dungeon... has like 3 entrances still not connected
     { 5540, 76, 0, 5330, 414, 0, "britannia_alt", "britannia_alt" }, //Unnamed Dungeon to Society of Mages
@@ -954,7 +954,7 @@ var teleporters := {
     { 5542, 76, 0, 5332, 414, 0, "britannia_alt", "britannia_alt" }, //Unnamed Dungeon to Society of Mages
     { 5330, 415, 0, 5540, 77, 0, "britannia_alt", "britannia_alt" }, //Society of Mages to Unnamed Dungeon
     { 5331, 415, 0, 5541, 77, 0, "britannia_alt", "britannia_alt" }, //Society of Mages to Unnamed Dungeon
-    { 5332, 415, 0, 5542, 77, 0, "britannia_alt", "britannia_alt" }, //Society of Mages to Unnamed Dungeon
+    // { 5332, 415, 0, 5542, 77, 0, "britannia_alt", "britannia_alt" }, //Society of Mages to Unnamed Dungeon // 2026-12-18 taken out: stuck in the wall, nobody can step on it (the rest of its row works)
 
     //Recently added by Nagash (July 4th 2026)
     { 1386, 2489, 13, 6876, 2542, 0, "britannia_alt", "britannia_alt" }, //Garden of Unity -> Trial of the Gilded Accord Lvl1
@@ -968,7 +968,7 @@ var teleporters := {
     { 6792, 2663, 0, 6439, 2625, 0, "britannia_alt", "britannia_alt" }, //Trial of the Gilded Accord Lvl1 -> Trial of the Gilded Accord Lvl2
     { 6793, 2663, 0, 6440, 2625, 0, "britannia_alt", "britannia_alt" }, //Trial of the Gilded Accord Lvl1 -> Trial of the Gilded Accord Lvl2
     { 6439, 2624, 0, 6792, 2662, 0, "britannia_alt", "britannia_alt" }, //Trial of the Gilded Accord Lvl2 -> Trial of the Gilded Accord Lvl1
-    { 6440, 2624, 0, 6793, 2662, 0, "britannia_alt", "britannia_alt" }, //Trial of the Gilded Accord Lvl2 -> Trial of the Gilded Accord Lvl1
+    // { 6440, 2624, 0, 6793, 2662, 0, "britannia_alt", "britannia_alt" }, //Trial of the Gilded Accord Lvl2 -> Trial of the Gilded Accord Lvl1 // 2026-12-18 taken out: stuck in the wall, nobody can step on it (the rest of its row works)
     { 6024, 2531, 0, 3284, 1896, -70, "britannia_alt", "britannia_alt" }, //Solen Hive -> Faymoor Island
     { 6025, 2531, 0, 3284, 1896, -70, "britannia_alt", "britannia_alt" }, //Solen Hive -> Faymoor Island
     { 3284, 1895, -70, 6024, 2530, 0, "britannia_alt", "britannia_alt" }, //Faymoor Island -> Solen Hive
@@ -979,7 +979,7 @@ var teleporters := {
     { 5803, 2444, 0, 5852, 2405, 0, "britannia_alt", "britannia_alt" }, //Solen Hive -> Solen Hive
     { 5804, 2445, 1, 5853, 2405, 1, "britannia_alt", "britannia_alt" }, //Solen Hive -> Solen Hive
     { 5851, 2410, 0, 5805, 2439, 0, "britannia_alt", "britannia_alt" }, //Solen Hive -> Solen Hive
-    { 5851, 2410, 0, 5802, 2441, 0, "britannia_alt", "britannia_alt" }, //Solen Hive -> Solen Hive
+    // { 5851, 2410, 0, 5802, 2441, 0, "britannia_alt", "britannia_alt" }, //Solen Hive -> Solen Hive // 2026-12-18 taken out: same tile as line 981; only the first line for a tile is ever built
     { 3677, 1678, -55, 5760, 2527, 0, "britannia_alt", "britannia_alt" }, //Faymoor Island -> Solen Hive
     { 3678, 1678, -55, 5761, 2527, 0, "britannia_alt", "britannia_alt" }, //Faymoor Island -> Solen Hive
     { 5762, 2533, 0, 3677, 1679, -55, "britannia_alt", "britannia_alt" }, //Solen Hive -> Faymoor Island
@@ -1017,6 +1017,8 @@ var teleporters := {
     { 5759, 2307, 3, 5876, 2377, 0, "britannia_alt", "britannia_alt" }, //Solen Hive -> Solen Hive
     { 5760, 2307, 4, 5877, 2377, 0, "britannia_alt", "britannia_alt" }, //Solen Hive -> Solen Hive
     { 3823, 1626, 20, 7061, 2109, 25, "britannia_alt", "britannia_alt" }, //Faymoor Island to Aetherfall Mine
+    { 7062, 2108, 25, 3824, 1624, 20, "britannia_alt", "britannia_alt" }, //Aetherfall Mine -> Aetherfall Bridge // 2026-12-18 added: was on beta only, the mine had no way out
+    { 7062, 2109, 25, 3824, 1625, 20, "britannia_alt", "britannia_alt" }, //Aetherfall Mine -> Aetherfall Bridge // 2026-12-18 added: was on beta only, the mine had no way out
     { 7035, 2122, -20, 6415, 2376, 0, "britannia_alt", "britannia_alt" }, //Aetherfall Mine -> Aetherfall Dungeon
     { 7035, 2123, -20, 6415, 2377, 0, "britannia_alt", "britannia_alt" }, //Aetherfall Mine -> Aetherfall Dungeon
     { 6416, 2376, 0, 7036, 2122, -18, "britannia_alt", "britannia_alt" }, //Aetherfall Dungeon -> Aetherfall Mine
@@ -1075,10 +1077,8 @@ var teleporters := {
     { 5240, 1763, 19, 5230, 1787, 25, "britannia_alt", "britannia_alt" }, //Plane of Shadow -> Plane of Shadow
     { 5539, 2111, 0, 1068, 630, 21, "britannia_alt", "britannia_alt" }, //Winterwyn Mine -> Winterwyn
     { 5540, 2111, 0, 1069, 630, 21, "britannia_alt", "britannia_alt" }, //Winterwyn Mine -> Winterwyn
-    // //BAD TELEPORTER - REMOVE
-    // { 1068, 629, 21, 5539, 2110, 0, "britannia_alt", "britannia_alt" }, //Winterwyn -> Winterwyn Mine
-    // //BAD TELEPORTER - REMOVE
-    // { 1069, 629, 21, 5540, 2110, 0, "britannia_alt", "britannia_alt" }, //Winterwyn -> Winterwyn Mine
+    { 1068, 629, 21, 5539, 2110, 0, "britannia_alt", "britannia_alt" }, //Winterwyn -> Winterwyn Mine // 2026-12-19 back in (Nagash's sheet); was marked BAD TELEPORTER - REMOVE
+    { 1069, 629, 21, 5540, 2110, 0, "britannia_alt", "britannia_alt" }, //Winterwyn -> Winterwyn Mine // 2026-12-19 back in (Nagash's sheet)
     { 5592, 2739, -15, 6983, 3586, 0, "britannia_alt", "britannia_alt" }, //Gloom-Vault -> Underworld
     { 5593, 2739, -15, 6984, 3586, -1, "britannia_alt", "britannia_alt" }, //Gloom-Vault -> Underworld
     { 5594, 2739, -15, 6985, 3586, -2, "britannia_alt", "britannia_alt" }, //Gloom-Vault -> Underworld
@@ -1117,17 +1117,17 @@ var teleporters := {
     { 6581, 2301, 0, 6708, 2306, 0, "britannia_alt", "britannia_alt" }, //Deep-Forge Bastion Lvl3 -> Deep-Forge Bastion Lvl2
     { 178, 398, 22, 6735, 3966, 7, "britannia_alt", "britannia_alt" }, //Sosaria -> Underworld
     { 178, 397, 22, 6735, 3967, 7, "britannia_alt", "britannia_alt" }, //Sosaria -> Underworld
-    { 6736, 3966, 10, 178, 397, 0, "britannia_alt", "britannia_alt" }, //Underworld -> Sosaria
-    { 6737, 3966, 10, 178, 397, 0, "britannia_alt", "britannia_alt" }, //Underworld -> Sosaria
-    { 6737, 3967, 10, 178, 397, 0, "britannia_alt", "britannia_alt" }, //Underworld -> Sosaria
-    { 6736, 3967, 10, 178, 397, 0, "britannia_alt", "britannia_alt" }, //Underworld -> Sosaria
+    { 6736, 3966, 10, 179, 397, 0, "britannia_alt", "britannia_alt" }, //Underworld -> Sosaria // 2026-12-18 was 178, 397, 0: landed on the Sosaria -> Underworld teleporter at 178 397
+    { 6737, 3966, 10, 179, 397, 0, "britannia_alt", "britannia_alt" }, //Underworld -> Sosaria // 2026-12-18 was 178, 397, 0: landed on the Sosaria -> Underworld teleporter at 178 397
+    { 6737, 3967, 10, 179, 397, 0, "britannia_alt", "britannia_alt" }, //Underworld -> Sosaria // 2026-12-18 was 178, 397, 0: landed on the Sosaria -> Underworld teleporter at 178 397
+    { 6736, 3967, 10, 179, 397, 0, "britannia_alt", "britannia_alt" }, //Underworld -> Sosaria // 2026-12-18 was 178, 397, 0: landed on the Sosaria -> Underworld teleporter at 178 397
     { 7058, 3953, 6, 6938, 1103, 8, "britannia_alt", "britannia_alt" }, //Underworld -> Wayfarer’s Abyss
     { 7059, 3953, 7, 6939, 1103, 8, "britannia_alt", "britannia_alt" }, //Underworld -> Wayfarer’s Abyss
     { 6938, 1102, 11, 7058, 3952, 6, "britannia_alt", "britannia_alt" }, //Wayfarer’s Abyss -> Underworld
     { 6939, 1102, 11, 7059, 3952, 6, "britannia_alt", "britannia_alt" }, //Wayfarer’s Abyss -> Underworld
     { 6127, 3168, 0, 7073, 3842, 0, "britannia_alt", "britannia_alt" }, //Tartarus -> Underworld
     { 6127, 3169, 0, 7073, 3843, 0, "britannia_alt", "britannia_alt" }, //Tartarus -> Underworld
-    { 6127, 3169, 0, 7073, 3844, 0, "britannia_alt", "britannia_alt" }, //Tartarus -> Underworld
+    // { 6127, 3169, 0, 7073, 3844, 0, "britannia_alt", "britannia_alt" }, //Tartarus -> Underworld // 2026-12-18 taken out: same tile as line 1131; only the first line for a tile is ever built
     { 7072, 3842, 0, 6126, 3168, 0, "britannia_alt", "britannia_alt" }, //Underworld -> Tartarus
     { 7072, 3843, 0, 6126, 3169, 0, "britannia_alt", "britannia_alt" }, //Underworld -> Tartarus
     { 7072, 3844, 0, 6126, 3170, 0, "britannia_alt", "britannia_alt" }, //Underworld -> Tartarus
@@ -1568,7 +1568,7 @@ var teleporters := {
     { 7094, 689, -65, 6933, 741, -20, "britannia_alt", "britannia_alt" }, //Bonecrusher Stronghold Lvl2 to Bonecrusher Stronghold Throneroom
     { 6932, 742, -20, 7092, 690, -65, "britannia_alt", "britannia_alt" }, //Bonecrusher Stronghold Throneroom to Bonecrusher Stronghold Lvl2
     { 6933, 742, -20, 7093, 690, -65, "britannia_alt", "britannia_alt" }, //Bonecrusher Stronghold Throneroom to Bonecrusher Stronghold Lvl2
-    { 3636, 3197, 0, 5589, 2910, 0, "britannia_alt", "britannia_alt" }, //Sosaria to a Cave
+    // { 3636, 3197, 0, 5589, 2910, 0, "britannia_alt", "britannia_alt" }, //Sosaria to a Cave // 2026-12-18 taken out: same tile as line 1399; only the first line for a tile is ever built
     { 6324, 2972, 3, 6777, 1071, 0, "britannia_alt", "britannia_alt" }, //Cave to Cave
     { 6324, 2973, 3, 6777, 1072, 0, "britannia_alt", "britannia_alt" }, //Cave to Cave
     { 6778, 1071, 0, 6325, 2972, 3, "britannia_alt", "britannia_alt" }, //Cave to Cave
@@ -1581,9 +1581,9 @@ var teleporters := {
     { 6352, 2948, 3, 6217, 3925, 0, "britannia_alt", "britannia_alt" }, //Cave to Cave
     { 6216, 3924, 0, 6351, 2947, 3, "britannia_alt", "britannia_alt" }, //Cave to Cave
     { 6216, 3925, 0, 6351, 2948, 3, "britannia_alt", "britannia_alt" }, //Cave to Cave
-    { 5882, 850, -13, 5836, 1745, 12, "britannia_alt", "britannia_alt" }, //Poison Dungeon Lvl1 to Poison Dungeon Boss Room
-    { 5883, 850, -13, 5837, 1745, 12, "britannia_alt", "britannia_alt" }, //Poison Dungeon Lvl1 to Poison Dungeon Boss Room
-    { 5884, 850, -13, 5838, 1745, 12, "britannia_alt", "britannia_alt" }, //Poison Dungeon Lvl1 to Poison Dungeon Boss Room
+    // { 5882, 850, -13, 5836, 1745, 12, "britannia_alt", "britannia_alt" }, //Poison Dungeon Lvl1 to Poison Dungeon Boss Room // 2026-12-18 taken out: same tile as line 1096; only the first line for a tile is ever built (this copy stacked a second teleporter there)
+    // { 5883, 850, -13, 5837, 1745, 12, "britannia_alt", "britannia_alt" }, //Poison Dungeon Lvl1 to Poison Dungeon Boss Room // 2026-12-18 taken out: same tile as line 1097; only the first line for a tile is ever built (this copy stacked a second teleporter there)
+    // { 5884, 850, -13, 5838, 1745, 12, "britannia_alt", "britannia_alt" }, //Poison Dungeon Lvl1 to Poison Dungeon Boss Room // 2026-12-18 taken out: same tile as line 1098; only the first line for a tile is ever built (this copy stacked a second teleporter there)
     { 5683, 192, -108, 6017, 1298, 17, "britannia_alt", "britannia_alt" }, //Great Pyramid to Necropolis of Nagash
     { 5684, 192, -108, 6018, 1298, 17, "britannia_alt", "britannia_alt" }, //Great Pyramid to Necropolis of Nagash
     { 6017, 1299, 20, 5683, 193, -103, "britannia_alt", "britannia_alt" }, //Necropolis of Nagash to Great Pyramid
@@ -1605,10 +1605,10 @@ var teleporters := {
     { 5241, 2624, 0, 5355, 2655, 0, "britannia_alt", "britannia_alt" }, //Necropolis of Nagash to Necropolis of Nagash
     { 5241, 2625, 0, 5355, 2656, 0, "britannia_alt", "britannia_alt" }, //Necropolis of Nagash to Necropolis of Nagash
     { 5241, 2626, 0, 5355, 2657, 0, "britannia_alt", "britannia_alt" }, //Necropolis of Nagash to Necropolis of Nagash
-    { 5162, 2659, -25, 5905, 1256, 17, "britannia_alt", "britannia_alt" }, //Necropolis of Nagash to Necropolis of Nagash
-    { 5162, 2660, -25, 5905, 1257, 17, "britannia_alt", "britannia_alt" }, //Necropolis of Nagash to Necropolis of Nagash
-    { 5906, 1256, 17, 5163, 2659, -20, "britannia_alt", "britannia_alt" }, //Necropolis of Nagash to Necropolis of Nagash
-    { 5906, 1257, 17, 5163, 2660, -20, "britannia_alt", "britannia_alt" }, //Necropolis of Nagash to Necropolis of Nagash
+    { 5163, 2659, -23, 5905, 1256, 17, "britannia_alt", "britannia_alt" }, //Necropolis of Nagash to Necropolis of Nagash // 2026-12-18 was { 5162, 2659, -25: one tile into the wall; the floor is at 5163
+    { 5163, 2660, -23, 5905, 1257, 17, "britannia_alt", "britannia_alt" }, //Necropolis of Nagash to Necropolis of Nagash // 2026-12-18 was { 5162, 2660, -25: one tile into the wall; the floor is at 5163
+    { 5906, 1256, 17, 5164, 2659, -20, "britannia_alt", "britannia_alt" }, //Necropolis of Nagash to Necropolis of Nagash // 2026-12-18 was 5163, 2659, -20: would land on the moved teleporter
+    { 5906, 1257, 17, 5164, 2660, -20, "britannia_alt", "britannia_alt" }, //Necropolis of Nagash to Necropolis of Nagash // 2026-12-18 was 5163, 2660, -20: would land on the moved teleporter
     { 6012, 1196, 17, 5425, 2601, -13, "britannia_alt", "britannia_alt" }, //Necropolis of Nagash to Necropolis of Nagash
     { 6013, 1196, 17, 5426, 2601, -13, "britannia_alt", "britannia_alt" }, //Necropolis of Nagash to Necropolis of Nagash
     { 5425, 2600, -13, 6012, 1195, 17, "britannia_alt", "britannia_alt" }, //Necropolis of Nagash to Necropolis of Nagash
@@ -1650,6 +1650,98 @@ var teleporters := {
     { 6691, 220, 5, 6279, 1523, 45, "britannia_alt", "britannia_alt" }, //Alryc's Hellfire Abyss to Alryc's Inferno
     { 6691, 221, 5, 6279, 1524, 45, "britannia_alt", "britannia_alt" }, //Alryc's Hellfire Abyss to Alryc's Inferno
 
+    // 2026-12-19: new teleporters from Nagash's teleporter sheet (Sunken Ship 7001 526 held back: two rows on one tile)
+    //Great Maze
+    { 2784, 1985, 7, 2786, 1955, 8, "britannia_alt", "britannia_alt" }, //Great Maze to Sosaria
+
+    //Nexus Outpost
+    { 5793, 457, 1, 5489, 64, 1, "britannia_alt", "britannia_alt" }, //Nexus Outpost to Underdark
+    { 5794, 457, 1, 5490, 64, 1, "britannia_alt", "britannia_alt" }, //Nexus Outpost to Underdark
+    { 5795, 457, 0, 5491, 64, 0, "britannia_alt", "britannia_alt" }, //Nexus Outpost to Underdark
+    { 5796, 457, 0, 5492, 64, 1, "britannia_alt", "britannia_alt" }, //Nexus Outpost to Underdark
+
+    //Sosaria <-> Mine
+    { 1888, 2424, 0, 5709, 562, 4, "britannia_alt", "britannia_alt" }, //Sosaria to Mine
+    { 1888, 2425, 0, 5709, 563, 4, "britannia_alt", "britannia_alt" }, //Sosaria to Mine
+    { 1888, 2426, 0, 5709, 564, 4, "britannia_alt", "britannia_alt" }, //Sosaria to Mine
+    { 5708, 562, 4, 1887, 2424, 0, "britannia_alt", "britannia_alt" }, //Mine to Sosaria
+    { 5708, 563, 4, 1887, 2425, 0, "britannia_alt", "britannia_alt" }, //Mine to Sosaria
+    { 5708, 564, 4, 1887, 2426, 0, "britannia_alt", "britannia_alt" }, //Mine to Sosaria
+
+    //Sosaria <-> Cave
+    { 7048, 1954, 0, 3846, 3149, 30, "britannia_alt", "britannia_alt" }, //Cave to Sosaria
+    { 7049, 1954, 0, 3847, 3149, 30, "britannia_alt", "britannia_alt" }, //Cave to Sosaria
+    { 3846, 3148, 30, 7048, 1953, 0, "britannia_alt", "britannia_alt" }, //Sosaria to Cave
+    { 3847, 3148, 30, 7049, 1953, 0, "britannia_alt", "britannia_alt" }, //Sosaria to Cave
+
+    //Fangbreaker Cave <-> Rebellion Island
+    { 6325, 1308, -2, 426, 2633, 5, "britannia_alt", "britannia_alt" }, //Fangbreaker Cave to Rebellion Island
+    { 6325, 1309, -2, 426, 2634, 5, "britannia_alt", "britannia_alt" }, //Fangbreaker Cave to Rebellion Island
+    { 427, 2633, 0, 6326, 1308, -1, "britannia_alt", "britannia_alt" }, //Rebellion Island to Fangbreaker Cave
+    { 427, 2634, 0, 6326, 1309, -1, "britannia_alt", "britannia_alt" }, //Rebellion Island to Fangbreaker Cave
+
+    //Sunken Ship / The Bone Siren
+    { 6958, 590, 0, 2892, 1745, 2, "britannia_alt", "britannia_alt" }, //Sunken Ship to The Bone Siren
+    { 2893, 1745, -3, 6959, 590, 0, "britannia_alt", "britannia_alt" }, //The Bone Siren to Sunken Ship
+    { 2893, 1746, -3, 6959, 590, 0, "britannia_alt", "britannia_alt" }, //The Bone Siren to Sunken Ship
+    { 7127, 558, 1, 7002, 526, -35, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 7127, 559, 1, 7002, 527, -35, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 6982, 487, 0, 7112, 516, 0, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 6982, 488, 0, 7112, 516, 0, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 6983, 489, 0, 7111, 515, 0, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 6984, 489, 0, 7111, 515, 0, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 6985, 488, 0, 7110, 516, 0, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 6985, 487, 0, 7110, 516, 0, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 6984, 486, 0, 7111, 517, 0, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 6983, 486, 0, 7111, 517, 0, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 7111, 516, 0, 6983, 485, 0, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 6983, 524, 10, 7084, 456, 0, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+    { 7085, 456, 0, 6984, 524, 10, "britannia_alt", "britannia_alt" }, //Sunken Ship to Sunken Ship
+
+    //The Ash-Sunken Oubliette
+    { 6184, 3769, 0, 7109, 977, -8, "britannia_alt", "britannia_alt" }, //Underworld to The Ash-Sunken Oubliette Lvl1
+    { 6184, 3770, 0, 7109, 978, -8, "britannia_alt", "britannia_alt" }, //Underworld to The Ash-Sunken Oubliette Lvl1
+    { 6184, 3771, 0, 7109, 979, -8, "britannia_alt", "britannia_alt" }, //Underworld to The Ash-Sunken Oubliette Lvl1
+    { 7110, 977, -13, 6185, 3769, -1, "britannia_alt", "britannia_alt" }, //The Ash-Sunken Oubliette Lvl1 to Underworld
+    { 7110, 978, -13, 6185, 3770, -1, "britannia_alt", "britannia_alt" }, //The Ash-Sunken Oubliette Lvl1 to Underworld
+    { 7110, 979, -13, 6185, 3771, 0, "britannia_alt", "britannia_alt" }, //The Ash-Sunken Oubliette Lvl1 to Underworld
+    { 7008, 956, 22, 7070, 857, -13, "britannia_alt", "britannia_alt" }, //The Ash-Sunken Oubliette Lvl1 to The Ash-Sunken Oubliette Lvl2
+    { 7008, 957, 22, 7070, 858, -13, "britannia_alt", "britannia_alt" }, //The Ash-Sunken Oubliette Lvl1 to The Ash-Sunken Oubliette Lvl2
+    { 7008, 958, 22, 7070, 859, -13, "britannia_alt", "britannia_alt" }, //The Ash-Sunken Oubliette Lvl1 to The Ash-Sunken Oubliette Lvl2
+    { 7071, 857, -18, 7009, 956, 17, "britannia_alt", "britannia_alt" }, //The Ash-Sunken Oubliette Lvl2 to The Ash-Sunken Oubliette Lvl1
+    { 7071, 858, -18, 7009, 957, 17, "britannia_alt", "britannia_alt" }, //The Ash-Sunken Oubliette Lvl2 to The Ash-Sunken Oubliette Lvl1
+    { 7071, 859, -18, 7009, 958, 17, "britannia_alt", "britannia_alt" }, //The Ash-Sunken Oubliette Lvl2 to The Ash-Sunken Oubliette Lvl1
+    { 5673, 850, -1, 6988, 842, 0, "britannia_alt", "britannia_alt" }, //Cave to The Ash-Sunken Oubliette Lvl2
+    { 6988, 843, 0, 5670, 849, 1, "britannia_alt", "britannia_alt" }, //The Ash-Sunken Oubliette Lvl2 to Cave
+
+    //Ash-Skin Sanctum
+    { 6356, 3966, 0, 6683, 953, 0, "britannia_alt", "britannia_alt" }, //Underworld to Ash-Skin Sanctum Lvl1
+    { 6356, 3967, 0, 6683, 954, 0, "britannia_alt", "britannia_alt" }, //Underworld to Ash-Skin Sanctum Lvl1
+    { 6684, 953, 0, 6357, 3966, 0, "britannia_alt", "britannia_alt" }, //Ash-Skin Sanctum Lvl1 to Underworld
+    { 6684, 954, 0, 6357, 3967, 0, "britannia_alt", "britannia_alt" }, //Ash-Skin Sanctum Lvl1 to Underworld
+    { 6586, 897, 0, 6608, 995, 0, "britannia_alt", "britannia_alt" }, //Ash-Skin Sanctum Lvl1 to Ash-Skin Sanctum Lvl2
+    { 6586, 898, 0, 6608, 996, 0, "britannia_alt", "britannia_alt" }, //Ash-Skin Sanctum Lvl1 to Ash-Skin Sanctum Lvl2
+    { 6609, 995, 0, 6587, 897, 0, "britannia_alt", "britannia_alt" }, //Ash-Skin Sanctum Lvl2 to Ash-Skin Sanctum Lvl1
+    { 6609, 996, 0, 6587, 898, 0, "britannia_alt", "britannia_alt" }, //Ash-Skin Sanctum Lvl2 to Ash-Skin Sanctum Lvl1
+
+    //Mountain Town <-> Cave
+    { 4654, 2358, 0, 6121, 2804, 0, "britannia_alt", "britannia_alt" }, //Mountain Town to Cave
+    { 4654, 2359, 0, 6121, 2805, 0, "britannia_alt", "britannia_alt" }, //Mountain Town to Cave
+    { 6122, 2804, 0, 4655, 2358, 0, "britannia_alt", "britannia_alt" }, //Cave to Mountain Town
+    { 6122, 2805, 0, 4655, 2359, 0, "britannia_alt", "britannia_alt" }, //Cave to Mountain Town
+
+    //Underdark <-> Cave
+    // { 6080, 2852, 0, 5235, 108, 51, "britannia_alt", "britannia_alt" }, //Cave to Underdark // 2026-12-19 taken out: 2852 is wall, nobody can step on it (walk-tested); the corridor ends at 2851 (Nagash: move it there, way in to 2850?)
+    // { 6081, 2852, 0, 5236, 108, 50, "britannia_alt", "britannia_alt" }, //Cave to Underdark // 2026-12-19 taken out: 2852 is wall, nobody can step on it (walk-tested); the corridor ends at 2851 (Nagash: move it there, way in to 2850?)
+    { 5235, 107, 60, 6080, 2851, 0, "britannia_alt", "britannia_alt" }, //Underdark to Cave
+    { 5236, 107, 59, 6081, 2851, 0, "britannia_alt", "britannia_alt" }, //Underdark to Cave
+
+    //Wayfarer's Abyss <-> Cave
+    { 6745, 1198, 11, 6050, 2805, 0, "britannia_alt", "britannia_alt" }, //Wayfarer's Abyss to Cave
+    { 6745, 1199, 11, 6050, 2806, 0, "britannia_alt", "britannia_alt" }, //Wayfarer's Abyss to Cave
+    { 6051, 2805, 0, 6746, 1198, 8, "britannia_alt", "britannia_alt" }, //Cave to Wayfarer's Abyss
+    { 6051, 2806, 0, 6746, 1199, 8, "britannia_alt", "britannia_alt" }, //Cave to Wayfarer's Abyss
+
     ////////////////////////////////
     ////////////////////////////////
     // Malas and Tokuno
@@ -1664,10 +1756,10 @@ var teleporters := {
     { 6, 128, -1, 259, 785, 64, "malas", "tokuno" }, //Yomotsu Mines To Tokuno
     { 7, 128, -1, 259, 785, 64, "malas", "tokuno" }, //Yomotsu Mines To Tokuno
     { 8, 128, -1, 259, 785, 64, "malas", "tokuno" }, //Yomotsu Mines To Tokuno
-    { 257, 783, 63, 5, 129, -1, "tokuno", "malas" }, //Tokuno To Yomotsu Mines
-    { 258, 783, 63, 5, 129, -1, "tokuno", "malas" }, //Tokuno To Yomotsu Mines
-    { 259, 783, 63, 5, 129, -1, "tokuno", "malas" }, //Tokuno To Yomotsu Mines
-    { 260, 783, 63, 5, 129, -1, "tokuno", "malas" }, //Tokuno To Yomotsu Mines
+    { 257, 783, 63, 5, 127, -1, "tokuno", "malas" }, //Tokuno To Yomotsu Mines // 2026-12-19 was 5, 128 (18 Dec fix landed on the Yomotsu -> Tokuno row 3-8 128); 5, 129 was wall
+    { 258, 783, 63, 5, 127, -1, "tokuno", "malas" }, //Tokuno To Yomotsu Mines // 2026-12-19 was 5, 128 (18 Dec fix landed on the Yomotsu -> Tokuno row 3-8 128); 5, 129 was wall
+    { 259, 783, 63, 5, 127, -1, "tokuno", "malas" }, //Tokuno To Yomotsu Mines // 2026-12-19 was 5, 128 (18 Dec fix landed on the Yomotsu -> Tokuno row 3-8 128); 5, 129 was wall
+    { 260, 783, 63, 5, 127, -1, "tokuno", "malas" }, //Tokuno To Yomotsu Mines // 2026-12-19 was 5, 128 (18 Dec fix landed on the Yomotsu -> Tokuno row 3-8 128); 5, 129 was wall
 
     //Fan Dancer Dojo
     { 64, 336, 11, 983, 195, 24, "malas", "tokuno" }, //Fan Dancer Dojo to Tokuno
@@ -1710,7 +1802,7 @@ var teleporters := {
     { 328, 1975, 5, 1731, 978, -80, "malas", "malas" }, //Labyrinth Dungeon
     
     //Ninja Event Area (Need to fix Entrance and Exit to Zento)
-    { 330, 706, -1, 384, 733, -1, "malas", "malas" },
+    // { 330, 706, -1, 384, 733, -1, "malas", "malas" }, // 2026-12-18 taken out: stands inside a solid object, nobody can step on it
     { 331, 769, -1, 384, 733, -1, "malas", "malas" },
     { 355, 745, -1, 384, 733, -1, "malas", "malas" },
     { 389, 704, -1, 384, 733, -1, "malas", "malas" },
@@ -1804,7 +1896,7 @@ var teleporters := {
     { 348, 1427, 15, 18, 1197, -6, "ilshenar", "ilshenar" },    //To Kirin Passage
     { 349, 1427, 15, 19, 1197, -6, "ilshenar", "ilshenar" },    //To Kirin Passage
     { 350, 1427, 15, 20, 1197, -6, "ilshenar", "ilshenar" },    //To Kirin Passage
-    { 351, 1427, 15, 20, 1197, -6, "ilshenar", "ilshenar" },    //To Kirin Passage
+    // { 351, 1427, 15, 20, 1197, -6, "ilshenar", "ilshenar" },    //To Kirin Passage // 2026-12-18 taken out: stuck in the wall, nobody can step on it (the rest of its row works)
     { 18, 1198, -5, 348, 1428, 15, "ilshenar", "ilshenar" },    //To Kirin Passage Entrance
     { 19, 1198, -5, 349, 1428, 15, "ilshenar", "ilshenar" },    //To Kirin Passage Entrance
     { 20, 1198, -5, 350, 1428, 15, "ilshenar", "ilshenar" },    //To Kirin Passage Entrance
@@ -1926,7 +2018,7 @@ var teleporters := {
     { 871, 1433, -6, 893, 1449, -46, "ilshenar", "ilshenar" },  //Wisp Dungeon Level 2 to 3 Passage to 2
     { 871, 1434, -6, 893, 1450, -46, "ilshenar", "ilshenar" },  //Wisp Dungeon Level 2 to 3 Passage to 2
     { 871, 1435, -6, 893, 1451, -46, "ilshenar", "ilshenar" },  //Wisp Dungeon Level 2 to 3 Passage to 2
-    { 871, 1436, -6, 893, 1452, -46, "ilshenar", "ilshenar" },  //Wisp Dungeon Level 2 to 3 Passage to 2
+    { 871, 1436, -6, 893, 1451, -46, "ilshenar", "ilshenar" },  //Wisp Dungeon Level 2 to 3 Passage to 2 // 2026-12-18 was 893, 1452, -46: landed on a wall tile; its neighbour lands on 1451
     { 871, 1437, -6, 893, 1453, -46, "ilshenar", "ilshenar" },  //Wisp Dungeon Level 2 to 3 Passage to 2
     { 840, 1433, -53, 811, 1546, -11, "ilshenar", "ilshenar" }, //Wisp Dungeon Level 2 to 3 Passage to 3
     { 840, 1434, -53, 811, 1547, -11, "ilshenar", "ilshenar" }, //Wisp Dungeon Level 2 to 3 Passage to 3
@@ -2106,7 +2198,7 @@ var teleporters := {
     { 904, 1360, -21, 1013, 1506, 0, "ilshenar", "ilshenar" },  //Cyclops Dungeon Entrance To Cyclops Dungeon Level 1
     { 904, 1361, -21, 1013, 1507, 0, "ilshenar", "ilshenar" },  //Cyclops Dungeon Entrance To Cyclops Dungeon Level 1
     { 904, 1362, -21, 1013, 1508, 0, "ilshenar", "ilshenar" },  //Cyclops Dungeon Entrance To Cyclops Dungeon Level 1
-    { 904, 1363, -21, 1013, 1509, 0, "ilshenar", "ilshenar" },  //Cyclops Dungeon Entrance To Cyclops Dungeon Level 1
+    // { 904, 1363, -21, 1013, 1509, 0, "ilshenar", "ilshenar" },  //Cyclops Dungeon Entrance To Cyclops Dungeon Level 1 // 2026-12-18 taken out: stuck in the wall, nobody can step on it (the rest of its row works)
     { 1014, 1506, 0, 905, 1360, -21, "ilshenar", "ilshenar" },  //Cyclops Dungeon Level 1 to Cyclops Dungeon Entrance
     { 1014, 1507, 0, 905, 1361, -21, "ilshenar", "ilshenar" },  //Cyclops Dungeon Level 1 to Cyclops Dungeon Entrance
     { 1014, 1508, 0, 905, 1362, -21, "ilshenar", "ilshenar" },  //Cyclops Dungeon Level 1 to Cyclops Dungeon Entrance
@@ -2287,42 +2379,42 @@ var teleporters := {
 
     //Stygian Dungeon Lair
     //Encounter Room 1
-    { 79, 379, 5, 52, 389, 65, "termur", "termur" },        //Tele A Bottom Level
-    { 52, 389, 65, 79, 379, 5, "termur", "termur" },        //Tele A Top Level
-    { 52, 343, 65, 80, 338, 85, "termur", "termur" },       //Tele B Bottom Level
-    { 80, 338, 85, 52, 343, 64, "termur", "termur" },       //Tele B Top Level
-    { 45, 366, 85, 81, 399, 105, "termur", "termur" },      //Tele C Bottom Level
-    { 81, 399, 105, 45, 366, 85, "termur", "termur" },      //Tele C Top Level
-    { 79, 353, 5, 40, 366, 105, "termur", "termur" },       //Tele D Bottom Level
-    { 40, 366, 105, 79, 353, 5, "termur", "termur" },       //Tele D Top Level
+    { 79, 379, 5, 52, 388, 62, "termur", "termur" },        //Tele A Bottom Level // 2026-12-18 was 52,389,65: landed on its partner teleporter (endless bounce froze the server)
+    { 52, 389, 65, 78, 379, 2, "termur", "termur" },        //Tele A Top Level // 2026-12-18 was 79,379,5: landed on its partner teleporter (endless bounce froze the server)
+    { 52, 343, 65, 79, 338, 82, "termur", "termur" },       //Tele B Bottom Level // 2026-12-18 was 80,338,85: landed on its partner teleporter (endless bounce froze the server)
+    { 80, 338, 85, 52, 344, 62, "termur", "termur" },       //Tele B Top Level // 2026-12-18 was 52,343,64: landed on its partner teleporter (endless bounce froze the server)
+    { 45, 366, 85, 80, 399, 102, "termur", "termur" },      //Tele C Bottom Level // 2026-12-18 was 81,399,105: landed on its partner teleporter (endless bounce froze the server)
+    { 81, 399, 105, 45, 365, 82, "termur", "termur" },      //Tele C Top Level // 2026-12-18 was 45,366,85: landed on its partner teleporter (endless bounce froze the server)
+    { 79, 353, 5, 40, 365, 102, "termur", "termur" },       //Tele D Bottom Level // 2026-12-18 was 40,366,105: landed on its partner teleporter (endless bounce froze the server)
+    { 40, 366, 105, 78, 353, 2, "termur", "termur" },       //Tele D Top Level // 2026-12-18 was 79,353,5: landed on its partner teleporter (endless bounce froze the server)
 
     //Encounter Room 2
 
 
     //Unsorted
-    { 40, 564, 105, 79, 551, 5, "termur", "termur" },
-    { 40, 772, 105, 79, 759, 5, "termur", "termur" },
+    { 40, 564, 105, 78, 551, 2, "termur", "termur" }, // 2026-12-18 was 79,551,5: landed on its partner teleporter (endless bounce froze the server)
+    { 40, 772, 105, 78, 759, 2, "termur", "termur" }, // 2026-12-18 was 79,759,5: landed on its partner teleporter (endless bounce froze the server)
     
-    { 45, 564, 85, 81, 597, 105, "termur", "termur" },
-    { 45, 772, 85, 81, 805, 105, "termur", "termur" },
+    { 45, 564, 85, 80, 597, 102, "termur", "termur" }, // 2026-12-18 was 81,597,105: landed on its partner teleporter (endless bounce froze the server)
+    { 45, 772, 85, 80, 805, 102, "termur", "termur" }, // 2026-12-18 was 81,805,105: landed on its partner teleporter (endless bounce froze the server)
     
    
-    { 52, 541, 65, 80, 536, 85, "termur", "termur" },
-    { 52, 587, 65, 79, 577, 5, "termur", "termur" },
-    { 52, 749, 65, 80, 744, 85, "termur", "termur" },
-    { 52, 795, 65, 79, 785, 5, "termur", "termur" },
+    { 52, 541, 65, 79, 536, 82, "termur", "termur" }, // 2026-12-18 was 80,536,85: landed on its partner teleporter (endless bounce froze the server)
+    { 52, 587, 65, 78, 577, 2, "termur", "termur" }, // 2026-12-18 was 79,577,5: landed on its partner teleporter (endless bounce froze the server)
+    { 52, 749, 65, 79, 744, 82, "termur", "termur" }, // 2026-12-18 was 80,744,85: landed on its partner teleporter (endless bounce froze the server)
+    { 52, 795, 65, 78, 785, 2, "termur", "termur" }, // 2026-12-18 was 79,785,5: landed on its partner teleporter (endless bounce froze the server)
    
     
-    { 79, 551, 5, 40, 564, 105, "termur", "termur" },
-    { 79, 577, 5, 52, 587, 65, "termur", "termur" },
-    { 79, 759, 5, 40, 772, 105, "termur", "termur" },
-    { 79, 785, 5, 52, 795, 65, "termur", "termur" },
+    { 79, 551, 5, 40, 563, 102, "termur", "termur" }, // 2026-12-18 was 40,564,105: landed on its partner teleporter (endless bounce froze the server)
+    { 79, 577, 5, 52, 586, 62, "termur", "termur" }, // 2026-12-18 was 52,587,65: landed on its partner teleporter (endless bounce froze the server)
+    { 79, 759, 5, 40, 771, 102, "termur", "termur" }, // 2026-12-18 was 40,772,105: landed on its partner teleporter (endless bounce froze the server)
+    { 79, 785, 5, 52, 794, 62, "termur", "termur" }, // 2026-12-18 was 52,795,65: landed on its partner teleporter (endless bounce froze the server)
     
-    { 80, 536, 85, 52, 541, 64, "termur", "termur" },
-    { 80, 744, 85, 52, 749, 64, "termur", "termur" },
+    { 80, 536, 85, 52, 542, 62, "termur", "termur" }, // 2026-12-18 was 52,541,64: landed on its partner teleporter (endless bounce froze the server)
+    { 80, 744, 85, 52, 750, 62, "termur", "termur" }, // 2026-12-18 was 52,749,64: landed on its partner teleporter (endless bounce froze the server)
     
-    { 81, 597, 105, 45, 564, 85, "termur", "termur" },
-    { 81, 805, 105, 45, 772, 85, "termur", "termur" },
+    { 81, 597, 105, 45, 563, 82, "termur", "termur" }, // 2026-12-18 was 45,564,85: landed on its partner teleporter (endless bounce froze the server)
+    { 81, 805, 105, 45, 771, 82, "termur", "termur" }, // 2026-12-18 was 45,772,85: landed on its partner teleporter (endless bounce froze the server)
     { 317, 136, 65, 310, 159, 85, "termur", "termur" },
     { 317, 182, 65, 346, 192, 105, "termur", "termur" },
     { 344, 146, 5, 349, 138, 60, "termur", "termur" },
@@ -2332,66 +2424,47 @@ var teleporters := {
     { 442, 153, -38, 850, 273, -11, "termur", "termur" },
     { 442, 166, -38, 850, 286, -11, "termur", "termur" },
     { 442, 167, -38, 850, 287, -11, "termur", "termur" },
-    // 2026-09-29: destination realm was "Felucca" and was retagged "termur" on 2026-09-23 by mistake. X 6992 is beyond
-    // Ter Mur's 1280-wide map; Felucca on this shard is britannia_alt.
-    // { 511, 584, 11, 6992, 1367, -15, "termur", "britannia_alt" },
-    // { 512, 584, 11, 6992, 1367, -15, "termur", "britannia_alt" },
-    // { 513, 584, 11, 6993, 1367, -15, "termur", "britannia_alt" },
-    // { 514, 584, 11, 6993, 1367, -15, "termur", "britannia_alt" },
+    // 2026-12-19: Ter Mur <-> Sosaria lines removed for good (user): their Sosaria ends (6992 1367, 4194 3260-3261, 7149-7153 756) are on map that no longer exists.
     { 519, 919, 39, 1125, 1075, -117, "termur", "termur" },
-    { 519, 919, 39, 1125, 1076, -117, "termur", "termur" },
+    // { 519, 919, 39, 1125, 1076, -117, "termur", "termur" }, // 2026-12-18 taken out: same tile as line 2343; only the first line for a tile is ever built (it would land on the teleporter at 1125 1076)
     { 520, 919, 39, 1125, 1075, -117, "termur", "termur" },
-    { 520, 919, 39, 1126, 1076, -117, "termur", "termur" },
+    // { 520, 919, 39, 1126, 1076, -117, "termur", "termur" }, // 2026-12-18 taken out: same tile as line 2345; only the first line for a tile is ever built (it would land on the teleporter at 1126 1076)
     { 521, 919, 39, 1126, 1075, -117, "termur", "termur" },
     { 522, 919, 36, 1126, 1075, -117, "termur", "termur" },
-    { 594, 3846, -31, 644, 3857, -43, "termur", "termur" },
-    { 644, 3857, -43, 594, 3846, -31, "termur", "termur" },
+    { 594, 3846, -31, 643, 3857, -43, "termur", "termur" }, // 2026-12-18 was 644,3857,-43: landed on its partner teleporter (endless bounce froze the server)
+    { 644, 3857, -43, 594, 3845, -31, "termur", "termur" }, // 2026-12-18 was 594,3846,-31: landed on its partner teleporter (endless bounce froze the server)
     { 841, 272, 30, 434, 152, 0, "termur", "termur" },
     { 841, 273, 30, 434, 153, 0, "termur", "termur" },
     { 841, 287, 30, 433, 167, 0, "termur", "termur" },
     { 843, 286, 22, 433, 166, 0, "termur", "termur" },
    
-    { 1006, 1110, -42, 1012, 1071, -32, "termur", "termur" },
-    { 1006, 1127, -42, 1010, 1144, -65, "termur", "termur" },
-    { 1010, 1144, -65, 1006, 1127, -42, "termur", "termur" },
-    { 1012, 1071, -32, 1006, 1110, -42, "termur", "termur" },
-    { 1042, 1047, -33, 1238, 1151, -42, "termur", "termur" },
+    { 1006, 1110, -42, 1011, 1071, -32, "termur", "termur" }, // 2026-12-18 was 1012,1071,-32: landed on its partner teleporter (endless bounce froze the server)
+    { 1006, 1127, -42, 1009, 1144, -65, "termur", "termur" }, // 2026-12-18 was 1010,1144,-65: landed on its partner teleporter (endless bounce froze the server)
+    { 1010, 1144, -65, 1005, 1127, -42, "termur", "termur" }, // 2026-12-18 was 1006,1127,-42: landed on its partner teleporter (endless bounce froze the server)
+    { 1012, 1071, -32, 1005, 1110, -42, "termur", "termur" }, // 2026-12-18 was 1006,1110,-42: landed on its partner teleporter (endless bounce froze the server)
+    { 1042, 1047, -33, 1140, 951, -42, "termur", "termur" }, // 2026-12-21 (review) was 1238,1151,-42: landed on another teleporter, which the 800 ms guard now leaves standing; straight to where that one sends
     { 1079, 882, 0, 1080, 977, -21, "termur", "termur" },
     { 1079, 883, 0, 1080, 977, -21, "termur", "termur" },
     { 1079, 884, 0, 1080, 977, -21, "termur", "termur" },
-    { 1079, 885, 0, 1080, 977, -21, "termur", "termur" },
+    // { 1079, 885, 0, 1080, 977, -21, "termur", "termur" }, // 2026-12-18 taken out: stuck in the wall, nobody can step on it (the rest of its row works)
     { 1080, 974, -20, 1081, 883, -5, "termur", "termur" },
     { 1080, 975, -20, 1081, 883, -5, "termur", "termur" },
     { 1081, 974, -20, 1081, 883, -5, "termur", "termur" },
     { 1081, 975, -20, 1081, 883, -5, "termur", "termur" },
     { 1125, 1076, -117, 520, 920, 39, "termur", "termur" },
-    // { 1125, 1215, 5, 4194, 3261, 5, "termur", "britannia_alt" },
-    // { 1125, 1215, 5, 4194, 3261, 5, "termur", "britannia_alt" },
-    { 1126, 1076, 15, 521, 920, 39, "termur", "termur" },
-    // { 1126, 1215, 5, 4194, 3261, 5, "termur", "britannia_alt" },
-    // { 1126, 1215, 5, 4194, 3261, 5, "termur", "britannia_alt" },
-    // { 1127, 1215, 5, 4194, 3261, 5, "termur", "britannia_alt" },
-    // { 1127, 1215, 5, 4194, 3261, 5, "termur", "britannia_alt" },
-    // { 1128, 1215, 5, 4194, 3261, 5, "termur", "britannia_alt" },
-    // { 1128, 1215, 5, 4194, 3261, 5, "termur", "britannia_alt" },
-    // { 1129, 1215, 5, 4194, 3261, 5, "termur", "britannia_alt" },
-    // { 1129, 1215, 5, 4195, 3261, 5, "termur", "britannia_alt" },
-    // { 1130, 1215, 5, 4194, 3261, 5, "termur", "britannia_alt" },
-    // { 1130, 1215, 5, 4195, 3261, 5, "termur", "britannia_alt" },
-    // { 1131, 1215, 5, 4194, 3261, 5, "termur", "britannia_alt" },
-    // { 1131, 1215, 5, 4195, 3261, 5, "termur", "britannia_alt" },
+    { 1126, 1076, -117, 521, 920, 39, "termur", "termur" }, // 2026-12-18 was { 1126, 1076, 15: the floor is at -120, nobody could trigger it at 15
     { 1162, 1120, -42, 1147, 1089, -42, "termur", "termur" },
     { 1180, 885, 0, 1187, 1127, -42, "termur", "termur" },
-    { 1183, 1180, -45, 1183, 1182, -47, "termur", "termur" },
-    { 1183, 1182, -47, 1183, 1180, -45, "termur", "termur" },
-    { 1183, 1187, -45, 1183, 1189, -44, "termur", "termur" },
-    { 1183, 1189, -44, 1183, 1187, -45, "termur", "termur" },
-    { 1184, 1177, -47, 1186, 1177, -45, "termur", "termur" },
-    { 1186, 1177, -45, 1184, 1177, -47, "termur", "termur" },
+    { 1183, 1180, -45, 1183, 1183, -45, "termur", "termur" }, // 2026-12-18 was 1183,1182,-47: landed on its partner teleporter (endless bounce froze the server)
+    { 1183, 1182, -47, 1183, 1179, -45, "termur", "termur" }, // 2026-12-18 was 1183,1180,-45: landed on its partner teleporter (endless bounce froze the server)
+    { 1183, 1187, -45, 1183, 1190, -46, "termur", "termur" }, // 2026-12-18 was 1183,1189,-44: landed on its partner teleporter (endless bounce froze the server)
+    { 1183, 1189, -44, 1183, 1186, -45, "termur", "termur" }, // 2026-12-18 was 1183,1187,-45: landed on its partner teleporter (endless bounce froze the server)
+    { 1184, 1177, -47, 1186, 1176, -45, "termur", "termur" }, // 2026-12-18 was 1186,1177,-45: landed on its partner teleporter (endless bounce froze the server)
+    { 1186, 1177, -45, 1183, 1177, -45, "termur", "termur" }, // 2026-12-18 was 1184,1177,-47: landed on its partner teleporter (endless bounce froze the server)
     { 1186, 1183, -40, 1184, 1183, -43, "termur", "termur" },
     { 1187, 1126, -42, 1180, 884, 0, "termur", "termur" },
-    { 1187, 1173, -47, 1187, 1175, -45, "termur", "termur" },
-    { 1187, 1175, -45, 1187, 1173, -47, "termur", "termur" },
+    { 1187, 1173, -47, 1187, 1176, -45, "termur", "termur" }, // 2026-12-18 was 1187,1175,-45: landed on its partner teleporter (endless bounce froze the server)
+    { 1187, 1175, -45, 1187, 1172, -47, "termur", "termur" }, // 2026-12-18 was 1187,1173,-47: landed on its partner teleporter (endless bounce froze the server)
     { 1190, 1185, -40, 1190, 1183, -40, "termur", "termur" },
     { 1192, 1186, -40, 1190, 1186, -41, "termur", "termur" },
     { 1197, 1189, -58, 1195, 1189, -56, "termur", "termur" },
@@ -2402,16 +2475,7 @@ var teleporters := {
     { 1203, 1190, -74, 1201, 1190, -73, "termur", "termur" },
     { 1206, 1181, -47, 1204, 1181, -45, "termur", "termur" },
     { 1238, 1151, -42, 1140, 951, -42, "termur", "termur" }
-    // 2026-09-29: source X 4194+ and 7149+ are beyond Ter Mur's 1280-wide map; these are britannia_alt entrances into
-    // Ter Mur. Tagged "termur" they never created (GetWorldHeight returned an error for the Z).
-    // { 4194, 3260, 5, 1128, 1213, -2, "britannia_alt", "termur" },
-    // { 4195, 3260, 5, 1129, 1213, -2, "britannia_alt", "termur" },
-    // { 7149, 756, 25, 511, 585, 11, "britannia_alt", "termur" },
-    // { 7149, 756, 25, 511, 585, 9, "britannia_alt", "termur" },
-    // { 7150, 756, 25, 511, 585, 9, "britannia_alt", "termur" },
-    // { 7151, 756, 25, 511, 585, 9, "britannia_alt", "termur" },
-    // { 7152, 756, 25, 511, 585, 9, "britannia_alt", "termur" },
-    // { 7153, 756, 25, 511, 585, 9, "britannia_alt", "termur" }
+    // 2026-12-19: Ter Mur <-> Sosaria lines removed for good (user): their Sosaria ends (6992 1367, 4194 3260-3261, 7149-7153 756) are on map that no longer exists.
     
 
 };	

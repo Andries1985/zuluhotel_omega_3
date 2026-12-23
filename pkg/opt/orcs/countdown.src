@@ -1,0 +1,45 @@
+// countdown.src -- the Third Statue's countdown (2026-12-22, Gargoyle designer; gargoyleabilities.inc, word countdown). It counts down from secs. When it loses pct% of its
+// health before zero, it loses count; if not, lightning strikes everyone within 12 tiles of it, lo-hi. parms: array{ the Statue, secs, pct, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include "include/attributes";
+include ":orcs:include/strikes";
+
+program countdown( parms )
+
+	var cd_by := parms[1], cd_n, cd_i, cd_lost := 0;
+	if( !cd_by )
+		return 0;
+	endif
+	var cd_need := CInt( GetMaxHp( cd_by ) * CInt( parms[3] ) / 100 ), cd_hp := GetHp( cd_by );
+	for( cd_n := CInt( parms[2] ); cd_n >= 1; cd_n := cd_n - 1 )
+		PrintTextAbove( cd_by, "*" + CStr( cd_n ) + "*" );
+		PlaySoundEffect( cd_by, 0x01F4 );
+		for( cd_i := 1; cd_i <= 4; cd_i := cd_i + 1 )
+			Sleepms( 250 );
+			if( !StrikeAlive( cd_by ) )
+				return 0;
+			endif
+			var cd_now := GetHp( cd_by );	// only what it loses counts, not what it heals
+			if( cd_now < cd_hp )
+				cd_lost := cd_lost + cd_hp - cd_now;
+			endif
+			cd_hp := cd_now;
+			if( cd_lost >= cd_need )
+				PrintTextAbove( cd_by, "*" + cd_by.name + " loses count*" );
+				PlaySoundEffect( cd_by, 0x0133 );
+				return 1;
+			endif
+		endfor
+	endfor
+	PrintTextAbove( cd_by, "*zero*" );
+	foreach cd_mob in OrcReached( cd_by.x, cd_by.y, cd_by.z, 12, cd_by.realm, 0, 0 )
+		PlayLightningBoltEffect( cd_mob );
+		OrcHurt( cd_mob, cd_by, parms[4], parms[5], "Air" );
+	endforeach
+	return 0;
+
+endprogram

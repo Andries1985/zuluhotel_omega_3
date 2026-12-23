@@ -5,67 +5,74 @@ use uo;
 use os;
 include "include/attributes";
 include "include/objtype";
+include "include/mapfacets";
 
-var mapdefs := array(
-array( 0, "Vesper", 0x0a4c, 0x0250, 0x0bf8, 0x03f4, 0xc8, 0xc8 ),
-array( 1, "Yew", 0x00ec, 0x02e5, 0x02fe, 0x04f5, 0xc8, 0xc8 ),
-array( 2, "Skara Brae", 0x020c, 0x0810, 0x03c0, 0x0994, 0xc8, 0xc8 ),
-array( 3, "Jhelom", 0x0440, 0x0df4, 0x05f8, 0x0fd8, 0xc8, 0xc8 ),
-array( 4, "Trinsic", 0x0700, 0x0a46, 0x0846, 0x0b88, 0xc8, 0xc8 ),
-array( 5, "Minoc", 0x0938, 0x0164, 0x0a92, 0x02be, 0xc8, 0xc8 ),
-array( 6, "Bucaneer's Den", 0x0a38, 0x0818, 0x0acf, 0x08d7, 0xc8, 0xc8 ),
-array( 7, "Serpent's Hold", 0x0a9a, 0x0d01, 0x0c1c, 0x0e37, 0xc8, 0xc8 ),
-array( 8, "Nujelm", 0x0d76, 0x0406, 0x0ef8, 0x0590, 0xc8, 0xc8 ),
-array( 9, "Magincia", 0x0dca, 0x07e6, 0x0eea, 0x08fa, 0xc8, 0xc8 ),
-array( 10, "Ocllo", 0x0dfe, 0x0998, 0x0eba, 0x0ab6, 0xc8, 0xc8 ),
-array( 11, "Moonglow", 0x103c, 0x0328, 0x127c, 0x05f8, 0xc8, 0xc8 ),
-array( 12, "Britain", 0x0444, 0x0574, 0x06c8, 0x0784, 0xc8, 0xc8 ),
-array( 13, "Minoc to Yew", 0x0000, 0x0100, 0x0900, 0x0c00, 0xc8, 0xc8 ),
-array( 14, "Minoc to Vesper", 0x09a3, 0x023c, 0x0b3e, 0x02ea, 0xc8, 0xc8 ),
-array( 15, "Britain to Trinsic", 0x0400, 0x0500, 0x0900, 0x0c00, 0xc8, 0xc8 ),
-array( 16, "Trinsic to Bucaneer's Den", 0x0700, 0x0700, 0x0c00, 0x0c00, 0xc8, 0xc8 ),
-array( 17, "Bucaneer's Den to Ocllo", 0x0a00, 0x0700, 0x0f00, 0x0c00, 0xc8, 0xc8 ),
-array( 18, "Trinsic to Jhelom", 0x0100, 0x0700, 0x0900, 0x0fff, 0xc8, 0xc8 ),
-array( 19, "Vesper to Nujelm", 0x0a4c, 0x0250, 0x0f00, 0x0600, 0xc8, 0xc8 ),
-array( 20, "Nujelm to Magincia", 0x0d00, 0x0400, 0x0f00, 0x0900, 0xc8, 0xc8 ),
-array( 21, "Bucaneer's Den to Magincia", 0x0a00, 0x0700, 0x0f00, 0x0a00, 0xc8, 0xc8 ),
-array( 22, "Magincia to Ocllo", 0x0d00, 0x0700, 0x0f00, 0x0900, 0xc8, 0xc8 ),
-array( 23, "Serpent's Hold to Ocllo", 0x0a00, 0x0a00, 0x0f00, 0x0f00, 0xc8, 0xc8 ),
-array( 24, "Moonglow to Nujelm", 0x0d00, 0x0300, 0x1300, 0x0600, 0xc8, 0xc8 ),
-array( 25, "Yew to Britain", 0x0000, 0x0200, 0x0700, 0x0800, 0xc8, 0xc8 ),
-array( 26, "Britain to Skara Brae", 0x0100, 0x0700, 0x06c8, 0x0a00, 0xc8, 0xc8 ),
-array( 27, "the World", 0x0, 0x0, 0x144f, 0x0fff, 0xc8, 0xc8 )
-);
+const MAPTYPE_WORLD := 27;
+
+// 2026-12-23: today's towns (regions/regions.cfg, with the land around them). They were the towns of the old Britannia.
+// The number is the maptype of the map in itemdesc.cfg, counted from 0. For the columns see include/mapfacets.
+function TownMapAreas()
+	return array{
+	array{ 1, 1201, 1543, 1837, 2179, 200, 200, "Shandalaar" },
+	array{ 1, 827, 421, 1171, 765, 200, 200, "Winterwyn" },
+	array{ 1, 5120, 1863, 5444, 2187, 200, 200, "Nexus" },
+	array{ 1, 5385, 961, 5685, 1261, 200, 200, "Khaz Darak" },
+	array{ 1, 3689, 3141, 4069, 3521, 200, 200, "Hathor" },
+	array{ 1, 4065, 1785, 4593, 2313, 200, 200, "Sanctuary" },
+	array{ 1, 4559, 2213, 4859, 2513, 200, 200, "Mountain Town" },
+	array{ 1, 2993, 2505, 3405, 2917, 200, 200, "Janacres" },
+	array{ 1, 477, 1817, 805, 2145, 200, 200, "Dracham" },
+	array{ 1, 531, 1641, 831, 1941, 200, 200, "Delmere" },
+	array{ 1, 855, 1011, 1155, 1311, 200, 200, "Aelcoast" },
+	array{ 1, 1729, 395, 2029, 695, 200, 200, "Arcanus" },
+	array{ 1, 83, 1293, 383, 1593, 200, 200, "Erilyn" },
+	array{ 1, 3429, 1359, 3741, 1671, 200, 200, "Faymoor" },
+	array{ 1, 1887, 1849, 2187, 2149, 200, 200, "Hamlet" },
+	array{ 1, 807, 1293, 1107, 1593, 200, 200, "Summermere" },
+	array{ 1, 653, 1343, 953, 1643, 200, 200, "Stonemoor" },
+	array{ 1, 1913, 2565, 2213, 2865, 200, 200, "Bayfort" },
+	array{ 1, 1769, 3005, 2069, 3305, 200, 200, "Kromwell" },
+	array{ 1, 181, 2469, 521, 2809, 200, 200, "Rebellion Island" },
+	array{ 1, 4475, 167, 4775, 467, 200, 200, "Everwinter Village" },
+	array{ 2, 677, 929, 977, 1229, 200, 200, "Mistas" },
+	array{ 2, 689, 489, 989, 789, 200, 200, "Ver Lor Reg" },
+	array{ 3, 839, 389, 1139, 689, 200, 200, "Luna" },
+	array{ 3, 1883, 1193, 2183, 1493, 200, 200, "Umbra" },
+	array{ 4, 589, 1115, 893, 1419, 200, 200, "Zento" },
+	array{ 5, 597, 3219, 1037, 3659, 200, 200, "Royal City" }
+	};
+endfunction
 
 program textcmd_makemap( who, mapitem )
-if(!ReserveItem(mapitem)) return; endif
+	if(!ReserveItem(mapitem))
+		return;
+	endif
 
-	var mapname := cint(GetObjProperty( mapitem, "maptype"));
-
-	foreach mapdef in mapdefs
-		if (mapdef[1] == mapname)
-			releaseitem(mapitem);
-			var destroy := DestroyItem (mapitem);
-			if(!destroy)
-				return;
-			endif
-			makemap( who, mapdef );
-			//releaseitem(mapitem);
-			//DestroyItem (mapitem);
-			return;
+	var maptype := CInt(GetObjProperty( mapitem, "maptype"));
+	// a world map somebody drew knows its land; older ones show Sosaria
+	var area := GetObjProperty( mapitem, "MapArea" );
+	if(!area)
+		if(maptype == MAPTYPE_WORLD)
+			area := WorldMapArea( "britannia_alt", 0 );
+		else
+			area := TownMapAreas()[maptype + 1];
 		endif
-	endforeach
+	endif
+	if(!area)
+		SendSysMessage( who, "You can't read this map." );
+		return;
+	endif
+
+	// 2026-12-23: the unrolled map first, then one from the pile; it took the whole pile, also when the backpack was full
+	var map := CreateItemInBackpack( who, MapDescriptor( UOBJ_MAP1, area ) );
+	if(!map)
+		SendSysMessage( who, "Your backpack is full." );
+		return;
+	endif
+	map.name := "a map of " + area[8];
+	SetMapArea( map, area );
+	if(!SubtractAmount( mapitem, 1 ))
+		SubtractAmount( map, 1 );
+	endif
 
 endprogram
-
-
-function makemap( who, mapdef )
-	var map := CreateItemInBackpack( who, UOBJ_MAP1 );
-	map.desc := "map of " + mapdef[2];
-	map.xwest := mapdef[3];
-	map.ynorth := mapdef[4];
-	map.xeast := mapdef[5];
-	map.ysouth := mapdef[6];
-	map.gumpwidth := mapdef[7];
-	map.gumpheight := mapdef[8];
-endfunction

@@ -31,6 +31,9 @@ function main_AI_loop()
 		var hiders := ListMobilesNearLocationEx( me.x , me.y , me.z , ParagonAggroRange( me, HALT_THRESHOLD ) , LISTEX_FLAG_HIDDEN, me.realm );
 		if(Len(hiders))
 			foreach mobile in hiders
+				if( CInt( GetObjProperty( mobile, "ResProtection" ) ) >= ReadGameClock() )
+					continue;	// 2026-12-21 (review): just resurrected, as in SYSEVENT_ENTEREDAREA below
+				endif
 				var hiding := GetEffectiveSkill( mobile , SKILLID_HIDING );
 				if( !mobile.npctemplate or mobile.script == "tamed" || GetObjProperty(mobile, "NPCAttack"))
 					if( CheckSkill( me , SKILLID_DETECTINGHIDDEN , CInt(hiding) , CInt(hiding*20) ) )
@@ -116,6 +119,9 @@ endfunction
 
 function look_around()
 	foreach critter in ListMobilesInLineOfSight( me, ParagonAggroRange( me, HALT_THRESHOLD ) )
+		if( CInt( GetObjProperty( critter, "ResProtection" ) ) >= ReadGameClock() )
+			continue;	// 2026-12-21 (review): just resurrected, left alone for now; only SYSEVENT_ENTEREDAREA looked at this
+		endif
 		if (!critter.npctemplate or critter.script == "tamed"|| GetObjProperty(critter, "NPCAttack"))
 			Fight( critter );
 		elseif( FeudMayAttack( critter, HALT_THRESHOLD ) )	// 2026-12-15
@@ -126,6 +132,9 @@ function look_around()
 	var hiders := ListMobilesNearLocationEx( me.x , me.y , me.z , ParagonAggroRange( me, HALT_THRESHOLD ) , LISTEX_FLAG_HIDDEN, me.realm );
 	if( len(hiders) )
 		foreach mobile in hiders
+			if( CInt( GetObjProperty( mobile, "ResProtection" ) ) >= ReadGameClock() )
+				continue;	// 2026-12-21 (review): just resurrected
+			endif
 			var hiding := GetEffectiveSkill( mobile , SKILLID_HIDING );
 			if( !mobile.npctemplate or mobile.script == "tamed"|| GetObjProperty(mobile, "NPCAttack"))
 				if( CheckSkill( me , SKILLID_DETECTINGHIDDEN , CInt(hiding) , Cint(hiding*20) ) )

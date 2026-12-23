@@ -444,6 +444,9 @@ endfunction
 
 function TrollTwoAtOnce()
 
+	if( BroodWaits( "twoatonce" ) )	// 2026-12-21 (review): no search for players while the wait still runs
+		return 0;
+	endif
 	var ta_close := array{};
 	foreach ta_mob in OrcReached( me.x, me.y, me.z, 2, me.realm )
 		if( !ta_mob.isA( POLCLASS_NPC ) )
@@ -469,7 +472,7 @@ endfunction
 
 function TrollOldMagic()
 
-	BroodSay( "raises the old magic" );
+	BroodSay( OrcWords( "OldMagic", "raises the old magic" ) );	// 2026-12-22: its own words
 	var ta_len := OrcArg( "oldmagic", 2, 6 );
 	var ta_ways := array{ array{ 0, -1 }, array{ 1, 0 }, array{ 0, 1 }, array{ -1, 0 } };
 	foreach ta_way in ta_ways

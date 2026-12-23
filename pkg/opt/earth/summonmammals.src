@@ -11,7 +11,8 @@ program cast_summonmammals( parms )
 	var circle := GetCircle( SPELLID_SUMMON_MAMMALS );
 	var caster;
 	var cast_loc;
-	var mysticarcher := IsMysticArcher(parms[2]);
+	// 2026-12-21 (review): for a player parms is the caster itself; parms[2] made this 0 for everyone. An NPC's cast takes the #MOB branch.
+	var mysticarcher := IsMysticArcher(parms);
 
 	if (parms[1] == "#MOB")
 		caster := parms[2];

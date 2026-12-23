@@ -1,0 +1,42 @@
+// sporebloom.src -- the Rot Mother's spore bloom (2026-12-20, Plant designer; plantabilities.inc, word sporebloom). Every player she
+// marked carries a spore for 5 seconds; then it bursts where that player stands: lo-hi damage nothing resists, and poison, to everyone
+// within 3 tiles of them. Two players side by side take both bursts.
+// parms: array{ who bloomed, array of players, lowest, highest }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include "include/dotempmods";
+
+program sporebloom( parms )
+
+	var sb_by := parms[1], sb_marked := parms[2], sb_lo := CInt( parms[3] ), sb_hi := CInt( parms[4] );
+	foreach sb_who in sb_marked
+		PrintTextAbovePrivate( sb_who, "*a spore takes root on you! Move away from the others!*", sb_who );
+		PlayObjectCenteredEffect( sb_who, 0x3735, 10, 50 );
+	endforeach
+	var sb_n;
+	for( sb_n := 5; sb_n >= 1; sb_n := sb_n - 1 )
+		foreach sb_who in sb_marked
+			if( sb_who and !sb_who.dead )
+				PrintTextAbove( sb_who, "*" + CStr( sb_n ) + "*", _DEFAULT_TEXT_FONT, 0x3F );
+			endif
+		endforeach
+		Sleep( 1 );
+	endfor
+	foreach sb_who in sb_marked
+		if( sb_who and !sb_who.dead )
+			PlayStationaryEffect( sb_who.x, sb_who.y, sb_who.z, 0x113A, 10, 20, 0, sb_who.realm );
+			PlaySoundEffect( sb_who, 0x0231 );
+			foreach sb_mob in OrcReached( sb_who.x, sb_who.y, sb_who.z, 3, sb_who.realm )
+				OrcHurt( sb_mob, sb_by, sb_lo, sb_hi, "" );
+				if( !sb_mob.dead )
+					SetPoison( sb_mob, 4, "The spores poison you!" );
+				endif
+			endforeach
+		endif
+	endforeach
+	return 1;
+
+endprogram

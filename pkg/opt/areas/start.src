@@ -9,6 +9,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 use uo;
 use os;
+use basic;
 use cfgfile;
 use basicio;
 
@@ -28,6 +29,10 @@ program areas_start()
 	endif
 
 	foreach realm in realms
+		// 2026-12-23: build the shared list of area boxes here, once. Without it every monster on the shard built its own when it
+		// started: with 23,000 of them nobody could log in for ten minutes after a restart.
+		SelectParsedRealmAreas(Lower(realm));
+
 		var masks := RefreshRealmPolicyCache(realm);
 		if (masks == error)
 			Print("[areas.start] mask cache rebuild failed realm=" + CStr(realm) + " : " + CStr(masks.errortext));

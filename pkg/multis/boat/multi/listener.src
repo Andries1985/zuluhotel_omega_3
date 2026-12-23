@@ -54,6 +54,7 @@ program BoatController( boat )
 		elseif( !GetMobileBoat( boat ))
 			cur_cmd := 0;
 			cur_map := 0;
+			sleep_mode := 1; // 2026-12-21 (review): nobody aboard, wait for the next event
 		elseif( cur_map )
 			FollowMap( boat, cur_cmd, cur_map );
 		elseif( cur_cmd )
@@ -112,7 +113,8 @@ endfunction
 
 function ShouldSleep()
 
-	return Events_Waiting();
+	// 2026-12-21 (review): was the other way round, so an idle boat never slept
+	return !Events_Waiting();
 endfunction
 
 function ProcessEvent( boat, byref ev, byref cur_cmd, byref cur_map )
@@ -335,6 +337,20 @@ function DryDock( byref mobile, boat )
 		return 0;
 	endif
 
+	// 2026-12-21 (review): the boat deed comes first. It was made after the boat was gone, so a full backpack lost
+	// the boat. Reserved until the old boat is destroyed, so nobody can use it before that.
+	var ship_type := tillerman.GetShipType();
+	var new_boat := CreateItemInContainer( mobile.backpack, ship_type, 1 );
+	if( !new_boat )
+		new_boat := CreateItemAtLocation( mobile.x, mobile.y, mobile.z, ship_type, 1, mobile.realm );
+		if( !new_boat )
+			SendSysMessage( mobile, "Error creating new boat in your backpack -->"+new_boat.errortext );
+			return 0;
+		endif
+		SendSysMessage( mobile, "Your backpack is full, the boat is placed at your feet." );
+	endif
+	ReserveItem( new_boat );
+
 	// The navigator gump is a separate process (started from tiller/use.src)
 	// that has no idea the boat is about to be destroyed - close it now
 	// rather than leave a stale gump referencing a dead boat.
@@ -385,20 +401,15 @@ function DryDock( byref mobile, boat )
 	// multi component - DestroyMulti won't clean it up on its own.
 	DestroyCustomBoatHold( boat );
 
-	var ship_type := tillerman.GetShipType();
 	var dest := Multi_DestroyMulti( boat );
 	if( dest.errortext )
+		DestroyItem( new_boat ); // 2026-12-21 (review): the old boat is still there
 		PrintTextAbove( boat, dest.errortext );
 		return 0;
 	endif
 
 	EraseObjProperty( mobile, "HasBoat" );
-
-	var new_boat := CreateItemInContainer( mobile.backpack, ship_type, 1 );
-	if( new_boat.errortext )
-		SendSysMessage( mobile, "Error creating new boat in your backpack -->"+new_boat.errortext );
-		return 0;
-	endif
+	ReleaseItem( new_boat );
 
 	return 1;
 endfunction

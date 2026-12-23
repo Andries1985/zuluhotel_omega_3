@@ -1,0 +1,60 @@
+// thehush.src -- Ishtass listens (2026-12-22, Dragonkin designer; dragonabilities.inc, word thehush). For secs seconds she hears every spell begun by a player within 12
+// tiles (#Hush on the players, #HushHeard set by TryToCast in include/spelldata.inc): she is beside them at once and strikes for lo-hi.
+// parms: array{ Ishtass, secs, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include ":orcs:include/strikes";
+
+program thehush( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var hs_by := parms[1], hs_n, hs_told := dictionary;
+	for( hs_n := 1; hs_n <= CInt( parms[2] ) * 4; hs_n := hs_n + 1 )
+		if( !StrikeAlive( hs_by ) )
+			return 0;
+		endif
+		foreach hs_mob in OrcReached( hs_by.x, hs_by.y, hs_by.z, 12, hs_by.realm, 0, 0 )
+			if( !hs_mob.isA( POLCLASS_NPC ) )
+				if( GetObjProperty( hs_mob, "#HushHeard" ) )
+					EraseObjProperty( hs_mob, "#HushHeard" );
+					if( hs_told.exists( hs_mob.serial ) )	// begun before she listened: not counted
+						HushStrikes( hs_by, hs_mob, parms[3], parms[4] );
+					endif
+				endif
+				SetObjProperty( hs_mob, "#Hush", ReadGameClock() + 1 );
+				if( !hs_told.exists( hs_mob.serial ) )
+					hs_told[hs_mob.serial] := 1;
+					SendSysMessage( hs_mob, "It goes quiet. She would hear a spell." );
+				endif
+			endif
+		endforeach
+		if( hs_n % 8 == 1 )
+			PlayObjectCenteredEffectEx( hs_by, 0x376A, 10, 40, 1109 );
+		endif
+		Sleepms( 250 );
+	endfor
+	if( StrikeAlive( hs_by ) )
+		PrintTextAbove( hs_by, "*" + hs_by.name + " stops listening*" );
+	endif
+	return 1;
+
+endprogram
+
+function HushStrikes( hs_by, hs_who, hs_lo, hs_hi )
+
+	PrintTextAbove( hs_by, "*" + hs_by.name + " heard you, " + hs_who.name + "*" );
+	if( Distance( hs_by, hs_who ) > 1 )
+		foreach hs_way in ( array{ array{ 0, -1 }, array{ 1, 0 }, array{ 0, 1 }, array{ -1, 0 }, array{ 1, -1 }, array{ 1, 1 }, array{ -1, 1 }, array{ -1, -1 } } )
+			if( MoveObjectToLocation( hs_by, hs_who.x + hs_way[1], hs_who.y + hs_way[2], hs_who.z, hs_who.realm ) )
+				break;
+			endif
+		endforeach
+	endif
+	SetObjProperty( hs_by, "#NewTarget", array{ hs_who.serial, ReadGameClock() + 4 } );
+	PlaySoundEffect( hs_who, 0x0133 );
+	return OrcHurt( hs_who, hs_by, hs_lo, hs_hi );
+
+endfunction

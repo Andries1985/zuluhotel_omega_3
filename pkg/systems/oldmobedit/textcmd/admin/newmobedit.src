@@ -41,7 +41,7 @@ const CHK_BASE := 1000;
 
 // AI scripts whose combat event reaches cast_offensive_spell() in npccast.inc; any other script ignores its spell list
 var CASTER_SCRIPTS := array{ "bardok", "chaosmultikillpcs", "chaosspellkillpcs", "critterhealer", "doppel",
-	"doppelganger", "dragonking", "formationkillpcs", "formationleader", "glutton", "goodcaster",
+	"dragonking", "formationkillpcs", "formationleader", "glutton", "goodcaster",
 	"newbiemultikillpcs", "rikktor", "soulwhisperer", "spellkillpcs", "spiderlord", "stormkillpcs",
 	"sum", "waterdragonking", "tamed", ":quests:ai/sutek" };
 

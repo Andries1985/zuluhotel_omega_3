@@ -1100,7 +1100,13 @@ endfunction
 ***********************************************************************************/
 function GetEffectiveSkill( who, skillid )
 
-	return GetAttribute(who, GetAttributeIdBySkillId(skillid));
+	// 2026-12-22: 0 for a mobile that is gone. A monster killed while its spell was on the way gave an error here, and every
+	// spell script that did sums with it printed one on the console.
+	var effective_skill := GetAttribute(who, GetAttributeIdBySkillId(skillid));
+	if( !effective_skill )
+		return 0;
+	endif
+	return effective_skill;
 
 endfunction
 

@@ -116,8 +116,8 @@ function SelectItemToID( who, delay )
 				ReleaseItem( the_item );
 				return 0;
 			else
-				SendSysMessage(who,"Your vast intellect tries to uncover the mysteries of your hoard.", FONT_NORMAL, 2601 );
-				SendSysMessage(who,"There's "+itemlist.Size()+" magical items to identify.", FONT_NORMAL, 2601 );
+				SendSysMessage(who,"Your vast intellect tries to uncover the mysteries of your hoard.", FONT_NORMAL, 3871 );
+				SendSysMessage(who,"There's "+itemlist.Size()+" magical items to identify.", FONT_NORMAL, 3871 );
 				var batch_idx := 0;
 				var batch_total := itemlist.Size();
 				foreach item in itemlist
@@ -155,7 +155,7 @@ function SelectItemToID( who, delay )
 	if( GetObjProperty(the_item, "IDed") )
 		var hasdetails := GetItemDetails(who, the_item);
 		if( !hasdetails )
-			SendSysMessage( who, the_item.desc+" has already been identified.", FONT_NORMAL, 2595 );
+			SendSysMessage( who, the_item.desc+" has already been identified.", FONT_NORMAL, 4372 );
 		endif
 		ReleaseItem( the_item );
 		return 0;
@@ -220,11 +220,11 @@ function GetItemDetails(who, the_item)
 	var manastored := GetObjProperty( the_item , "ManaLevel" );
 
 	if( GetObjProperty( the_item , "IsGMItem" ))
-		SendSysMessage( who , "It appears to be a " + the_item.desc + "," , FONT_NORMAL, 2589 );
+		SendSysMessage( who , "It appears to be a " + the_item.desc + "," , FONT_NORMAL, 4325 );
 	elseif( GetObjProperty( the_item , "isLegendary" ))
-		SendSysMessage( who , "Woohoo! It appears to be a " + the_item.desc + "," , FONT_BOLD, 2578 );
+		SendSysMessage( who , "Woohoo! It appears to be a " + the_item.desc + "," , FONT_BOLD, 2736 );	// 2026-12-22: legendary is bright orange
 	elseif( GetObjProperty( the_item , "isRare" ))
-		SendSysMessage( who , "It appears to be a " + the_item.desc + "," , FONT_NORMAL, 2567 );
+		SendSysMessage( who , "It appears to be a " + the_item.desc + "," , FONT_NORMAL, 5735 );
 	elseif( GetObjProperty( the_item , "isRareProt" ))
 		SendSysMessage( who , "It appears to be a " + the_item.desc + "," , FONT_NORMAL, 68 );
 	elseif( GetObjProperty( the_item , "isUncommonProt" ))
@@ -268,7 +268,7 @@ function GetItemDetails(who, the_item)
 	endif
 		
 	if( GetObjProperty( the_item , "Poisonlvl") )		
-		SendSysmessage( who , "And it seems to be imbued with a Deadly level " + GetObjProperty( the_item , "Poisonlvl") + " poison!", FONT_NORMAL, 2580 );
+		SendSysmessage( who , "And it seems to be imbued with a Deadly level " + GetObjProperty( the_item , "Poisonlvl") + " poison!", FONT_NORMAL, 1061 );
 		hasdetails := 1;
 	endif
 

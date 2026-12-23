@@ -21,12 +21,16 @@ const HALT_THRESHOLD := 10; // how close before he barks?
 
 var me := Self();
 if (me.name["<random>"])
-	EquipFromTemplate(me, "Crier");
+	// 2026-12-19: gender before the name (it picked the body after naming, so a woman could get a man's name);
+	// race copies (CProp Race) get the gargoyle body and gargish clothes for gargoyles
+	me.gender := Random(2);
+	TFR_SetBody(me);
 	SetName(me, RandomName(me));
-	case (Random(2))
-		0: me.graphic := 400;
-		1: me.graphic := 401;
-	endcase
+	if (TFR_IsGargoyle(me))
+		TFR_Dress(me, "rich");
+	else
+		EquipFromTemplate(me, "Crier");
+	endif
 endif
 
 program Performer()

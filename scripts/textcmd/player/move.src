@@ -34,6 +34,16 @@ program move(who)
 	var originalcontainer := what.container;
 	var all := YesNo(who, "Move all items of the targeted type to the selected container?");
 	if(all)
+		// 2026-12-21 (review): the window can stay open for hours, so check both again before moving
+		if (!InBackpack(who, what))
+			SendSysMessage(who, "The item must be in your backpack.");
+			return 0;
+		elseif (!InBackpack(who, cont))
+			SendSysMessage(who, "The container must be in your backpack.");
+			return 0;
+		endif
+		originalcontainer := what.container;
+
 		var count := 0;
 		var matches := array{};
 		foreach item in EnumerateItemsInContainer(originalcontainer, ENUMERATE_ROOT_ONLY)
@@ -91,18 +101,26 @@ function MoveConsolidated(matches, cont)
 		return count;
 	endif
 
-	var carrier := FindOpenStack(stackables[0], cont);
+	// 2026-12-22: looked up again for each item; only the first one's match was, so a half-full stack
+	// of another colour or quality was not topped up.
+	var carrier := 0;
 
 	foreach item in stackables
+		if (!carrier || carrier.amount >= STACK_CAP || !CanStack(item, carrier))
+			carrier := FindOpenStack(item, cont);
+		endif
 		if (carrier && carrier.amount < STACK_CAP && CanStack(item, carrier))
 			var space := STACK_CAP - carrier.amount;
 			if (item.amount <= space)
-				AddAmount(carrier, item.amount);
-				SubtractAmount(item, item.amount);
-				count := count + 1;
+				// 2026-12-21 (review): only counts when both stacks really changed; a stack in use used to be copied
+				if (MergeStackAmount(item, carrier, item.amount))
+					count := count + 1;
+				elseif (MoveItemToContainer(item, cont))
+					count := count + 1;
+					carrier := item;
+				endif
 			else
-				AddAmount(carrier, space);
-				SubtractAmount(item, space);
+				MergeStackAmount(item, carrier, space);
 				if (MoveItemToContainer(item, cont))
 					count := count + 1;
 					carrier := item;

@@ -4,6 +4,7 @@ use cfgfile;
 
 include "include/client";
 include "include/random";
+include "include/racebody";	// 2026-12-19: the gender swap keeps the elf body
 
 
 function CheckForChaosEffect(who, basechance, minchance, avoidance)
@@ -220,13 +221,18 @@ function ChaosMutation(who)
 			return;
 
 		default:
+			// 2026-12-19: keeps the body family (an elf stays an elf); any other body becomes human as before
+			var chaos_family := RB_FamilyOfBody(who.trueobjtype);
+			if (chaos_family == "")
+				chaos_family := "human";
+			endif
 			if (who.gender = 1)
 				who.gender := 0;
-				who.graphic := 0x190;
+				RB_SetBody(who, RB_BodyFor(chaos_family, 0));
 				SendSysMessage(who, "You seem to have shrunk...");
 			else
 				who.gender := 1;
-				who.graphic := 0x191;
+				RB_SetBody(who, RB_BodyFor(chaos_family, 1));
 				SendSysMessage(who, "You seem to have grown...");
 			endif
 			return;

@@ -7,6 +7,9 @@
 use os;
 use uo;
 
+include "include/housetravel";
+include "include/housevendors";
+
 const SEARCH_RANGE := 1;
 const DEED_VENDOR_HUMAN := 0xB600;
 const DEED_VENDOR_ELF := 0xB601;
@@ -36,6 +39,15 @@ program makevendor(who, deed)
 	if(checkfornpcs(where))
 		SendSysMessage(who, "You cannot place your vendor here");
 		return;
+	endif
+	// 2026-12-21 (review): inside a house only its owner or a co-owner may place one. A stranger's vendor can't be
+	// removed by the owner and blocks demolishing and customizing. Boats and open ground as before.
+	var house_there := FindHouseAtSpot(where.x, where.y, where.z, where.realm);
+	if(house_there && !house_there.isa(POLCLASS_BOAT) && who.cmdlevel < 3)
+		if(!IsCowner(who, house_there))
+			SendSysMessage(who, "Only the owner or a co-owner can place a vendor in this house.", color := 33);
+			return;
+		endif
 	endif
 	var template_name := "";
 	if(deed.objtype == DEED_VENDOR_HUMAN)
@@ -72,6 +84,10 @@ function checkfornpcs(place)
 	var mobiles := ListMobilesNearLocation(place.x, place.y, place.z, SEARCH_RANGE, place.realm);
 	foreach npc in mobiles
 		if(GetObjProperty(npc, "MerchantType"))
+			return 1;
+		endif
+		// 2026-12-21 (review): player vendors have no MerchantType, so they stacked. The same tile only, side by side is fine.
+		if(IsPlayerVendorNpc(npc) && npc.x == place.x && npc.y == place.y)
 			return 1;
 		endif
 	endforeach

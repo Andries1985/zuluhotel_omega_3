@@ -83,6 +83,19 @@ function Fight( opponent )
 		endif
 
 	cd := CloseDistance( opponent );
+	if( !opponent )
+		break;		// 2026-12-22: it was gone after the step (killed, logged out): the loop ends as it did, without a console error
+	endif
+	if( cd == 0 )
+		if( GargFlight( opponent ) )	// 2026-12-22: CProp Flies: it takes wing when its target is far off or out of reach (gargoyleabilities.inc)
+			loops := 0;
+			steps := 0;
+			randomruns := 0;
+		endif
+		if( !opponent )
+			break;
+		endif
+	endif
 	case (cd)
 	0:
 		//Closedistance returned 0, which means the mob needs to move
@@ -178,6 +191,9 @@ function Fight( opponent )
 	NpcAbilityCombatTick(opponent);	// 2026-12-11: abilities a template switches on with a CProp (npcabilities.inc)
 	if (!opponent)
 		break;	// 2026-12-17: it logged out while an ability was running
+	endif
+	if (!me.opponent)
+		SetOpponent(opponent);	// 2026-12-22 (review): an ability took its target (a charge broken off by a paralyse): it goes on hitting
 	endif
 	newtarget := NpcAbilNewTarget(opponent);	// 2026-12-17: an ability or an order picked somebody else (orcabilities.inc)
 	if (newtarget and !held)
@@ -296,6 +312,7 @@ function flee(opponent)
 		endif
 	endwhile
 
+	SetObjProperty( me, "#QuickStart", ReadGameClock() );	// 2026-12-21 (review): the setup is done already, a short start will do (ai/setup/modsetup.inc)
 	RestartScript( me );
 
 endfunction
@@ -305,6 +322,10 @@ function runrandom(opponent, numruns := 2)
 	if ( (me.script == "immobile") or (me.script == "immobilespell") )
 		sleep(1);
 		return 0;
+	endif
+
+	if ( !opponent )
+		return 0;	// 2026-12-23: the opponent died or left, there is nobody to run around
 	endif
 
 	var stepstotake := (numruns)+4;

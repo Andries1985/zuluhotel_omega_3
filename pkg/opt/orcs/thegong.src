@@ -1,0 +1,41 @@
+// thegong.src -- Serado's gong (2026-12-22, Dragonkin designer; dragonabilities.inc, word thegong). Whoever within 12 tiles of him is still in war mode after secs
+// seconds is struck by lightning: lo-hi. parms: array{ Serado, secs, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include ":orcs:include/strikes";
+
+program thegong( parms )
+
+	var tg_by := parms[1], tg_n;
+	for( tg_n := CInt( parms[2] ); tg_n >= 1; tg_n := tg_n - 1 )
+		if( !StrikeAlive( tg_by ) )
+			return 0;
+		endif
+		PrintTextAbove( tg_by, "*" + CStr( tg_n ) + "*" );
+		Sleep( 1 );
+	endfor
+	if( !StrikeAlive( tg_by ) )
+		return 0;
+	endif
+	PlaySoundEffect( tg_by, 0x0103 );
+	var tg_struck := 0;
+	foreach tg_mob in OrcReached( tg_by.x, tg_by.y, tg_by.z, 12, tg_by.realm, 0, 0 )
+		if( !tg_mob.isA( POLCLASS_NPC ) )
+			if( tg_mob.warmode )
+				tg_struck := tg_struck + 1;
+				PlayLightningBoltEffect( tg_mob );
+				PrintTextAbove( tg_mob, "*" + tg_mob.name + " did not listen*" );
+				OrcHurt( tg_mob, tg_by, parms[3], parms[4], "Air" );
+			endif
+		endif
+	endforeach
+	Sleep( 2 );
+	if( StrikeAlive( tg_by ) )
+		PrintTextAbove( tg_by, "*the gong fades: fight on!*" );
+	endif
+	return tg_struck;
+
+endprogram

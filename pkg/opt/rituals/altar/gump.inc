@@ -140,6 +140,7 @@ function RitualAltar_Summon(who, config_item, questid)
 	endif
 
 	TagNpcForQuest(boss, questid, RA_QUEST_OBJ_INDEX);
+	SetObjProperty(boss, "QuestOwner", who.serial);	// 2026-12-21 (review): credit and skull are the summoner's, whoever kills it
 	SetObjProperty(boss, "QuestTrophyObjtype", trophy_objtype);
 	SetObjProperty(boss, "QuestTrophyName", boss.name);
 	SetObjProperty(boss, "QuestTrophyColor", RITUAL_ChantBookColor(GetObjProperty(config_item, "RitualAltarRitualId")));

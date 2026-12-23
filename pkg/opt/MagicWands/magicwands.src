@@ -63,10 +63,14 @@ if(!ReserveItem(item)) return; endif
         	// 2026-09-22: classic wands (your pick): the charge is the cost. The spell
         	// script's TryToCast consumes these options (CASTINGOPT_NO_REAGENTS / NO_MANA /
         	// NO_SKILL_CHECK in spelldata.inc), and #WandCast lets can_cast() skip the
-        	// circle limit for the next 30 s, so any character can use any wand.
+        	// circle limit, so any character can use any wand.
         	SetObjProperty( who, "CastingOpts", {"NOREGS", "NOMANA", "NOSKILL"} );
-        	SetObjProperty( who, "#WandCast", ReadGameClock() + 30 );
+        	// 2026-12-21 (review): #WandCast names the one spell script it is for (it was open to every spell for
+        	// 30 s). Critical, so that script can't start before its number is written.
+        	Set_Critical( 1 );
         	var spell_process := start_script( ":spells:"+scriptis(spellid) , who );
+        	SetObjProperty( who, "#WandCast", spell_process.pid );
+        	Set_Critical( 0 );
 		// 2026-12-15 (review): a spell that refuses before TryToCast (an anti-magic area, Recall where it is
 		// forbidden) left the options behind, so the next spell from a book was free. The charge is given back.
 		if( !ScrollSpellReachedCast( who, spell_process ) )

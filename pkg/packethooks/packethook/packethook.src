@@ -10,6 +10,7 @@ include "include/areas";
 include "include/canstack";
 include ":staff:include/staff";
 include "include/client";
+include ":sessionUtil:session";
 
 Const CORE_IGNORE := 1;
 Const CORE_OK     := 0;
@@ -87,10 +88,26 @@ Exported Function CheckDrop6017(char, ByRef packet)
 		return CORE_OK;
 	endif */
 
-	if(!char.cmdlevel && IsInBox(char, 5125, 7167, 0, 2303) && packet.GetInt32(11) == -1)
-		var item := SystemFindObjectBySerial( packet.GetInt32(1) );
+	// 2026-12-21 (review): the held item is read first; the dungeon branch acts only on that one, never on
+	// whatever serial the packet names. Any other serial goes to the bad-packet count below, as elsewhere.
+	var serial := packet.getint32(1);
+	var inhand := char.getgottenitem();
+	var is_held := 0;
+	if( serial and inhand and inhand.serial == serial )
+		is_held := 1;
+	endif
+
+	// 2026-12-23: any region of type Dungeon, on every map. It was the old dungeon box 5125-7167, 0-2303.
+	var dungeon_drop := 0;
+	if(is_held && !char.cmdlevel && packet.GetInt32(11) == -1)
+		dungeon_drop := IsInDungeon(char);
+	endif
+
+	if(dungeon_drop)
+		var item := inhand;
 		var conf := ReadConfigFile( "::tiles" );
-		var element := FindConfigElem( conf , item.objtype );
+		// 2026-12-23: by graphic, as tiles.cfg is. By objtype no custom item was found, and all of them were refused.
+		var element := FindConfigElem( conf , item.graphic );
 		if( element )
 			var material := element.Blocking;
 			if(!material)
@@ -99,13 +116,15 @@ Exported Function CheckDrop6017(char, ByRef packet)
 		endif
 		var parms := {item, char};
 		start_script("ForceMove", parms);
-		SendSysMessage(char, "You can't drop items inside of a dungeon.", FONT_NORMAL, 2595 );
+		SendSysMessage(char, "You can't drop items inside of a dungeon.", FONT_NORMAL, 4372 );
 		return CORE_OK;
 	endif
 
-  var serial := packet.getint32(1);
-  var inhand := char.getgottenitem();
-  If (serial and inhand and inhand.serial == serial)
+  If (is_held)
+    // 2026-12-21 (review): the pickup hook logs "Unknown Drop Location" for staff when this is still set
+    if( char.cmdlevel )
+      EraseObjProperty( char, "#PickUpItem" );
+    endif
     var target_serial := packet.GetInt32(11);
     // 2026-12-12: the core refuses a drop onto a wall tile with its generic
     // "too far away" reply; say how wall decorations are really hung.
@@ -130,7 +149,7 @@ Exported Function CheckDrop6017(char, ByRef packet)
 		SetObjProperty(char, "bpTime", ReadGameClock() + 5);
 		return CORE_OK;
 	elseif(badpackets > 3)
-		SendSysMessage(char, "You have been disconnected for excessive macro with an item that you have not picked up.", FONT_NORMAL, 2595 );
+		SendSysMessage(char, "You have been disconnected for excessive macro with an item that you have not picked up.", FONT_NORMAL, 4372 );
 		SetObjProperty(char, "badpackets", 0);
 		DisconnectClient(char);
 		return CORE_IGNORE;
@@ -163,7 +182,7 @@ function DropHint_WallDrop( char, byref packet )
 		walls := ListItemsNearLocationWithFlag( drop_x, drop_y, drop_z, 0, TILEDATA_FLAG_WALL, char.realm );
 	endif
 	if( walls.size() )
-		SendSysMessage( char, "Items can't be dropped onto a wall. Set it down beside the wall, lock it down, then use an interior decorator to move it onto the wall.", FONT_NORMAL, 2595 );
+		SendSysMessage( char, "Items can't be dropped onto a wall. Set it down beside the wall, lock it down, then use an interior decorator to move it onto the wall.", FONT_NORMAL, 4372 );
 		return 1;
 	endif
 	return 0;
@@ -183,15 +202,20 @@ exported Function OnTarget( who, byref Packet )
 	print("z: "+packet.GetInt8(16));
 	print("graphic: "+packet.GetInt16(17));*/
 
+	// 2026-12-22: not a real target (:sessionUtil:)
+	if( Session_CancelAnswer( who, packet ) )
+		return CORE_IGNORE;
+	endif
+
 	var obj := SystemFindObjectBySerial(packet.GetInt32(7));
 	if(!who.cmdlevel && obj.cmdlevel && (obj.concealed || obj.hidden))
-		SendSysMessage(obj, who.name+" is trying to target you while you are concealed/hidden", FONT_NORMAL, 2595 );
+		SendSysMessage(obj, who.name+" is trying to target you while you are concealed/hidden", FONT_NORMAL, 4372 );
 	endif	
 	
 	if(!who.cmdlevel && obj.objtype == 0x6200)
 		foreach player in EnumerateOnlineCharacters()
 			if(player.cmdlevel)
-				SendSysMessage(player, who.name+" is trying to target dungeon teleporters.", FONT_NORMAL, 2595 );
+				SendSysMessage(player, who.name+" is trying to target dungeon teleporters.", FONT_NORMAL, 4372 );
 			endif
 		endforeach
 	endif
@@ -201,13 +225,20 @@ exported Function OnTarget( who, byref Packet )
 	var noPKatk := GetObjProperty(who, "NOPKAREA");
 	var noPKdef := GetObjProperty(obj, "NOPKAREA");
 	var target_type := packet.GetInt8(6) == 2;
+	// 2026-12-22: from or into a safe area only harmful cursors are refused; neutral ones (party, trade, house) stay open there
+	var area_word := "NO-PK";
+	if( !noPKatk && !noPKdef && packet.GetInt8(6) == 1 )
+		noPKatk := GetObjProperty(who, "InSafeArea");
+		noPKdef := GetObjProperty(obj, "InSafeArea");
+		area_word := "safe";
+	endif
 	if((!who.cmdlevel && obj.isa(POLCLASS_MOBILE) && !obj.isa(POLCLASS_NPC) && obj != who) && (noPKatk || noPKdef) && (!target_type))
 		var newpacket := CreatePacket(0x6C, 0x13);
 		newpacket.SetInt8(1, 0);
 		newpacket.SetInt32(2, 00000000);
 		newpacket.SetInt8(6, 3);
 		newpacket.SendPacket(who);
-		SendSysMessage(who, "You can't target players in a NO-PK zone!", FONT_NORMAL, 2595 );
+		SendSysMessage(who, "You can't target players in a " + area_word + " zone!", FONT_NORMAL, 4372 );
 		EraseObjProperty( who , "#Casting" );
 		// Neutering the target serial (rather than CORE_IGNORE-dropping the packet)
 		// still lets core resolve any script blocked in a Target() call, just with
@@ -222,7 +253,7 @@ exported Function OnTarget( who, byref Packet )
 		newpacket.SetInt32(2, 00000000);
 		newpacket.SetInt8(6, 3);
 		newpacket.SendPacket(who);
-		SendSysMessage(who, "Only players with the [RPer] tag can attack each other!", FONT_NORMAL, 2595 );
+		SendSysMessage(who, "Only players with the [RPer] tag can attack each other!", FONT_NORMAL, 4372 );
 		EraseObjProperty( who , "#Casting" );
 		packet.SetInt32(7, 0);
 		return CORE_OK;
@@ -239,13 +270,13 @@ Exported Function checkAttack(who, ByRef packet)
 	var noPKatk := GetObjProperty(who, "NOPKAREA");
 	var noPKdef := GetObjProperty(obj, "NOPKAREA");
 	if((!who.cmdlevel && obj.isa(POLCLASS_MOBILE) && !obj.isa(POLCLASS_NPC)) && (noPKatk || noPKdef))
-		SendSysMessage(who, "You can't target players in a NO-PK zone!", FONT_NORMAL, 2595 );
+		SendSysMessage(who, "You can't target players in a NO-PK zone!", FONT_NORMAL, 4372 );
 		return CORE_IGNORE;
 	endif
 	noPKatk := GetObjProperty(who, "InSafeArea");
 	noPKdef := GetObjProperty(obj, "InSafeArea");
 	if((!who.cmdlevel && obj.isa(POLCLASS_MOBILE) && !obj.isa(POLCLASS_NPC)) && (noPKatk || noPKdef))
-		SendSysMessage(who, "You can't attack players in a safe zone!", FONT_NORMAL, 2595 );
+		SendSysMessage(who, "You can't attack players in a safe zone!", FONT_NORMAL, 4372 );
 		return CORE_IGNORE;
 	endif
 	if((!who.cmdlevel && obj.isa(POLCLASS_MOBILE) && !obj.isa(POLCLASS_NPC) && obj != who) && (ATKisRPer != DEFisRPer))
@@ -254,7 +285,7 @@ Exported Function checkAttack(who, ByRef packet)
 		newpacket.SetInt32(2, 00000000);
 		newpacket.SetInt8(6, 3);
 		newpacket.SendPacket(who);
-		SendSysMessage(who, "Only players with the [RPer] tag can attack each other!", FONT_NORMAL, 2595 );
+		SendSysMessage(who, "Only players with the [RPer] tag can attack each other!", FONT_NORMAL, 4372 );
 		return CORE_IGNORE;
 	endif
 

@@ -84,8 +84,17 @@ program Person()
 endprogram
 
 function DressMe(me)
+	// 2026-12-19 (review): DressMe runs at every AI start; only a first spawn still has <random> in its name
+	var first_spawn := 0;
+	if (me.name["<random>"])
+		first_spawn := 1;
+	endif
+	// 2026-12-19: peasants and persons roll a race (CProp RandomRace on the template): skin, body, names, race word in the title
+	if (me.name["<random>"] && GetObjProperty(me, "RandomRace"))
+		TFR_RollRace(me);
+	endif
 	if (me.name["<random> the Peasant"])
-		SetName(me, RandomName(me));
+		SetName(me, TFR_Worded(me, RandomName(me)));
 	elseif (me.name["<random>"])
 		var title := Random(10);
 		var ttitle := "";
@@ -105,7 +114,15 @@ function DressMe(me)
 		endcase
 
 		var tname := randomname(me);
-		setname(me, tname + ttitle);
+		setname(me, tname + TFR_Worded(me, ttitle));
+	endif
+
+	if (TFR_IsGargoyle(me))	// 2026-12-19: gargish clothes; the human outfits would not show on the gargoyle body
+		set_priority(1);
+		if (first_spawn)	// 2026-12-19 (review): dressme strips and re-rolls everything, so only once
+			TFR_Dress(me, "poor");
+		endif
+		return;
 	endif
 
 	var style := Random(20);

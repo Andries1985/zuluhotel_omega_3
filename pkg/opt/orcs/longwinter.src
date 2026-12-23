@@ -1,0 +1,43 @@
+// longwinter.src -- the Long Winter's cold (2026-12-22, Gargoyle designer; gargoyleabilities.inc, word longwinter). For secs seconds every player and pet within 12 tiles of
+// her with nobody else beside them (2 tiles) loses lo-hi a second. Within 2 tiles of her it is warm.
+// parms: array{ the Long Winter, secs, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+
+program longwinter( parms )
+
+	var lw_by := parms[1], lw_n;
+	Sleep( 1 );
+	for( lw_n := 1; lw_n <= CInt( parms[2] ); lw_n := lw_n + 1 )
+		Sleep( 1 );
+		if( !lw_by )
+			return 0;
+		endif
+		if( lw_by.dead )
+			return 0;
+		endif
+		var lw_all := OrcReached( lw_by.x, lw_by.y, lw_by.z, 14, lw_by.realm, 0, 0 );
+		foreach lw_mob in lw_all
+			var lw_warm := ( Distance( lw_mob, lw_by ) <= 2 );
+			foreach lw_other in lw_all
+				if( lw_other.serial != lw_mob.serial )
+					if( Distance( lw_mob, lw_other ) <= 2 )
+						lw_warm := 1;
+					endif
+				endif
+			endforeach
+			if( !lw_warm and Distance( lw_mob, lw_by ) <= 12 )
+				PlayObjectCenteredEffect( lw_mob, 0x374A, 10, 15 );
+				OrcHurt( lw_mob, lw_by, parms[3], parms[4], "Water" );
+				if( lw_n % 3 == 1 )
+					PrintTextAbove( lw_mob, "*" + lw_mob.name + " freezes, alone*" );
+				endif
+			endif
+		endforeach
+	endfor
+	return 1;
+
+endprogram

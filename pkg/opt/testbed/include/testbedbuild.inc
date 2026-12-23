@@ -196,7 +196,7 @@ function TB_AllSections()
 
 endfunction
 
-// Every area group in number order: struct{ section, spawns }.
+// Every area group in number order: struct{ section, spawns }. Groups with "testbed 0" in areagroups.cfg are left out (2026-12-22).
 function TB_AllGroups()
 
 	var tb_cfg := ReadConfigFile( ":areaspawner:areagroups" );
@@ -205,6 +205,9 @@ function TB_AllGroups()
 	var tb_groups := array{};
 	foreach tb_number in tb_numbers
 		var tb_elem := FindConfigElem( tb_cfg, CInt( tb_number ) );
+		if( CStr( GetConfigString( tb_elem, "testbed" ) ) == "0" )
+			continue;	// 2026-12-22: townsfolk, helpers of bosses, summons ... have a group, but no pen
+		endif
 		var tb_label := CStr( GetConfigString( tb_elem, "label" ) );
 		var tb_cut := Find( tb_label, "_", 1 );
 		if( tb_cut > 1 )
@@ -377,7 +380,7 @@ endfunction
 // The healer, the banker, the innkeeper and the shops, 13 tiles south of the middle. 2026-12-17: innkeeper added (user).
 function TB_PlaceServices( tb_mx, tb_my )
 
-	var tb_people := array{ "healer", "Banker", "innkeeper", "mage", "alchemist", "bowyer", "provisioner", "AnimalTrainer" };
+	var tb_people := array{ "healer", "humantownsfolkbanker", "humanmerchantinnkeeper", "humanmerchantmage", "humanmerchantalchemist", "humanmerchantbowyer", "humanmerchantprovisioner", "humantownsfolkanimaltrainer" };	// 2026-12-19: renamed merchants and townsfolk
 	foreach tb_person in tb_people
 		TB_PlaceSpawnpoint( tb_person, tb_mx + ( _tb_person_iter - 4 ) * 4, tb_my + 13, "service", 0, 5, 1 );
 	endforeach
@@ -390,25 +393,20 @@ function TB_PlaceSquareCenter( tb_key )
 
 	var tb_entry := TB_EntryOf( tb_key );
 	TB_PlaceSpawnpoint( "healer", tb_entry.x - 3, tb_entry.y - 6, "service", 0, 2, 1 );
-	TB_PlaceSpawnpoint( "innkeeper", tb_entry.x + 3, tb_entry.y - 6, "service", 0, 2, 1 );
+	TB_PlaceSpawnpoint( "humanmerchantinnkeeper", tb_entry.x + 3, tb_entry.y - 6, "service", 0, 2, 1 );
 
 endfunction
 
 // One stall: its walls, the low fence, the monster, a pad in and a pad out. Returns the pen's record.
 // 2026-12-17: no more gate back to the main center at every pen (112 a square): the .testbed window does that.
-// tb_used holds TB_StallNumber of every stall in this square: neighbours share the wall between them, and the west one leaves it out.
-function TB_PlacePen( tb_key, tb_col, tb_row, tb_monster, tb_used )
+// tb_used holds the column of every pen in this row: neighbours share the wall between them, and the west one leaves it out.
+function TB_PlacePen( tb_key, tb_small, tb_col, tb_row, tb_monster, tb_used )
 
-	var tb_mid := TB_PenMiddle( tb_key, tb_col, tb_row );
-	var tb_x0 := tb_mid.x - TB_PEN_LOW - 1, tb_x1 := tb_mid.x + TB_PEN_HIGH + 1;
-	var tb_y0 := tb_mid.y - TB_PEN_LOW - 1, tb_y1 := tb_mid.y + TB_PEN_HIGH + 1;
-	var tb_west := 0, tb_east := 0;
-	if( tb_col > 0 )
-		tb_west := tb_used.exists( TB_StallNumber( tb_col - 1, tb_row ) );
-	endif
-	if( tb_col < TB_COLS - 1 )
-		tb_east := tb_used.exists( TB_StallNumber( tb_col + 1, tb_row ) );
-	endif
+	var tb_mid := TB_PenMiddle( tb_key, tb_small, tb_col, tb_row );
+	var tb_half := tb_mid.half;
+	var tb_x0 := tb_mid.x - tb_half - 1, tb_x1 := tb_mid.x + tb_half;
+	var tb_y0 := tb_mid.y - tb_half - 1, tb_y1 := tb_mid.y + tb_half;
+	var tb_west := ( ( tb_col - 1 ) in tb_used ), tb_east := ( ( tb_col + 1 ) in tb_used );
 
 	var tb_n;
 	if( !tb_west )
@@ -427,18 +425,14 @@ function TB_PlacePen( tb_key, tb_col, tb_row, tb_monster, tb_used )
 		endif
 	endfor
 
-	var tb_pad := TB_PlaceGate( TB_PAD, tb_mid.x, tb_y1 + 2, "pad", "Into the pen: " + tb_monster.name, tb_mid.x + 3, tb_mid.y + 5 );
+	var tb_pad := TB_PlaceGate( TB_PAD, tb_mid.x, tb_y1 + 2, "pad", "Into the pen: " + tb_monster.name, tb_mid.x + 3, tb_y1 - 2 );
 	SetObjProperty( tb_pad, "TestBedSign", tb_monster.name );	// the keeper shows it to whoever walks by
-	TB_PlaceGate( TB_PAD, tb_mid.x, tb_mid.y + TB_PEN_HIGH, "pad", "Out of the pen", tb_mid.x, tb_y1 + 4 );
+	TB_PlaceGate( TB_PAD, tb_mid.x, tb_y1 - 1, "pad", "Out of the pen", tb_mid.x, tb_y1 + 4 );
 
-	var tb_point := TB_PlaceSpawnpoint( tb_monster.template, tb_mid.x, tb_mid.y, "pen", 3, 5, TB_RESPAWN_MINUTES );
-	return struct{ "template" := tb_monster.template, "name" := tb_monster.name, "boss" := tb_monster.boss, "col" := tb_col, "row" := tb_row, "point" := CInt( tb_point.serial ) };
-
-endfunction
-
-function TB_StallNumber( tb_col, tb_row )
-
-	return tb_row * TB_COLS + tb_col;
+	var tb_point := TB_PlaceSpawnpoint( tb_monster.template, tb_mid.x, tb_mid.y, "pen", 3, tb_half - 1, TB_RESPAWN_MINUTES );
+	SetObjProperty( tb_point, "TestBedHalf", tb_half );	// how far the keeper lets it go
+	return struct{ "template" := tb_monster.template, "name" := tb_monster.name, "boss" := tb_monster.boss, "col" := tb_col, "row" := tb_row,
+		"point" := CInt( tb_point.serial ), "spotx" := tb_mid.x, "spoty" := tb_y1 + 4 };
 
 endfunction
 
@@ -453,69 +447,76 @@ function TB_Note( tb_key, tb_square )
 
 endfunction
 
-// Which monster goes where: an array of squares, each an array of struct{ monster, col, row }. The weak ones start at the entry, in
-// the southern row, and go from west to east and then north. The bosses come last, in rows of their own with an empty stall between
-// them: some of their attacks (cave-ins, floods ...) do not care about walls.
-function TB_PlanSquares( tb_monsters )
+// 2026-12-22 (layout 3): the monsters of a family cut into rows, weak to strong: array of struct{ small, monsters }. Ordinary monsters stand
+// side by side in the small pens. The bosses follow in the big ones, with an empty stall between them: some of their attacks (cave-ins,
+// floods ...) do not care about walls.
+function TB_PlanRows( tb_monsters )
 
-	var tb_plan := array{}, tb_cells := array{};
-	var tb_col := 0, tb_row := TB_ROWS - 1;
+	var tb_plan := array{};
 	var tb_pass;
 	for( tb_pass := 0; tb_pass <= 1; tb_pass := tb_pass + 1 )
-		if( tb_col > 0 )
-			tb_col := 0;	// the bosses start a new row
-			tb_row := tb_row - 1;
-		endif
+		var tb_size := TB_Measures( !tb_pass );
+		var tb_per_row := CInt( tb_size.cols / ( 1 + tb_pass ) );
+		var tb_line := array{};
 		foreach tb_monster in tb_monsters
 			if( tb_monster.boss == tb_pass )
-				if( tb_row < 0 )
-					tb_plan.append( tb_cells );
-					tb_cells := array{};
-					tb_row := TB_ROWS - 1;
-				endif
-				tb_cells.append( struct{ "monster" := tb_monster, "col" := tb_col, "row" := tb_row } );
-				tb_col := tb_col + 1 + tb_pass;
-				if( tb_col >= TB_COLS )
-					tb_col := 0;
-					tb_row := tb_row - 1;
+				tb_line.append( tb_monster );
+				if( tb_line.size() >= tb_per_row )
+					tb_plan.append( struct{ "small" := !tb_pass, "monsters" := tb_line } );
+					tb_line := array{};
 				endif
 			endif
 		endforeach
+		if( tb_line.size() )
+			tb_plan.append( struct{ "small" := !tb_pass, "monsters" := tb_line } );
+		endif
 	endfor
-	if( tb_cells.size() )
-		tb_plan.append( tb_cells );
-	endif
 	return tb_plan;
 
 endfunction
 
-// Builds one square from its part of the plan. Returns its key, or "" when no square is free.
-function TB_BuildSquare( tb_family, tb_label, tb_sections, tb_cells )
+// Takes the next free row for a family, in a new square when the ones of this kind are full: struct{ key, row }, or 0 when there is no room.
+// Written down at once, so that .testbed remove can clear up after a build that was cut short.
+function TB_TakeRow( tb_small, tb_family, tb_sections )
 
-	var tb_key := TB_FreeSquare();
-	if( tb_key == "" )
-		return "";
+	var tb_all := TB_Squares();
+	var tb_owner := struct{ "family" := tb_family, "sections" := tb_sections };
+	var tb_size := TB_Measures( tb_small );
+	foreach tb_key in ( TB_SquareOrder() )
+		if( tb_all.exists( tb_key ) )
+			var tb_square := tb_all[tb_key];
+			var tb_rows := tb_square.rows;
+			if( TypeOf( tb_rows ) == "Dictionary" and CInt( tb_square.small ) == CInt( tb_small ) )
+				var tb_row;
+				for( tb_row := tb_size.rows - 1; tb_row >= 0; tb_row := tb_row - 1 )
+					if( !tb_rows.exists( CStr( tb_row ) ) )
+						tb_rows[ CStr( tb_row ) ] := tb_owner;
+						tb_square.rows := tb_rows;
+						TB_Note( tb_key, tb_square );
+						return struct{ "key" := tb_key, "row" := tb_row };
+					endif
+				endfor
+			endif
+		endif
+	endforeach
+
+	var tb_new := TB_FreeSquare();
+	if( tb_new == "" )
+		return 0;
 	endif
-	// noted first, so that .testbed remove can clear up after a build that was cut short
-	TB_Note( tb_key, struct{ "family" := tb_family, "label" := tb_label, "layout" := TB_LAYOUT, "sections" := tb_sections, "pens" := array{} } );
-
-	var tb_used := dictionary;
-	foreach tb_cell in tb_cells
-		tb_used[ TB_StallNumber( tb_cell.col, tb_cell.row ) ] := 1;
-	endforeach
-	var tb_pens := array{};
-	foreach tb_cell in tb_cells
-		tb_pens.append( TB_PlacePen( tb_key, tb_cell.col, tb_cell.row, tb_cell.monster, tb_used ) );
-		SleepMS( 20 );
-	endforeach
-	TB_PlaceSquareCenter( tb_key );	// 2026-12-17
-
-	TB_Note( tb_key, struct{ "family" := tb_family, "label" := tb_label, "layout" := TB_LAYOUT, "sections" := tb_sections, "pens" := tb_pens } );
-	return tb_key;
+	var tb_first := dictionary;
+	tb_first[ CStr( tb_size.rows - 1 ) ] := tb_owner;
+	var tb_label := "Bosses";
+	if( tb_small )
+		tb_label := "Monsters";
+	endif
+	TB_Note( tb_new, struct{ "family" := "shared", "label" := tb_label, "layout" := TB_LAYOUT, "small" := CInt( tb_small ), "rows" := tb_first, "pens" := array{} } );
+	TB_PlaceSquareCenter( tb_new );
+	return struct{ "key" := tb_new, "row" := tb_size.rows - 1 };
 
 endfunction
 
-// Builds every square of a family, all its sections together. Returns struct{ squares, monsters, missing }.
+// Builds every row of a family, all its sections together. Returns struct{ squares, monsters, missing }.
 function TB_BuildFamily( tb_family, tb_title, tb_sections )
 
 	TB_BuildLobby();
@@ -532,20 +533,43 @@ function TB_BuildFamily( tb_family, tb_title, tb_sections )
 		TB_PlaceCenterGates();
 		return tb_done;
 	endif
-	var tb_plan := TB_PlanSquares( tb_monsters );
-	foreach tb_cells in tb_plan
 
-		var tb_label := tb_title;
-		if( tb_plan.size() > 1 )
-			tb_label := tb_label + " " + _tb_cells_iter;
+	var tb_touched := array{};
+	foreach tb_line in ( TB_PlanRows( tb_monsters ) )
+		var tb_in_row := tb_line.monsters;
+		var tb_slot_at := TB_TakeRow( tb_line.small, tb_family, tb_sections );
+		if( !tb_slot_at )
+			tb_done.missing := tb_done.missing + tb_in_row.size();
+			continue;
 		endif
-		if( TB_BuildSquare( tb_family, tb_label, tb_sections, tb_cells ) == "" )
-			tb_done.missing := tb_done.missing + tb_cells.size();
-		else
-			tb_done.squares := tb_done.squares + 1;
-			tb_done.monsters := tb_done.monsters + tb_cells.size();
+		var tb_step := 2;
+		if( tb_line.small )
+			tb_step := 1;
+		endif
+		var tb_used := array{};
+		foreach tb_monster in tb_in_row
+			tb_used.append( ( _tb_monster_iter - 1 ) * tb_step );
+		endforeach
+		var tb_new_pens := array{};
+		foreach tb_monster in tb_in_row
+			tb_new_pens.append( TB_PlacePen( tb_slot_at.key, tb_line.small, tb_used[_tb_monster_iter], tb_slot_at.row, tb_monster, tb_used ) );
+			SleepMS( 20 );
+		endforeach
+		// read again: the list may have changed while this script was placing things
+		var tb_all := TB_Squares();
+		var tb_square := tb_all[tb_slot_at.key];
+		var tb_pens := tb_square.pens;
+		foreach tb_pen in tb_new_pens
+			tb_pens.append( tb_pen );
+		endforeach
+		tb_square.pens := tb_pens;
+		TB_Note( tb_slot_at.key, tb_square );
+		tb_done.monsters := tb_done.monsters + tb_in_row.size();
+		if( !( tb_slot_at.key in tb_touched ) )
+			tb_touched.append( tb_slot_at.key );
 		endif
 	endforeach
+	tb_done.squares := tb_touched.size();
 	TB_PlaceCenterGates();
 	return tb_done;
 
@@ -637,8 +661,25 @@ function TB_SectionName( tb_section )
 		"GoblinMother":	return "Mother of the goblins";
 		"KoboldVoice":	return "Voice of the kobolds";
 		"Champion":	return "Champions";
+		"Ethereal":	return "Ethereal Mounts";	// 2026-12-22
+		"QuestDaemon":	return "Quest daemons";
+		"QuestUndead":	return "Quest undead";
+		"QuestDragonkin":	return "Quest dragons";
+		"QuestGiantkin":	return "Quest giants";
+		"TaintedShrines":	return "Tainted Shrines";
+		"EvilPumpkin":	return "Evil Pumpkin";
 		"BrigantsCrew":	return "Brigant's Crew";	// 2026-12-18: troll tribes
 		"Wakened":	return "The Wakened";
+		"Stoneflank":	return "Stoneflank's Host";	// 2026-12-19: giant tribes
+		"Bonecrusher":	return "Bonecrusher Ogres";
+		"Lithos":	return "Kin of Lithos";
+		"Everwinter":	return "Everwinter Yeti";
+		"Valley":	return "Valley Cyclopes";
+		"Ironheart":	return "Ironheart Clan";
+		"Hydros":	return "Kin of Hydros";
+		"Stratos":	return "Kin of Stratos";
+		"Stormcrown":	return "Stormcrown Titans";
+		"Pyros":	return "Kin of Pyros";
 	endcase
 
 	return tb_section;
@@ -652,7 +693,7 @@ function TB_BuildLobby()
 	if( tb_all.exists( TB_LOBBY ) )
 		return 0;
 	endif
-	TB_Note( TB_LOBBY, struct{ "family" := "lobby", "label" := "Main center", "layout" := TB_LAYOUT, "sections" := array{}, "pens" := array{} } );
+	TB_Note( TB_LOBBY, struct{ "family" := "lobby", "label" := "Main center", "layout" := TB_LAYOUT, "pens" := array{} } );
 	var tb_mid := TB_EntryOf( TB_LOBBY );
 	TB_PlaceServices( tb_mid.x, tb_mid.y );
 	TB_PlaceGate( TB_GATE, tb_mid.x, tb_mid.y + 6, "gate", "To Shandalaar", TB_EXIT_X, TB_EXIT_Y, TB_EXIT_Z, TB_EXIT_REALM );
@@ -684,27 +725,6 @@ function TB_PlaceCenterGates()
 
 endfunction
 
-// "Broodkin 2" -> "Broodkin": the label without the number of the square.
-function TB_FamilyTitle( tb_square )
-
-	var tb_words := SplitWords( CStr( tb_square.label ) );
-	var tb_last := tb_words.size();
-	if( tb_last > 1 )
-		if( CInt( tb_words[tb_last] ) )
-			tb_words.erase( tb_last );
-		endif
-	endif
-	var tb_title := "";
-	foreach tb_word in tb_words
-		if( tb_title != "" )
-			tb_title := tb_title + " ";
-		endif
-		tb_title := tb_title + tb_word;
-	endforeach
-	return tb_title;
-
-endfunction
-
 function TB_ClearKind( tb_key, tb_kind )
 
 	var tb_corner := TB_CornerOf( tb_key );
@@ -720,12 +740,51 @@ endfunction
 function TB_ClearSquare( tb_key )
 
 	var tb_corner := TB_CornerOf( tb_key );
-	var tb_x1 := tb_corner.x + TB_SIZE - 1, tb_y1 := tb_corner.y + TB_SIZE - 1;
+	TB_ClearBox( tb_corner.x, tb_corner.y, tb_corner.x + TB_SIZE - 1, tb_corner.y + TB_SIZE - 1, tb_key == TB_LOBBY );
+	var tb_all := TB_Squares();
+	tb_all.erase( tb_key );
+	SetGlobalProperty( TB_GPROP, tb_all );
 
-	foreach tb_mob in ListMobilesInBox( tb_corner.x, tb_corner.y, -128, tb_x1, tb_y1, 127, TB_REALM )
+endfunction
+
+// 2026-12-22: takes one row of pens away, and the whole square when it was the last one.
+function TB_ClearRow( tb_key, tb_row )
+
+	var tb_all := TB_Squares();
+	var tb_square := tb_all[tb_key];
+	var tb_rows := tb_square.rows;
+	if( tb_rows.size() <= 1 )
+		TB_ClearSquare( tb_key );
+		return 1;
+	endif
+	var tb_corner := TB_CornerOf( tb_key ), tb_size := TB_Measures( tb_square.small );
+	var tb_x0 := tb_corner.x + TB_STALL_X, tb_y0 := tb_corner.y + tb_size.top + tb_row * tb_size.stallh;
+	TB_ClearBox( tb_x0, tb_y0, tb_x0 + tb_size.cols * tb_size.stallw, tb_y0 + tb_size.stallh - 1, 0 );
+
+	tb_all := TB_Squares();
+	tb_square := tb_all[tb_key];
+	tb_rows := tb_square.rows;
+	tb_rows.erase( CStr( tb_row ) );
+	tb_square.rows := tb_rows;
+	var tb_left := array{}, tb_pens := tb_square.pens;
+	foreach tb_pen in tb_pens
+		if( tb_pen.row != tb_row )
+			tb_left.append( tb_pen );
+		endif
+	endforeach
+	tb_square.pens := tb_left;
+	TB_Note( tb_key, tb_square );
+	return 1;
+
+endfunction
+
+// Everything the test bed put in this box, and every monster in it. Visitors go to the main center, or home when that goes itself.
+function TB_ClearBox( tb_x0, tb_y0, tb_x1, tb_y1, tb_lobby_too )
+
+	foreach tb_mob in ListMobilesInBox( tb_x0, tb_y0, -128, tb_x1, tb_y1, 127, TB_REALM )
 		if( !tb_mob.isA( POLCLASS_NPC ) )
 			SendSysMessage( tb_mob, "This part of the test bed is being removed.", color := 33 );
-			if( tb_key == TB_LOBBY )
+			if( tb_lobby_too )
 				TB_SendOut( tb_mob );
 			else
 				TB_SendToCenter( tb_mob );
@@ -734,13 +793,13 @@ function TB_ClearSquare( tb_key )
 	endforeach
 
 	// the spawnpoints first: the manager takes their monsters along
-	foreach tb_item in ListItemsInBoxOfObjType( TB_SPAWNPOINT, tb_corner.x, tb_corner.y, -128, tb_x1, tb_y1, 127, TB_REALM )
+	foreach tb_item in ListItemsInBoxOfObjType( TB_SPAWNPOINT, tb_x0, tb_y0, -128, tb_x1, tb_y1, 127, TB_REALM )
 		if( GetObjProperty( tb_item, "TestBed" ) )
 			SendSpawnPointEvent( EVID_SPAWNPOINT_DESTROYED, tb_item );
 		endif
 		SleepMS( 5 );
 	endforeach
-	foreach tb_thing in ListObjectsInBox( tb_corner.x, tb_corner.y, -128, tb_x1, tb_y1, 127, TB_REALM )
+	foreach tb_thing in ListObjectsInBox( tb_x0, tb_y0, -128, tb_x1, tb_y1, 127, TB_REALM )
 		if( tb_thing.isA( POLCLASS_ITEM ) )
 			if( GetObjProperty( tb_thing, "TestBed" ) )
 				DestroyItem( tb_thing );
@@ -754,23 +813,24 @@ function TB_ClearSquare( tb_key )
 		endif
 	endforeach
 
-	var tb_all := TB_Squares();
-	tb_all.erase( tb_key );
-	SetGlobalProperty( TB_GPROP, tb_all );
-
 endfunction
 
-// Removes every square of a family. Returns how many.
+// Removes every row (or champion square) that was built with this family word. Returns how many.
 function TB_RemoveFamily( tb_family )
 
 	var tb_removed := 0;
 	var tb_all := TB_Squares();
 	foreach tb_key in ( tb_all.keys() )
-		var tb_square := tb_all[tb_key];
-		if( tb_square.family == tb_family )
-			TB_ClearSquare( tb_key );
-			tb_removed := tb_removed + 1;
-		endif
+		foreach tb_part in ( TB_PartsOf( tb_all[tb_key] ) )
+			if( tb_part.family == tb_family )
+				if( tb_part.row < 0 )
+					TB_ClearSquare( tb_key );
+				else
+					TB_ClearRow( tb_key, tb_part.row );
+				endif
+				tb_removed := tb_removed + 1;
+			endif
+		endforeach
 	endforeach
 	if( tb_removed )
 		TB_PlaceCenterGates();
@@ -800,11 +860,11 @@ function TB_PenAround( tb_who )
 		endforeach
 		return 0;
 	endif
-	var tb_stall := TB_StallAt( tb_key, tb_who.x, tb_who.y );
-	if( !tb_stall )
+	if( CInt( tb_square.layout ) != TB_LAYOUT )
 		return 0;
 	endif
-	if( CInt( tb_square.layout ) != TB_LAYOUT )
+	var tb_stall := TB_StallAt( tb_key, tb_square.small, tb_who.x, tb_who.y );
+	if( !tb_stall )
 		return 0;
 	endif
 	var tb_pens := tb_square.pens;

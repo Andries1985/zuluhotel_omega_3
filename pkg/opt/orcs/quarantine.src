@@ -1,0 +1,105 @@
+// quarantine.src -- the Plague Lord's sickness (2026-12-22, Humans designer; humanabilities.inc, word quarantine). Half of the players are sick, a green glow; a lone player always is.
+// In secs seconds a sick one must be more than 3 tiles from every other player, or both take lo-hi. A lone player must be more than 3 tiles
+// from the Plague Lord. parms: array{ the Plague Lord, array of players, secs, lo, hi }
+
+use uo;
+use os;
+use util;
+
+include "include/orchurt";
+
+program quarantine( parms )
+
+	var qt_by := parms[1], qt_who := parms[2], qt_n;
+	if( !qt_by )
+		return 0;
+	endif
+	var qt_sick := array{}, qt_left := array{}, qt_alone := ( qt_who.size() == 1 );
+	foreach qt_mob in qt_who
+		qt_left.append( qt_mob );
+	endforeach
+	var qt_many := CInt( ( qt_left.size() + 1 ) / 2 );	// half of them, taken at random
+	for( qt_n := 1; qt_n <= qt_many; qt_n := qt_n + 1 )
+		var qt_pick := RandomInt( qt_left.size() ) + 1;
+		qt_sick.append( qt_left[qt_pick].serial );
+		qt_left.erase( qt_pick );
+	endfor
+	foreach qt_mob in qt_who
+		if( qt_mob )
+			if( qt_mob.serial in qt_sick )
+				PrintTextAbove( qt_mob, "*" + qt_mob.name + " is sick*", _DEFAULT_TEXT_FONT, 1271 );
+				if( qt_alone )
+					SendSysMessage( qt_mob, "You are sick: get away from " + qt_by.name + "!" );
+				else
+					SendSysMessage( qt_mob, "You are sick: keep away from everyone else!" );
+				endif
+			else
+				SendSysMessage( qt_mob, "You are healthy: keep away from the sick!" );
+			endif
+		endif
+	endforeach
+	for( qt_n := CInt( parms[3] ); qt_n >= 1; qt_n := qt_n - 1 )
+		if( !qt_by )
+			return 0;
+		endif
+		PrintTextAbove( qt_by, "*" + CStr( qt_n ) + "*" );
+		foreach qt_mob in qt_who
+			if( qt_mob )
+				if( qt_mob.serial in qt_sick )
+					PlayObjectCenteredEffectEx( qt_mob, 0x376A, 10, 30, 1271 );
+				endif
+			endif
+		endforeach
+		Sleep( 1 );
+	endfor
+	if( !qt_by )
+		return 0;
+	endif
+	if( qt_by.dead )
+		return 0;
+	endif
+
+	// who stands too near a sick one, and the sick one too: each hurt once
+	var qt_hurt := array{};
+	foreach qt_mob in qt_who
+		if( QuarantineCounts( qt_mob, qt_by ) )
+			if( qt_mob.serial in qt_sick )
+				if( qt_alone )
+					if( Distance( qt_mob, qt_by ) <= 3 )
+						qt_hurt.append( qt_mob.serial );
+					endif
+				else
+					foreach qt_other in qt_who
+						if( QuarantineCounts( qt_other, qt_by ) )
+							if( qt_other.serial != qt_mob.serial and Distance( qt_mob, qt_other ) <= 3 )
+								qt_hurt.append( qt_mob.serial );
+								qt_hurt.append( qt_other.serial );
+							endif
+						endif
+					endforeach
+				endif
+			endif
+		endif
+	endforeach
+	foreach qt_mob in qt_who
+		if( QuarantineCounts( qt_mob, qt_by ) )
+			if( qt_mob.serial in qt_hurt )
+				PrintTextAbove( qt_mob, "*the plague takes " + qt_mob.name + "*" );
+				PlayObjectCenteredEffectEx( qt_mob, 0x374A, 10, 30, 1271 );
+				PlaySoundEffect( qt_mob, 0x0205 );
+				OrcHurt( qt_mob, qt_by, parms[4], parms[5] );
+			endif
+		endif
+	endforeach
+	return 1;
+
+endprogram
+
+function QuarantineCounts( qt_mob, qt_by )
+
+	if( !OrcReaches( qt_mob ) )
+		return 0;
+	endif
+	return ( qt_mob.realm == qt_by.realm and Distance( qt_mob, qt_by ) <= 18 );
+
+endfunction

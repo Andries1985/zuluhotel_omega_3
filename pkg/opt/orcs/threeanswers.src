@@ -1,0 +1,104 @@
+// threeanswers.src -- Draxinar's riddle (2026-12-22, Dragonkin designer; dragonabilities.inc, word threeanswers). Three heads of mud, an answer over each. The right one
+// struck: he is stunned for 5 seconds. A wrong one bursts: lo-hi and poison within 3 tiles. Nobody answers within secs seconds: every one that is left bursts.
+// parms: array{ Draxinar, array of { x, y, z }, secs, lo, hi }
+
+use uo;
+use os;
+use npc;
+use util;
+
+include "include/orchurt";
+include "include/dotempmods";
+include ":orcs:include/strikes";
+
+program threeanswers( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var ta_by := parms[1], ta_spots := parms[2], ta_n, ta_heads := array{};
+	if( !ta_by )
+		return 0;
+	endif
+	if( ta_spots.size() < 3 )
+		return 0;	// no room for three
+	endif
+	// the question, the right answer, two wrong ones
+	var ta_riddles := array{
+		array{ "I have a bed and never sleep, a mouth and never eat.", "a river", "a giant", "a grave" },
+		array{ "The more you take of me, the more you leave behind.", "footsteps", "gold", "blood" },
+		array{ "I follow you all day and leave you at night.", "your shadow", "your dog", "your luck" },
+		array{ "Feed me and I live. Give me a drink and I die.", "fire", "a rat", "a plant" },
+		array{ "I am full of holes and still hold water.", "a sponge", "a bucket", "a boat" },
+		array{ "Whoever makes me sells me. Whoever buys me never uses me.", "a coffin", "a sword", "bread" },
+		array{ "I speak without a mouth, and only when you do.", "an echo", "a ghost", "a mirror" },
+		array{ "Break me, and I am gone. Say my name, and I am gone too.", "silence", "glass", "an egg" }
+	};
+	var ta_pick := ta_riddles[RandomInt( ta_riddles.size() ) + 1], ta_first := RandomInt( 3 );
+	PrintTextAbove( ta_by, ta_pick[1] );
+	PlaySoundEffect( ta_by, 0x016B );
+	for( ta_n := 0; ta_n <= 2; ta_n := ta_n + 1 )
+		var ta_spot := ta_spots[ta_n + 1], ta_answer := ( ta_n + ta_first ) % 3 + 1;
+		var ta_head := StrikeThing( ta_by, ta_pick[ta_answer + 1], 0x12CB, 2207, ta_spot[1], ta_spot[2], ta_spot[3], CInt( parms[3] ) + 5 );
+		ta_heads.append( struct{ "item" := ta_head, "answer" := ta_answer, "text" := ta_pick[ta_answer + 1] } );
+	endfor
+	var ta_right := 0;
+	for( ta_n := 0; ta_n < CInt( parms[3] ) * 4 and !ta_right; ta_n := ta_n + 1 )
+		if( !StrikeAlive( ta_by ) )
+			break;
+		endif
+		if( ta_n == 20 )
+			PrintTextAbove( ta_by, ta_pick[1] );
+		endif
+		foreach ta_head in ta_heads
+			var ta_item := ta_head.item;
+			if( ta_item.serial and !ta_right )
+				if( ta_n % 12 == 0 )
+					PrintTextAbove( ta_item, "*" + ta_head.text + "*" );
+				endif
+				if( StrikeBlows( ta_item ) or GetObjProperty( ta_item, "#HitBy" ) )
+					if( ta_head.answer == 1 )
+						ta_right := 1;
+					else
+						HeadBursts( ta_item, ta_by, parms[4], parms[5] );
+					endif
+				endif
+			endif
+		endforeach
+		Sleepms( 250 );
+	endfor
+	foreach ta_head in ta_heads
+		var ta_item := ta_head.item;
+		if( ta_item.serial )
+			if( ta_right or !StrikeAlive( ta_by ) )
+				DestroyItem( ta_item );
+			else
+				HeadBursts( ta_item, ta_by, parms[4], parms[5] );
+			endif
+		endif
+	endforeach
+	if( !StrikeAlive( ta_by ) )
+		return 0;
+	endif
+	if( ta_right )
+		PrintTextAbove( ta_by, "*" + ta_pick[2] + "! Somebody told you!*" );
+		return StrikeStun( ta_by, 5 );
+	endif
+	PrintTextAbove( ta_by, "*it was " + ta_pick[2] + "*" );
+	return 0;
+
+endprogram
+
+function HeadBursts( ta_item, ta_by, ta_lo, ta_hi )
+
+	PrintTextAbove( ta_item, "*wrong!*" );
+	PlayStationaryEffect( ta_item.x, ta_item.y, ta_item.z, 0x36BD, 10, 20, 0, ta_item.realm );
+	PlaySoundEffect( ta_item, 0x0307 );
+	foreach ta_mob in OrcReached( ta_item.x, ta_item.y, ta_item.z, 3, ta_item.realm, 0, 0 )
+		OrcHurt( ta_mob, ta_by, ta_lo, ta_hi, "Earth" );
+		if( !ta_mob.dead )
+			SetPoison( ta_mob, 4, "The mud poisons you.", 0, 0, ta_by );
+		endif
+	endforeach
+	DestroyItem( ta_item );
+	return 1;
+
+endfunction

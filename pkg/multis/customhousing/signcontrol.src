@@ -11,6 +11,14 @@ include "include/housefriends";
 include ":house:multihouse_settings";
 
 program SignListener (sign)
+	// 2026-12-21: the deed links a new sign to its house a few lines after creating it, and this script can start in
+	// between. It then switched itself off for good and never built "homeinfo" (a demolish crashed on that sign).
+	// Wait up to 10 seconds for the link before giving up.
+	var link_tries := 0;
+	while (!ResolveCustomHouseSerial (sign) and link_tries < 20)
+		link_tries := link_tries + 1;
+		Sleepms (500);
+	endwhile
 	if (!ResolveCustomHouseSerial (sign))
 		sign.controlscript := "";
 		return;
@@ -84,8 +92,9 @@ program SignListener (sign)
 
 	// 2026-12-14: the shared sign methods (AddLockdown, AddSecure) cap at these,
 	// and an unset maximum counts as 0.
-	SetObjProperty (sign, "MaxLockdowns", GetMaxLockdowns (sign));
-	SetObjProperty (sign, "MaxSecures", GetMaxSecures (sign));
+	// 2026-12-22: when the size rule changed, what is still free changes by as much.
+	SetCustomHouseLimit (sign, "MaxLockdowns", "RemainingLockdowns", GetMaxLockdowns (sign));
+	SetCustomHouseLimit (sign, "MaxSecures", "RemainingSecures", GetMaxSecures (sign));
 
 	UpdateCustomHouseSignName (sign);
 	sign.RegisterBanWatch ();
@@ -106,136 +115,14 @@ program SignListener (sign)
 	//endwhile
 endprogram
 
-
-
-
-///////////////////
-//  used when the sign is first created to set up the area around the house where items can be locked down
-///////////////////
-
-function BuildHouseLockdownArea (sign, house)
-	var housetype := house.objtype;
-	var homeinfo := array {};
-	homeinfo[1] := CInt (GetObjProperty (sign, "ownerserial"));
-	case (housetype)
-		69732:	//
-		69734:	//
-		69736:  //
-		69738:	//The small houses
-		69740:	//
-		69742:	//
-			homeinfo[2] := sign.x - 6;
-			homeinfo[3] := sign.y - 8;
-			homeinfo[4] := sign.x + 2;
-			homeinfo[5] := sign.y + 1;
-		69748:	//large brick house
-			homeinfo[2] := sign.x - 11;
-			homeinfo[3] := sign.y - 15;
-			homeinfo[4] := sign.x + 4;
-			homeinfo[5] := sign.y + 1;
-		69750:	//Two story houses
-		69752:
-			homeinfo[2] := sign.x - 9;
-			homeinfo[3] := sign.y - 15;
-			homeinfo[4] := sign.x + 6;
-			homeinfo[5] := sign.y + 1;
-		69754:	//tower
-			homeinfo[2] := sign.x - 14;
-			homeinfo[3] := sign.y - 15;
-			homeinfo[4] := sign.x + 9;
-			homeinfo[5] := sign.y + 1;
-		69756:	//keep
-			homeinfo[2] := sign.x - 16;
-			homeinfo[3] := sign.y - 23;
-			homeinfo[4] := sign.x + 9;
-			homeinfo[5] := sign.y + 2;
-		69758:	//castle
-			homeinfo[2] := sign.x - 20;
-			homeinfo[3] := sign.y - 32;
-			homeinfo[4] := sign.x + 12;
-			homeinfo[5] := sign.y + 1;
-		69772:	//large patio house
-		69773:	//ranch house
-			homeinfo[2] := sign.x - 8;
-			homeinfo[3] := sign.y - 15;
-			homeinfo[4] := sign.x + 8;
-			homeinfo[5] := sign.y + 1;
-		69792:	//small stone shop
-		69794:	//small marble shop
-			homeinfo[2] := sign.x - 7;
-			homeinfo[3] := sign.y - 8;
-			homeinfo[4] := sign.x + 1;
-			homeinfo[5] := sign.y + 1;
-		69784:	//small tower
-			homeinfo[2] := sign.x - 5;
-			homeinfo[3] := sign.y - 8;
-			homeinfo[4] := sign.x + 4;
-			homeinfo[5] := sign.y + 1;
-		69788:	//sandstone patio house
-			homeinfo[2] := sign.x - 9;
-			homeinfo[3] := sign.y - 10;
-			homeinfo[4] := sign.x + 4;
-			homeinfo[5] := sign.y + 1;
-		69786:	//2 story log cabin
-			homeinfo[2] := sign.x - 8;
-			homeinfo[3] := sign.y - 14;
-			homeinfo[4] := sign.x + 1;
-			homeinfo[5] := sign.y + 1;
-		69790:	//2 story villa
-			homeinfo[2] := sign.x - 7;
-			homeinfo[3] := sign.y - 12;
-			homeinfo[4] := sign.x + 5;
-			homeinfo[5] := sign.y + 1;
-		69782:	//marble patio house
-			homeinfo[2] := sign.x - 8;
-			homeinfo[3] := sign.y - 15;
-			homeinfo[4] := sign.x + 8;
-			homeinfo[5] := sign.y + 1;
-//		0x113ec:	//foundation 7x7
-//			homeinfo[2] := sign.x - 1;
-//			homeinfo[3] := sign.y - 8;
-//			homeinfo[4] := sign.x + 7;
-//			homeinfo[5] := sign.y;
-//		0x1147b:	//foundation 18x18
-//			homeinfo[2] := sign.x - 1;
-//			homeinfo[3] := sign.y - 19;
-//			homeinfo[4] := sign.x + 18;
-//			homeinfo[5] := sign.y;
-		default:
-			if (housetype >= 0x113ec and housetype <= 0x1147d)
-				var multiid := housetype - 0x10000;
-				var dims := GetMultiDimensions (multiid);
-				// The south side includes the front-steps row (ymax + 1).
-				homeinfo[2] := house.x + dims.xmin;
-				homeinfo[3] := house.y + dims.ymin;
-				homeinfo[4] := house.x + dims.xmax;
-				homeinfo[5] := house.y + dims.ymax + 1;
-			endif
-
-//			//
-//			homeinfo[2] := sign.x - ;
-//			homeinfo[3] := sign.y - ;
-//			homeinfo[4] := sign.x + ;
-//			homeinfo[5] := sign.y + ;
-
-	endcase
-	homeinfo[6] := sign.realm;
-	SetObjProperty (sign, "homeinfo", homeinfo);
-endfunction
-
-
-
-
-///////////////////
-//  derives the shared-core "footage" box array (used by the :house:
-//  method-script API) from customhousing's own "homeinfo" single box.
-///////////////////
-
-function SyncFootageFromHomeinfo (sign)
-	var homeinfo := GetObjProperty (sign, "homeinfo");
-	if (!homeinfo)
-		return;
+function SetCustomHouseLimit (sign, max_prop, free_prop, new_max)
+	var old_max := GetObjProperty (sign, max_prop);
+	if (!old_max.errortext)
+		var free_slots := CInt (GetObjProperty (sign, free_prop)) + new_max - CInt (old_max);
+		// 2026-12-23: may be below 0: that many are too much, and what is released pays that off first
+		SetObjProperty (sign, free_prop, free_slots);
 	endif
-	var box := array {homeinfo[2], homeinfo[3], sign.z - 8, homeinfo[4], homeinfo[5], sign.z + 80};
-	SetObjProperty (sign, "footage", array {box});
+	SetObjProperty (sign, max_prop, new_max);
 endfunction
+
+

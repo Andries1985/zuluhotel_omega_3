@@ -121,9 +121,10 @@ function EquipItemString( who, str )
           var str := GetConfigStringArray( itemg, "Item" );
           var gend := SplitWords(str[Random(len(str))+1]);
           objname := CInt(gend[1]);
-          if ((len(gend)<2) or 
-              ((gend[2]=="m") and (who.graphic==400)) or
-              ((gend[2]=="f") and (who.graphic==401)))
+          // 2026-12-19: elf bodies (605/606) count as man and woman too
+          if ((len(gend)<2) or
+              ((gend[2]=="m") and ((who.graphic==400) or (who.graphic==605))) or
+              ((gend[2]=="f") and ((who.graphic==401) or (who.graphic==606))))
             item := CreateItemAtLocation( who.x, who.y, who.z, objname, 1, who.realm );
             if (!item)
               syslog( "Unable to create " + objname );

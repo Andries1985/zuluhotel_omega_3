@@ -1476,10 +1476,37 @@ exported function HasHousePermission(sign, byref mobile, perm_key)
 	return 0;
 endfunction
 
+// 2026-12-23: repairs lists from before that day. An NPC (a player vendor could be banned) comes off the ban list, and
+// somebody banned comes off the friend and co-owner lists. The owner's own account is never banned and is left alone.
+function CleanBanList(sign)
+	var banned := GetObjProperty(sign, "banlist");
+	if(TypeOf(banned) != "Array")
+		return;
+	endif
+	var kept := array{};
+	foreach banned_serial in banned
+		var mob := SystemFindObjectBySerial(CInt(banned_serial), SYSFIND_SEARCH_OFFLINE_MOBILES);
+		if(mob)
+			if(mob.isA(POLCLASS_NPC))
+				continue;
+			endif
+			if(!IsOwner(sign, mob))
+				RemoveFriend(sign, mob);
+				RemoveCoOwner(sign, mob);
+			endif
+		endif
+		kept.append(banned_serial);
+	endforeach
+	if(kept.size() != banned.size())
+		SetObjProperty(sign, "banlist", kept);
+	endif
+endfunction
+
 // 2026-12-14: the invisible ban tiles are gone. Puts this sign on the list that
 // :house:banwatch checks; called by AddBan and by every sign's control script at
 // load ("#" globals are never saved). Does nothing when nobody is banned.
 exported function RegisterBanWatch(sign)
+	CleanBanList(sign);
 	var banned := GetObjProperty(sign, "banlist");
 	if(!banned)
 		return 0;

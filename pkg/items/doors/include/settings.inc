@@ -27,7 +27,7 @@ use cfgfile;
  *
  */
 function DP_GetSettingsCfgFile()
-	UnloadConfigFile(":doors:settings");
+	// 2026-12-21 (review): no UnloadConfigFile here any more, it re-read the file from disk on every call; use .unloadcfg after an edit
 	var cfg := ReadConfigFile(":doors:settings");
 
 	if ( cfg.errortext )

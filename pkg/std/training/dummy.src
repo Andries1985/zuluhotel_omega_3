@@ -13,7 +13,8 @@ program training_dummy(who , dummy)
     SendSysMessage(who, "You must be standing next to that to use it.");
     return;
   endif
-  var skillid := who.weapon.skillid;
+  // 2026-12-22: weapons have no skillid member, so every weapon trained Wrestling.
+  var skillid := GetSkillIdByAttributeId(who.weapon.attribute);
   if(!skillid)
 	skillid := SKILLID_WRESTLING;
   endif

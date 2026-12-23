@@ -122,6 +122,8 @@ function RunCircle()
 		
 		if (master.opponent)
 			fight(master.opponent);
+			// 2026-12-21 (review): the circle moves along with the master, as the nested one did
+			coords := {{master.x+dist, master.y}, {master.x, master.y+dist}, {master.x-dist, master.y}, {master.x, master.y-dist}};
 		else
 			foreach mobile in ListMobilesInLineOfSight( master, range )
 				if (mobile.opponent.serial == master.serial)
@@ -170,7 +172,9 @@ function Fight( opponent )
 	        (distance(me,opponent) < 20) )
 
 		if (Distance(opponent, master) > range)
-			return RunCircle();
+			// 2026-12-21 (review): just go back to the circle that called us; starting a new one inside it
+			// went one level deeper every step until the script died
+			return;
 		endif
 
 		if (!CloseDistance( opponent ) )

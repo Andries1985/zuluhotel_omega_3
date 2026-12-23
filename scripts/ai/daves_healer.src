@@ -40,12 +40,17 @@ var summons := 1;
 var saywords := 1;
 var me := self();
 
+// 2026-12-19: a new healer is a man or a woman of any race (CProp RandomRace), named from that
+// race's list with the race word in its title, in a random-colour robe, matching hat and a staff
 if( me.name["<random>"] )
-	SetName ( me , RandomName( me ) );
-	var parms := {};
-	parms[1]:= me;
-	parms[2]:= "mage";
-	start_script("::/misc/dressme", parms);
+	me.gender := Random( 2 );
+	if( GetObjProperty( me, "RandomRace" ) )
+		TFR_RollRace( me );
+	else
+		TFR_SetBody( me );
+	endif
+	SetName( me , TFR_Worded( me, RandomName( me ) ) );
+	TFR_Dress( me, "healer" );
 endif
 
 program HealerAI()

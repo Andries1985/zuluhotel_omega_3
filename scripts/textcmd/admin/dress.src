@@ -21,7 +21,7 @@ program Dress (mstr, text)
 		return;
 	endif
 
-	if ((me.graphic != 400) and (me.graphic != 401))
+	if (!(me.graphic in {400, 401, 605, 606}))	// 2026-12-19: elf bodies can be dressed too
 		return;
 	endif
 	LogCommand(mstr, GetProcess(GetPid()).name, me.name+"/"+me.serial, text);
@@ -41,8 +41,8 @@ program Dress (mstr, text)
 		endif
 	endforeach
 
-	var gender := 0;
-	if (me.graphic == 400)
+	var gender := 0;	// 1 = a man here (this file's PlaceHair gives men beards)
+	if (me.gender == 0)	// 2026-12-19: was graphic 400, which missed elf men
 		gender := 1;
 	endif
 

@@ -73,6 +73,12 @@ program use_scissors( character , scissors )
 		return;
 	endif
 
+	// 2026-12-21 (review): anyone's cloth, hides or worn robe in reach could be cut; it must be in the cutter's own pack
+	if( !ScissorsItemInOwnPack( character, cloth ) )
+		SendSysmessage( character, "That must be in your backpack before you can cut it." );
+		return;
+	endif
+
 // Toadstool -  Modified creating cloth, if backpack is full it creates at players feet.
 //		If it can't create the cloth at the players feet, it sends error message.
 
@@ -256,6 +262,23 @@ function Carvesheep(character, sheep, mex, mey)
 	endif
 endfunction
 
+
+// 2026-12-21 (review): true when the item is in the character's own backpack, in bags inside it as well.
+// A worn item's container is its wearer, so someone else's clothes end the walk without a match.
+function ScissorsItemInOwnPack( character, thing )
+	var pack_serial := character.backpack.serial;
+	if( !pack_serial )
+		return 0;
+	endif
+	var holder := thing.container;
+	while( holder )
+		if( holder.serial == pack_serial )
+			return 1;
+		endif
+		holder := holder.container;
+	endwhile
+	return 0;
+endfunction
 
 // Which Cloth color a given bolt color scissors into -- see the header
 // consts for the full pairing. Falls back to plain Cloth for anything

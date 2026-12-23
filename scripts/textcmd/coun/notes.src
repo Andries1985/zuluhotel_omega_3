@@ -71,7 +71,8 @@ var subnote, i;
 
 note :="";
 
-For (i:=2; i<=12; i:=i+1)
+// 2026-12-21 (review): the text entries are 2 to 13, so the last line was dropped
+For (i:=2; i<=13; i:=i+1)
 subnote:=whataction[i];
 subnote[1, Find(subnote, ": ", 1)+1]:="";
 If (subnote<>"")

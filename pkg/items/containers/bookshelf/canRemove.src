@@ -4,9 +4,12 @@
 	2018-07-25
 */
 use uo;
+use os;
+use cliloc;
 
 include ":containers:checks";
 include ":containers:canRemove";
+include "include/housing";
 
 program canRemoveScript( mobile, container, unused item, movetype )
 	// 2026-12-03 (review): the lock check comes first, so a locked bookshelf
@@ -23,6 +26,15 @@ program canRemoveScript( mobile, container, unused item, movetype )
 
 	if( !Anti_Fast_Loot( mobile ))
 		return 0;
+	endif
+
+	// 2026-12-21 (review): the house-secure check of container/canRemove.src; a secured shelf gave its books to anyone.
+	var secure_cont := FindHouseSecureContainer( container );
+	if( secure_cont && mobile.cmdlevel < 2 )
+		if( !HouseSecureAccessAllowed( mobile, secure_cont ))
+			SendSysMessageCL( mobile, 503301, color := 33 ); // You don't have permission to do that.
+			return 0;
+		endif
 	endif
 
 	return 1;

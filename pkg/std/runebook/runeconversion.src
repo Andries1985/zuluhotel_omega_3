@@ -83,6 +83,12 @@ endfunction
 
 function ProcessShilohenConversion( runebook )
 
+	// 2026-12-21 (review): this book already has a rune list. Anything lying in it is a
+	// leftover (scrolls that did not fit in the pack), and the list was overwritten with it.
+	if( GetObjProperty( runebook, "RuneDefs" ) )
+		return 0;
+	endif
+
 	var x;
 	var y;
 	var z;

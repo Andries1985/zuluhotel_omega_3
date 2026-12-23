@@ -112,6 +112,11 @@ function ArcoPvpInvite( players, seats, rules, timed )
 			if( a )
 				SendSysMessage( a, "Your challenge is off: " + b.name + " is gone.", 3, 38 );
 			endif
+			// 2026-12-21 (review): the other player's invitation window stayed open
+			if( b )
+				CloseGump( b, seats[2].pid, 0 );
+				SendSysMessage( b, "The challenge is off: your challenger is gone.", 3, 38 );
+			endif
 			return 0;
 		elseif( a.realm != b.realm || Distance( a, b ) > ARCO_PVP_RANGE )
 			ArcoPvpDebug( "match " + CStr( GetPid() ) + ": invite off, players too far apart" );

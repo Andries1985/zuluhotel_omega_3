@@ -83,11 +83,13 @@ function SpawnChampion(altar)
 	  SetName(item, name);
 	  item.desc := name;  
 	  if(GetObjProperty(creature, "Champion") == 2)
-		  item.color := 1948;
+		  item.color := 3141;
     elseif(GetObjProperty(creature, "Champion") == 3)
-		  item.color := 1183;
+		  item.color := 3003;
 	  elseif(GetObjProperty(creature, "Champion") == 4)
-		  item.color := 1182;
+		  item.color := 3002;
+	  elseif(GetObjProperty(creature, "Champion") == 5)	// 2026-12-22
+		  item.color := 3015;
 	  endif
   endif
 

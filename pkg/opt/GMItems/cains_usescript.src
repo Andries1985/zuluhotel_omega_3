@@ -24,7 +24,7 @@ endif
 SetObjProperty(xbow, "LastUsed", ReadGameClock());
 PrintTextAbovePrivate(who, "*The crossbow brims with energy!*", who);
 SetObjProperty(xbow, "#Activated", 1);
-xbow.color := 1468;
+xbow.color := 3129;
 
 PlaySoundEffect(who, 0x104);
 

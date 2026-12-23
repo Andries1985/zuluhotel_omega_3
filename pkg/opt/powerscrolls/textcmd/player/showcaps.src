@@ -56,23 +56,23 @@ program skillwindow( who )
 		var classe := GetClass(who);
 
 		if( i in GetClasseSkills( classe ) )
-			chue := 2820;
+			chue := 4573;
 		endif
 		if (cap == 135)
-			hue := 1951;
+			hue := 3141;
 		elseif (cap == 140)
-			hue := 1992;
+			hue := 3411;
 		elseif (cap == 145)
-			hue := 2159;
+			hue := 3033;
 		elseif (cap == 150)
-			hue := 1267;
+			hue := 3527;
 		endif   
 
 
 		var level := GetObjProperty(who, classe);
 
 		if (level)
-			GFTextLine(gump, 450, 30, 2820, classe +": "+level);
+			GFTextLine(gump, 450, 30, 4573, classe +": "+level);
 		else
 			GFTextLine(gump, 450, 30, 0, "No Specific Class");
 		endif
@@ -119,17 +119,17 @@ program skillwindow( who )
 	endif
 	var throwingHue := 0;
 	if (throwingCap == 135)
-		throwingHue := 1951;
+		throwingHue := 3141;
 	elseif (throwingCap == 140)
-		throwingHue := 1992;
+		throwingHue := 3411;
 	elseif (throwingCap == 145)
-		throwingHue := 2159;
+		throwingHue := 3033;
 	elseif (throwingCap == 150)
-		throwingHue := 1267;
+		throwingHue := 3527;
 	endif
 	var throwingChue := 0;
 	if( SKILLID_THROWING in GetClasseSkills( GetClass(who) ) )
-		throwingChue := 2820;
+		throwingChue := 4573;
 	endif
 	GFTextLine(gump, 420, 50+countd, throwingChue, "Throwing");
 	GFTextLine(gump, 545, 50+countd, throwingHue, throwingCap);
@@ -140,33 +140,33 @@ program skillwindow( who )
 	endif
 	var hue2, hue3, hue4;
 	if ( (130+statMatrix[1]) == 135 )
-		hue2 := 1951;
+		hue2 := 3141;
 	elseif ( (130+statMatrix[1]) == 140 )
-		hue2 := 1992;
+		hue2 := 3411;
 	elseif ( (130+statMatrix[1]) == 145 )
-		hue2 := 2159;
+		hue2 := 3033;
 	elseif ( (130+statMatrix[1]) == 150 )
-		hue2 := 1267;
+		hue2 := 3527;
 	endif
 
 	if ( (130+statMatrix[2]) == 135 )
-		hue3 := 1951;
+		hue3 := 3141;
 	elseif ( (130+statMatrix[2]) == 140 )
-		hue3 := 1992;
+		hue3 := 3411;
 	elseif ( (130+statMatrix[2]) == 145 )
-		hue3 := 2159;
+		hue3 := 3033;
 	elseif ( (130+statMatrix[2]) == 150 )
-		hue3 := 1267;
+		hue3 := 3527;
 	endif
 
 	if ( (130+statMatrix[3]) == 135 )
-		hue4 := 1951;
+		hue4 := 3141;
 	elseif ( (130+statMatrix[3]) == 140 )
-		hue4 := 1992;
+		hue4 := 3411;
 	elseif ( (130+statMatrix[3]) == 145 )
-		hue4 := 2159;
+		hue4 := 3033;
 	elseif ( (130+statMatrix[3]) == 150 )
-		hue4 := 1267;
+		hue4 := 3527;
 	endif
 
 	if(!statMatrix)
@@ -180,18 +180,18 @@ program skillwindow( who )
 	GFTextLine(gump, 545, 410, hue4, (130+statMatrix[3]));
 
 	GFTextLine(gump, 60, 460, 0,  "Class Skills");
-	GFTextLine(gump, 185, 460, 2820, "Color");
+	GFTextLine(gump, 185, 460, 4573, "Color");
 	GFTextLine(gump, 240, 460, 0,  "Cap is 130");
 	GFTextLine(gump, 365, 460, 0, "Color");
 	GFTextLine(gump, 420, 460, 0,  "Cap is 135");
-	GFTextLine(gump, 545, 460, 1951, "Color");
+	GFTextLine(gump, 545, 460, 3141, "Color");
 
 	GFTextLine(gump, 60, 480, 0,  "Cap is 140");
-	GFTextLine(gump, 185, 480, 1992, "Color");
+	GFTextLine(gump, 185, 480, 3411, "Color");
 	GFTextLine(gump, 240, 480, 0,  "Cap is 145");
-	GFTextLine(gump, 365, 480, 2159, "Color");
+	GFTextLine(gump, 365, 480, 3033, "Color");
 	GFTextLine(gump, 420, 480, 0,  "Cap is 150");
-	GFTextLine(gump, 545, 480, 1267, "Color");
+	GFTextLine(gump, 545, 480, 3527, "Color");
 
 	GFSendGump(who, gump);
 

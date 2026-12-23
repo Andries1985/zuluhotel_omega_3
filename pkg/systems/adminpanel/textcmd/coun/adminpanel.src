@@ -1122,6 +1122,14 @@ function PnlActBlocked(who, act, mob)
 	if(act.protect && !PnlRankAllows(who, mob))
 		return "staff";
 	endif
+	// 2026-12-21 (review): these four hit the whole account, so the highest level on the account counts
+	if(act.id == "resetpw" || act.id == "ban" || act.id == "ipban" || act.id == "discord")
+		if(PnlLevel(who) < 5)
+			if(AP_AccountLevel(AP_AccountOf(mob)) >= PnlLevel(who))
+				return "staff";
+			endif
+		endif
+	endif
 	if(act.id == "sayabove" && PnlLevel(who) < 2)
 		// 2026-12-10: two .sayabove exist. Level 1 gets coun/sayabove, which needs a .gcmds grant;
 		// from level 2 the engine picks seer/sayabove, which needs none.
@@ -1629,7 +1637,7 @@ function PnlRunAction(who, mob, act)
 				AP_DoSkinColour(who, mob, CInt(answer));
 			endif
 		"body":
-			answer := PnlAsk(who, "Body graphic for " + mob.name + " (400 man, 401 woman):", CStr(mob.trueobjtype));
+			answer := PnlAsk(who, "Body graphic for " + mob.name + " (400 man, 401 woman, 605 elf man, 606 elf woman):", CStr(mob.trueobjtype));
 			if(CInt(answer))
 				AP_DoBodyGraphic(who, mob, CInt(answer));
 			endif
@@ -1802,18 +1810,11 @@ function PnlBanIP(who, mob, account, reason)
 		SendSysMessage(who, "That is your own IP.");
 		return 0;
 	endif
-	var df := OpenDataFile(IPBAN_DATAFILE);
-	if(!df)
-		CreateDataFile(IPBAN_DATAFILE);
-		df := OpenDataFile(IPBAN_DATAFILE);
-	endif
-	if(!df)
+	// 2026-12-21 (review): the list .ipban and the login check use, not a file of this package's own
+	var elem := IPBan_GetList();
+	if(!elem)
 		SendSysMessage(who, "Could not open the banned IP list.");
 		return 0;
-	endif
-	var elem := df.FindElement("BannedIPS");
-	if(!elem)
-		elem := df.CreateElement("BannedIPS");
 	endif
 	elem.SetProp(ip, mob.name + " (" + mob.acctname + "): " + reason + " - " + who.name + ", " + NowString());
 	UnloadDataFile(IPBAN_DATAFILE);

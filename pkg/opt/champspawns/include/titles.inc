@@ -2,6 +2,7 @@ const CHAMPION_GREED        := 1;
 const CHAMPION_POWER        := 2;
 const CHAMPION_CHAOS        := 3;
 const CHAMPION_INFLUENCE    := 4;
+const CHAMPION_DEATH        := 5;	// 2026-12-22: the undead spawn; its skull had no name
 
 function GetSkullTypes()
   var champions := dictionary;
@@ -9,6 +10,7 @@ function GetSkullTypes()
   champions[CHAMPION_POWER]     := "Power";
   champions[CHAMPION_CHAOS]     := "Chaos";
   champions[CHAMPION_INFLUENCE] := "Influence";
+  champions[CHAMPION_DEATH]     := "Death";
   return champions;
 endfunction
 

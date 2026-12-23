@@ -73,7 +73,7 @@ endprogram
 function AssignName( me )
 
 	var index := "MALE";
-	if (me.graphic == 401)
+	if (me.gender == 1)	// 2026-12-19: was graphic 401, so elf women (606) got men's names
 		index := "FEMALE";
 	endif
 

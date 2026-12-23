@@ -122,6 +122,27 @@ program cast_earth_portal( caster )
 		return;
 	endif
 
+	// 2026-12-21 (review): the spot the caster stands on now, tested as at the start: they can walk during the cast, and the gate opened anywhere
+	if( IsForbiddenAreaToGateFrom( caster ) )
+		SendSysMessage( caster, "You can't gate from there." );
+		EraseObjProperty( caster , "#Casting" );
+		return 0;
+	endif
+	antigate := ListItemsNearLocation(caster.x, caster.y, caster.z, 10, caster.realm);
+	foreach item in antigate
+		if (item.objtype == 0xa3c9)
+			SendSysMessage( caster, "You can't gate from here." );
+			EraseObjProperty( caster , "#Casting" );
+			return;
+		endif
+	endforeach
+	from_house := FindHouseAtSpot( caster.x, caster.y, caster.z, caster.realm );
+	if( !CanTravelIntoHouse( caster, from_house, GATE_FROM ) )
+		SendSysMessage( caster, "You can't gate from this house." );
+		EraseObjProperty( caster , "#Casting" );
+		return;
+	endif
+
 	Set_critical( 1 );
 
 	if( !caster )

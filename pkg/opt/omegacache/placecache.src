@@ -108,7 +108,7 @@ program place_omegacache(who, deed)
 
 	// Set the selected orientation graphic
 	cache.graphic := selected_graphic;
-	cache.color := 2032;
+	cache.color := 4035;	// 2026-12-22: the live colour, as in itemdesc.cfg
 
 	// Link to house
 	SetObjProperty(cache, "houseserial", CInt(house.serial));

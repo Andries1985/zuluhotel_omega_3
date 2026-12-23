@@ -232,18 +232,21 @@ while (1)
 					var player := event.source;
 					TurnToward( event.source );
 					SetObjProperty ( player , "PriestDemand" , CAST_PROTECT );
+					EraseObjProperty ( player , "PriestPrice" );	// 2026-12-21 (review): any gift will do; an earlier service's price was still held against it
 					Say( "For a small donation left to thine discretion I can grant thee a protection from the Virtues." );
 
 				elseif (event.text["bless"] or event.text["Bless"])
 					var player := event.source;
 					TurnToward( event.source );
 					SetObjProperty ( player , "PriestDemand" , CAST_BLESS );
+					EraseObjProperty ( player , "PriestPrice" );	// 2026-12-21 (review): see "protection"
 					Say( "For a small donation left to thine discretion I can grant thee a minor blessing from the Virtues." );
 
 				elseif (event.text["boost"] or event.text["Boost"])
 					var player := event.source;
 					TurnToward( event.source );
 					SetObjProperty ( player , "PriestDemand" , MAJOR_BLESS );
+					EraseObjProperty ( player , "PriestPrice" );	// 2026-12-21 (review): see "protection"
 					Say( "For a reasonable donation left to thine discretion I can grant thee a major blessing from the Virtues." );
 
 				elseif (event.text["resurrect warrior"])
@@ -262,20 +265,47 @@ while (1)
 							Say("That soul has passed beyond my reach. Thou must find a new companion.");
 						elseif (!YesNo(player, "Resurrect your Warrior for Hire from memory for 10,000 gold?", "Yes", "No", WFH_PROMPT_TIMEOUT))
 							Say("As thou wishest.");
-						elseif (!player.spendgold(10000))
-							Say("Thou dost not have enough gold.");
 						else
-							Say( "By the power of the Virtues, may this soul be brought back to life!" );
-							PerformAction( me , ANIM_CAST_DIR );
-							PlaySoundEffect( me , SFX_SPELL_RESURRECTION);
+							// 2026-12-21 (review): looked up again after the question. A deed, a heart or a second
+							// priest may have given the player a living warrior meanwhile. Nothing can come between
+							// this check and the new warrior being the player's henchman.
+							set_critical(1);
+							var wfhalive := 0;
+							wfhhm := GetObjProperty(player, "henchman");
+							if (wfhhm)
+								if (SystemFindObjectBySerial(wfhhm))
+									wfhalive := 1;
+								endif
+							endif
+							wfhbackup := GetObjProperty(player, "WFHBackup");
+							var wfhpaid := 0;
+							var newwfh := 0;
+							if (wfhbackup and !wfhalive)
+								wfhpaid := player.spendgold(10000);
+								if (wfhpaid)
+									newwfh := CreateNpcFromTemplate("warriorforhire", DEFAULT_LOCATION_NPC_RELOCATION_X, DEFAULT_LOCATION_NPC_RELOCATION_Y, DEFAULT_LOCATION_NPC_RELOCATION_Z, 0, DEFAULT_LOCATION_NPC_RELOCATION_R);
+									if (newwfh)
+										SetObjProperty(newwfh, "master", player.serial);
+										SetObjProperty(player, "henchman", newwfh.serial);
+									endif
+								endif
+							endif
+							set_critical(0);
 
-							var newwfh := CreateNpcFromTemplate("warriorforhire", DEFAULT_LOCATION_NPC_RELOCATION_X, DEFAULT_LOCATION_NPC_RELOCATION_Y, DEFAULT_LOCATION_NPC_RELOCATION_Z, 0, DEFAULT_LOCATION_NPC_RELOCATION_R);
-							if (!newwfh)
+							if (wfhalive)
+								Say("Thou already hast a living companion.");
+							elseif (!wfhbackup)
+								Say("I have no memory of a fallen companion to call back for thee.");
+							elseif (!wfhpaid)
+								Say("Thou dost not have enough gold.");
+							elseif (!newwfh)
 								Say("Something has gone wrong...");
 								CreateItemInBackpack(player, "goldcoin", 10000);
 							else
+								Say( "By the power of the Virtues, may this soul be brought back to life!" );
+								PerformAction( me , ANIM_CAST_DIR );
+								PlaySoundEffect( me , SFX_SPELL_RESURRECTION);
 								newwfh.hidden := 1;
-								SetObjProperty(newwfh, "master", player.serial);
 								sleep(2);
 								SetObjProperty(newwfh, "master", player.serial);
 								// 2026-10-19 (your pick): the same stat loss as a heart revival; was full stats.
@@ -340,7 +370,9 @@ while (1)
 						Say("I know of no lost belongings awaiting thee.");
 					else
 						var wfhentry := wfhentries[1];
-						if (!YesNo(player, "Thy fallen companion's belongings await, recoverable for 20,000 gold. Wilt thou pay?", "Yes", "No", WFH_PROMPT_TIMEOUT))
+						if (WFH_EscrowFeePaid(wfhentry))	// 2026-12-21 (review): the rest of a package paid for earlier
+							HandOverBelongings(player, wfhentry, 0);
+						elseif (!YesNo(player, "Thy fallen companion's belongings await, recoverable for 20,000 gold. Wilt thou pay?", "Yes", "No", WFH_PROMPT_TIMEOUT))
 							if (YesNo(player, "Shall I dispose of them instead?", "Yes", "No", WFH_PROMPT_TIMEOUT))
 								WFH_DestroyEscrowEntry(player, wfhentry);
 								Say("It is done.");
@@ -350,13 +382,7 @@ while (1)
 						elseif (!player.spendgold(20000))
 							Say("Thou dost not have enough gold.");
 						else
-							var wfhmoved := WFH_ClaimEscrowEntry(player, wfhentry);
-							if (wfhmoved)
-								Say("Here are thy companion's belongings.");
-							else
-								Say("Something has gone wrong retrieving thy belongings.");
-								CreateItemInBackpack(player, "goldcoin", 20000);
-							endif
+							HandOverBelongings(player, wfhentry, 20000);
 						endif
 					endif
 				endif
@@ -396,11 +422,11 @@ while (1)
 				var wfh;
 				var sex;
 
-				if (event.item.objtype == UOBJ_GOLD_COIN);
+				// 2026-12-21 (review): one if/elseif; gold used to fall through to the "kind of wanting to give
+				// away such a thing" answer below as well.
+				if (event.item.objtype == UOBJ_GOLD_COIN)
 					CheckWhyHeGave(event.source, event.item);
-				endif
-				
-				if (GetObjProperty(event.item,"Str") and GetObjProperty(event.item,"Name"))
+				elseif (GetObjProperty(event.item,"Str") and GetObjProperty(event.item,"Name"))
 					heart := event.item;
 					resnum := Cint(GetObjProperty(heart,"resnum"));
 					// 2026-10-10: one point of each stat per death so far (was "- (resnum-1)+1", a gain on the first revival).
@@ -434,6 +460,10 @@ while (1)
 						wfh := CreateNpcFromTemplate("warriorforhire", DEFAULT_LOCATION_NPC_RELOCATION_X, DEFAULT_LOCATION_NPC_RELOCATION_Y, DEFAULT_LOCATION_NPC_RELOCATION_Z, 0, DEFAULT_LOCATION_NPC_RELOCATION_R);
 						wfh.hidden := 1;
 						SetObjProperty(wfh, "master", event.source.serial);
+						// 2026-12-21 (review): before the sleep, or a deed or another priest makes a second one in it.
+						if (wfh)
+							SetObjProperty(event.source, "henchman", wfh.serial);
+						endif
 						sleep(2);
 						SetObjProperty(wfh, "master", event.source.serial);
 						SetBaseStrength(wfh, wstr);
@@ -480,6 +510,24 @@ while (1)
 	endif
 endwhile
 
+
+// 2026-12-21 (review): what does not fit in the pack stays in escrow, marked as paid for, and comes out
+// free next time. fee = what was paid just now, handed back when the package is gone.
+function HandOverBelongings( player , wfhentry , fee )
+
+	var wfhmoved := WFH_ClaimEscrowEntry(player, wfhentry);
+	if (WFH_EscrowFeePaid(wfhentry))
+		Say("Thou canst not carry it all. I shall keep the rest; make room and ask me again, it is already paid for.");
+	elseif (wfhmoved)
+		Say("Here are thy companion's belongings.");
+	else
+		Say("Something has gone wrong retrieving thy belongings.");
+		if (fee)
+			CreateItemInBackpack(player, "goldcoin", fee);
+		endif
+	endif
+
+endfunction
 
 function CheckWhyHeGave ( player , donation )
 

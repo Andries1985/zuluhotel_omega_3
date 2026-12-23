@@ -45,6 +45,7 @@ if(!nextSlap || nextSlap < currTime)
   if(Random(5)+1 == 5)
     SlapRandomOpponent();
 	SetObjProperty(me, "#nextSlap", ReadGameClock() + 10);
+	SetObjProperty( me, "#QuickStart", ReadGameClock() );	// 2026-12-21 (review): the setup is done already, a short start will do (ai/setup/modsetup.inc)
 	RestartScript(me);  //Retarget fun
     return;
   endif

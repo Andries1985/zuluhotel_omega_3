@@ -187,6 +187,10 @@ function FillInArrays( who , byref layout , byref data )
 		endif
 		
 		k := k - 1;
+		// 2026-12-22: after the last skill there is nothing left to read, which logged an error every time
+		if( k == 0 )
+			break;
+		endif
 		level := Cint( skill_array[k][1] / 15 );
 		if( level > 8 )
 			if( Cint( skill_array[len(skill_array)][1] ) >= 150 )
@@ -197,34 +201,17 @@ function FillInArrays( who , byref layout , byref data )
 		endif	
 	endwhile
 	
+	// 2026-12-22: with two classes at once, offer the title of the higher one (it was the first in a fixed order)
 	var classe_title;
-	if( GetObjProperty( who , CLASSEID_BARD ) )
-		classe_title := leveltitles[ GetObjProperty( who , CLASSEID_BARD )+3 ] + " " + skilltitles[ 49 ];
-			
-	elseif(	GetObjProperty( who , CLASSEID_CRAFTER ) )
-		classe_title := leveltitles[ GetObjProperty( who , CLASSEID_CRAFTER )+3 ] + " " + skilltitles[ 50 ];
-				
-	elseif( GetObjProperty( who , CLASSEID_MAGE ) )
-		classe_title := leveltitles[ GetObjProperty( who , CLASSEID_MAGE )+3 ] + " " + skilltitles[ 51 ];
-				
-	elseif( GetObjProperty( who , CLASSEID_RANGER ) )
-		classe_title := leveltitles[ GetObjProperty( who , CLASSEID_RANGER )+3 ] + " " + skilltitles[ 52 ];
-				
-	elseif( GetObjProperty( who , CLASSEID_THIEF ) )
-		classe_title := leveltitles[ GetObjProperty( who , CLASSEID_THIEF )+3 ] + " " + skilltitles[ 53 ];
-				
-	elseif( GetObjProperty( who , CLASSEID_WARRIOR ) )
-		classe_title := leveltitles[ GetObjProperty( who , CLASSEID_WARRIOR )+3 ] + " " + skilltitles[ 54 ];
-
-	elseif( GetObjProperty( who , CLASSEID_PALADIN ) )
-		classe_title := leveltitles[ GetObjProperty( who , CLASSEID_PALADIN )+3 ] + " " + skilltitles[ 55 ];
-
-	elseif( GetObjProperty( who , CLASSEID_BLADESINGER ) )
-		classe_title := leveltitles[ GetObjProperty( who , CLASSEID_BLADESINGER )+3 ] + " " + skilltitles[ 56 ];
-
-	elseif( GetObjProperty( who , CLASSEID_MYSTIC_ARCHER ) )
-		classe_title := leveltitles[ GetObjProperty( who , CLASSEID_MYSTIC_ARCHER )+3 ] + " " + skilltitles[ 57 ];
-	endif
+	var classe_level := 0;
+	foreach classeid in GetClasseIds()
+		var held_level := CInt( GetObjProperty( who , classeid ) );
+		var title_index := ClasseTitleIndex( classeid );
+		if( title_index and held_level > classe_level )
+			classe_level := held_level;
+			classe_title := leveltitles[ held_level+3 ] + " " + skilltitles[ title_index ];
+		endif
+	endforeach
 	
 	if( classe_title )
 		FillInData( classe_title , layout , data , done , pagecount , rowcount );
@@ -242,6 +229,25 @@ function FillInArrays( who , byref layout , byref data )
 		FillInData( feud_title , layout , data , done , pagecount , rowcount );
 	endforeach
 	
+endfunction
+
+
+// 2026-12-22: where a class's title stands in skilltitles (include/skilltitles); 0 = it has none (Powerplayer)
+function ClasseTitleIndex( classeid )
+
+	case( classeid )
+		CLASSEID_BARD:			return 49;
+		CLASSEID_CRAFTER:		return 50;
+		CLASSEID_MAGE:			return 51;
+		CLASSEID_RANGER:		return 52;
+		CLASSEID_THIEF:			return 53;
+		CLASSEID_WARRIOR:		return 54;
+		CLASSEID_PALADIN:		return 55;
+		CLASSEID_BLADESINGER:	return 56;
+		CLASSEID_MYSTIC_ARCHER:	return 57;
+		default:				return 0;
+	endcase
+
 endfunction
 
 

@@ -54,6 +54,7 @@ if (!CheckLineOfSight( me, opponent) )
 		endif
 	endif
 	SetObjProperty(me,"lastnolos",opponent.name);
+	SetObjProperty( me, "#QuickStart", ReadGameClock() );	// 2026-12-21 (review): the setup is done already, a short start will do (ai/setup/modsetup.inc)
 	RestartScript(me);
 	return;
 endif
@@ -61,6 +62,7 @@ endif
 var rolled := random (110);
 
 	if ( 100 < rolled)
+		SetObjProperty( me, "#QuickStart", ReadGameClock() );	// 2026-12-21 (review)
 		RestartScript(me);
 		return 0;
 	endif

@@ -940,6 +940,8 @@ function ProcessRitual( mobile, spell_id, item, gate_info )
         // the floor is met: the chosen crystals are spent
         foreach used_crystal in crystals
                 EraseObjProperty( used_crystal, "ManaLevel" );
+                // 2026-12-21 (review): the label kept saying "Charges: N", so an empty crystal could be sold as a full one
+                SetObjProperty( used_crystal, "NameSpec", "Uncharged" );
         endforeach
         if( crystals.size() )
                 SendSysMessage( mobile, "The crystals' stored energy is spent on the ritual." );

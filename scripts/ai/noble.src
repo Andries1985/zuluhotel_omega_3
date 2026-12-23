@@ -18,12 +18,18 @@ program noble()
 	endif
 
 	if (me.name["<random>"])
-		if (me.gender == 0)
+		// 2026-12-19: nobles roll a race (CProp RandomRace on the template); the referee keeps its own look
+		if (GetObjProperty(me, "RandomRace"))
+			TFR_RollRace(me);
+		endif
+		if (TFR_IsGargoyle(me))
+			TFR_Dress(me, "rich");
+		elseif (me.gender == 0)
 			Habille(me, "noblemale");
 		else
 			Habille(me, "noblefemale");
 		endif
-		SetName(me, RandomName(me));
+		SetName(me, TFR_Worded(me, RandomName(me)));
 	endif
 
 	SetObjProperty(me, "serial", me.serial);

@@ -318,6 +318,23 @@ endfunction
 
 function SWMakePrize( who, lord, shrineset, choice )
 	PrintTextAbove( lord, "I will create your items." );
+
+	// 2026-12-21 (review): the set is already taken, so make everything first and play the show after it; a player
+	// who logged out during the 2-7 second show lost what was not made yet.
+	var pieces := 1;
+	case( choice )
+		2:
+			if( shrineset.stygian )
+				SWStygianBag( who );
+			else
+				SWGivePrize( who, shrineset.weapon, shrineset.prizehue );
+			endif
+		3:
+			pieces := SWGiveList( who, shrineset.leather, shrineset.prizehue );
+		4:
+			pieces := SWGiveList( who, shrineset.plate, shrineset.prizehue );
+	endcase
+
 	Sleep( 1 );
 	PerformAction( lord, ANIM_CAST_DIR );
 	PrintTextAbove( lord, shrineset.chant );
@@ -327,30 +344,22 @@ function SWMakePrize( who, lord, shrineset, choice )
 	SendSysMessage( who, "The Ground Begins to Rumble" );
 	PlaySoundEffect( lord, 0x0029 );
 
-	case( choice )
-		2:
-			if( shrineset.stygian )
-				SWStygianBag( who );
-			else
-				SWGivePrize( who, shrineset.weapon, shrineset.prizehue );
-			endif
-		3:
-			PerformAction( lord, ANIM_CAST_DIR );
-			SWGiveList( who, lord, shrineset.leather, shrineset.prizehue );
-		4:
-			PerformAction( lord, ANIM_CAST_DIR );
-			SWGiveList( who, lord, shrineset.plate, shrineset.prizehue );
-	endcase
-endfunction
-
-function SWGiveList( who, lord, objtypes, hue )
-	foreach ot in objtypes
-		if( _ot_iter > 1 )
+	if( choice > 2 )
+		PerformAction( lord, ANIM_CAST_DIR );
+		var i;
+		for( i := 2; i <= pieces; i := i + 1 )
 			PlaySoundEffect( lord, 0x0014 );
 			Sleep( 1 );
-		endif
+		endfor
+	endif
+endfunction
+
+// Returns how many pieces the list holds (the casting show plays one sound for each).
+function SWGiveList( who, objtypes, hue )
+	foreach ot in objtypes
 		SWGivePrize( who, ot, hue );
 	endforeach
+	return objtypes.size();
 endfunction
 
 // Into the backpack, or at the player's feet when it is full.

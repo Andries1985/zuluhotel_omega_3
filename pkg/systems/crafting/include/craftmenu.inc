@@ -412,6 +412,42 @@ function CraftMenu_ForgetStock( byref cache )
 endfunction
 
 
+// 2026-12-21 (review): call after a window was open. Looks the Omega Cache up again and puts it (or none) in
+// every slot's request: the store found when the window opened stayed usable after the player had walked off or
+// lost access to the house.
+function CraftMenu_RefreshAccess( character, byref cache, byref slot1, byref slot2, byref slot3, byref slot4 )
+	CraftMenu_ForgetStock( cache );
+	if( cache.Exists("access") )
+		cache.erase("access");
+	endif
+	var fresh_df := 0;
+	var fresh_house := 0;
+	var access := CraftMenu_GetCachedAccess( character, cache );
+	if( access )
+		fresh_df := access.df;
+		if( access.house )
+			fresh_house := access.house.serial;
+		endif
+	endif
+	if( slot1 )
+		slot1.dataFileHandle := fresh_df;
+		slot1.houseSerial := fresh_house;
+	endif
+	if( slot2 )
+		slot2.dataFileHandle := fresh_df;
+		slot2.houseSerial := fresh_house;
+	endif
+	if( slot3 )
+		slot3.dataFileHandle := fresh_df;
+		slot3.houseSerial := fresh_house;
+	endif
+	if( slot4 )
+		slot4.dataFileHandle := fresh_df;
+		slot4.houseSerial := fresh_house;
+	endif
+endfunction
+
+
 // A request for the option the player has the most of; on a tie the first one
 // wins (see CraftMenu_ResolveFamilyDefault). 0 without options.
 function CraftMenu_BestOptionRequest( character, materialType, options, byref cache )
@@ -1141,6 +1177,18 @@ function CraftMenu_HasEnoughOfSlot( character, materialType, amountNeeded, fixed
 endfunction
 
 
+// 2026-12-21 (review): adds a slot's amount to what the recipe already takes of the same material (family or
+// fixed objtype) and returns the sum. needed = a dictionary kept for one recipe.
+function CraftMenu_AddUpSlot( byref needed, materialType, fixedObjtype, amount )
+	var slot_key := "type:" + CStr( CInt(fixedObjtype) );
+	if( CraftMenu_IsPickableFamily(materialType) )
+		slot_key := "family:" + materialType;
+	endif
+	needed[slot_key] := CInt(needed[slot_key]) + amount;
+	return needed[slot_key];
+endfunction
+
+
 // DescribeSlot only ever resolves the one recipe's own slot (not a loop over
 // many recipes), so it doesn't benefit from memoizing its OWN fixed-material
 // total across calls -- but it's called up to 3x per single detail-gump
@@ -1251,16 +1299,19 @@ endfunction
 // in that skill's own .src via CraftMenu_GetFamilyQualityDifficulty.
 function CraftMenu_CanMakeElement( character, key, cfg, skill_id, appear_at, byref cache, qualityDivider := 0, materialQualityDifficulty := 0, costDivider := 0, costRoundUp := 0 )
 
+	// 2026-12-21 (review): the recipe is looked up once here (it was cfg[key] 20 to 25 times).
+	var element := cfg[key];
+
 	// 2026-12-03: optional per-recipe gate (e.g. Alchemy Plus's mage-only Totem/Elixir).
-	if( cfg[key].RequiresCProp )
-		if( !GetObjProperty( character, cfg[key].RequiresCProp ) )
+	if( element.RequiresCProp )
+		if( !GetObjProperty( character, element.RequiresCProp ) )
 			//CraftMenu_Debug( "REJECT key=" + key + " -- lacks cprop " + cfg[key].RequiresCProp );
 			return 0;
 		endif
 	endif
 
 	var effective_skill := GetEffectiveSkill( character, skill_id );
-	var diff := cfg[key].Skill;
+	var diff := element.Skill;
 	if( qualityDivider > 0 )
 		diff := diff + Cint( materialQualityDifficulty / qualityDivider );
 	endif
@@ -1274,14 +1325,14 @@ function CraftMenu_CanMakeElement( character, key, cfg, skill_id, appear_at, byr
 		return 0;
 	endif
 
-	if( cfg[key].CoSkillid )
-		var co_diff := cfg[key].CoSkill;
+	if( element.CoSkillid )
+		var co_diff := element.CoSkill;
 		if( co_diff < 1 )
 			co_diff := 1;
 		elseif( co_diff > 150 )
 			co_diff := 150;
 		endif
-		if( GetEffectiveSkill( character, CInt(cfg[key].CoSkillid) ) < ( co_diff + appear_at ) )
+		if( GetEffectiveSkill( character, CInt(element.CoSkillid) ) < ( co_diff + appear_at ) )
 			//CraftMenu_Debug( "REJECT key=" + key + " -- CoSkillid " + cfg[key].CoSkillid + " skill " + GetEffectiveSkill(character, CInt(cfg[key].CoSkillid)) + " < needed " + (co_diff + appear_at) );
 			return 0;
 		endif
@@ -1291,29 +1342,36 @@ function CraftMenu_CanMakeElement( character, key, cfg, skill_id, appear_at, byr
 	// caller passed a costDivider), and a 4th slot is checked.
 	// 2026-12-04: then the Power Hour halving, so a recipe affordable at half
 	// cost is listed during a Half-Resources Power Hour.
-	var category := cfg[key].Category;
-	var need1 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( cfg[key].Material, costDivider, costRoundUp ), category );
-	if( !CraftMenu_HasEnoughOfSlot( character, cfg[key].MaterialType, need1, cfg[key].Material1Objtype, cache ) )
+	// 2026-12-21 (review): slots that take the same material are added up (CraftMenu_AddUpSlot), so a
+	// recipe that takes logs twice is only listed when both lots are there.
+	var category := element.Category;
+	var slot_needs := dictionary{};
+	var need1 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( element.Material, costDivider, costRoundUp ), category );
+	if( !CraftMenu_HasEnoughOfSlot( character, element.MaterialType, need1, element.Material1Objtype, cache ) )
 		//CraftMenu_Debug( "REJECT key=" + key + " -- slot1 " + cfg[key].MaterialType + " short of " + need1 );
 		return 0;
 	endif
-	if( cfg[key].Material2Type )
-		var need2 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( cfg[key].Material2, costDivider, costRoundUp ), category );
-		if( !CraftMenu_HasEnoughOfSlot( character, cfg[key].Material2Type, need2, cfg[key].Material2Objtype, cache ) )
+	if( element.Material2Type )
+		CraftMenu_AddUpSlot( slot_needs, element.MaterialType, element.Material1Objtype, need1 );
+		var need2 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( element.Material2, costDivider, costRoundUp ), category );
+		need2 := CraftMenu_AddUpSlot( slot_needs, element.Material2Type, element.Material2Objtype, need2 );
+		if( !CraftMenu_HasEnoughOfSlot( character, element.Material2Type, need2, element.Material2Objtype, cache ) )
 			//CraftMenu_Debug( "REJECT key=" + key + " -- slot2 " + cfg[key].Material2Type + " short of " + need2 );
 			return 0;
 		endif
 	endif
-	if( cfg[key].Material3Type )
-		var need3 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( cfg[key].Material3, costDivider, costRoundUp ), category );
-		if( !CraftMenu_HasEnoughOfSlot( character, cfg[key].Material3Type, need3, cfg[key].Material3Objtype, cache ) )
+	if( element.Material3Type )
+		var need3 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( element.Material3, costDivider, costRoundUp ), category );
+		need3 := CraftMenu_AddUpSlot( slot_needs, element.Material3Type, element.Material3Objtype, need3 );
+		if( !CraftMenu_HasEnoughOfSlot( character, element.Material3Type, need3, element.Material3Objtype, cache ) )
 			//CraftMenu_Debug( "REJECT key=" + key + " -- slot3 " + cfg[key].Material3Type + " short of " + need3 );
 			return 0;
 		endif
 	endif
-	if( cfg[key].Material4Type )
-		var need4 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( cfg[key].Material4, costDivider, costRoundUp ), category );
-		if( !CraftMenu_HasEnoughOfSlot( character, cfg[key].Material4Type, need4, cfg[key].Material4Objtype, cache ) )
+	if( element.Material4Type )
+		var need4 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( element.Material4, costDivider, costRoundUp ), category );
+		need4 := CraftMenu_AddUpSlot( slot_needs, element.Material4Type, element.Material4Objtype, need4 );
+		if( !CraftMenu_HasEnoughOfSlot( character, element.Material4Type, need4, element.Material4Objtype, cache ) )
 			//CraftMenu_Debug( "REJECT key=" + key + " -- slot4 " + cfg[key].Material4Type + " short of " + need4 );
 			return 0;
 		endif
@@ -1447,10 +1505,14 @@ function CraftMenu_ShowCategoryGump( character, cfg, title, skill_id, appear_at,
 		foreach key in all_keys
 			var qualKey := cfg[key].MaterialType;
 			if( qualKey and !quality_by_type.Exists(qualKey) )
-				var defaultReq := CraftMenu_ResolveDefaultSlot( character, qualKey, cfg[key].Material1Objtype, total_cache );
 				var qualDiff := 0;
-				if( defaultReq )
-					qualDiff := CraftMenu_GetFamilyQualityDifficulty( qualKey, CInt(defaultReq.objtype) );
+				// 2026-12-21 (review): only Log and Ingot have a quality table (CraftMenu_GetFamilyQualityDifficulty);
+				// every other type gave 0 after a full backpack walk, so it is no longer resolved here.
+				if( qualKey == "Log" or qualKey == "Ingot" )
+					var defaultReq := CraftMenu_ResolveDefaultSlot( character, qualKey, cfg[key].Material1Objtype, total_cache );
+					if( defaultReq )
+						qualDiff := CraftMenu_GetFamilyQualityDifficulty( qualKey, CInt(defaultReq.objtype) );
+					endif
 				endif
 				quality_by_type[qualKey] := qualDiff;
 			endif
@@ -1694,13 +1756,25 @@ function CraftMenu_ShowCategoryGump( character, cfg, title, skill_id, appear_at,
 			// Stay on the same category/bank -- configuring autoloop isn't a
 			// pick, just a settings tweak mid-browse.
 		else
+			// 2026-12-21 (review): only a button this window really drew counts. A forged reply could pick a
+			// recipe the list hides (RequiresCProp, skill or materials missing).
+			var offered := 0;
 			foreach picked_key in keys
 				if( CInt(picked_key) == btn )
+					offered := 1;
 					craftmenu_last_cat := categories[current_cat_idx];
 					craftmenu_last_page := CInt( (_picked_key_iter - 1) / CRAFTMENU_CATEGORY_PAGE_SIZE );
 					break;
 				endif
 			endforeach
+			foreach offered_opt in extra_options
+				if( CInt(offered_opt.value) == btn )
+					offered := 1;
+				endif
+			endforeach
+			if( !offered )
+				return 0;
+			endif
 			return btn;
 		endif
 
@@ -1808,9 +1882,9 @@ function CraftMenu_PreviewMaterialHue( skill_id, element, made, slot1Request, sl
 			log_hue := CInt(slot1Request.color);
 			if( !log_hue and element.Material2Type )
 				case( made )
-					0x6050: log_hue := 2733;
+					0x6050: log_hue := 3008;
 					0xb201: log_hue := 1152;
-					0x1403: log_hue := 1078;
+					0x1403: log_hue := 3026;
 				endcase
 			endif
 			return log_hue;
@@ -2001,7 +2075,8 @@ function CraftMenu_ShowDetailGump( character, cfg, objtype, skill_id, skill_labe
 		endif
 
 		var result := GFSendGump( character, gump );
-		CraftMenu_ForgetStock( cache ); // 2026-12-16: it may have been open for a while
+		// 2026-12-16: it may have been open for a while. 2026-12-21 (review): so look the cache up again too, not only the stock.
+		CraftMenu_RefreshAccess( character, cache, slot1Request, slot2Request, slot3Request, slot4Request );
 		if( !result )
 			return 0;
 		endif
@@ -2092,15 +2167,29 @@ function CraftMenu_ShowDetailGump( character, cfg, objtype, skill_id, skill_labe
 				cost1 := 1;
 			endif
 
-			var maxCraftable := GetAvailableResource(character, slot1Request).total / cost1;
+			// 2026-12-21 (review): slots that take the same objtype share one stock, so their costs are added up
+			// first (same rule as HasCraftingResources).
+			var unit_costs := dictionary{};
+			AddCraftNeed( unit_costs, slot1Request, cost1 );
 			if( element.Material2Type and cost2 > 0 )
-				maxCraftable := Min( maxCraftable, GetAvailableResource(character, slot2Request).total / cost2 );
+				AddCraftNeed( unit_costs, slot2Request, cost2 );
 			endif
 			if( element.Material3Type and cost3 > 0 )
-				maxCraftable := Min( maxCraftable, GetAvailableResource(character, slot3Request).total / cost3 );
+				AddCraftNeed( unit_costs, slot3Request, cost3 );
 			endif
 			if( element.Material4Type and cost4 > 0 )
-				maxCraftable := Min( maxCraftable, GetAvailableResource(character, slot4Request).total / cost4 );
+				AddCraftNeed( unit_costs, slot4Request, cost4 );
+			endif
+
+			var maxCraftable := GetAvailableResource(character, slot1Request).total / unit_costs[CInt(slot1Request.objtype)];
+			if( element.Material2Type and cost2 > 0 )
+				maxCraftable := Min( maxCraftable, GetAvailableResource(character, slot2Request).total / unit_costs[CInt(slot2Request.objtype)] );
+			endif
+			if( element.Material3Type and cost3 > 0 )
+				maxCraftable := Min( maxCraftable, GetAvailableResource(character, slot3Request).total / unit_costs[CInt(slot3Request.objtype)] );
+			endif
+			if( element.Material4Type and cost4 > 0 )
+				maxCraftable := Min( maxCraftable, GetAvailableResource(character, slot4Request).total / unit_costs[CInt(slot4Request.objtype)] );
 			endif
 			maxCraftable := CInt(maxCraftable);
 
@@ -2117,6 +2206,7 @@ function CraftMenu_ShowDetailGump( character, cfg, objtype, skill_id, skill_labe
 				elseif( qty > maxCraftable )
 					qty := maxCraftable;
 				endif
+				CraftMenu_RefreshAccess( character, cache, slot1Request, slot2Request, slot3Request, slot4Request ); // 2026-12-21 (review): the prompt was open
 
 				return struct{
 					mode         := "bulk",
@@ -2135,6 +2225,7 @@ function CraftMenu_ShowDetailGump( character, cfg, objtype, skill_id, skill_labe
 				mode := "max";
 			elseif( btn == CRAFTMENU_BTN_MAKE_NUMBER )
 				AutoLoop_init( character, maxCraftable );
+				CraftMenu_RefreshAccess( character, cache, slot1Request, slot2Request, slot3Request, slot4Request ); // 2026-12-21 (review): the prompt was open
 				mode := "number";
 			else
 				AutoLoop_initFixed( character, 1 );

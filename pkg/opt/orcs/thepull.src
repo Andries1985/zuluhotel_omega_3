@@ -1,0 +1,78 @@
+// thepull.src -- the Lodestone Wyrm's pull (2026-12-22, Dragonkin designer; dragonabilities.inc, word thepull). Everyone within 10 tiles in metal armour is pulled 3 tiles to him, the
+// others are thrown 3 tiles away; whoever was pulled and ends beside him is bitten, lo-hi. Ten seconds later the other way round.
+// parms: array{ the Wyrm, lo, hi }
+
+use uo;
+use os;
+use math;
+
+include "include/orchurt";
+include "include/itemutil";
+include ":orcs:include/strikes";
+
+program thepull( parms )
+
+	var pu_by := parms[1], pu_turn;
+	for( pu_turn := 0; pu_turn <= 1; pu_turn := pu_turn + 1 )
+		if( !StrikeAlive( pu_by ) )
+			return 0;
+		endif
+		if( pu_turn )
+			PrintTextAbove( pu_by, "*" + pu_by.name + " turns the pull round: metal away, all else to him!*" );
+		else
+			PrintTextAbove( pu_by, "*" + pu_by.name + " begins to hum. Metal to him, all else away!*" );
+		endif
+		PlaySoundEffect( pu_by, 0x01ED );
+		Sleep( 2 );
+		if( !StrikeAlive( pu_by ) )
+			return 0;
+		endif
+		PlaySoundEffect( pu_by, 0x0234 );
+		foreach pu_mob in OrcReached( pu_by.x, pu_by.y, pu_by.z, 10, pu_by.realm )
+			if( !pu_mob.isA( POLCLASS_NPC ) )
+				if( WearsMetal( pu_mob ) != pu_turn )
+					PullTo( pu_by, pu_mob );
+					if( Distance( pu_by, pu_mob ) <= 1 )
+						PlaySoundEffect( pu_mob, 0x0133 );
+						OrcHurt( pu_mob, pu_by, parms[2], parms[3] );
+					endif
+				else
+					OrcPush( pu_mob, pu_by.x, pu_by.y, 3 );
+				endif
+			endif
+		endforeach
+		if( !pu_turn )
+			Sleep( 8 );
+		endif
+	endfor
+	return 1;
+
+endprogram
+
+function WearsMetal( pu_who )
+
+	foreach pu_item in ListEquippedItems( pu_who )
+		if( pu_item.isA( POLCLASS_ARMOR ) )
+			if( IsMetalEquipment( pu_item ) )
+				return 1;
+			endif
+		endif
+	endforeach
+	return 0;
+
+endfunction
+
+function PullTo( pu_by, pu_who )
+
+	var pu_n;
+	for( pu_n := 1; pu_n <= 3; pu_n := pu_n + 1 )
+		if( Distance( pu_by, pu_who ) <= 1 )
+			break;
+		endif
+		if( !MoveObjectToLocation( pu_who, pu_who.x + OrcSign( pu_by.x - pu_who.x ), pu_who.y + OrcSign( pu_by.y - pu_who.y ), pu_who.z, pu_who.realm ) )
+			break;
+		endif
+	endfor
+	return 1;
+
+endfunction

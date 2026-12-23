@@ -258,7 +258,10 @@ function CraftLogRecipe( character, what, element, logRequest, reagentRequest )
 				var excep_ch := 10;
 
 				theitem.quality := logs_qual;
-				itemname := logs_name + " " + itemname;
+				// 2026-12-22: plain logs have no name and left a space in front (" Bow")
+				if( logs_name )
+					itemname := logs_name + " " + itemname;
+				endif
 
 				var crafter := GetObjProperty( character, CLASSEID_CRAFTER );
 				if( crafter )
@@ -306,15 +309,18 @@ function CraftLogRecipe( character, what, element, logRequest, reagentRequest )
 				theitem.color := logs_color;
 				if( reagentRequest and theitem.color == 0 )
 					if( what == 0x6050 )
-						theitem.color := 2733;
+						theitem.color := 3008;
 					elseif( what == 0xb201 )
 						theitem.color := 1152;
 					elseif( what == 0x1403 )
-						theitem.color := 1078;
+						theitem.color := 3026;
 					endif
 				endif
 				theitem.hp := theitem.maxhp;
 				SetObjProperty( theitem, "BaseName", itemname );
+				// 2026-12-21 (review): the wood it is made of, as the other crafts record it;
+				// bulk orders that ask for a material read it.
+				SetObjProperty( theitem, "CraftedWith", CInt(logRequest.objtype) );
 				SetName( theitem, itemname );
 			endif
 
@@ -506,7 +512,9 @@ function CraftLogBulk( character, what, element, logRequest, reagentRequest, qty
 		bulk_desc.Color := logs_color;
 		var theitem := CreateItemInBackpack( character, bulk_desc, qty );
 		if( theitem )
-			itemname := logs_name + " " + itemname;
+			if( logs_name )
+				itemname := logs_name + " " + itemname;
+			endif
 			theitem.hp := theitem.maxhp;
 			SetObjProperty( theitem, "BaseName", itemname );
 			SetName( theitem, itemname );

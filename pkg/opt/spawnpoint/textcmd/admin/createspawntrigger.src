@@ -18,16 +18,16 @@ program createspawntrigger(who, input)
 		SendSysmessage( who, "Select Spawnpoint to add a trigger" );
 		spawnpoint := Target(who, TGTOPT_CHECK_LOS);
 		if(!spawnpoint)
-			SendSysMessage( who, "Cancelled", FONT_NORMAL, 2595);
+			SendSysMessage( who, "Cancelled", FONT_NORMAL, 4372);
 			return 0;
 		elseif(spawnpoint.objtype != 0xa300)
-			SendSysMessage( who, "That's not a Spawnpoint", FONT_NORMAL, 2595);
+			SendSysMessage( who, "That's not a Spawnpoint", FONT_NORMAL, 4372);
 			return 0;
 		endif
 	else
 		spawnpoint := SystemFindObjectBySerial(Cint(input));
 		if(spawnpoint.objtype != 0xa300)
-			SendSysMessage( who, "That's not a Spawnpoint .createspawntrigger ([serial])", FONT_NORMAL, 2595);
+			SendSysMessage( who, "That's not a Spawnpoint .createspawntrigger ([serial])", FONT_NORMAL, 4372);
 			return 0;
 		endif
 	endif
@@ -39,7 +39,7 @@ program createspawntrigger(who, input)
 			endforeach
 			EraseObjProperty(spawnpoint, "TriggerArea");
 		elseif(!YesNo(who, "Append to current area?"))
-			SendSysMessage( who, "Cancelled area adition.", FONT_NORMAL, 2595);
+			SendSysMessage( who, "Cancelled area adition.", FONT_NORMAL, 4372);
 			return 0;
 		endif
 	else
@@ -57,7 +57,7 @@ program createspawntrigger(who, input)
 		if(coordStructOne)
 			temptile1 := CreateItemAtLocation( coordStructOne.x , coordStructOne.y , coordStructOne.Z, "SpawnTrigger" , 1, who.realm );
 		else
-			SendSysMessage( who, "Missing first coordinate. Aborting.", FONT_NORMAL, 2595);
+			SendSysMessage( who, "Missing first coordinate. Aborting.", FONT_NORMAL, 4372);
 			return 0;
 		endif
 
@@ -66,7 +66,7 @@ program createspawntrigger(who, input)
 		var temptile2;
 		if(!coordStructTwo)
 			Destroyitem(temptile1);
-			SendSysMessage( who, "Missing second coordinate. Aborting.", FONT_NORMAL, 2595);
+			SendSysMessage( who, "Missing second coordinate. Aborting.", FONT_NORMAL, 4372);
 			return 0;
 		endif
 		
@@ -75,7 +75,7 @@ program createspawntrigger(who, input)
 		var tileZ := coordStructOne.z;
 		
 		if(( tileZ < -127) || (tileZ > 128 ))
-			SendSysmessage( who, "Z is out of bounds. Aborting.", FONT_NORMAL, 2595);
+			SendSysmessage( who, "Z is out of bounds. Aborting.", FONT_NORMAL, 4372);
 			return 0;
 		endif
 		

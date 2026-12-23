@@ -112,6 +112,17 @@ function FindSalvageSkill( item )
 		return 0;
 	endif
 
+	// 2026-12-22: ingots, hides and logs are in the same cfgs (they carry a Difficulty). They
+	// were counted as items that couldn't be salvaged.
+	foreach raw_cfg in ( array{ blacksmithy_cfg, tailor_cfg, carpentry_cfg } )
+		var raw_elem := raw_cfg[item.objtype];
+		if( raw_elem )
+			if( GetConfigString( raw_elem, "Difficulty" ) )
+				return 0;
+			endif
+		endif
+	endforeach
+
 	if( blacksmithy_cfg[item.objtype] )
 		return struct{ cfg := blacksmithy_cfg, skillid := SKILLID_BLACKSMITHY };
 	elseif( tailor_cfg[item.objtype] )
@@ -153,7 +164,11 @@ function SalvageAll( character, protect )
 
 	AutoLoop_init( character );
 	var i := 0;
-	while( AutoLoop_more() and (i < candidates.Size()) and !character.dead )
+	// 2026-12-22: stops with the last item. It waited for one more and then said "Looping aborted."
+	while( i < candidates.Size() and !character.dead )
+		if( !AutoLoop_more() )
+			break;
+		endif
 		i := i + 1;
 		var entry := candidates[i];
 		var outcome := DoSalvageOne( character, entry.item, entry.cfg, entry.skillid );
@@ -163,11 +178,14 @@ function SalvageAll( character, protect )
 			skipped := skipped + 1;
 		endif
 	endwhile
+	if( i >= candidates.Size() )
+		AL_remain := -1;
+	endif
 	AutoLoop_finish();
 
 	SendSysmessage( character, "Salvage complete: " + salvaged + " item(s) processed." );
 	if( skipped )
-		SendSysmessage( character, skipped + " item(s) couldn't be identified and were left alone." );
+		SendSysmessage( character, skipped + " item(s) couldn't be salvaged and were left alone." ); // 2026-12-21 (review): also counts items that left the backpack
 	endif
 
 endfunction
@@ -218,12 +236,19 @@ function SalvageAllOfType( character, protect )
 
 	AutoLoop_init( character );
 	var i := 0;
-	while( AutoLoop_more() and (i < candidates.Size()) and !character.dead )
+	// 2026-12-22: stops with the last item. It waited for one more and then said "Looping aborted."
+	while( i < candidates.Size() and !character.dead )
+		if( !AutoLoop_more() )
+			break;
+		endif
 		i := i + 1;
 		if( DoSalvageOne( character, candidates[i], match.cfg, match.skillid ) )
 			salvaged := salvaged + 1;
 		endif
 	endwhile
+	if( i >= candidates.Size() )
+		AL_remain := -1;
+	endif
 	AutoLoop_finish();
 
 	SendSysmessage( character, "Salvage complete: " + salvaged + " item(s) processed." );
@@ -241,6 +266,15 @@ endfunction
 // rather than guessing).
 function DoSalvageOne( character, item, cfg, skillid )
 
+	// 2026-12-21 (review): the list was made before the "How many loops?" prompt, so the item may have been
+	// traded, dropped or put on since. Reserving it keeps it where it is until this one is done.
+	if( !IsInOwnPack( character, item ) or GetObjProperty( item, "ownerserial" ) )
+		return 0;
+	endif
+	if( !ReserveItem( item ) )
+		return 0;
+	endif
+
 	var element := FindConfigElem( cfg, item.objtype );
 	if( !element )
 		return 0;
@@ -251,7 +285,13 @@ function DoSalvageOne( character, item, cfg, skillid )
 		return 0;
 	endif
 
-	var rawdiff := cfg[rawtype].Difficulty;
+	// 2026-12-21 (review): bows record their wood now; the woods are listed in carpentry.cfg
+	var raw_cfg := cfg;
+	if( skillid == SKILLID_BOWCRAFT )
+		raw_cfg := carpentry_cfg;
+	endif
+
+	var rawdiff := raw_cfg[rawtype].Difficulty;
 	var skill := SALVAGE_BASE_SKILL + Cint( rawdiff / SALVAGE_DIVIDER );
 
 	var giveback := GetEffectiveSkill( character, skillid ) - rawdiff;
@@ -264,6 +304,12 @@ function DoSalvageOne( character, item, cfg, skillid )
 	Sleep(1);
 	PlaySoundEffect( character, SALVAGE_SOUND_2 );
 
+	// 2026-12-21 (review): once more after the pause
+	if( !IsInOwnPack( character, item ) )
+		return 0;
+	endif
+	var item_desc := item.desc;
+
 	if( CheckSkill( character, skillid, skill, 0 ) )
 		if( giveback > 95 )
 			giveback := 95;
@@ -274,16 +320,19 @@ function DoSalvageOne( character, item, cfg, skillid )
 			giveback := 1;
 		endif
 
-		var newitem := CreateItemInBackpack( character, rawtype, giveback );
-		if( newitem )
-			SendSysmessage( character, "You salvage " + item.desc + " into " + giveback + " " + cfg[rawtype].Name + "." );
-			DestroyItem( item );
-			return 1;
+		// 2026-12-21 (review): the item goes first, then the materials are made
+		if( !DestroyItem( item ) )
+			return 0;
 		endif
-		return 0;
+		if( CreateInPackOrAtFeet( character, rawtype, giveback ) )
+			SendSysmessage( character, "You salvage " + item_desc + " into " + giveback + " " + raw_cfg[rawtype].Name + "." );
+		endif
+		return 1;
 	else
-		SendSysmessage( character, "You fail to salvage " + item.desc + " and destroy it." );
-		DestroyItem( item );
+		if( !DestroyItem( item ) )
+			return 0;
+		endif
+		SendSysmessage( character, "You fail to salvage " + item_desc + " and destroy it." );
 		return 1;
 	endif
 

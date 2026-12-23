@@ -21,7 +21,7 @@ var stamina, diff, skills, element, instrument, musicianship, name;
 const DRAGONSKIN_STAMINA_EACH := 20;
 
 const GFX_EFFECT := 14186;
-const GFX_COLOUR :=  1300;
+const GFX_COLOUR :=  3124;
 const SOUND_EFFECT := 0x232;
 
 program Dragon_Skin(parms)

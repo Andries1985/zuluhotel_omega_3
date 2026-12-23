@@ -12,7 +12,7 @@ use basic;
 include "../pkg/opt/rituals/include/chantbook";
 
 const RITUAL_KIT_BAG := 0x0E76;
-const RITUAL_KIT_COLOR := 2173; // the ritual robe's colour (0xBA29 in config/itemdesc.cfg)
+const RITUAL_KIT_COLOR := 3033; // the ritual robe's colour (0xBA29 in config/itemdesc.cfg)
 const RITUAL_KIT_CRYSTAL_CHARGE := 625;
 
 program textcmd_ritualbag( who )

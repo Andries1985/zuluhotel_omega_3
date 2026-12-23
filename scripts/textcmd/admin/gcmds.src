@@ -181,6 +181,10 @@ function grantCommands(who, data, commandList, me, time := 30)
 				".openpack":
 					sendMSG(who, me, wCommand, time);
 					break;
+				// 2026-12-21 (review): was offered in the menu but had no branch here
+				".mazegate":
+					sendMSG(who, me, wCommand, time);
+					break;
 				"bomberman":
 					sendMSG(who, me, wCommand, time);
 					break;
@@ -188,7 +192,8 @@ function grantCommands(who, data, commandList, me, time := 30)
 					sendMSG(who, me, wCommand, time);
 					break;
 				Default:
-					SendSysMessage(who, "Something went wrong, call Dreams now at +4676 062 95 30!");
+					// 2026-12-21 (review): told the other staff member to call a phone number
+					SendSysMessage(me, wCommand+" could not be granted.");
 					break;
 			endcase
 		endif

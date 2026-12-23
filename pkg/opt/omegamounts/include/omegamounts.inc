@@ -45,7 +45,7 @@ const OM_TYPES_CFG          := ":omegamounts:mounttypes";
 const OM_DYES_CFG           := ":omegamounts:mountdyes";
 const OM_HUENAMES_CFG       := ":omegamounts:huenames";
 const OM_RARITY_DATAFILE    := ":omegamounts:dyerarity";	// .mountdyerarity labels
-const OM_MAX_HUE            := 3000;
+const OM_MAX_HUE            := 5997;	// 2026-12-22: the last hue in hues.mul (was 3000)
 
 const OM_OBJ_WHISTLE        := 0x4000C0;
 const OM_OBJ_DYE_COMMON     := 0x4000C1;
@@ -809,7 +809,7 @@ endfunction
 
 // The hues of one DyeTier block in mountdyes.cfg (plain "Hue <n>" lines,
 // written by pythonscripts/_export_mountdye_tiers.py). Returns an array of
-// ints. GetConfigIntArray is read natively, so a 3,000-line tier is cheap.
+// ints. GetConfigIntArray is read natively, so a long tier is cheap.
 function OM_TierHues( tier )
 	var cfg := ReadConfigFile( OM_DYES_CFG );
 	if( !cfg )
@@ -859,12 +859,16 @@ function OM_OpenRarityElem()
 endfunction
 
 // hue -> code for every labelled hue that isn't Common.
+// 2026-12-22: with nothing saved yet the labels start as mountdyes.cfg has them,
+// so an export after the first change keeps the tiers.
 function OM_LoadRarityLabels()
 	var labels := dictionary{};
+	var saved := 0;
 	var elem := OM_OpenRarityElem();
 	if( elem )
 		var pairs := elem.GetProp( "Pairs" );
 		if( pairs )
+			saved := 1;
 			var pair_idx;
 			for( pair_idx := 1; pair_idx < pairs.size(); pair_idx := pair_idx + 2 )
 				labels[CInt(pairs[pair_idx])] := CInt( pairs[pair_idx + 1] );
@@ -872,6 +876,17 @@ function OM_LoadRarityLabels()
 		endif
 	endif
 	UnloadDataFile( OM_RARITY_DATAFILE );
+	if( !saved )
+		var tiers := OM_ConfiguredTiers();
+		var hue;
+		for( hue := 1; hue <= OM_MAX_HUE; hue := hue + 1 )
+			if( !tiers.Exists(hue) )
+				labels[hue] := 0;
+			elseif( tiers[hue] != 1 )
+				labels[hue] := tiers[hue];
+			endif
+		endfor
+	endif
 	return labels;
 endfunction
 

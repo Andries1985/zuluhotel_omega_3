@@ -86,7 +86,11 @@ endprogram
 
 function DressMe(me)
 	if( me.name["<random>"] )
-		SetName ( me , RandomName( me ) );
+		// 2026-12-19: town people roll a race (CProp RandomRace on the template); dressme gives gargoyles gargish clothes
+		if( GetObjProperty( me, "RandomRace" ) )
+			TFR_RollRace( me );
+		endif
+		SetName ( me , TFR_Worded( me, RandomName( me ) ) );
 	endif
 
 	var style := Random(5);

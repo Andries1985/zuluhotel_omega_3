@@ -32,6 +32,7 @@ var used_arrows;
 var used_bolts;
 
 include "include/client";
+include "include/attributes";	// 2026-12-21 (review): GetEffectiveSkill
 
 program training_archery( who , butte )
 
@@ -61,7 +62,8 @@ program training_archery( who , butte )
 	var panim;
         var effect;
 
-	var skillid := who.weapon.skillid;
+	// 2026-12-22: weapons have no skillid member, so every bow was refused.
+	var skillid := GetSkillIdByAttributeId( who.weapon.attribute );
 
 	if( skillid == SKILLID_ARCHERY )
 		var itemtype := GetObjType( who.weapon );
@@ -111,6 +113,12 @@ endfunction
 	
 
 function theshot ( who, panim, butte , effect )
+	// 2026-12-21 (review): the same limit as the training dummies (dummy.src); no ammunition is used up
+	if( GetEffectiveSkill( who , SKILLID_ARCHERY ) >= 25.0 )
+		SendSysMessage( who, "You cannot learn any more from simply shooting at a butte." );
+		return;
+	endif
+
 	if( CheckSkill( who , SKILLID_ARCHERY , 10 , 200 ) )
 		PerformAction( who, panim );
                 sleep(1);

@@ -8,6 +8,7 @@ include "include/classes";
 include "include/attributes";
 include "include/objtype";
 include "../pkg/opt/karmafame/karmafame";
+include "include/racebody";	// 2026-12-19 (review): RB_FamilyOfBody, elf and gargoyle townsfolk
 
 const Minutes:=1; // You can beg only after this time
 
@@ -17,7 +18,7 @@ program begging ( character )
 	var defbegging := get_default_points(SKILLID_BEGGING);
 	var account := who.acctname;
 
-	if(!who.isa(POLCLASS_NPC) or (who.graphic!=0x191 and who.graphic!=0x190))
+	if(!who.isa(POLCLASS_NPC) or RB_FamilyOfBody(who.graphic) == "")	// 2026-12-19 (review): was human bodies only (0x190/0x191)
 		SendSysMessage(character, "You must target an NPC!");
 		return;
 	endif
@@ -65,7 +66,7 @@ program begging ( character )
 		endif
 		
 		performaction( character, ANIM_BOW);
-		if (who.graphic==0x191)
+		if (who.gender == 1)	// 2026-12-19 (review): was graphic 0x191
 			PrintTextAbovePrivate( character,"Sorry... Lady!", character);
 		else
 			PrintTextAbovePrivate( character,"Sorry... Sir!", character);
@@ -116,7 +117,7 @@ program begging ( character )
 		
 		if (CheckSkill(character,SKILLID_BEGGING, -1, defbegging))
 
-			if (character.graphic==0x191)
+			if (character.gender == 1)	// 2026-12-19 (review): was graphic 0x191
 				PrintTextAbovePrivate(who , "Ohh! Poor woman!",character);
 			else
 				PrintTextAbovePrivate(who , "Ohh! Poor man!",character);
@@ -147,18 +148,23 @@ program begging ( character )
 			var currency_name;
 			var coin_amount;
 
+			// 2026-12-22: coins are 10 to 1 now: copper was money * 4, silver money * 2 (same value as before)
 			if( coin_roll < 30 )
 				currency_type := UOBJ_COPPER_COIN;
 				currency_name := "copper";
-				coin_amount := money * 4;
+				coin_amount := CInt( money * 4 / 100 );
 			elseif( coin_roll < 60 )
 				currency_type := UOBJ_SILVER_COIN;
 				currency_name := "silver";
-				coin_amount := money * 2;
+				coin_amount := CInt( money * 2 / 10 );
 			else
 				currency_type := UOBJ_GOLD_COIN;
 				currency_name := "gold";
 				coin_amount := money;
+			endif
+
+			if( coin_amount < 1 )
+				coin_amount := 1;
 			endif
 
 			CreateItemInBackpack(character, currency_type, coin_amount);

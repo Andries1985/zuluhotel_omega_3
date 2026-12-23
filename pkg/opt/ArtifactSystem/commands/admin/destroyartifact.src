@@ -8,9 +8,9 @@ program textcmd_destroyunique( who )
   var item := Target( who );
 
   if (!item)
-    SendSysMessage( who, "Canceled", FONT_NORMAL,	2595 );
+    SendSysMessage( who, "Canceled", FONT_NORMAL,	4372 );
   elseif(!item.isa(POLCLASS_ITEM))
-    SendSysMessage( who, "You can only destroy items", FONT_NORMAL,	2595 );
+    SendSysMessage( who, "You can only destroy items", FONT_NORMAL,	4372 );
   else
     EraseObjProperty( item, "Artifact" );
     DestroyItem( item);

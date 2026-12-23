@@ -127,3 +127,31 @@ function CanStack(item1, item2)
 
 	return 1;
 endfunction
+
+// 2026-12-21 (review): moves `amount` from one stack onto another for .move, .movebag and .movebankcoin.
+// Both stacks are reserved first and released again after, so a stack another script holds (a bandage
+// waiting for its target) is refused instead of copied. Returns 1 when moved, 0 when nothing changed.
+function MergeStackAmount(item, carrier, amount)
+	if(!ReserveItem(item))
+		return 0;
+	endif
+	if(!ReserveItem(carrier))
+		ReleaseItem(item);
+		return 0;
+	endif
+
+	var merged := 0;
+	if(item.amount >= amount)
+		if(AddAmount(carrier, amount))
+			if(SubtractAmount(item, amount))
+				merged := 1;
+			else
+				SubtractAmount(carrier, amount);
+			endif
+		endif
+	endif
+
+	ReleaseItem(item);
+	ReleaseItem(carrier);
+	return merged;
+endfunction

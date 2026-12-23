@@ -91,10 +91,10 @@ function SummonWithPortal()
 		"glutton",           "chiefparoxysmus",  "worldtree",
 		"monstrousgrizzle",  "spiderlord",        "remorhaz",
 		"wizardfrog",        "kraken",            "vrykollakas",
-		"blueslaad",         "hulk",              "thor",
-		"loke",              "scourgegladiator",  "scourgecommander",
-		"titanwarmaster",    "worldpillar",	// 2026-12-09: hyperion + buran deleted, merged into worldpillar
-		"summonboss",        "balrongeneral",      "dreadhorn",
+		"blueslaad",         "hydrael",           "aeolon",	// 2026-12-19: the giant super bosses take the places of the deleted
+		"laststormcrown",    "ignarr",		// hulk, thor, loke, scourgegladiator, scourgecommander and titanwarmaster
+		"worldpillar",	// 2026-12-09: hyperion + buran deleted, merged into worldpillar
+		"summonboss",        "abyssalinfernal",    "dreadhorn",
 		"ladymelisande",     "darkfather",         "tiamat",
 		"scourgewyrm",       "dragonqueen",        "dragonking",
 		"ancientwyrm",       "archangel",          "nemesis",
@@ -165,11 +165,12 @@ function SummonWithPortal()
 	until ( moved or attempts >= len( offsets ) );
 
 	// --- Offload delayed summon + portal cleanup to detached scripts ---
+	// 2026-12-22: "::misc" is scripts/misc; without the colons it looked in this package and started nothing
 	if ( portal )
 		SetObjProperty( portal, "SoulWhispererPortal", 1 );
-		start_script( "misc/deleter", { portal, 60 } );
+		start_script( "::misc/deleter", { portal, 60 } );
 	endif
-	start_script( "misc/soulwhispererportal", { portal, bossTemplate, startX, startY, me.z, me.realm, summonColor } );
+	start_script( "::misc/soulwhispererportal", { portal, bossTemplate, startX, startY, me.z, me.realm, summonColor } );
 
 endfunction
 
@@ -500,6 +501,7 @@ function CloseDistance( opponent )
 				var choice := Random( 4 ) + 1;
 				if ( choice == 1 )
 					EraseObjProperty( me, "lastnolos" );
+					SetObjProperty( me, "#QuickStart", ReadGameClock() );	// 2026-12-21 (review): the setup is done already, a short start will do (ai/setup/modsetup.inc)
 					RestartScript( me );
 				elseif ( choice == 2 )
 					runaround := 0;

@@ -33,7 +33,10 @@ program voidscript(attacker, defender, weapon, armor, basedamage, rawdamage)
 		drainer := attacker;
 	endif
 	
-	if(GetObjProperty(defender, "InSafeArea"))
+	if( !attacker || !defender )	// 2026-12-22: one of them died in this swing, nothing to drain or to give it to
+		return 0;
+	endif
+	if( GetObjProperty(defender, "InSafeArea") || IsPvPBlockedByArea( attacker, defender ) )	// 2026-12-22: No-PK areas and pets too
 		return 0;
 	endif
 	var amount := rawdamage/2;

@@ -1,0 +1,58 @@
+// chequepay.src -- 2026-12-23: gold cheques at the house vendors. The server only counts coins when a player presses
+// Accept in a shop window, so this looks at that click (packet 0x3B) first and changes as much of the cheques into
+// coins as the purchase is short. Returning 0 hands the click on to the server, which takes the coins as always.
+use uo;
+use os;
+use basic;
+
+include ":currency:cheque";
+
+const BUY_OFF_VENDOR	:= 3;
+const BUY_OFF_STATUS	:= 7;
+const BUY_OFF_ITEMS	:= 8;
+const BUY_ITEM_SIZE	:= 7;	// layer 1, serial 4, amount 2
+
+program install_cheque_pay()
+	Print("Packet Hook -> Cheques at the house vendors");
+	return 1;
+endprogram
+
+exported function HookBuyRequest(who, byref packet)
+	if (!packet.GetInt8(BUY_OFF_STATUS))
+		return 0; // closed without buying
+	endif
+	var vendor := SystemFindObjectBySerial(packet.GetInt32(BUY_OFF_VENDOR));
+	if (!vendor)
+		return 0;
+	endif
+	var merchant_type := Lower(CStr(GetObjProperty(vendor, "MerchantType")));
+	if (merchant_type != "architect" && merchant_type != "masterbuilder" && merchant_type != "grandsurveyor")
+		return 0;
+	endif
+
+	var cost := 0.0;
+	var offset := BUY_OFF_ITEMS;
+	var packet_size := packet.GetSize();
+	while (offset + BUY_ITEM_SIZE <= packet_size)
+		var item := SystemFindObjectBySerial(packet.GetInt32(offset + 1));
+		if (item)
+			cost := cost + CDbl(item.sellprice) * packet.GetInt16(offset + 5);
+		endif
+		offset := offset + BUY_ITEM_SIZE;
+	endwhile
+	// The server refuses anything over this itself.
+	if (cost > 2147483647.0)
+		return 0;
+	endif
+
+	var short_by := CInt(cost) - who.gold;
+	if (short_by <= 0)
+		return 0;
+	endif
+	if (GoldCheque_ToCoins(who, short_by))
+		SendSysMessage(who, CStr(short_by) + " gold was paid from your cheques.", color := 66);
+	else
+		SendSysMessage(who, "That costs " + CInt(cost) + " gold. The coins and gold cheques in your backpack don't cover it.", color := 33);
+	endif
+	return 0;
+endfunction

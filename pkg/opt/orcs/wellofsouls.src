@@ -1,0 +1,77 @@
+// wellofsouls.src -- Horance the Liche's Well of Souls (2026-12-21, Undead designer; undeadabilities.inc, word wellofsouls). The Well
+// glows 3 tiles from where he stood for 5 seconds. Two blows close it (2026-12-22, was: a player standing on it); if not, every player within r of
+// Horance loses pct% of their health and he heals by all it took. parms: array{ Horance, x, y, z, realm, r, pct }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include "include/attributes";
+include ":orcs:include/strikes";
+
+program wellofsouls( parms )
+
+	var ws_by := parms[1], ws_x := CInt( parms[2] ), ws_y := CInt( parms[3] ), ws_z := CInt( parms[4] ), ws_realm := parms[5];
+	var ws_range := CInt( parms[6] ), ws_pct := CInt( parms[7] );
+	// 2026-12-21 (review): the Well opens 3 tiles from Horance, not under him: whoever fought at his side stood on it every time
+	var ws_spot := WellOfSoulsSpot( ws_x, ws_y, ws_z, ws_realm );
+	ws_x := ws_spot[1];
+	ws_y := ws_spot[2];
+	ws_z := ws_spot[3];
+	if( !ws_by )
+		return 0;
+	endif
+	var ws_n, ws_well := StrikeThing( ws_by, "the Well of Souls", 0x1B71, 1109, ws_x, ws_y, ws_z, 10 );
+	for( ws_n := 1; ws_n <= 20; ws_n := ws_n + 1 )
+		if( ws_n % 4 == 1 )
+			PlayStationaryEffect( ws_x, ws_y, ws_z, 0x3789, 10, 30, 0, ws_realm );
+		endif
+		Sleepms( 250 );
+		if( !StrikeAlive( ws_by ) )
+			return StrikeGone( array{ ws_well } );
+		endif
+		if( ws_well )
+			if( StrikeBlows( ws_well ) >= 2 )
+				DestroyItem( ws_well );
+				PrintTextAbove( ws_by, "*the Well of Souls closes*" );
+				PlaySoundEffect( ws_by, 0x01F9 );
+				return 1;
+			endif
+		endif
+	endfor
+	StrikeGone( array{ ws_well } );
+	var ws_took := 0;
+	foreach ws_mob in OrcReached( ws_by.x, ws_by.y, ws_by.z, ws_range, ws_by.realm, 0, 0 )
+		var ws_amount := CInt( GetMaxHp( ws_mob ) * ws_pct / 100 );
+		if( ws_amount > 0 )
+			PlayMovingEffect( ws_mob, ws_by, 0x3728, 7, 0, 1 );
+			ApplyRawDamage( ws_mob, ws_amount );
+			ws_took := ws_took + ws_amount;
+		endif
+	endforeach
+	if( ws_took )
+		PrintTextAbove( ws_by, "*the Well of Souls drinks*" );
+		HealDamage( ws_by, ws_took );
+	endif
+	return 1;
+
+endprogram
+
+// a walkable spot 3 tiles from where Horance stood, in a random direction he can see; his own spot if there is none
+function WellOfSoulsSpot( wo_x, wo_y, wo_z, wo_realm )
+
+	var wo_dirs := array{ array{ 3, 0 }, array{ -3, 0 }, array{ 0, 3 }, array{ 0, -3 }, array{ 2, 2 }, array{ -2, 2 }, array{ 2, -2 }, array{ -2, -2 } };
+	var wo_first := RandomInt( wo_dirs.size() );
+	var wo_i;
+	for( wo_i := 0; wo_i < wo_dirs.size(); wo_i := wo_i + 1 )
+		var wo_d := wo_dirs[( ( wo_first + wo_i ) % wo_dirs.size() ) + 1];
+		var wo_info := GetStandingHeight( wo_x + wo_d[1], wo_y + wo_d[2], wo_z, wo_realm );
+		if( wo_info )
+			if( CheckLosBetween( wo_x, wo_y, wo_z, wo_x + wo_d[1], wo_y + wo_d[2], wo_info.z, wo_realm ) )
+				return array{ wo_x + wo_d[1], wo_y + wo_d[2], wo_info.z };
+			endif
+		endif
+	endfor
+	return array{ wo_x, wo_y, wo_z };
+
+endfunction

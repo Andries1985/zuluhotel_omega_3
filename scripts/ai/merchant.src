@@ -54,6 +54,7 @@ include ":containers:storageAreas";
 include "include/managers";
 include "include/all";
 include ":bulkorders:bulkorder_generation";
+include ":currency:cheque";
 
 //const RESPAWN_MINUTES := 30;              // In how many minutes will the NPC respawn if killed.
 const RESTOCK_INVENTORY_MINUTES := 3600; 
@@ -242,7 +243,8 @@ program merchantai()
 					elseif((Find(txt, "vendor train", 1)) || (Find(txt, "vendor teach", 1)) || (Find(txt, "merchant train", 1)) || (Find(txt, "merchant teach", 1)))
 						TurnToward(ev.source);
 						MerchantTrain(me, ev.source, ev.text);
-					elseif ( Find(txt, "identify", 1) && (me.npctemplate == "mage" || me.npctemplate == "scribe") )
+					// 2026-12-19: by MerchantType, not template name, so every race's mage and scribe identify too
+					elseif ( Find(txt, "identify", 1) && (lower(merchant_type) == "mage" || lower(merchant_type) == "scribe") )
 						// Check if player already has id window open
 						if (GetObjProperty(ev.source, "#MerchantID") != 1)
 							TurnToward( ev.source );
@@ -373,7 +375,13 @@ function setmeup()
 	SetObjProperty(me, "noloot", 1);
 
 	me.gender := Random(2);
-	me.graphic := 400+me.gender;
+	// 2026-12-22: these two are named for their gender
+	if( Lower( me.npctemplate )["merchantwaitress"] )
+		me.gender := 1;
+	elseif( Lower( me.npctemplate )["merchantwaiter"] )
+		me.gender := 0;
+	endif
+	TFR_SetBody( me );	// 2026-12-19: gargoyle body for gargoyle merchants (CProp Race), the human body for the rest
 
 	me.name := RandomName( me );
 
@@ -1044,17 +1052,17 @@ function MerchantTrain( me, who, text )
 					// Get PC's skill
 					var PC_level := GetBaseSkillBaseValue( who, i );
 					// if the pc's skill is greater then the NPC's we can do nothing
-					if( PC_level > NPC_level )
+					// 2026-12-21 (review): an equal skill has nothing left to teach either
+					if( PC_level >= NPC_level )
 						say("I cannot teach you anymore.");
 						return;
 					else
 						// Determine the cost for training the PC, and inform the PC of the cost
-						var skillid := i;
-						var trainmaxcost := GoldForSkillGain(NPC_level, PC_level, skillid);
+						var trainmaxcost := GoldForSkillGain(NPC_level, PC_level, i);
 						say( "I will train thee " + lower(GetAttributeIdBySkillId( i )) + " for " + trainmaxcost + " gold.");
-						// Mark the PC with the skill and The cost to train in the skill
-						SetObjProperty( who, "TrainMaxCost", trainmaxcost );
-						SetObjProperty( who, "TrainSkillID", skillid );
+						// 2026-12-21 (review): gold handed over is always refused, so open the training window for this skill
+						skillstotrain.append( i );
+						TrainGump( who, skillstotrain );
 						return;
 					endif
 				endif
@@ -1141,7 +1149,7 @@ function TrainGump(who, skills)
 	var trained := 0;
 	var skillgained := 0;
 
-	foreach key in (data.keys()) // 2026-09-23: was data.keys, which compiles to a member read, not the method
+	foreach key in (data.keys) // 2026-12-22: no brackets: a window's answer has no keys() method, so the loop never ran
 
 	// It's train as much as we can. NOTE: This is only here if box is ticked
 	if (key > 999 && key < 1999)
@@ -1394,6 +1402,12 @@ function BuyAll (byref you)
 		return;
 	endif
 
+	// 2026-12-21 (review): anything in reach could be sold, also what lay on the floor or in someone's open chest.
+	if (!ItemIsInBackpack (you, items))
+		PrintTextAbovePrivate (me, "I won't buy anything you're not carrying.", you);
+		return;
+	endif
+
 	var itemdesc := ReadConfigFile (":*:itemdesc");
 	var elem := FindConfigElem (itemdesc, items.objtype);
 	if (!elem)
@@ -1413,16 +1427,23 @@ function BuyAll (byref you)
 	endif
 
 	if ( itemprice > 30000 )
+		// 2026-12-21 (review): same check as the cheaper items below, it was skipped here.
+		if (!IsBuyableItem (you, items, 0))
+			PrintTextAbovePrivate (me, "I'm afraid I don't want that.", you);
+			return;
+		endif
 		if (!ReserveItem(items))
 			return;
 		endif
 		say("Ooh, an expensive one!");
-		while (itemprice > 60000)
-			CreateItemInContainer (you.backpack, "goldcoin", 60000);
-			itemprice := itemprice - 60000;
-		endwhile
-		CreateItemInContainer (you.backpack, "goldcoin", itemprice);
-		DestroyItem (items);
+		PaySeller (you, itemprice);
+		// 2026-12-21 (review): the price is for one, so take one from a stack instead of all of it.
+		if (items.amount > 1)
+			SubtractAmount (items, 1);
+			ReleaseItem (items);
+		else
+			DestroyItem (items);
+		endif
 		return;
 	endif
 
@@ -1456,11 +1477,45 @@ function BuyAll (byref you)
 endfunction
 
 ///////////////////
+//  2026-12-23: anything over one stack of gold is paid as a cheque. Coins that don't fit in the backpack land at the
+//  seller's feet instead of being lost.
+///////////////////
+function PaySeller (seller, amount)
+	if (amount > 60000)
+		if (GoldCheque_Make (seller, amount))
+			PrintTextAbovePrivate (me, "Here is a cheque for " + amount + " gold.", seller);
+			return;
+		endif
+	endif
+	while (amount > 0)
+		var chunk := amount;
+		if (chunk > 60000)
+			chunk := 60000;
+		endif
+		if (!CreateItemInContainer (seller.backpack, "goldcoin", chunk))
+			CreateItemAtLocation (seller.x, seller.y, seller.z, "goldcoin", chunk, seller.realm);
+		endif
+		amount := amount - chunk;
+	endwhile
+endfunction
+
+// Only the deeds in pkg/multis/house/config/itemdesc.cfg have a HouseObjType.
+function IsHouseDeed (item)
+	var elem := FindConfigElem (ReadConfigFile (":*:itemdesc"), item.objtype);
+	if (GetConfigString (elem, "HouseObjType"))
+		return 1;
+	endif
+	return 0;
+endfunction
+
+///////////////////
 //  determines if the item is one that can be bought when using 'sell bag', 'sell all', or one of
 //  other others
 ///////////////////
 function IsBuyableItem (byref character, byref item, byref from_bag)
-	if ( item.newbie )
+	// 2026-12-22: house deeds are blessed, but can be sold back with "sell all". Not from a bag: "sell bag" ends at the
+	// first item over 50,000 gold.
+	if ( item.newbie and (from_bag or !IsHouseDeed (item)) )
 		return 0;
 	elseif (IsContainer (item) )
 		return 0;

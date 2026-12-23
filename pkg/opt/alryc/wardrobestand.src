@@ -1,0 +1,10 @@
+// 2026-12-19: AI for the .gargwardrobe test gargoyles: stand still and do nothing.
+use os;
+
+program wardrobestand()
+
+	while( 1 )
+		Sleep( 300 );
+	endwhile
+
+endprogram

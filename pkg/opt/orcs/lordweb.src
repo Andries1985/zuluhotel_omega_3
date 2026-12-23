@@ -1,0 +1,31 @@
+// lordweb.src -- the Spider Lord's web burst (2026-12-21, Animals: Predators designer; npccast.inc spell lordweb, cast by its own AI at
+// 80, 60, 40 and 20% health). Every player within 10 tiles is wrapped in a web (the Terathan Matriarch's web item 0x4000D3, 150 health,
+// cut free by friends) and held 4 seconds. Replaces the old superspider summon. parms: array{ the Spider Lord }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include "include/dotempmods";
+
+program lordweb( parms )
+
+	var lw_by := parms[1];
+	if( !lw_by )
+		return 0;
+	endif
+	PrintTextAbove( lw_by, "*the whole hall turns to web*" );
+	foreach lw_mob in OrcReached( lw_by.x, lw_by.y, lw_by.z, 10, lw_by.realm, 0, 0 )
+		if( CanMod( lw_mob, "p" ) )
+			var lw_web := CreateItemAtLocation( lw_mob.x, lw_mob.y, lw_mob.z, 0x4000D3, 1, lw_mob.realm );
+			if( lw_web )
+				SetObjProperty( lw_web, "WebVictim", lw_mob.serial );
+				SetObjProperty( lw_web, "WebHealth", 150 );
+			endif
+			SendSysMessage( lw_mob, "You are wrapped in silk! Someone else can cut you out.", 3, 3871 );
+			DoTempMod( lw_mob, "p", 1, 4 );
+		endif
+	endforeach
+	return 1;
+
+endprogram

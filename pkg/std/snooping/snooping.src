@@ -22,7 +22,7 @@ include "../pkg/opt/karmafame/karmafame";
 var stealme_cfg:= ReadConfigFile( "stealme" );
 var items_cfg:= ReadConfigFile( "stealitems" );
 // 2026-12-14: monster families (CProp Type) that may be snooped besides the merchant scripts.
-var SNOOPABLE_MONSTER_TYPES := array{ "Ratkin", "Elemental", "Slime", "Beholder", "Broodkin", "Orc", "Troll" };	// 2026-12-17: Orc	// 2026-12-18: Troll (the tribes have stealme packs)	// 2026-12-14 (review): the s in npcdesc "sRatkin" is the packed-string marker; Slime + Beholder added (they have stealme packs)
+var SNOOPABLE_MONSTER_TYPES := array{ "Ratkin", "Elemental", "Slime", "Beholder", "Broodkin", "Orc", "Troll", "Giantkin", "Animated", "Plant", "Undead", "Animal", "Daemon", "Gargoyle", "Human", "Dragonkin" };	// 2026-12-22: Dragonkin	// 2026-12-22: Gargoyle, Human	// 2026-12-21: Undead, Animal, Daemon (all three got stealme packs)	// 2026-12-20: Animated, Plant	// 2026-12-19: Giantkin	// 2026-12-17: Orc	// 2026-12-18: Troll (the tribes have stealme packs)	// 2026-12-14 (review): the s in npcdesc "sRatkin" is the packed-string marker; Slime + Beholder added (they have stealme packs)
 program snoop(who)
 
 	freehands(who);
@@ -88,6 +88,12 @@ program snoop(who)
 
 	if (victim.npctemplate == "playervendor")
 		SendSysMessage(who, "You can't snoop player vendors.");
+		return;
+	endif
+
+	// 2026-12-21: somebody's pet carries nothing to steal: else a thief could rob their own tame wolf of its pack every 90 seconds
+	if( victim.script == "tamed" or GetObjProperty( victim, "master" ) )
+		SendSysMessage( who, "You can't snoop a tame creature." );
 		return;
 	endif
 

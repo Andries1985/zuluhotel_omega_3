@@ -19,7 +19,8 @@ program pvp (who)
 	var ranswer;
 	Detach();
 	EraseObjProperty(who,"pvptype");
-	if (who.cmdlevel and GetGlobalProperty("ArenaInUse"))
+	// 2026-12-21 (review): "#" = not saved, so a restart during a match can't leave the arena in use for good (pvp.src too)
+	if (who.cmdlevel and GetGlobalProperty("#ArenaInUse"))
 		if (!RestartArena(who));
 			return;
 		endif
@@ -28,7 +29,7 @@ program pvp (who)
 		SendSysMessage( who, "Cancelled, you are not in the arena." );
 		return;
 	endif
-	if (GetGlobalProperty("ArenaInUse"))
+	if (GetGlobalProperty("#ArenaInUse"))
 		SendSysMessage( who, "Cancelled, the arena is in use" );
 		return;
 	endif
@@ -221,7 +222,7 @@ program pvp (who)
 		SendSysMessage(player2,"You have accepted the challenge.");
 		SendSysMessage(who,player2.name + " has accepted.");
 	endif
-	if (GetGlobalProperty("ArenaInUse"))
+	if (GetGlobalProperty("#ArenaInUse"))
 		SendSysMessage( who, "Cancelled, the arena is in use" );
 	return;
 	endif
@@ -299,7 +300,7 @@ program pvp (who)
 		endif
 	endif
 
-	SetGlobalProperty("ArenaInUse", 1 );
+	SetGlobalProperty("#ArenaInUse", 1 );
 	var champ;
 	var Near_Items := ListItemsNearLocation(who.x, who.y, who.z,50 , who.realm);
 	foreach thing in Near_Items
@@ -803,7 +804,7 @@ if ((player2.x < 5508 or player2.x > 5527 or player2.y > 1674 or player2.y < 165
 	endif
 	DeleteFence(ref);
 	ClearWalls(ref);
-	EraseGlobalProperty("ArenaInUse");
+	EraseGlobalProperty("#ArenaInUse");
 	EraseObjProperty( who, "lkarma" );
 	EraseObjProperty( who, "lfame" );
 	EraseObjProperty( player, "lkarma" );
@@ -827,42 +828,42 @@ function MakeFence ()
 	//First cage
 	fnc := CreateItemAtLocation(5508, 1672, 0, 2083, 1, "britannia");
 	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 2669;
+	fnc.color := 3010;
 	fnc := CreateItemAtLocation(5509, 1672, 0, 2083, 1, "britannia");
 	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 2669;
+	fnc.color := 3010;
 	fnc := CreateItemAtLocation(5510, 1672, 0, 2083, 1, "britannia");
 	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 2669;
+	fnc.color := 3010;
 	fnc := CreateItemAtLocation(5510, 1673, 0, 2081, 1, "britannia");
 	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 2669;
+	fnc.color := 3010;
 	fnc := CreateItemAtLocation(5510, 1674, 0, 2081, 1, "britannia");
 	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 2669;
+	fnc.color := 3010;
  	fnc := CreateItemAtLocation(5510, 1672, 0, 2848, 1, "britannia");
  	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 2737;
+ 	fnc.color := 3178;
 	
 	//Second cage
 	fnc := CreateItemAtLocation(5526, 1657, 0, 2083, 1, "britannia");
 	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 2669;
+	fnc.color := 3010;
 	fnc := CreateItemAtLocation(5527, 1657, 0, 2083, 1, "britannia");
 	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 2669;
+	fnc.color := 3010;
 	fnc := CreateItemAtLocation(5525, 1655, 0, 2081, 1, "britannia");
 	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 2669;
+	fnc.color := 3010;
 	fnc := CreateItemAtLocation(5525, 1656, 0, 2081, 1, "britannia");
 	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 2669;
+	fnc.color := 3010;
 	fnc := CreateItemAtLocation(5525, 1657, 0, 2081, 1, "britannia");
 	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 2669;
+	fnc.color := 3010;
  	fnc := CreateItemAtLocation(5525, 1657, 0, 2848, 1, "britannia");
  	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 2737;
+ 	fnc.color := 3178;
 
 endfunction
 
@@ -1035,7 +1036,7 @@ function RestartArena(who)
 			SendSysMessage(who,"Cancelled.");	
 		else
 			SendSysMessage(who,"Arena Restarted.");
-			EraseGlobalProperty("ArenaInUse");
+			EraseGlobalProperty("#ArenaInUse");
 		endif	
 	endif
 	return inuse;

@@ -8,7 +8,7 @@ use cfgfile;
 use datafile;
 
 include ":areaspawner:areaspawner";
-include ":areaspawner:areaspawnergump";
+include ":areaspawner:areaspawnerwindow";
 
 program openareaspawner(params)
 	var who := params[1];
@@ -21,6 +21,6 @@ program openareaspawner(params)
 	if(!prefix)
 		prefix := "areaspawner";
 	endif
-	ShowSpawnerEdit(who, realm, name, prefix, AreaSpawnerKindFromPrefix(prefix));
+	ASW_Spawner(who, realm, name, prefix);	// 2026-12-23: the new one-window editor
 	return 1;
 endprogram
