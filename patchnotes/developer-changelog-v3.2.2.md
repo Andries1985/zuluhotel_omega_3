@@ -2179,6 +2179,39 @@ Expected impact:
 
 ---
 
+### 67. The `.areas` window by category
+
+Files involved:
+- `pkg/opt/areas/textcmd/admin/areas.src`
+
+Notable functional changes:
+- Buttons next to OKAY show one type of area at a time, with the number of rows: City, Dungeon, POI, Shrine, Flight Tower, Jail, World and All, as far as the map has them. The window opens on the first. Every list runs from A to Z.
+- Ticks stay when the category or page changes. Nothing is saved until OKAY.
+- A row "All in <category>" under "All on page" ticks its column for the whole category, or clears it when all are ticked.
+- A land made of several boxes is one row with the number of boxes behind its name, and a tick goes to all of them. When its boxes have different ticks the name is red. Places called Needs a Name or Unnamed Area stay apart and show their coordinates.
+- In All, an entrance and its dungeon of the same name have their type behind it.
+- The type is read by id from `config/golocs_by_id.cfg`, because 223 regions share their name with another. Run `pythonscripts/generate_golocs_by_id.py` after adding areas; until then a new one is under Other.
+- The page number after `.areas <facet>` and the old unused debug functions are gone.
+
+Expected impact:
+- Saved ticks stay as they are. No restart is needed, only the compiled script.
+
+---
+
+### 68. Aelcoast's travel spot, and mines are cities
+
+Files involved:
+- `regions/regions.cfg`, `config/golocs_by_id.cfg` (regenerated)
+
+Notable functional changes:
+- `.go` to Aelcoast leads to the well in the middle of the town (1002 1149 2). It led to Wintercoast.
+- Two Sosaria mines, Mine (5745 575) and Icewind Ridge Mine, are of type City instead of Dungeon, like the other mines there: people go there to mine, not to hunt.
+
+Expected impact:
+- `.go` and `.areas` list the two mines under the cities, so "All in Dungeon" leaves them alone. Their few weak monsters stay.
+
+---
+
 ## Validation Notes
 
 - Diff range: `git diff --name-status 7eda2bc` on Patch-3.2.2 plus `git ls-files --others --exclude-standard`; most of it was checked before it was committed, as noted per section. For sections 4 to 13, config files were compared block by block against `HEAD` (templates, loot groups, gear sets, spawn groups added, removed and changed), because `config/npcdesc.cfg` and others were reordered.
@@ -2224,6 +2257,8 @@ Expected impact:
 - Section 64, 2026-12-23: compiled in a copy of the repo with the rest of the tree, 1,571 scripts, 0 errors, the same 4 old warnings. Not run in game.
 - Section 65, 2026-12-23: the whole tree compiled in a copy of the repo, 1,569 scripts, 0 errors, the same 4 old warnings. On a copy of the server: the props moved (with the old flag "That is immobile"), the Matron took 200 of 200 with the light out and from its carrier and 50 from anybody else, a raised pack horse left its load on the ground, the three ingots had no price at a merchant, and a changed spawner line swapped its monsters while a changed number kept them. Not run in game: the town treasury, the custom house limits, the half-typed box, the Fletching Machine, and the pack animals and summons, which were added last and only compiled (0 errors).
 - Section 66, 2026-12-23: the whole tree compiled in a copy of the repo, 1,569 scripts, 0 errors, the same 4 old warnings. On a copy of the server, on a classic house: the co-owner messages, the refusals for a banned player and an NPC, the repair of an old list, and demolishing with room in the backpack, with a full one, and by decay. Every deed came back once with its colour and maker, no piece was left, and the contents lay on the ground. On a custom house: the ban refusals, the deeds and the keys when it is demolished. Not run in game: a custom house that decays, and the static house changes.
+- Section 67, 2026-12-23, compiled and run on a copy of the server: every category of Sosaria lists exactly the areas of its type, from A to Z. A player marked runes in five dungeons, at a dungeon entrance and in a city, and Recall worked to all seven. With "All in Dungeon" ticked under Disabled Recall To the five dungeons refused and the other two still worked; cleared again, all seven worked. All nine columns were ticked and cleared by page and by category, and the window opened on all six maps.
+- Section 68, 2026-12-23, on a copy of the server after a restart: `.go` to Aelcoast arrives in Aelcoast, on a spot a player can leave in all eight directions; the engine and `.areas` show both mines as City.
 - Not seen in the real client.
 - On a server:
   - 258 template names are gone or changed (upper and lower case count). A saved NPC of one of them stops POL from starting: clean the beta save on patch day, and rename the saved merchants and spawnpoints to the `human...` templates. Saved animal trainers still on the old template log an error until renamed. The names: `actor`, `Airmag`, `albino_bat`, `alchemist`, `ancient_lich`, `ancient_treant`, `AnimalTrainer`, `arcanedaemon2`, `arcanedemon`, `architect`, `armorer`, `artist`, `babykodo`, `babykodo2`, `baker`, `balron1`, `balrongeneral`, `Banker`, `baragul`, `bard`, `barkeeper`, `beekeeper`, `bigtoedmonster`, `birdcreature`, `birdthing`, `blacksmith`, `boura2`, `bowyer`, `butcher`, `butcher2`, `butcher3`, `carpenter`, `child`, `chimera2`, `chimera3`, `chimera4`, `cobbler`, `cowdaemon1`, `cowdaemon2`, `cowdaemon3`, `crawlerdaemon`, `crawlingthingy`, `daemon1`, `daemon10`, `daemon11`, `daemon2`, `daemon3`, `daemon4`, `daemon5`, `daemon6`, `daemon7`, `daemon8`, `daemon9`, `daemon_lizard`, `daemondog`, `daemonfemale`, `daemonflyingtiny`, `daemonlarge`, `daemonlargewings`, `daemonlord2`, `daemonsmall`, `daemonsmith`, `daemontinywings`, `daemonzual`, `deamonblue`, `deamonhooks`, `deamonlesser`, `Deathmag`, `decorator`, `direbearblack`, `djinn2`, `djinn3`, `doppelganger`, `dragonpinetail`, `drake`, `etherealhorse`, `farmer`, `fat_giant_with_weapon`, `fire_giant`, `firedrake2`, `firesteed2`, `fisherman`, `flaminghorse`, `flatspikedmonster`, `floating_skeleton`, `Florist`, `flyingdeamon`, `Frankenstein`, `gambler`, `Gardener`, `gersangyongjo`, `giant_black_widow`, `giant_squid`, `giant_with_cauldron`, `goatmanmace2`, `gog`, `golden_snake`, `goldensnake`, `gorefiend2`, `grandsurveyor`, `greater_mummy`, `green_golem`, `gronn`, `grubmonster`, `gryphon`, `gryphon2`, `gryphon3`, `gryphon4`, `gryphon5`, `gryphon6`, `gryphon7`, `hairydaemon`, `harpy2`, `harpy_queen`, `hellhound2`, `hoovedtentaclehumanoid`, `hornedbear`, `horror`, `horrorblob`, `horse5`, `horse6`, `horse7`, `horse8`, `horse9`, `horseblonde`, `horsebrown`, `horselightbrown`, `horsesaddledblack`, `horsewhite`, `horsewhite2`, `horsewhitearmored`, `horsewithbarding`, `horsewithbarding2`, `hoveringtentaclebeast`, `hulk`, `humanoidcrustationmonster`, `hunchback`, `ice_giant`, `ice_golem`, `icedaemon2`, `Iceskeleton`, `imp2`, `imp3`, `impwarrior2`, `innkeeper`, `jeweler`, `kiljaeden`, `kodo`, `largesSpider`, `lionblack`, `lizard`, `lizardmount`, `llama2`, `loke`, `lurker`, `mage`, `magma_golem`, `mapmaker`, `masterbuilder`, `mermidon`, `mindflayer2`, `miner`, `mongbat2`, `monster`, `monster2`, `moundofmaggots2`, `mud_golem`, `mushroom_man_red`, `mutantwolfdaemon`, `mysteryvendor`, `nemesislord`, `ostard2`, `owlbear`, `packhorse2`, `performer`, `provisioner`, `Rabbit`, `ranger`, `raptor2`, `raptor3`, `raptor4`, `raptor5`, `ridableox`, `ridablewolf`, `ridgeback2`, `ridgeback3`, `rock_golem`, `sahugain`, `savageridgeback2`, `scarab_lord`, `scourgebattlemasterlord`, `scourgecommander`, `scourgegladiator`, `scourgeinfiltratorlord`, `scourgeterminatorlord`, `scribe`, `sea-serpent`, `seamonster3`, `seaserpent2`, `shipwright`, `skeletal_mage`, `skeletal_warrior2`, `slasherofveils`, `snake3`, `snakydaemon`, `snowgryphon`, `spellbooksalesman`, `sphinx3`, `sphinx4`, `spider2`, `spider5`, `spikeddaemon`, `spikedmonster`, `stone_giant`, `succubus3`, `succubus4`, `SwampBoar`, `tailor`, `tanner`, `thief`, `thor`, `tinker`, `tiny_orc`, `tinydragon`, `titan_lord`, `titanwarmaster`, `tree_monster`, `treedaemon2`, `umberhulk`, `undead_humanoid`, `undead_humanoid2`, `undead_humanoid3`, `undead_knight`, `unicorn2`, `valkerie`, `Vampire1`, `Vampire2`, `vampire_lord`, `vegseller`, `venus_fly_trap`, `waiter`, `waitress`, `warriorcowgoatee`, `weaponsalesman`, `wendigo2`, `wendigo3`, `WingedAvenger`, `wingeddaemon`, `wingeddaemon2`, `wingedscorpiondaemon`, `wolf3`, `wolf5`, `wraith_lord2`, `wyvern`, `xenomorph`, `yeti2`, `yeti3`, `zebra2`.
