@@ -8,7 +8,7 @@ Date: 2026-12-23
 
 ## Scope Summary
 
-- Total files changed: 609 (115 added, 489 modified, 5 deleted, 0 renamed). Compiled script output (`.ecl`, `.lst`, `.dbg`, `.dep`) is not counted.
+- Total files changed: 610 (115 added, 490 modified, 5 deleted, 0 renamed). Compiled script output (`.ecl`, `.lst`, `.dbg`, `.dep`) is not counted.
 - Net textual delta: about +485,000 / -104,000 lines (`git diff --numstat 7eda2bc --ignore-cr-at-eol` without `patchnotes/`), nearly all of it generated config and the fix log diffs
 - Largest shifts:
   - `config/npcdesc.cfg`: 1,907 to 4,007 templates. The giant tribes (section 6), race townsfolk (section 7), Animated, Plant, Undead, Animal, Daemon, Gargoyle, Human and Dragonkin families and the mounts (sections 14 to 20, 37, 42 and 46)
@@ -28,7 +28,7 @@ Date: 2026-12-23
   - `5a8169b`: the Brazen Warden and the Clockwork Champion (section 14)
   - `0449868`: sections 16 to 65, and the later changes to sections 14 and 15
   - `60dfdd6`: these documents and the fix logs
-  - the commit after it: the pet loads (section 65)
+  - `dd61e55` and the commit after it: the pet loads (section 65)
 - Merge commits: none.
 
 ---
@@ -97,6 +97,7 @@ Legend: A = added, M = modified, D = deleted, R = renamed.
 | M | `pkg/items/sysbook/commands/test/shelfstock.src` |
 | M | `pkg/items/tools/config/itemdesc.cfg` |
 | M | `pkg/mobiles/npcs/animaltrainer/config/itemdesc.cfg` |
+| M | `pkg/mobiles/npcs/include/NPCBackpacks.inc` |
 | M | `pkg/multis/boat/commands/gm/whereBoat.src` |
 | M | `pkg/multis/boat/multi/listener.src` |
 | M | `pkg/multis/boat/navigator/navigator.src` |
@@ -2130,7 +2131,7 @@ Expected impact:
 
 Files involved:
 - `pkg/opt/orcs/barrels.src`, `elorbit.src`, `heelshadow.src`, `minecarts.src`, `scripts/include/orcdamage.inc`
-- `pkg/std/mining/itemdesc.cfg`, `pkg/std/veterinary/vet.src`, `scripts/misc/death.src`, `pkg/std/carpentry/carpentry.src`
+- `pkg/std/mining/itemdesc.cfg`, `pkg/std/veterinary/vet.src`, `scripts/misc/death.src`, `pkg/mobiles/npcs/include/NPCBackpacks.inc`, `pkg/std/carpentry/carpentry.src`
 - `pkg/opt/townstones/tstone.src`, `pkg/opt/townstones/textcmd/admin/gettowngold.src`
 - `pkg/multis/customhousing/signcontrol.src`
 - `pkg/opt/areaspawner/include/areaspawnergump.inc`, `areaspawnerwindow.inc`
@@ -2140,7 +2141,7 @@ Notable functional changes:
 - Spider Matron: while the violet light is out (serial 0 in `#FaerieLight`), everybody hurts her in full. A lone player did a quarter of the damage in that time.
 - Gold, silver and copper ingots have no `VendorBuysFor` any more. They are only made from melted coins, and an ingot from 20 copper (0.2 gold) sold for 4 gold.
 - Veterinary: `DropCorpseLoad()` puts what a dead pack animal carried on the ground, with a message, before the corpse is destroyed. Both ways a pet is raised use it, the claim ticket for an owner who is away included.
-- Pet loads: a pet from the stable, dismounted or raised with Veterinary carries `noloot`, and `death.src` destroys everything in such a corpse. `DropNoLootPetLoad()` puts what it carried for its owner on the ground first.
+- Pet loads: a pet from the stable, dismounted or raised with Veterinary carries `noloot`, and `death.src` destroys everything in such a corpse. `DropNoLootPetLoad()` puts what it carried for its owner on the ground first. That includes summoned creatures. `MoveBackpackToCorpse()` has the right realm for a summon without the mark; it passed 0 and the move failed.
 - Town treasury: buying an upgrade, donating a cheque and `.gettowngold` read and write the balance in one critical step, and check it again there. Two at the same moment lost one of them.
 - Custom house limits: `SetCustomHouseLimit()` lets the free slots go below 0 when a house holds more than its new limit. What is released pays that off first. It was set to 0, so each release gave a slot above the limit.
 - Area spawner: a line that is changed to another monster or group removes what the old one spawned. The old monsters counted against the new line.
@@ -2196,7 +2197,7 @@ Expected impact:
 - Section 62, later the same day, on the same copy: with the bigger queue all three maps were undecorated and decorated twice, and all 136 new shopkeepers stood there without a restart. After the three heights were fixed, all 704 people of the three lists were there. A house could not be placed inside Hammercliff Citadel or Sunscar Caravanserai, or across their edge, and could right outside.
 - Section 63, 2026-12-23, on a copy of the server with a scripted client: making, editing, moving, filling and deleting spawners, search, problems, the panel; the list opens in 0.1 seconds with 325 spawners.
 - Section 64, 2026-12-23: compiled in a copy of the repo with the rest of the tree, 1,571 scripts, 0 errors, the same 4 old warnings. Not run in game.
-- Section 65, 2026-12-23: the whole tree compiled in a copy of the repo, 1,569 scripts, 0 errors, the same 4 old warnings. On a copy of the server: the props moved (with the old flag "That is immobile"), the Matron took 200 of 200 with the light out and from its carrier and 50 from anybody else, a raised pack horse left its load on the ground, the three ingots had no price at a merchant, and a changed spawner line swapped its monsters while a changed number kept them. Not run in game: the town treasury, the custom house limits, the half-typed box, the Fletching Machine and `DropNoLootPetLoad()`, which was added last and only compiled (0 errors).
+- Section 65, 2026-12-23: the whole tree compiled in a copy of the repo, 1,569 scripts, 0 errors, the same 4 old warnings. On a copy of the server: the props moved (with the old flag "That is immobile"), the Matron took 200 of 200 with the light out and from its carrier and 50 from anybody else, a raised pack horse left its load on the ground, the three ingots had no price at a merchant, and a changed spawner line swapped its monsters while a changed number kept them. Not run in game: the town treasury, the custom house limits, the half-typed box, the Fletching Machine and the pet loads, which were added last and only compiled (0 errors).
 - Not seen in the real client.
 - On a server:
   - 258 template names are gone or changed (upper and lower case count). A saved NPC of one of them stops POL from starting: clean the beta save on patch day, and rename the saved merchants and spawnpoints to the `human...` templates. Saved animal trainers still on the old template log an error until renamed. The names: `actor`, `Airmag`, `albino_bat`, `alchemist`, `ancient_lich`, `ancient_treant`, `AnimalTrainer`, `arcanedaemon2`, `arcanedemon`, `architect`, `armorer`, `artist`, `babykodo`, `babykodo2`, `baker`, `balron1`, `balrongeneral`, `Banker`, `baragul`, `bard`, `barkeeper`, `beekeeper`, `bigtoedmonster`, `birdcreature`, `birdthing`, `blacksmith`, `boura2`, `bowyer`, `butcher`, `butcher2`, `butcher3`, `carpenter`, `child`, `chimera2`, `chimera3`, `chimera4`, `cobbler`, `cowdaemon1`, `cowdaemon2`, `cowdaemon3`, `crawlerdaemon`, `crawlingthingy`, `daemon1`, `daemon10`, `daemon11`, `daemon2`, `daemon3`, `daemon4`, `daemon5`, `daemon6`, `daemon7`, `daemon8`, `daemon9`, `daemon_lizard`, `daemondog`, `daemonfemale`, `daemonflyingtiny`, `daemonlarge`, `daemonlargewings`, `daemonlord2`, `daemonsmall`, `daemonsmith`, `daemontinywings`, `daemonzual`, `deamonblue`, `deamonhooks`, `deamonlesser`, `Deathmag`, `decorator`, `direbearblack`, `djinn2`, `djinn3`, `doppelganger`, `dragonpinetail`, `drake`, `etherealhorse`, `farmer`, `fat_giant_with_weapon`, `fire_giant`, `firedrake2`, `firesteed2`, `fisherman`, `flaminghorse`, `flatspikedmonster`, `floating_skeleton`, `Florist`, `flyingdeamon`, `Frankenstein`, `gambler`, `Gardener`, `gersangyongjo`, `giant_black_widow`, `giant_squid`, `giant_with_cauldron`, `goatmanmace2`, `gog`, `golden_snake`, `goldensnake`, `gorefiend2`, `grandsurveyor`, `greater_mummy`, `green_golem`, `gronn`, `grubmonster`, `gryphon`, `gryphon2`, `gryphon3`, `gryphon4`, `gryphon5`, `gryphon6`, `gryphon7`, `hairydaemon`, `harpy2`, `harpy_queen`, `hellhound2`, `hoovedtentaclehumanoid`, `hornedbear`, `horror`, `horrorblob`, `horse5`, `horse6`, `horse7`, `horse8`, `horse9`, `horseblonde`, `horsebrown`, `horselightbrown`, `horsesaddledblack`, `horsewhite`, `horsewhite2`, `horsewhitearmored`, `horsewithbarding`, `horsewithbarding2`, `hoveringtentaclebeast`, `hulk`, `humanoidcrustationmonster`, `hunchback`, `ice_giant`, `ice_golem`, `icedaemon2`, `Iceskeleton`, `imp2`, `imp3`, `impwarrior2`, `innkeeper`, `jeweler`, `kiljaeden`, `kodo`, `largesSpider`, `lionblack`, `lizard`, `lizardmount`, `llama2`, `loke`, `lurker`, `mage`, `magma_golem`, `mapmaker`, `masterbuilder`, `mermidon`, `mindflayer2`, `miner`, `mongbat2`, `monster`, `monster2`, `moundofmaggots2`, `mud_golem`, `mushroom_man_red`, `mutantwolfdaemon`, `mysteryvendor`, `nemesislord`, `ostard2`, `owlbear`, `packhorse2`, `performer`, `provisioner`, `Rabbit`, `ranger`, `raptor2`, `raptor3`, `raptor4`, `raptor5`, `ridableox`, `ridablewolf`, `ridgeback2`, `ridgeback3`, `rock_golem`, `sahugain`, `savageridgeback2`, `scarab_lord`, `scourgebattlemasterlord`, `scourgecommander`, `scourgegladiator`, `scourgeinfiltratorlord`, `scourgeterminatorlord`, `scribe`, `sea-serpent`, `seamonster3`, `seaserpent2`, `shipwright`, `skeletal_mage`, `skeletal_warrior2`, `slasherofveils`, `snake3`, `snakydaemon`, `snowgryphon`, `spellbooksalesman`, `sphinx3`, `sphinx4`, `spider2`, `spider5`, `spikeddaemon`, `spikedmonster`, `stone_giant`, `succubus3`, `succubus4`, `SwampBoar`, `tailor`, `tanner`, `thief`, `thor`, `tinker`, `tiny_orc`, `tinydragon`, `titan_lord`, `titanwarmaster`, `tree_monster`, `treedaemon2`, `umberhulk`, `undead_humanoid`, `undead_humanoid2`, `undead_humanoid3`, `undead_knight`, `unicorn2`, `valkerie`, `Vampire1`, `Vampire2`, `vampire_lord`, `vegseller`, `venus_fly_trap`, `waiter`, `waitress`, `warriorcowgoatee`, `weaponsalesman`, `wendigo2`, `wendigo3`, `WingedAvenger`, `wingeddaemon`, `wingeddaemon2`, `wingedscorpiondaemon`, `wolf3`, `wolf5`, `wraith_lord2`, `wyvern`, `xenomorph`, `yeti2`, `yeti3`, `zebra2`.

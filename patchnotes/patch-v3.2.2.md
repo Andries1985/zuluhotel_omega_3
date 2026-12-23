@@ -454,7 +454,7 @@ What a house costs and what it holds now depend on its floor space, all floors t
 - A pet that got stuck behind a house wall or door catches up after a few seconds.
 - Empty a pet's pack before you stable or sell it. If you release, mount or lose a loaded pet, its load drops on the spot.
 - Stabling or selling with a full backpack tells you so and nothing is lost. The trainer also tells you when you don't have enough gold.
-- When a pet from the stable, or one that was resurrected or ridden before, dies, what it carried lands on the ground. It used to be destroyed.
+- When a pet from the stable, or one that was resurrected or ridden before, dies, what it carried lands on the ground. It used to be destroyed. The same goes for a summoned creature that is killed.
 - When a dead pack animal is resurrected with Veterinary, what it carried lands on the ground beside it instead of being lost.
 - When somebody else resurrects your pet, it goes back to you. If you are offline, you get a claim ticket.
 - Hover over a pet or summon to see who owns it.
