@@ -1894,7 +1894,7 @@ Expected impact
 What changed
 - `pkg/items/currency/config/itemdesc.cfg`, `pkg/std/blacksmithy/blacksmithy.src`: silver and copper coins have the double-click script gold already had; used on a forge they melt at the tongs' rate (100 silver or 20 copper an ingot). The melting code moved from `meltdown.src` to the new `pkg/std/blacksmithy/include/coinmelt.inc`, which both scripts use.
 - Double-clicking gold uses the same code now: the forge sounds, 100 gold an ingot, no skill check and no coins lost. It used to give the ingots at once, and a failed check took up to 50 coins. With the tongs an ingot takes 100 gold too (was 500).
-- `pkg/opt/decoratefacets/decorations/britannia_alt/spawnpoints.cfg`: 137 spawnpoints place the townsfolk of the city's own race: Nexus 33 (dark elf), Hathor and its garden 33 (orc), Khaz Darak and its mining area 31 (dwarf), Winterwyn 24 (barbarian), Sanctuary 11 (elf), Mountain Town 5 (goblin). Shandalaar and the towns without a race stay human. Healers, high priests, nobles and town people have no copy per race and are unchanged.
+- `pkg/opt/decoratefacets/decorations/britannia_alt/spawnpoints.cfg`: 137 spawnpoints place the townsfolk of the city's own race: Nexus 33 (dark elf), Hathor and its garden 33 (orc), Khaz Darak and its mining area 31 (dwarf), Winterwyn 24 (barbarian), Sanctuary 11 (elf; moved to Faymoor in section 70), Mountain Town 5 (goblin). Shandalaar and the towns without a race stay human. Healers, high priests, nobles and town people have no copy per race and are unchanged.
 - `config/npcdesc.cfg`: the six loot wyrms have their ZH2.5 colours: level 9 hue 3091 (was 1764), level 10 hue 3155 (was 3053), level 11 hue 3033 (was 3077, Bane of the Undead's colour on live).
 - `config/npcdesc.cfg`: 20 more creatures had kept their ZH2.5 colour number, which is another colour in the beta table; they have the ZH2.5 look again: `balrog`, `stormdrake`, `vortexbeast`, `klock3`, `klock4`, `wizardfrog`, `soulwhisperwater`, the earth, fire and water spawn (`...elementalsummons`), the omega and infernal horse, llama, ostard and frenzied ostard, and the rainbow ostard and frenzied ostard.
 - The same for 41 items: the 16 holy scrolls and their book, the Codex Caelestis (hue 3739, chosen by the user; the book was 0), the six `ebard` pieces (3379), the silver bow and arrows (3089), the enchant colours of `moonedge`, `solidchaos`, `nagashstaffofsorcery` and `grarkshep`, `championskull`, `champaltar`, `randoringate`, `rpergate`, `rperstone`, the Omega Crate of Holding and its deed, `omegadye`, `rebirthpotion`, `artifactbox`, `bagrenamer`, `fireworks` and `testbooststone`. `alchemyplus.cfg` (rebirth potion), `omegacache/placecache.src` (the placed crate) and the race plaza's roleplayer gate follow.
@@ -2222,6 +2222,24 @@ Notable functional changes:
 
 Expected impact:
 - Closing the list or a spawner ends the command. Closing a picker or a question goes back to the window behind it, like Back.
+
+---
+
+### 70. Elves live in Faymoor
+
+Files involved:
+- `pkg/opt/raceplaza/config/guides.cfg`
+- `pkg/opt/decoratefacets/decorations/britannia_alt/spawnpoints.cfg`
+- `pkg/opt/areaspawner/config/spawnplans.cfg` (comments only)
+
+Notable functional changes:
+- The elves' home city is Faymoor; Sanctuary was a mistake. Ilarion's gate leads to 3572 1556 0, and his lines and the wake-up text name Faymoor.
+- 28 spawnpoints in Faymoor (18) and Faymoor: East (10) went from human to elf shopkeepers, and 11 in Sanctuary from elf to human. Nobles and healers are unchanged.
+- The elf Master Builder, Grand Surveyor and Architect (entries 546 to 548) moved from Sanctuary to the carpenter's shop in Faymoor: 3582 1518 41, 3585 1518 41 and 3585 1523 41.
+
+Expected impact:
+- New elves arrive in an elven town. Characters made before this stay where they are.
+- On a running server: `.undecoratefacets` for Sosaria before the new files go in, then a restart and `.decoratefacets`. Undecorating with the new files leaves the three builders standing in Sanctuary, because it looks for them at their new spots.
 
 ---
 

@@ -346,7 +346,8 @@ Until now everybody in town was human. Merchants and townsfolk now come in all t
 
 ### Player Impact
 
-- Each race's own city has its own people: Nexus the Dark Elves, Hathor the Orcs, Khaz Darak the Dwarves, Winterwyn the Barbarians, Sanctuary the Elves and Mountain Town the Goblins.
+- Each race's own city has its own people: Nexus the Dark Elves, Hathor the Orcs, Khaz Darak the Dwarves, Winterwyn the Barbarians, Faymoor the Elves and Mountain Town the Goblins.
+- **New elves start in Faymoor** now, not in Sanctuary. Faymoor's shopkeepers are elves, its carpenter's shop has a Master Builder, a Grand Surveyor and an Architect, and Sanctuary is a human town.
 - Every merchant, banker, animal trainer, gambler, musician, actor and artist exists in eight races: **Human, Barbarian, Dark Elf, Dwarf, Elf, Goblin, Orc and Gargoyle**. Their title says which: "the Dwarven Blacksmith", "the Orcish Banker", "the Human Tailor".
 - Each race has names of its own, with a list for men and one for women.
 - Elf, Dark Elf and Orc townsfolk have the elven body, and gargoyles the gargoyle body with gargish clothes and horns.
@@ -692,6 +693,7 @@ The new monsters have moved in. Sosaria, Malas and Tokuno have a new spawn from 
 - **The elemental bosses and super bosses** have fights of their own.
 - **Thieves** can snoop and steal from animated things, plants, undead, animals, daemons, gargoyles, humans and dragons too.
 - **Townsfolk of every race:** merchants and townsfolk come in eight races, with their own names and the race in their title. Gargoyles wear gargish clothes.
+- **Faymoor is the elves' city:** new elves start there now, not in Sanctuary, and its shopkeepers are elves.
 - **Elven bodies:** Elf, Dark Elf and Orc characters get the elven body at the race plaza. The hair shop is closed for now.
 - **Ratkin** heal faster, in line with other monsters of their tier.
 - **Bulk orders** pay less gold: a fifth less for Smalls, and Larges pay one and a half times their Smalls' gold instead of three times.

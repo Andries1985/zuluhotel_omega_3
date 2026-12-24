@@ -27,6 +27,7 @@ Always check Discord announcements for all the patch notes.
 - **The elemental bosses and super bosses** have fights of their own.
 - **Thieves** can snoop and steal from animated things, plants, undead, animals, daemons, gargoyles, humans and dragons too.
 - **Townsfolk of every race:** merchants and townsfolk come in eight races, with their own names and the race in their title. Gargoyles wear gargish clothes.
+- **Faymoor is the elves' city:** new elves start there now, not in Sanctuary, and its shopkeepers are elves.
 - **Elven bodies:** Elf, Dark Elf and Orc characters get the elven body at the race plaza. The hair shop is closed for now.
 - **Ratkin** heal faster, in line with other monsters of their tier.
 - **Bulk orders** pay less gold: a fifth less for Smalls, and Larges pay one and a half times their Smalls' gold instead of three times.
