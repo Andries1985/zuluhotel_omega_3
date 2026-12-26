@@ -1,53 +1,77 @@
+# **IMPORTANT: DELETE ONE FOLDER, OR YOU WILL SEE WRONG IMAGES IN GAME**
+
+# **1. Close the game.**
+
+# **2. Delete this folder: ..\Zuluhotel Omega\TazUO\ExternalImages**
+
+# **3. Close the launcher and start it again. It downloads the folder with the right images.**
+
+---
+
 # Latest Changes
 Always check Discord announcements for all the patch notes.
 
 ---
 
-**Patch 3.2.2 rebuilds most of the world's monsters: giant tribes, golems, plants, undead, animals, mounts, daemons, gargoyles, humans and dragons, with more than four hundred bosses. Townsfolk come in every race, and Elves, Dark Elves and Orcs get an elven body. A house's price and storage follow its size now, and you can pay for one with gold cheques. More than 200 fixes cover houses, pets, boats, crafting, shops and spells. A lot of teleporters were fixed too: some in Ter Mur froze the whole shard, Bonecrusher Stronghold's levels are now joined by teleporters, every dungeon teleporter was checked, and the map team opened ways into places that had none.**
+**Patch 3.2.3 reworks how thieves fight. The weapon does the damage now and poison is the extra that keeps ticking afterwards, every throwing weapon hits harder, and throwing weapons drop with magic on them like any other weapon. There are 31 new weapons to find, and you can craft them, together with 108 new pieces of armor and clothing, in a crafting window that is easier to use. The Shrine Lords have new prizes: ranged weapons, shields and cloaks of every element. Rituals can be finished again, and mending oil is as good as the material you use. The patch also fixes Throwing dropping to 0 for some characters, three bosses that lost their shield, and players who kept riding without a mount after a resurrection. PvP matches are held in the Grand Arena south of Luna, Royal City and Holy City have shopkeepers, and 47 more healers wait out in the wild. You can place Omega Caches in static houses now, and several ships were put right. A hit interrupts every spell now, planted fruit trees bear fruit again and again, and a long list of smaller faults is fixed.**
 
 ---
 
 ## Summary
 
-- **Ter Mur teleporters:** some sent you onto a teleporter that sent you straight back, over and over, which froze the shard. They now set you down beside it, and landing on a teleporter no longer sends you on.
-- **Bonecrusher Stronghold:** teleporters join its four levels now, and lead in from the Ogre Cave and from a cave in Sosaria. The moongate in the Zento plaza is gone.
-- **Teleporters everywhere:** Aetherfall Mine has a way out again, a dozen teleporters set you down on the floor instead of in a wall or on another teleporter, and teleporters nobody could use are gone, Ter Mur's broken ways to Sosaria included.
-- **New ways in:** teleporters now lead to the Ash-Sunken Oubliette, Ash-Skin Sanctum, Fangbreaker Cave, a mine, The Bone Siren and more. Nexus Outpost has a way down to the Underdark, and Winterwyn takes you into its mine again.
-- **The world is filled again:** Sosaria, Malas and Tokuno have a new spawn with all the new tribes and families. Malas is the place to start, and Tartarus and the Underworld are the end game.
-- **New names:** 54 lands of Sosaria and the lands of Malas and Tokuno have a name now, five dungeons got theirs, and a mine that was marked as a town is a mine now.
-- **The giant tribes:** ettins, ogres, giants, yetis, cyclopes and titans are ten tribes now, 102 monsters from tier 1 to four super bosses. Some old giants are gone.
-- **Golems, plants and undead:** 265 monsters in twelve families, each with its own bosses. Some treasure chests are Mimics, and the undead have a champion spawn of their own.
-- **The animals:** farm and forest animals, eight kinds of predators with their bosses, and runaway pack animals that may carry 100 ore, logs or hides.
-- **Mounts:** how hard a mount is to tame says how strong it is. Ethereal mounts are rare fighting mounts, and Omega mounts from a whistle can't be attacked by players.
-- **The daemons:** ten families of 38, each with three bosses.
-- **The gargoyles:** twelve families of 38, dressed and armed like people. They fly, and each family has three bosses.
-- **The humans:** seventeen families of 38, from brigands and pirates to angels and werewolves, each with three bosses. Doppelgangers are gone.
-- **The dragons:** twelve broods of 42, each with seven bosses. Breath has the brood's own element now, for tamed dragons too.
-- **Orc, daemon, undead, giant, insect, serpent and elemental casters** have a trick besides their spells.
-- **The elemental bosses and super bosses** have fights of their own.
-- **Thieves** can snoop and steal from animated things, plants, undead, animals, daemons, gargoyles, humans and dragons too.
-- **Townsfolk of every race:** merchants and townsfolk come in eight races, with their own names and the race in their title. Gargoyles wear gargish clothes.
-- **Faymoor is the elves' city:** new elves start there now, not in Sanctuary, and its shopkeepers are elves.
-- **Elven bodies:** Elf, Dark Elf and Orc characters get the elven body at the race plaza. The hair shop is closed for now.
-- **Ratkin** heal faster, in line with other monsters of their tier.
-- **Bulk orders** pay less gold: a fifth less for Smalls, and Larges pay one and a half times their Smalls' gold instead of three times.
-- **Traps:** dart, gas and explosion traps work now. Containers trapped earlier go off once.
-- **House prices and storage** follow the size of the house: from 200,000 gold with 25 lockdowns to 17,560,000 gold with 1,000. That goes for custom plots and new static houses too. Merchants buy house deeds back for half their price. During the beta, a rainbow chest in the Zento plaza gives away every house deed.
-- **Cheques:** gold cheques in your backpack pay for houses, and big payouts come as a cheque.
-- **Houses:** old windows stop working when a house changes hands, friends can't place vendors, banned people can't be made friends, demolishing gives you back the deeds of your decorations, and beds change their look again.
-- **Pets:** "stop" ends a fight, stuck pets catch up, a full backpack no longer costs you a pet, a pack animal that dies or is resurrected no longer loses its load, and a pet somebody else resurrects goes back to you.
-- **Boats and fishing:** you can fish and set crustacean traps from a boat, and ghosts aboard come back to life.
-- **Crafting and farming:** seeds and raw reagents work, nothing is used up for nothing, and smelting, salvaging and cutting only touch what is in your own backpack. Decorations turn again when you double-click them, and home-made bottles stack with bought ones. Maps you draw show the land you are in.
-- **Bulk orders** can all be filled, and new bows count for orders that ask for a material.
-- **Shops:** merchants and animal trainers teach skills for gold again, a full backpack no longer costs you gold or goods, and bankers and quest givers serve several players at once.
-- **Spells, potions and weapons:** new Blinding and Fury weapons go off far more often, new Poisoned ones are weaker, skill gear keeps its bonus after a restart, and potions aren't wasted. Training dummies train the weapon you hold, archery buttes accept bows again, and you keep a scroll that is above your spell circle. Worn-out armor breaks at last.
-- **Monsters and guards:** monsters leave you alone right after a resurrection, guards can't be outrun, loot is a little better, and champion spawns survive a restart.
-- **Coins:** 10 copper make 1 silver and 10 silver make 1 gold now, instead of 100. Monsters drop fewer copper and silver coins, worth the same gold, and bankers convert any amount from 1,000 coins up. Merchants no longer buy ingots made from coins.
-- **Guilds and towns:** requests and votes no longer get stuck or land on the wrong person, the Manager and Lockdown ticks for guild ranks work at the house sign, and town stones take gold cheques only.
-- **TazUO only:** TazUO is the only client allowed on the beta. Please keep it up to date.
-- **Colours:** messages and speech look like the live shard's again. Update your client with the launcher, or many items and monsters will show the wrong colour.
-- **Day and night** are back on every map people play on, a whole day every hour. Dungeons stay as they were.
-- **The Globe of Sosaria** in a town works again, every 8 hours: it takes you to your own town stone, or a random one.
-- **Smaller fixes:** ritual bosses show only "Super Boss", and 63 old doors and gates are gone from Sosaria dungeons once the world is rebuilt. The chess board's Quit, New Game and Offer Draw work for both players.
+- **Thieves:** the weapon does the damage now. Hits are no longer multiplied on a poisoned target, thieves get the same bonus from class level 4 as other fighters, and poison ticks as hard as before.
+- **Throwing weapons:** all of them do 10% more damage. Daggers, executioner's axes, cleavers, hatchets and short spears also swing about 10% faster.
+- **Throwing weapon loot:** throwing weapons can drop with magic on them now, up to Devastation, and as slayers.
+- **New weapons:** 31 of them, from the Wakizashi to three whips, drop plain, Mystical, Swift and Stygian. One-handed swords slash instead of punching.
+- **New recipes:** 53 weapons and 108 pieces of armor and clothing can be crafted, each with its own skill and amount. The new armor and clothing drop as loot too.
+- **Crafting window:** lists go from A to Z, Carpentry and Tinkering ask for the material first, the window remembers your spot and opens again after crafting, and your backpack is used first.
+- **Gold and merchants:** prices are lined up. Hunting and bosses pay the most, cheap goods sell for silver with "sell all" and "sell bag", and coins on monsters and in treasure chests are halved.
+- **Weapon drops:** the stronger a weapon, the rarer it is. You find slightly fewer weapons overall, and many more kinds of them.
+- **Shrine Lords:** every element offers a regular weapon, a ranged weapon, a shield, a cloak, leather and platemail, in new colours. You still get one pick per pentagram.
+- **Platemail:** the new-style element platemail counts as platemail now, so Bards, Mages, Mystic Archers, Rangers and Thieves can't wear it.
+- **PvP arena:** matches are in the Grand Arena south of Luna, with its own moongate. Nobody else can hurt or heal the two fighters.
+- **Shopkeepers:** Royal City and Holy City in Ter Mur have them now, and those of Luna, Umbra and Zento City can be of any race.
+- **Healers:** 47 more in the wild of Malas, Tokuno and Ter Mur.
+- **Shady Vendor:** there is only one in the whole world now. He wanders far from any city, and you have to find him.
+- **Townsfolk clothes:** no more black or dotted colours.
+- **Rituals:** they can be finished again.
+- **Mending oil:** its quality follows the material you use, and so does that of alloys, varnishes and compounds.
+- **Doors:** monsters and townsfolk open doors now, except locked ones and those of houses.
+- **Throwing skill:** it no longer drops to 0 for some characters who used power scrolls long ago.
+- **Bosses:** Argentyr, Aurelian and Zorgathrax keep their shield after a restart.
+- **Monsters:** a monster or boss no longer stops acting in a very long fight.
+- **House add-ons:** a deed is refused, with a message, on a spot nobody can stand on.
+- **Resurrection:** you are on foot after dying on a mount, no longer in the riding pose at riding speed.
+- **Animals:** rabbits, deer, birds, ostards and other animals that never attack first are neutral now. Killing them no longer changes your karma. Killing a unicorn, a kirin or a Heavenly Ostard costs you some.
+- **Music stands and dart boards:** the placement window shows every choice on its own line, with a name that says what it is.
+- **Omega Caches:** you can place them in static houses. If the house is given up or decays, what is stored goes to your escrow.
+- **Houses:** each friend permission can be given on its own, you can choose the picture of your house sign, custom houses have a deed in the bank, items can be raised up to 20 above their floor, and a double-click moves a whole curtain.
+- **Player vendors:** they no longer stop listening when you close a window, and tell you where your goods went when you release them.
+- **Boat keys:** there is one key, named "A boat key". It lets you use the hold without unlocking, and dry docking destroys all copies. `.whereboat` works again.
+- **Ships:** the row boat takes you along, cargo holds of Orc and Gargoyle ships stand on the deck and stay with the ship after a server restart, and ships no longer stop after every tile.
+- **Traps and Dispel:** trapped boxes go off now, and a Mage's class bonus counts once for Dispel.
+- **Snooping and stealing:** a better snooper finds more, a Thief the most, and stolen goods stack.
+- **Loot and carving:** one kind of treasure chest can hold magic weapons at last, and a blade carves every kind of fish.
+- **Pets:** a guarding pet walks along with the one it guards, "come" brings a pet back for good, tamed casters pause between spells, and the animal trainer hears "stable" from 3 tiles away.
+- **Bards:** Corpse Distention no longer hurts its own Bard, and Song of Salvation can be interrupted by damage.
+- **Archery and cooking:** every bow and crossbow can train at a butte, and wine, green tea and pitchers of cider can be made.
+- **Scrolls:** a scroll is no longer used up when the weapon in your hand stops the spell.
+- **Reward bags:** the random colour can be any colour now, the newer ones too, and no longer black by accident.
+- **Hired warriors:** a new one comes in plain clothes without a weapon, so you equip it. Yours still heals you after "stop".
+- **Silver Bow and Wand of Wonders:** they exist again.
+- **Furniture deeds:** the small table, yew-style table, rustic bench and shadow banner no longer come out in two loose halves.
+- **Looting:** RPers and other players can't loot each other's corpses.
+- **Gathering:** chopping, mining, fishing and the like check the real map tile now, and the axe tells you when there is no tree.
+- **Spells:** a hit interrupts every spell now, poison ticks don't, and a Mage's class bonus counts once for Mass Dispel.
+- **RPers and others:** they can heal, trade with and invite each other again.
+- **Fruit trees:** fruit grows back on planted trees, and an axe cuts one down in one go.
+- **Pet orders:** "stay" works on a following pet, a pet obeys an order to attack its owner, and totems keep and return your things.
+- **Vendor stock:** added goods join the stack at the same price and keep their colour, and a vendor no longer vanishes when attacked.
+- **Guilds and towns:** the guild menu no longer gets stuck, and town polls and elections end on time.
+- **Your own corpse:** the loot window comes back until everything is in your backpack.
+- **RPer start:** Paladins, Mystic Archers and Bladesingers get their own starting gear.
+- **Full backpack:** presents, glass and gold land at your feet instead of being lost.
+- **Castle guards:** they fight monsters, and warn armed players before they attack.
+- **Server:** a spawn without a free spot can no longer make the server hang.
 
 Thanks for playing Zuluhotel Omega 3.

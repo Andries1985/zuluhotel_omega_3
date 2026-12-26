@@ -1,0 +1,638 @@
+--- a/config/npcdesc.cfg
++++ b/config/npcdesc.cfg
+@@ -45453,8 +45453,8 @@
+ 	RunSpeed                    105
+ 	dstart                      10
+ 	deathsnd                    0xad
+-	alignment                   good
+-	Karma                       -500
++	alignment                   neutral
++	Karma                       0
+ 	Fame                        500
+ 	KarmaLoss                   0
+ 	FameLoss                    0
+@@ -45947,8 +45947,8 @@
+ 	MoveSpeed                   Fast
+ 	dstart                      10
+ 	deathsnd                    0xad
+-	alignment                   good
+-	Karma                       -500
++	alignment                   neutral
++	Karma                       0
+ 	Fame                        500
+ 	KarmaLoss                   0
+ 	FameLoss                    0
+@@ -46008,8 +46008,8 @@
+ 	RunSpeed                    105
+ 	dstart                      10
+ 	deathsnd                    0x8A
+-	alignment                   good
+-	Karma                       -500
++	alignment                   neutral
++	Karma                       0
+ 	Fame                        500
+ 	KarmaLoss                   0
+ 	FameLoss                    0
+@@ -46069,8 +46069,8 @@
+ 	RunSpeed                    105
+ 	dstart                      10
+ 	deathsnd                    0x8A
+-	alignment                   good
+-	Karma                       -500
++	alignment                   neutral
++	Karma                       0
+ 	Fame                        500
+ 	KarmaLoss                   0
+ 	FameLoss                    0
+@@ -46442,8 +46442,8 @@
+ 	MoveSpeed                   Fast
+ 	dstart                      10
+ 	deathsnd                    0x64
+-	alignment                   good
+-	Karma                       -900
++	alignment                   neutral
++	Karma                       0
+ 	Fame                        900
+ 	KarmaLoss                   0
+ 	FameLoss                    0
+@@ -46502,8 +46502,8 @@
+ 	RunSpeed                    155
+ 	dstart                      10
+ 	deathsnd                    0x8A
+-	alignment                   good
+-	Karma                       -900
++	alignment                   neutral
++	Karma                       0
+ 	Fame                        900
+ 	KarmaLoss                   0
+ 	FameLoss                    0
+@@ -46567,8 +46567,8 @@
+ 	alignment                   good
+ 	Karma                       -900
+ 	Fame                        900
+-	KarmaLoss                   0
+-	FameLoss                    0
++	KarmaLoss                   250
++	FameLoss                    100
+ 
+ 	provoke                     53
+ 	peacemake                   53
+@@ -46628,8 +46628,8 @@
+ 	RunSpeed                    155
+ 	dstart                      10
+ 	deathsnd                    0x8A
+-	alignment                   good
+-	Karma                       -900
++	alignment                   neutral
++	Karma                       0
+ 	Fame                        900
+ 	KarmaLoss                   0
+ 	FameLoss                    0
+@@ -46689,8 +46689,8 @@
+ 	RunSpeed                    155
+ 	dstart                      10
+ 	deathsnd                    0x8A
+-	alignment                   good
+-	Karma                       -900
++	alignment                   neutral
++	Karma                       0
+ 	Fame                        900
+ 	KarmaLoss                   0
+ 	FameLoss                    0
+@@ -46811,8 +46811,8 @@
+ 	RunSpeed                    155
+ 	dstart                      10
+ 	deathsnd                    0x8A
+-	alignment                   good
+-	Karma                       -900
++	alignment                   neutral
++	Karma                       0
+ 	Fame                        900
+ 	KarmaLoss                   0
+ 	FameLoss                    0
+@@ -48080,8 +48080,8 @@
+ 	MoveSpeed                   Slow
+ 	dstart                      10
+ 	deathsnd                    0xa3
+-	alignment                   good
+-	Karma                       -4250
++	alignment                   neutral
++	Karma                       0
+ 	Fame                        4250
+ 	KarmaLoss                   0
+ 	FameLoss                    0
+@@ -48842,8 +48842,8 @@
+ 	alignment                   good
+ 	Karma                       -6000
+ 	Fame                        6000
+-	KarmaLoss                   0
+-	FameLoss                    0
++	KarmaLoss                   2000
++	FameLoss                    800
+ 
+ 	provoke                     118
+ 	peacemake                   118
+@@ -52645,8 +52645,8 @@
+ 	alignment                   good
+ 	Karma                       -6000
+ 	Fame                        6000
+-	KarmaLoss                   0
+-	FameLoss                    0
++	KarmaLoss                   2000
++	FameLoss                    800
+ 
+ 	provoke                     118
+ 	peacemake                   118
+@@ -52713,8 +52713,8 @@
+ 	alignment                   good
+ 	Karma                       -6000
+ 	Fame                        6000
+-	KarmaLoss                   0
+-	FameLoss                    0
++	KarmaLoss                   2000
++	FameLoss                    800
+ 
+ 	provoke                     118
+ 	peacemake                   118
+@@ -52905,8 +52905,8 @@
+ 	RunSpeed                    215
+ 	dstart                      10
+ 	deathsnd                    0xAD
+-	alignment                   good
+-	Karma                       -6000
++	alignment                   neutral
++	Karma                       0
+ 	Fame                        6000
+ 	KarmaLoss                   0
+ 	FameLoss                    0
+@@ -55639,8 +55639,8 @@
+ 	dstart                      10
+ 	deathsnd                    0x8A
+ 	guardignore                 1
+-	alignment                   good
+-	Karma                       100
++	alignment                   neutral
++	Karma                       0
+ 	Fame                        100
+ 	KarmaLoss                   0
+ 	FameLoss                    0
+--- a/pkg/items/commcrystals/commCrystal.src
++++ b/pkg/items/commcrystals/commCrystal.src
+@@ -17,6 +17,13 @@
+   var LinkString := GetObjProperty(crystal, "Links");
+   var Links := Splitwords(LinkString);
+   var LinkCount := Len(Links);
++  // 2026-12-24: the receivers alone, without the "BLANK" of a new crystal: an 11th one was accepted and the count was one low
++  var ReceiverCount := 0;
++  foreach LinkWord in Links
++    if (CInt(LinkWord))
++      ReceiverCount := ReceiverCount + 1;
++    endif
++  endforeach
+   var CrystalId := crystal.serial;
+   var i, blank, placeholder, receiver;
+   SendSysMessage(who, "Select object.");
+@@ -27,7 +34,7 @@
+   endif
+   if (TargetItem.serial == crystal.serial)
+     if (CrystalStatus == "OFF")
+-      SendSysMessage(who, "Crystal activated.  You are linked to " + (LinkCount-1) + " receivers.");
++      SendSysMessage(who, "Crystal activated.  You are linked to " + ReceiverCount + " receivers.");
+       SetObjProperty(crystal, "Status", "ON");
+       Charges := Charges -1;
+       SetObjProperty( crystal, "Charges", Charges );
+@@ -42,7 +49,7 @@
+     var Master := GetObjProperty(TargetItem, "Master");
+     Master := Cint(Master);
+     if (Master == 0)
+-      If (LinkCount > 10)
++      If (ReceiverCount >= 10)
+         SendSysMessage(who, "Too many receivers.   Aborted.");
+         return;
+       endif
+--- a/pkg/opt/ArtifactSystem/artifact.inc
++++ b/pkg/opt/ArtifactSystem/artifact.inc
+@@ -12,6 +12,9 @@
+ function getItemArtifactBox()
+ 	
+ 	var artifact_list := EnumerateItemsInContainer(getArtifactBox());
++	if (!artifact_list.Size())	// 2026-12-24: nothing in the store
++		return 0;
++	endif
+ 	var rand := 1 + RandomInt(artifact_list.Size());
+ 
+ 	return artifact_list[rand];
+--- a/pkg/opt/rituals/include/rituals.inc
++++ b/pkg/opt/rituals/include/rituals.inc
+@@ -168,8 +168,12 @@
+         endif
+         
+         if( spell_id != 134 )
+-		var staff := GetEquipmentByLayer( mobile, LAYER_HAND2 ),
++		// 2026-12-24: the young oak staff's picture is a one-handed one; only the other hand was looked at
++		var staff := GetEquipmentByLayer( mobile, LAYER_HAND1 ),
+ 	   	    robe  := GetEquipmentByLayer( mobile, LAYER_ROBE );
++		if( !staff.IsOakStaff() )
++			staff := GetEquipmentByLayer( mobile, LAYER_HAND2 );
++		endif
+      
+         	if( !robe.IsRitualRobe() )
+ 			SendSysMessage( mobile, "You must wear a consecrated ritual robe to perform a ritual." );
+@@ -983,8 +987,9 @@
+                 endif
+ 
+ 		var text := GetConfigString( ritual_cfg, "Print"+current_speech ),
+-		    x_mod := GetConfigInt( ritual_cfg, "Xmod"+current_speech ),
+-		    y_mod := GetConfigInt( ritual_cfg, "Ymod"+current_speech ),
++		    // 2026-12-24: CInt, a step without Xmod or Ymod means 0; a number plus a missing value is an error
++		    x_mod := CInt( GetConfigInt( ritual_cfg, "Xmod"+current_speech )),
++		    y_mod := CInt( GetConfigInt( ritual_cfg, "Ymod"+current_speech )),
+ 		    facing := GetConfigInt( ritual_cfg, "Facing"+current_speech ),
+ 		    action := GetConfigInt( ritual_cfg, "Action"+current_speech ),
+ 		    appear := GetConfigString( ritual_cfg, "Appear"+current_speech ),
+--- a/pkg/opt/rituals/rituals/demonstration.src
++++ b/pkg/opt/rituals/rituals/demonstration.src
+@@ -108,8 +108,9 @@
+                 endif
+ 
+                 var text := GetConfigString( ritual_cfg, "Print"+current_speech ),
+-                    x_mod := GetConfigInt( ritual_cfg, "Xmod"+current_speech ),
+-                    y_mod := GetConfigInt( ritual_cfg, "Ymod"+current_speech ),
++                    // 2026-12-24: CInt, see rituals.inc
++                    x_mod := CInt( GetConfigInt( ritual_cfg, "Xmod"+current_speech )),
++                    y_mod := CInt( GetConfigInt( ritual_cfg, "Ymod"+current_speech )),
+                     facing := GetConfigInt( ritual_cfg, "Facing"+current_speech );
+ 
+                 SendSysMessage( mobile, "Ritual: "+speech, 3, 553 );
+--- a/pkg/opt/sunshine/itemdesc.cfg
++++ b/pkg/opt/sunshine/itemdesc.cfg
+@@ -15,7 +15,8 @@
+ 	Name		silverbow
+ 	Desc		silver bow
+ 	Speed		35
+-	Damage		1
++	// 2026-12-24: same dice as an ordinary bow (was a plain 1, which stopped the bow from being created)
++	Damage		4d4+6
+ 	Attribute		Archery
+ 	graphic		0x13B2
+ 	Projectile	1
+--- a/pkg/opt/sunshine/silverhit.src
++++ b/pkg/opt/sunshine/silverhit.src
+@@ -1,50 +1,29 @@
++use uo;
++use os;
++
+ include ":combat:hitscriptinc";
+-include "include/attributes";
+ 
+-function CalcSilverDamage( attacker, defender, weapon, armor, byref basedamage, piercing := 0 )
+-	var rawdamage;
+-	var absorbed;
+-	var ar := CInt(armor.ar) + CInt(defender.ar_mod);
+-	var anatomy := GetEffectiveSkill( attacker , SKILLID_ANATOMY );
+-
+-	if( defender.npctemplate )
+-		if( !attacker.npctemplate )
+-			basedamage := basedamage * 1.5;
+-		endif
++// 2026-12-24: RecalcDmg was called without the armor, so the Silver Bow never did any damage. Now it hits like
++// an ordinary bow (mainhit), with 30 more against a creature that has SilverVulnerability.
++program silverarrow_hitscript(attacker, defender, weapon, armor, basedamage, rawdamage)
++	if (TypeOf(attacker) == "Array")
++		defender	:= attacker[2];
++		weapon		:= attacker[3];
++		armor		:= attacker[4];
++		basedamage	:= attacker[5];
++		rawdamage	:= attacker[6];
++		attacker	:= attacker[1];
+ 	endif
+ 
+-	basedamage := CalcPhysicalDamage( attacker , defender , weapon , basedamage );
+-	basedamage := basedamage * ( 1 + anatomy * 0.002 );
+-
+-	if( !piercing )
+-		rawdamage := GetShieldAbsorption( attacker , defender , weapon , basedamage );
+-		absorbed  := ar * (Random(51) + 50) * 0.01;
+-	else
+-		rawdamage := basedamage;
+-		absorbed  := 0;
++	if (!attacker || !defender)
++		return;
+ 	endif
+ 
+-	rawdamage := rawdamage - absorbed;
+-	rawdamage := rawdamage * 0.5;
+-
+-	if( rawdamage < 0 )
+-		rawdamage := 0;
++	if (GetObjProperty(defender, "SilverVulnerability"))
++		basedamage := basedamage + 30;
+ 	endif
+ 
+-	MaceHit( attacker , defender ,armor);
+-
+-	return CInt( rawdamage );
+-endfunction
+-
+-program silverarrow_hitscript(attacker, defender, weapon, armor, basedamage, rawdamage)
+-	var vulnerable := GetObjProperty(defender, "SilverVulnerability");
+-	if (vulnerable != error)
+-	   basedamage := basedamage + 30;
+-	   rawdamage := rawdamage + 30;
+-	   rawdamage := CalcSilverDamage(attacker, defender, weapon, basedamage, rawdamage);
+-	else
+-	   rawdamage := RecalcDmg(attacker, defender, weapon, basedamage, rawdamage);
+-	endif
++	rawdamage := RecalcDmg(attacker, defender, weapon, armor, basedamage);
+ 	DealDamage(attacker, defender, weapon, armor, basedamage, rawdamage);
+ endprogram
+ 
+--- a/pkg/opt/townstones/tstone.inc
++++ b/pkg/opt/townstones/tstone.inc
+@@ -986,6 +986,10 @@
+ 				continue;
+ 			endif
+ 			var city_key := Lower(city_name);
++			// 2026-12-24: mines are cities for the guards, but nobody runs one
++			if(Find(city_key, "mine", 1) or Find(city_key, "mining", 1))
++				continue;
++			endif
+ 			if(seen[city_key])
+ 				continue;
+ 			endif
+--- a/pkg/opt/warriorforhire/warrior.src
++++ b/pkg/opt/warriorforhire/warrior.src
+@@ -676,6 +676,10 @@
+ 	else
+ 		//I'm not following or guarding, and I'm bored:
+ 		me.warmode := 0;
++		// 2026-12-24: after "stop" he looks every 5 seconds whether the master beside him needs healing (was every 4 minutes)
++		if (passive and master)
++			return (wait_for_event(5));
++		endif
+ 		return (wait_for_event(240));
+ 	endif
+ 
+--- a/pkg/std/begging/begging.src
++++ b/pkg/std/begging/begging.src
+@@ -8,6 +8,7 @@
+ include "include/attributes";
+ include "include/objtype";
+ include ":karmafame:karmafame";
++include "include/housevendors";
+ include "include/racebody";	// 2026-12-19 (review): RB_FamilyOfBody, elf and gargoyle townsfolk
+ 
+ const Minutes:=1; // You can beg only after this time
+@@ -28,7 +29,7 @@
+ 		return;
+ 	endif
+ 
+-	if (who.npctemplate == "playervendor")
++	if (IsPlayerVendorNpc(who))	// 2026-12-24: elf and gargoyle vendors too
+ 		SendSysMessage(character, "You can't beg from player vendors.");
+ 		return;
+ 	endif
+--- a/pkg/std/snooping/snooping.src
++++ b/pkg/std/snooping/snooping.src
+@@ -15,6 +15,7 @@
+ include "include/random";
+ include "include/npcdifficulty";	// 2026-09-30: snoopme/stealme are template fields (instance override first)
+ include ":karmafame:karmafame";
++include "include/housevendors";
+ 
+ var stealme_cfg:= ReadConfigFile( "stealme" );
+ var items_cfg:= ReadConfigFile( "stealitems" );
+@@ -83,7 +84,7 @@
+ 		return;
+ 	endif
+ 
+-	if (victim.npctemplate == "playervendor")
++	if (IsPlayerVendorNpc(victim))	// 2026-12-24: elf and gargoyle vendors too
+ 		SendSysMessage(who, "You can't snoop player vendors.");
+ 		return;
+ 	endif
+--- a/pkg/systems/playervendor/commands/test/migratevendorstorage.src
++++ b/pkg/systems/playervendor/commands/test/migratevendorstorage.src
+@@ -24,6 +24,7 @@
+ use os;
+ 
+ include "include/myutil";
++include "include/housevendors";
+ 
+ const MERCHANT_STORAGE := "Merchant Storage";
+ 
+@@ -76,7 +77,7 @@
+ 			if(!mob or !mob.IsA(POLCLASS_NPC))
+ 				continue;
+ 			endif
+-			if(mob.npctemplate != "playervendor")
++			if(!IsPlayerVendorNpc(mob))	// 2026-12-24: elf and gargoyle vendors too
+ 				continue;
+ 			endif
+ 
+--- a/scripts/ai/merchant.src
++++ b/scripts/ai/merchant.src
+@@ -1237,6 +1237,8 @@
+ 	elseif (GetObjProperty (item, "slave") )
+ 		Say (item.desc + " is marked!");
+ 		return 0;
++	elseif (GetObjProperty (item, "LFucker") )	// 2026-12-24: made by staff; the sell window leaves these out too
++		return 0;
+ 	elseif (item.buyprice and item.buyprice < 0)
+ 		return 0;
+ 	endif
+--- a/pkg/systems/combat/config/itemdesc.cfg
++++ b/pkg/systems/combat/config/itemdesc.cfg
+@@ -3346,7 +3346,8 @@
+ 	Color		0xbd6
+ 	Desc		Wand Of Wonders
+ 	Speed		45
+-	Damage		1
++	// 2026-12-24: dice, a plain number stopped the wand from being created
++	Damage		1d1
+ 	Attribute		Mace
+ 	MaxHP		150
+ 	//Script		:shilitems:wandofwonders
+--- a/pkg/opt/loot/antiloot.inc
++++ b/pkg/opt/loot/antiloot.inc
+@@ -61,7 +61,8 @@
+ 	elseif( IsInAntiLootingArea(who) )
+ 		SendSysMessage( who, "You can't loot here.", FONT_NORMAL, 4372  );
+ 		return 0;
+-	elseif(!isrper == rpercorpse)
++	// 2026-12-24: both ways; an RPer could loot a non-RPer, because an unset property never equals 0
++	elseif( CInt(isrper) != CInt(rpercorpse) )
+ 		SendSysMessage( who, "Only RPers may loot each other.", FONT_NORMAL, 4372  );
+ 		return 0;
+ 	else
+--- a/pkg/std/blacksmithy/blacksmithy.cfg
++++ b/pkg/std/blacksmithy/blacksmithy.cfg
+@@ -429,6 +429,88 @@
+ 	Material	14
+ 	Skill		34
+ 	Category	Weapons - Swords
++	MaterialType	Ingot
++}
++
++// 2026-12-24: elven weapons, only at a Soulforge (MakeBlacksmithItems in blacksmithgump.inc)
++Blacksmithy 0x2d30
++{
++	Name		Diamond Mace
++	Material	20
++	Skill		75
++	Category	Weapons - Elven
++	MaterialType	Ingot
++}
++
++Blacksmithy 0x2d2f
++{
++	Name		War Cleaver
++	Material	18
++	Skill		75
++	Category	Weapons - Elven
++	MaterialType	Ingot
++}
++
++Blacksmithy 0x2d28
++{
++	Name		Ornate Axe
++	Material	18
++	Skill		75
++	Category	Weapons - Elven
++	MaterialType	Ingot
++}
++
++Blacksmithy 0x2d33
++{
++	Name		Radiant Scimitar
++	Material	15
++	Skill		75
++	Category	Weapons - Elven
++	MaterialType	Ingot
++}
++
++Blacksmithy 0x2d32
++{
++	Name		Rune Blade
++	Material	15
++	Skill		75
++	Category	Weapons - Elven
++	MaterialType	Ingot
++}
++
++Blacksmithy 0x2d20
++{
++	Name		Elven Spellblade
++	Material	14
++	Skill		75
++	Category	Weapons - Elven
++	MaterialType	Ingot
++}
++
++Blacksmithy 0x2d35
++{
++	Name		Elven Machete
++	Material	14
++	Skill		75
++	Category	Weapons - Elven
++	MaterialType	Ingot
++}
++
++Blacksmithy 0x2d22
++{
++	Name		Leafblade
++	Material	12
++	Skill		75
++	Category	Weapons - Elven
++	MaterialType	Ingot
++}
++
++Blacksmithy 0x2d21
++{
++	Name		Assassin Spike
++	Material	9
++	Skill		75
++	Category	Weapons - Elven
+ 	MaterialType	Ingot
+ }
+ 
+--- a/pkg/std/blacksmithy/blacksmithgump.inc
++++ b/pkg/std/blacksmithy/blacksmithgump.inc
+@@ -118,6 +118,14 @@
+ 	var element := FindConfigElem( smith_cfg, product_type );
+ 	if( !element )
+ 		return 0;
++	endif
++
++	// 2026-12-24: elven weapons can only be made at a Soulforge
++	if( element.Category == "Weapons - Elven" )
++		if( !NearASoulforge( character ) )
++			SendSysMessage( character, "You must be near a Soulforge to make elven weapons." );
++			return;
++		endif
+ 	endif
+ 
+ 	var orediff := CraftMenu_GetFamilyQualityDifficulty( "Ingot", CInt(ingotRequest.objtype) );
+--- a/pkg/systems/crafting/include/craftingfunctions.inc
++++ b/pkg/systems/crafting/include/craftingfunctions.inc
+@@ -188,6 +188,8 @@
+ 		if (ot >= UOBJ_MINISOULFORGE_START and ot <= UOBJ_MINISOULFORGE_END)
+ 			return 1;
+ 		elseif (ot >= UOBJ_LARGESOULFORGE_START and ot <= UOBJ_LARGESOULFORGE_END)
++			return 1;
++		elseif (ot == UOBJ_SOULFORGE)	// 2026-12-24: the standalone one was left out
+ 			return 1;
+ 		endif
+ 	endforeach
+--- a/pkg/std/bulkorders/bulkorders.cfg
++++ b/pkg/std/bulkorders/bulkorders.cfg
+@@ -48,6 +48,17 @@
+ 	ExcludeItem      0x157f   // RoundDecoShield6B
+ 	ExcludeItem      0x1580   // RoundDecoShield7A
+ 	ExcludeItem      0x1581   // RoundDecoShield7B
++
++	// 2026-12-24: the nine elven weapons. They need a Soulforge, and no Large BOD template has them.
++	ExcludeItem      0x2d30
++	ExcludeItem      0x2d2f
++	ExcludeItem      0x2d28
++	ExcludeItem      0x2d33
++	ExcludeItem      0x2d32
++	ExcludeItem      0x2d20
++	ExcludeItem      0x2d35
++	ExcludeItem      0x2d22
++	ExcludeItem      0x2d21
+ 
+ 	// Not a real BOD material tier.
+ 	ExcludeMaterial  0x1BE9   // Gold
+--- a/pkg/opt/townstones/tstone.inc
++++ b/pkg/opt/townstones/tstone.inc
+@@ -973,6 +973,18 @@
+ 	return city_regions;
+ endfunction
+ 
++// 2026-12-24: 0 for mines, test beds and other places that only count as a city for the guards.
++// city_key: the region name in small letters.
++function TownCanBeRun(city_key)
++	var not_run := {"mine", "mining", "test bed", "race plaza", "prison of alcatraz", "shandalaar bank", "the dark brotherhood"};
++	foreach word in not_run
++		if(Find(city_key, word, 1))
++			return 0;
++		endif
++	endforeach
++	return 1;
++endfunction
++
+ function GetCandidateTownRegions()
+ 	var candidates := {};
+ 	var seen := dictionary;
+@@ -986,8 +998,8 @@
+ 				continue;
+ 			endif
+ 			var city_key := Lower(city_name);
+-			// 2026-12-24: mines are cities for the guards, but nobody runs one
+-			if(Find(city_key, "mine", 1) or Find(city_key, "mining", 1))
++			// 2026-12-24: cities for the guards, but nobody runs them
++			if(!TownCanBeRun(city_key))
+ 				continue;
+ 			endif
+ 			if(seen[city_key])
