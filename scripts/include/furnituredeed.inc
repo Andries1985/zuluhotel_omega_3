@@ -90,7 +90,7 @@ function FurnitureCopy( fd_item, fd_deed )
 	elseif( fd_item.IsCarpet() )
 		fd_deed.color := fd_item.color;	// a carpet only shows the colour of its deed
 	endif
-	foreach fd_prop in ( array{ "BaseName", "DeedName", "CraftedBy", "CraftedWith", "IsExceptional", "IDed" } )
+	foreach fd_prop in ( array{ "BaseName", "DeedName", "CraftedBy", "CraftedWith", "HalfCost", "IsExceptional", "IDed" } )
 		var fd_value := GetObjProperty( fd_item, fd_prop );
 		if( fd_value )
 			SetObjProperty( fd_deed, fd_prop, fd_value );

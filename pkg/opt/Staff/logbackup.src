@@ -1,0 +1,85 @@
+// 2026-12-24: copies every staff log (:staff:<account>) to log/staff/<date>_<time>_<account>.log and empties it.
+// Run by start.src at every server start, before anyone can log in. A log is emptied only when its copy is written.
+// It copies the saved file itself: the log lines are stored under names with spaces in them, which a script can't
+// read back after a restart (the file still has them whole). Reading it needs the staff rule in config/fileaccess.cfg.
+
+use uo;
+use os;
+use file;
+use basic;
+use util;
+use datafile;
+
+const DATA_FOLDER := "::data/";	// WorldDataPath in pol.cfg
+
+program staff_log_backup()
+
+	CreateDirectory( "::log/staff" );	// an "already exists" error here is normal
+	var stamp := StrFormatTime( "%Y-%m-%d_%H-%M" );
+	var moved := 0;
+
+	// datastore.txt names every data file and which saved version of it is the current one
+	var index := ReadFile( DATA_FOLDER + "datastore.txt" );
+	if( !index )
+		Print( "Staff logs: " + DATA_FOLDER + "datastore.txt could not be read (" + index.errortext + "). The logs are kept." );
+		return 0;
+	endif
+
+	var pkg_name := "", file_name := "";
+	foreach text_line in index
+		var parts := SplitWords( text_line, "\t" );
+		if( parts[1] == "" )	// the lines inside a block start with a tab
+			parts.erase( 1 );
+		endif
+		if( parts.size() < 2 )
+			if( text_line == "DataFile" )
+				pkg_name := "";
+				file_name := "";
+			endif
+			continue;
+		endif
+		case( parts[1] )
+			"Package":	pkg_name := Lower( parts[2] );
+			"Name":		file_name := parts[2];
+			"Version":
+				if( pkg_name == "staff" && file_name != "" )
+					moved := moved + BackupStaffLog( file_name, parts[2], "::log/staff/" + stamp + "_" + file_name + ".log" );
+				endif
+		endcase
+	endforeach
+
+	Print( "Staff logs: " + moved + " day(s) moved to log/staff." );
+	return 1;
+
+endprogram
+
+// Returns the number of days moved.
+function BackupStaffLog( file_name, version, backup_file )
+
+	var daylog := OpenDataFile( ":staff:" + file_name );
+	if( !daylog )
+		return 0;
+	endif
+
+	var days := daylog.keys();
+	var moved := 0;
+	if( days.size() > 0 )
+		var saved := ReadFile( DATA_FOLDER + "ds/staff/" + file_name + "." + version + ".txt" );
+		var written := 0;
+		if( saved )
+			written := AppendToFile( backup_file, saved );
+		endif
+		if( written )
+			foreach day in days
+				daylog.DeleteElement( day );
+				moved := moved + 1;
+			endforeach
+		else
+			Print( "Staff log backup failed for " + file_name + ": " + CStr( saved.errortext ) + " " + CStr( written.errortext ) + ". The log is kept." );
+		endif
+	endif
+
+	UnloadDataFile( ":staff:" + file_name );
+	return moved;
+
+endfunction

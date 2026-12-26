@@ -17,6 +17,7 @@ use datafile;
 use basic;
 use util;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include ":areaspawner:areaspawner";
 
 const SPAWNPLANS_CFG		:= ":areaspawner:spawnplans";
@@ -158,7 +159,6 @@ function SP_ReadArea( elem, key )
 	endif
 
 	var groups_cfg := ReadConfigFile( AREASPAWNER_CFG );
-	var npc_cfg := ReadConfigFile( CFGFILE_NPCS );
 	var raw_lines := GetConfigStringArray( elem, "Line" );
 	if( !raw_lines || !raw_lines.size() )
 		area.problems.append( "no Line" );
@@ -178,8 +178,10 @@ function SP_ReadArea( elem, key )
 			endif
 		elseif( line.source == "npc" )
 			line.ref := Lower( line.ref );
-			if( !FindConfigElem( npc_cfg, line.ref ) )
+			if( !NpcDescElem( line.ref ) )
 				area.problems.append( "npcdesc.cfg has no template "+line.ref );
+			elseif( SpawnerBarred( line.ref ) )	// 2026-12-24
+				area.problems.append( "no spawner may use the template "+line.ref );
 			endif
 		else
 			area.problems.append( "a Line must start with group or npc: "+raw );

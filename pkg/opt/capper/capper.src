@@ -65,7 +65,8 @@ program capper()
 	 			foreach skill in GetSkillIds()
 					if(matrix)
 						var norm := NormalizeSkillAndSlot(skill);
-						var pscrollSkillCap := SKILLCAP+matrix[norm.slot];
+						// 2026-12-23: CInt: an old 49-slot matrix has no Throwing slot, and the error as a cap set Throwing to 0
+						var pscrollSkillCap := SKILLCAP+CInt(matrix[norm.slot]);
 						if(pscrollSkillCap > 150);
 							pscrollSkillCap := 150;
 						endif

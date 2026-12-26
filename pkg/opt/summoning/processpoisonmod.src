@@ -256,7 +256,22 @@ endfunction
 // 2026-10-29: one tick of poison damage. With a poisoner it goes through ApplyTheDamage (kill credit,
 // hitlist, a pet's master gets it); pvp_cut 0 because newPsnDmg above already carries the PvP factor
 // (ReducePoison / 0.6), so players must not be cut twice. No poisoner or self-poison stays raw (ZH2.5 1.1.5 port)
+// 2026-12-24: adds up what the ticks took from a player (#PoisonLoss), so that poison does not interrupt a spell (TryToCast)
 function PoisonTick( who, dmg, tick_type )
+
+	var hp_before := GetHP( who );
+	var res := PoisonTickDamage( who, dmg, tick_type );
+	if( !who.IsA(POLCLASS_NPC) )
+		var hp_lost := hp_before - GetHP( who );
+		if( hp_lost > 0 )
+			SetObjProperty( who, "#PoisonLoss", CInt( GetObjProperty( who, "#PoisonLoss" ) ) + hp_lost );
+		endif
+	endif
+	return res;
+
+endfunction
+
+function PoisonTickDamage( who, dmg, tick_type )
 
 	var poisoner := 0;
 	var pserial := CInt(GetObjProperty(who, "PoisonedBySerial"));

@@ -13,6 +13,7 @@ use os;
 use util;
 use cfgfile;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/paragonread";
 include ":paragon:include/paragoncfg";
 
@@ -191,8 +192,7 @@ function ParagonEligible( ps_npc, ps_set := 0 )
 		return 0;
 	endif
 
-	var ps_npccfg := ReadConfigFile( "::npcdesc" );
-	var ps_elem := FindConfigElem( ps_npccfg, ps_npc.npctemplate );
+	var ps_elem := NpcDescElem( ps_npc.npctemplate );
 	if( !ps_elem )
 		return 0;
 	endif

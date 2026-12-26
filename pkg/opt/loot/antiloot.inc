@@ -4,7 +4,6 @@ use os;
 include "include/client";
 include "include/time";
 include "include/classes";
-include "include/dotempmods";
 include "include/areas";
 include "include/constants/locations";
 include ":adminpanel:include/adminpanel";
@@ -62,7 +61,8 @@ function antilooting( who, corpse, item )
 	elseif( IsInAntiLootingArea(who) )
 		SendSysMessage( who, "You can't loot here.", FONT_NORMAL, 4372  );
 		return 0;
-	elseif(!isrper == rpercorpse)
+	// 2026-12-24: both ways; an RPer could loot a non-RPer, because an unset property never equals 0
+	elseif( CInt(isrper) != CInt(rpercorpse) )
 		SendSysMessage( who, "Only RPers may loot each other.", FONT_NORMAL, 4372  );
 		return 0;
 	else

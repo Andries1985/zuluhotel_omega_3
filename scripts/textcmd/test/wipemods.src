@@ -5,9 +5,20 @@ use uo;
 include "include/attributes";
 
 program wipemods( who )
-	
-	SetStrengthMod(who, 0 );
-	SetDexterityMod(who, 0);
-	SetIntelligenceMod(who, 0);
+	// 2026-12-24: ask for a target (was the caller's own modifiers)
+	SendSysMessage(who, "Target the player to clear.");
+	var mob := Target(who);
+	if (!mob)
+		SendSysMessage(who, "Cancelled.");
+		return;
+	endif
+	if (!mob.isa(POLCLASS_MOBILE))
+		SendSysMessage(who, "You must target a player.");
+		return;
+	endif
+
+	SetStrengthMod(mob, 0 );
+	SetDexterityMod(mob, 0);
+	SetIntelligenceMod(mob, 0);
 		
 endprogram

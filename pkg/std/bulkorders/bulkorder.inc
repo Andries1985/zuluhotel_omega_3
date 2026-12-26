@@ -349,6 +349,10 @@ function BOD_CanBeExceptional(skillid, itemtype)
 				return 0;
 			endif
 			return ( CInt(GetConfigInt(elem, "Exceptional")) > 0 );
+		SKILLID_BLACKSMITHY:
+			// 2026-12-24: a recipe at skill 150 (No-Dachi, Tetsubo) comes out exceptional about 1 time in 100
+			var smith_elem := BOD_RecipeCfg(skillid)[itemtype];
+			return ( CInt(GetConfigInt(smith_elem, "Skill")) < 150 );
 	endcase
 	return 1;
 endfunction

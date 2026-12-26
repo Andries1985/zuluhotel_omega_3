@@ -37,6 +37,10 @@ var filename := CStr(who.acctname);
 var file := OpenDataFile(":staff:"+filename);
 if (!file)
 	CreateDataFile( ":staff:"+filename, flags := DF_KEYTYPE_STRING );
+	file := OpenDataFile(":staff:"+filename);	// 2026-12-24: re-open after creating, or a new account's first line was lost
+endif
+if (!file)
+	return 0;
 endif
 
 var currentelement := file.FindElement(date);

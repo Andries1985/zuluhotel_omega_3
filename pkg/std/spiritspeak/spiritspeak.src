@@ -2,7 +2,6 @@ use uo;
 use os;
 
 include "include/client";
-include "include/eventid";
 include "include/dotempmods";
 include "include/random";
 include "include/attributes";

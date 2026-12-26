@@ -3,9 +3,7 @@ use os;
 use datafile;
 
 include ":mdgumps:include/gumps";
-include ":mdgumps:include/gumps_ex";
 include "include/time";
-include ":msg:include/message";
 
 program beast_bond_cancel(who)
 

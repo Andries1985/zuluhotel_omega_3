@@ -77,7 +77,10 @@ function RunRefinementGump( character, station )
 		endif
 
 		MakeRefinementItem( character, detail.slot1, detail.slot2, choice, station );
-		return;
+		// 2026-12-24: the menu opens again when the crafting is done
+		if( !CraftMenu_StayOpen( character ) )
+			return;
+		endif
 	endwhile
 
 endfunction
@@ -106,6 +109,19 @@ function RefinementMaterialDifficulty( materialType, objtype )
 		return CInt( tailor_cfg[objtype].Difficulty );
 	endif
 	return CraftMenu_GetFamilyQualityDifficulty( materialType, objtype );
+endfunction
+
+
+// 2026-12-24: the quality the picked Ingot/Log/Hide gives the product, from the
+// same three configs the old retort reads.
+function RefinementMaterialQuality( materialType, objtype )
+	var material_cfg;
+	case( materialType )
+		"Hide":	material_cfg := ReadConfigFile( ":tailoring:tailoring" );
+		"Log":	material_cfg := ReadConfigFile( ":carpentry:carpentry" );
+		default:	material_cfg := ReadConfigFile( ":blacksmithy:blacksmithy" );
+	endcase
+	return material_cfg[objtype].Quality;
 endfunction
 
 
@@ -160,6 +176,7 @@ function MakeRefinementItem( character, primaryRequest, secondaryRequest, choice
 
 	var mat_name := CraftMenu_FamilyOptionDisplayName( element.MaterialType, CInt(primaryRequest.objtype) );
 	var mat_color := primaryRequest.color;
+	var mat_quality := RefinementMaterialQuality( element.MaterialType, CInt(primaryRequest.objtype) );
 
 	LeaseResource( character, primaryRequest, mat1_qty );
 	LeaseResource( character, secondaryRequest, mat2_qty );
@@ -205,6 +222,10 @@ function MakeRefinementItem( character, primaryRequest, secondaryRequest, choice
 				break;
 			endif
 
+			// 2026-12-24: was never set, so every product came out at quality 1 whatever it was made from
+			if( mat_quality )
+				newitem.Quality := mat_quality;
+			endif
 			newitem.Color := mat_color;
 			newitem.Name := mat_name + " " + newitem.Name;
 

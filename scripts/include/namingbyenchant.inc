@@ -253,6 +253,11 @@ function RenamebySkill( item , id := 0 , cursed := 0)
 		amount := Cint( amount / divider );
 	endif
 
+	// 2026-12-24: a shield's bonus is 2, 5, 7, 10, 12 or 15 (starteqp.inc ShieldApplyArSkillMod): names 1 to 6
+	if( GetObjProperty( item , "ShieldAdv" ) )
+		amount := CInt( ( amount * 2 + 1 ) / 5 );
+	endif
+
 	if(amount == 10)
 		SetObjProperty(item, "isLegendary", 1);
 	endif

@@ -1,7 +1,6 @@
 use uo;
 use os;
 
-include "include/client";
 
 /////////////////////////////////
 // Copies the title of a book

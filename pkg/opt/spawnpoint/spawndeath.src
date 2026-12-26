@@ -4,9 +4,7 @@ use util;
 use basic;
 use cfgfile;
 
-include "include/all";
 include "include/starteqp";
-include "include/time";
 
 program spawndeath( params )
 

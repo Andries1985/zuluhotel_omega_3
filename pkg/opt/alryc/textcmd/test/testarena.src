@@ -21,6 +21,8 @@ const TA_FENCE_EW		:= 0x823;	// runs east-west (north/south sides)
 const TA_PAD_OBJTYPE	:= 0x6200;	// systemteleporter, WalkOnScript dungtele (players only)
 
 program testarena(who, text)
+	// 2026-12-24: places every tile of the arena in one go, so no "ran too long" warning; the switch used to come from starteqp.inc
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
 
 	text := AP_PanelText(who, text); // 2026-12-10: .npcpanel passes the words (panelpick.inc)
 	var words := SplitWords(Lower(text));

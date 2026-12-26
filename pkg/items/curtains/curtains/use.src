@@ -1,0 +1,11 @@
+// 2026-12-24: opens or closes the whole curtain (this file was empty).
+use uo;
+
+include ":itemutils:itemUtil";
+
+program UseCurtain( who, curtain )
+	if( !useItem_check( who, curtain, DEFAULT_ITEM ) )
+		return 0;
+	endif
+	return curtain.CloseOpenCurtains();
+endprogram

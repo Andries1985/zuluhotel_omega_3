@@ -25,6 +25,7 @@
 use cfgfile;
 use os;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/client";
 include "include/random";
 include "include/attributes";
@@ -67,8 +68,6 @@ var creating_starter_all_group := 0;
 var paragon_bump := 0;		// % of its magic items that roll one tier higher
 var paragon_bumpmax := 9;	// tier from which nothing bumps
 var paragon_coins := 1.0;	// coin stack multiplier
-
-set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
 
 // 2026-12-05: MagicItemLevel / MagicItemChance (npcdesc, CustomLoot, MakeLoot callers) may be written four ways,
 // rolled once per call: a number "8", a range "8-9" (any whole number from 8 to 9), a list "8,9,9" (one pick,
@@ -122,7 +121,8 @@ endfunction
 //Touched by Dev Alryc 04-11-2026
 function MakeLoot( corpse , lootgroup := 0, magic_chance_default := 0, magic_level_default := 0 )
 
-	UnloadConfigFile( "::nlootgroup" );
+	// 2026-12-24: the loot file stays in memory; it was read from disk again for every corpse.
+	// After an edit of nlootgroup.cfg use .unloadcfg.
 	starteqp_cfg := ReadConfigFile( "::nlootgroup" );
 	
 	if( lootgroup )
@@ -186,8 +186,7 @@ function MakeLoot( corpse , lootgroup := 0, magic_chance_default := 0, magic_lev
 		
 	else
 		//Print("In corpse loot for MakeLoot");
-		var npcdesc := ReadConfigFile( "::npcdesc" );
-		var elem := FindConfigElem( npcdesc, GetObjProperty( corpse, "npctemplate" ) );
+		var elem := NpcDescElem( GetObjProperty( corpse, "npctemplate" ) );
 		var mprop;
 		var mlevel;
 		var lootgroups;
@@ -1734,8 +1733,8 @@ function ParagonChestBaseItem()
 		return 0;
 	endif
 
-	// 2026-12-11 (review): only entries the enchanting code accepts. 12 of the 66 NormalWeapons (throwing
-	// weapons and the like) are not in enchantableitems.cfg; a chest roll that picked one made a plain item.
+	// 2026-12-11 (review): only entries the enchanting code accepts; a chest roll that picked an entry
+	// missing from enchantableitems.cfg made a plain item. 2026-12-23: the throwing weapons are in there now.
 	var pc_tries := 0;
 	while( pc_tries < 25 )
 		pc_tries := pc_tries + 1;

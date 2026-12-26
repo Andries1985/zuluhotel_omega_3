@@ -5,6 +5,7 @@ use os;
 use npc;
 use cfgfile;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/areas";
 
 const SEARCH_RANGE := 16;
@@ -34,7 +35,6 @@ endprogram
 	
 function LookAround( who )
 
-	var npc_cfg := ReadConfigFile(":*:npcdesc");
 	var elem;
 	var guard;
 	var found := 0;
@@ -54,7 +54,7 @@ function LookAround( who )
 				endif				
 			endif
 							
-			elem := FindConfigElem( npc_cfg, mobile.npctemplate );
+			elem := NpcDescElem( mobile.npctemplate );
 			if( !elem.guardignore && !GetObjProperty(mobile,"guardignore") and !wfh)					
 				if( IsInGuardedArea(mobile) && (mobile.script != "tamed" || crimMaster) )
 					set_critical(1);

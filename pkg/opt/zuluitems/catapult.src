@@ -1,7 +1,6 @@
 use os;
 use uo;
 include "include/client";
-include "include/random";
 include "include/damages";
 program shotcatapult(who, rock)
 

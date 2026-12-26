@@ -14,7 +14,6 @@ use math;
 use cliloc;
 
 include ":mdgumps:gumps";
-include ":mdgumps:gumps_ex";
 include "runebookactions";
 include "include/objtype";
 include "include/realmcolors";

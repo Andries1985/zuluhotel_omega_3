@@ -1,7 +1,7 @@
 // Synopsis: Reset karma and fame on a targeted mobile to zero
 use uo;
 
-include "../../karmafame";
+include ":karmafame:karmafame";
 include ":mdgumps:yesNo";
 include ":staff:include/staff";
 include ":adminpanel:include/panelpick";

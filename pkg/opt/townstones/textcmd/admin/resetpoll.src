@@ -23,6 +23,12 @@ program textcmd_resetpoll(who)
         return;
     endif
 
+    // 2026-12-24: a running election uses the same candidate list and votes
+    if(CInt(GetObjProperty(stone, "eleicao")))
+        SendSysMessage(who, "An election is running on this town stone. Poll data was not reset.");
+        return;
+    endif
+
     var had_poll := GetObjProperty(stone, "pleibicito");
     var had_result := GetObjProperty(stone, "Pleibicito_Result");
 
@@ -31,6 +37,13 @@ program textcmd_resetpoll(who)
     SetObjProperty(stone, "candidatos", {});
     SetObjProperty(stone, "votos", 0);
     SetObjProperty(stone, "votepercent", 0);
+
+    // 2026-12-24: the vote items of the reset poll go too
+    foreach runa in EnumerateItemsInContainer(stone)
+        if(runa.objtype == 0xa321)
+            DestroyItem(runa);
+        endif
+    endforeach
 
     // Polls and elections are mutually exclusive. Keep timer if election is running.
     if(!CInt(GetObjProperty(stone, "eleicao")))

@@ -10,7 +10,6 @@ use uo;
 include "include/spelldata";
 include "include/damages";
 include "include/random";
-include "include/dotempmods";
 
 program dualplanaronhit( parms )
 
@@ -83,6 +82,9 @@ program dualplanaronhit( parms )
 			if (!wasfrozen)
 				targ.frozen := 1;
 				IncRevision(targ);
+				if( targ.isa( POLCLASS_NPC ) )
+					SetObjProperty( targ , "AbilityHeld" , 2 );	// 2026-12-24: a restart in between: ai/setup/modsetup.inc lets it go
+				endif
 			endif
 			BuffOn(targ, "paralyze", 1, CInt(duration));
 			var fxduration := CInt(duration-2);
@@ -109,6 +111,9 @@ program dualplanaronhit( parms )
 		Sleep(CInt(duration));
 		if (!wasfrozen)
 			targ.frozen :=0;
+			if( GetObjProperty( targ , "AbilityHeld" ) == 2 )	// 2026-12-24: our own hold is over
+				EraseObjProperty( targ , "AbilityHeld" );
+			endif
 		endif
 		targ.SetParalyzed(0);
 		BuffOff(targ,"paralyze");

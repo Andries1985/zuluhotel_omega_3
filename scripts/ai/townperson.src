@@ -85,12 +85,20 @@ program TownPerson()
 endprogram
 
 function DressMe(me)
+	// 2026-12-24: dressed at the first spawn only, as person.src does
+	var first_spawn := 0;
 	if( me.name["<random>"] )
+		first_spawn := 1;
 		// 2026-12-19: town people roll a race (CProp RandomRace on the template); dressme gives gargoyles gargish clothes
 		if( GetObjProperty( me, "RandomRace" ) )
 			TFR_RollRace( me );
 		endif
 		SetName ( me , TFR_Worded( me, RandomName( me ) ) );
+	endif
+
+	if( !first_spawn )
+		TFR_CheckSuit( me );	// 2026-12-25: job suits
+		return;
 	endif
 
 	var style := Random(5);

@@ -4,6 +4,8 @@
 use uo;
 use os;
 
+include "include/pvprule";	// 2026-12-24: PvP_KeepsOut (the Grand Arena)
+
 // 1 when this healing does nothing. Healing yourself always works.
 function HealBlocked( nh_by, nh_who )
 
@@ -12,6 +14,10 @@ function HealBlocked( nh_by, nh_who )
 	endif
 	if( nh_by.serial == nh_who.serial )
 		return 0;
+	endif
+	if( PvP_KeepsOut( nh_by, nh_who ) )	// 2026-12-24
+		SendSysMessage( nh_by, "Nobody can help or be helped from outside during a match in the arena." );
+		return 1;
 	endif
 	if( ReadGameClock() >= CInt( GetObjProperty( nh_who, "#NoHealUntil" ) ) )
 		return 0;

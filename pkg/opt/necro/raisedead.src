@@ -2,10 +2,8 @@ use uo;
 use os;
 
 
-include "include/spelldata";
 include "include/classes";
 include "include/client";
-include "include/random";
 
 program cast_raise_dead( unused parms )
 	/*

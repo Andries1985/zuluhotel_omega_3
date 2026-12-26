@@ -27,15 +27,16 @@ use npc;
 use os;
 use uo;
 use cfgfile;
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/speech";
 include "include/eventid";
 include "include/randname";
 include "ai/setup/modsetup";
 include "include/attributes";
+include "ai/combat/close_guard";
 
 
 
-var configfile := ReadConfigFile("npcdesc");
 var wpncfg := readconfigfile(":combat:itemdesc");
 
 // TODO: move these to include/client.inc
@@ -54,8 +55,7 @@ endif
 program CastleGuard()
 SetAnchor(me.x, me.y, 10, 20);
 
-        var npccfg := readconfigfile("npcdesc");
-        var speechelem := npccfg[me.npctemplate];
+        var speechelem := NpcDescElem( me.npctemplate );
         speech := getconfigstring(speechelem, "speech") ;
     EnableEvents( SYSEVENT_SPEECH + SYSEVENT_ENGAGED + SYSEVENT_DISENGAGED + SYSEVENT_DAMAGED );
     EnableEvents( SYSEVENT_ENTEREDAREA + SYSEVENT_LEFTAREA, HALT_THRESHOLD );
@@ -89,12 +89,13 @@ SetAnchor(me.x, me.y, 10, 20);
             SYSEVENT_ENTEREDAREA:
 
             var theobj:= ev.source.npctemplate;
-            var elem := FindConfigElem(configfile, theobj);
+            var elem := NpcDescElem( theobj );
             if (elem)  
-                  if (elem.guardignore  == 1)  
+                  // 2026-12-24: pets are left alone, as the town guards do
+                  if (elem.guardignore  == 1 or ev.source.script == "tamed")
 
                   else
-                        Fight(ev.src );
+                        Fight( ev.source );	// 2026-12-24: was ev.src, which events don't have
                   endif
             else
                 if (!ev.source.npctemplate)
@@ -199,22 +200,6 @@ endfunction
 //  This is a .EM-file candidate.
 //
 /////////////////////////////////////////////////////////////////////////////
-function CloseDistance( opponent )
-    case (Distance( me, opponent ))
-        1:              // the most likely, so first 
-        0:
-            return 1;
-        
-        2:
-            WalkToward( opponent );
-            return 0;
-
-        default:
-            RunToward( opponent );
-            return 0;
-    endcase
-endfunction
-
 
 function checkhim(who)
 
@@ -230,8 +215,10 @@ foreach thing in listequippeditems(who)
         var elem:= wpncfg[thing.objtype];
                 if (elem )
                      if (elem.blockcircle != "9")
-                        if (getobjproperty(who, "#warned"))
-                                if ( cint(getobjproperty(who, "#warned")) > (readgameclock() + 30))
+                        // 2026-12-24: a warning counts for two minutes, then he warns again (the script that was to clear it doesn't exist)
+                        var warned := cint(getobjproperty(who, "#warned"));
+                        if (warned and readgameclock() <= warned + 120)
+                                if ( readgameclock() > (warned + 30))	// 2026-12-24: 30 seconds after the warning
                                         if (distance(me, who) <=10 )
                                                 fight(who);
                                         endif
@@ -241,11 +228,6 @@ foreach thing in listequippeditems(who)
                                 sleep(1);
                                 say ("You have 30 seconds to disarm or leave the area");
                                 setobjproperty(who, "#warned", readgameclock());
-                                var tarray := {};
-                                tarray[1] := who;
-                                tarray[2] := "#warned";
-                                tarray[3] := 120;
-                                start_script("misc/eraser",tarray);
 
                         endif
                      endif

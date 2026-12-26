@@ -5,6 +5,7 @@ use cfgfile;
 use os;
 use storage;
 use datafile;
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/areas";
 include "include/starteqp";
 include "../pkg/mobiles/npcs/include/NPCBackpacks";
@@ -14,7 +15,7 @@ include ":karmafame:karmafame";
 include "include/dismount";
 include "include/managers";
 include ":quests:questdeath";
-include "../pkg/opt/rituals/include/altarquest";
+include ":rituals:altarquest";
 // 2026-09-21: include ":combat:shilcombat" removed along with the file -- none
 // of its four functions was called anywhere, and none could have compiled if
 // one had been (undefined variables, ":=" used as a condition).
@@ -29,11 +30,13 @@ program npcdeath(corpse)
 
 	CLogDeath( corpse, corpse.name );	// 2026-12-06: .combatlog (only NPCs seen in a logged fight)
 
-	if((GetObjProperty(corpse, "SpawnPoint")))
-		var spawnpoint := SystemFindObjectBySerial(GetObjProperty(corpse, "SpawnPoint"));
-		if (GetObjProperty(corpse, "GateOnDeath") || GetObjProperty(spawnpoint, "GateOnDeath"))
-			Start_Script("misc/deathgate", {corpse, spawnpoint});
-		endif
+	// 2026-12-24: the gate opens for every creature that has one set, spawned or hand-made
+	var spawnpoint := 0;
+	if( GetObjProperty(corpse, "SpawnPoint") )
+		spawnpoint := SystemFindObjectBySerial(GetObjProperty(corpse, "SpawnPoint"));
+	endif
+	if (GetObjProperty(corpse, "GateOnDeath") || GetObjProperty(spawnpoint, "GateOnDeath"))
+		Start_Script("misc/deathgate", {corpse, spawnpoint});
 	endif
 
 	if( GetObjProperty( corpse, "PeaceKeeper") )
@@ -200,8 +203,7 @@ program npcdeath(corpse)
 
     set_critical(0);
 
-	var npc_cfg	:= ReadConfigFile( "::npcdesc" );
-	var soundFx	:= npc_cfg[npctemplate].deathsnd;
+	var soundFx	:= NpcDescElem( npctemplate ).deathsnd;
 
 	if (soundFx) 
 		PlaySoundEffect( corpse, soundFx ); 

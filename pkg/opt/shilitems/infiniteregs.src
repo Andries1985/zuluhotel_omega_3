@@ -1,8 +1,6 @@
 use uo;
 use os;
 
-include "include/itemutil";
-include "include/objtype";
 include "include/constants/locations";
 
 

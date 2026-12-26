@@ -5,7 +5,6 @@ use basic;
 include "include/string";
 include "include/client";
 include "include/classes";
-include "include/skillpoints";
 
 const POINTS := 200;
 

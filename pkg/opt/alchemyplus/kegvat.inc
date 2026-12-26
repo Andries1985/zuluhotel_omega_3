@@ -18,6 +18,7 @@ include "include/itemutil";
 include "include/objtype";
 include "include/autoloop";
 include "include/resourcemanager";
+include "include/housetravel";	// 2026-12-24: FindHouseAtSpot, IsCowner, IsFriend
 include ":mdgumps:gumps";
 include "alchemy";
 
@@ -108,6 +109,24 @@ function KegVat_IsPotionObjtype( objtype )
 	return 0;
 endfunction
 
+// 2026-12-24: 1 when this character may take potions out. A locked-down keg or vat in a house: owner,
+// co-owners, friends and staff only.
+function KegVat_MayTake( character, container )
+	if( character.cmdlevel or container.movable or container.container )
+		return 1;
+	endif
+	var house := FindHouseAtSpot( container.x, container.y, container.z, container.realm );
+	if( !house )
+		return 1;
+	elseif( IsCowner( character, house ) )
+		return 1;
+	elseif( IsFriend( character, house ) )
+		return 1;
+	endif
+	SendSysMessage( character, "Only the owner and friends of this house may take from that." );
+	return 0;
+endfunction
+
 function KegVat_DoFill( character, container )
 	var ptype := CInt(GetObjProperty(container, "type"));
 	var pamount := CInt(GetObjProperty(container, "amount"));
@@ -167,6 +186,10 @@ function KegVat_DoFill( character, container )
 endfunction
 
 function KegVat_DoEmpty( character, container )
+	if( !KegVat_MayTake( character, container ) )	// 2026-12-24
+		return;
+	endif
+
 	var ptype := CInt(GetObjProperty(container, "type"));
 	var pamount := CInt(GetObjProperty(container, "amount"));
 	if( !ptype or pamount < 1 )
@@ -241,6 +264,10 @@ function KegVat_DoEmpty( character, container )
 endfunction
 
 function KegVat_DoTransfer( character, container )
+	if( !KegVat_MayTake( character, container ) )	// 2026-12-24
+		return;
+	endif
+
 	var ptype := CInt(GetObjProperty(container, "type"));
 	var pamount := CInt(GetObjProperty(container, "amount"));
 	if( !ptype or pamount < 1 )

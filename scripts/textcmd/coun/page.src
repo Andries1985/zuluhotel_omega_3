@@ -2,7 +2,6 @@
 use uo;
 use os;
 
-include ":staff:include/staff";
 include "include/client";
 
 var gmpages := GetGlobalProperty("gmpages");
@@ -50,7 +49,8 @@ var layout := array(
 	"text     80  28  400 4          ",
       "text    125  28  400 5          ",
       "text    280  28  400 6          ",
-	"button 880  7   2360 2362 1  0 1021", //710 old
+	// 2026-12-24: delete-all was 1021, which is also the first button of the 102nd page entry
+	"button 880  7   2360 2362 1  0 4", //710 old
 	"button 365  286 2117 2118 0  1 0", // 225 +30
 	"button 385  286 2117 2118 0  2 0",
 	"button 405  286 2117 2118 0  3 0",
@@ -90,6 +90,15 @@ program textcmd_pagegm( who )
 		if (posicao == 1)
 			layout[offset] := cstr("page " + pagina);
 			offset := offset +1;
+			// 2026-12-24: previous / next buttons, so every page can be reached
+			if (pagina > 1)
+				layout[offset] := "button 335 286 5537 5538 0 " + (pagina - 1) + " 0";
+				offset := offset +1;
+			endif
+			if (i + 9 < pagenum)
+				layout[offset] := "button 570 286 5540 5541 0 " + (pagina + 1) + " 0";
+				offset := offset +1;
+			endif
 			pagina := pagina +1;
 		      yoffset := 65;
 		endif
@@ -133,7 +142,7 @@ program textcmd_pagegm( who )
 
 
 	var box := SendDialogGump( who, layout, data );
-	if (box[0] == 1021)
+	if (box[0] == 4)	// 2026-12-24: delete all
 		EraseGlobalProperty("gmpages");
 		SendSysMessage(who, "All pages were wiped");
 		return;

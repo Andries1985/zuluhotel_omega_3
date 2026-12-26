@@ -4,6 +4,7 @@ use cfgfile;
 use vitals;
 use attributes;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/attributes";
 include "include/client";
 include "include/constants/gumpids";
@@ -225,8 +226,7 @@ function CustomNPCGump(who, point, o, unused vits, unused cprops, npc, help := 0
 var mprop, mlevel, lootgroup;
 
 if (!GetObjProperty(npc, "CustomLoot"))
-	var npcdesc := ReadConfigFile( "::npcdesc" );
-	var elem := FindConfigElem( npcdesc,npc.npctemplate );
+	var elem := NpcDescElem( npc.npctemplate );
 	mprop  := GetConfigString( elem, "MagicItemChance");	// 2026-12-05: text, so a range ("8-9") shows and round-trips
 	mlevel := GetConfigString( elem, "MagicItemLevel");
 	lootgroup := GetConfigInt( elem, "lootgroup" );

@@ -3,7 +3,6 @@ use os;
 use cliloc;
 use vitals;
 
-include "include/eventid";
 include ":mdgumps:yesNo";
 include "include/sysevent";
 include "include/canAccess";

@@ -1,6 +1,6 @@
 use datafile;
 
-include "../pkg/items/sysbook/include/sysBook";
+include ":sysbook:sysBook";
 
 function GetBookElem(book)
   var bookid := book.getprop("bookid");

@@ -3,7 +3,6 @@ use os;
 use uo;
 use vitals;
 
-include "include/attributes";
 
 program suicide( who )
 	var last := GetObjProperty(who,"suicide") + 43200;

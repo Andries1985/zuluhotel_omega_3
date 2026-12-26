@@ -1,0 +1,90 @@
+// 2026-12-24: an axe cuts down a planted tree of any size, or a whole grapevine, in one go. Anybody may do it.
+// Run by pkg/std/lumberjacking/lumberjack.src with { character, item }. Returns 0 if the item is no planted tree.
+
+use uo;
+use os;
+
+include "botanik";
+
+const FELL_ANIM  := 0x0D;
+const FELL_SOUND := 0x13F;
+
+program fell_tree( parms )
+
+	var who := parms[1];
+	var piece := parms[2];
+
+	if( !piece )
+		return 0;
+	elseif( !IsTreePiece( piece.objtype ) )
+		return 0;
+	elseif( !GetObjProperty( piece, "PlacedBy" ) or piece.container )
+		return 0;
+	endif
+
+	// the tree can grow into its next size while the question is open, so the place is kept, not the item
+	var kind := piece.objtype;
+	var x := piece.x;
+	var y := piece.y;
+	var z := piece.z;
+	var realm := piece.realm;
+
+	if( !YesNo( who, "Cut it down?" ) )
+		return 1;
+	elseif( who.dead )
+		return 1;
+	elseif( who.realm != realm or CoordinateDistance( who.x, who.y, x, y ) > 3 )
+		SendSysMessage( who, "That is too far away." );
+		return 1;
+	endif
+
+	var pieces := TreePieces( kind, x, y, z, realm );
+	if( !len( pieces ) )
+		SendSysMessage( who, "The tree is already gone." );
+		return 1;
+	endif
+
+	PerformAction( who, FELL_ANIM );
+	PlaySoundEffect( who, FELL_SOUND );
+	foreach part in pieces
+		DestroyItem( part );
+	endforeach
+	SendSysMessage( who, "You cut it down." );
+	return 1;
+
+endprogram
+
+function TreePieces( kind, x, y, z, realm )
+
+	var pieces := array{};
+
+	// a grapevine stands in three parts: 0xd1d two tiles north of the middle, 0xd1b two tiles south of it
+	if( kind == 0xd1b or kind == 0xd1d or kind == 0xd1e )
+		if( kind == 0xd1d )
+			y := y + 2;
+		elseif( kind == 0xd1b )
+			y := y - 2;
+		endif
+		AddPieces( pieces, array{ 0xd1d }, x, y - 2, z, realm );
+		AddPieces( pieces, array{ 0xd1e }, x, y, z, realm );
+		AddPieces( pieces, array{ 0xd1b }, x, y + 2, z, realm );
+	else
+		AddPieces( pieces, array{ 0xe006, 0xe007, 0xe008, 0xcab, 0xca8, 0xcaa, 0xd94, 0xd96, 0xd98, 0xd9a, 0xd9e,
+					  0xda0, 0xda2, 0xda4, 0xda6, 0xda8, 0xdaa }, x, y, z, realm );
+	endif
+
+	return pieces;
+
+endfunction
+
+function AddPieces( byref pieces, kinds, x, y, z, realm )
+
+	foreach thing in ListItemsAtLocation( x, y, z, realm )
+		if( thing.objtype in kinds )
+			if( GetObjProperty( thing, "PlacedBy" ) )
+				pieces.append( thing );
+			endif
+		endif
+	endforeach
+
+endfunction

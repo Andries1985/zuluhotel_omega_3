@@ -1845,7 +1845,7 @@ const SKILLID_STEALTH           := 47;
 const SKILLID_REMOVETRAP        := 48;
 
 // AOS-era skills, dummy-wired for client protocol compliance but not
-// implemented -- see scripts/include/constants/skillids.inc for the same list.
+// implemented.
 const SKILLID_NECROMANCY        := 49;
 const SKILLID_FOCUS             := 50;
 const SKILLID_CHIVALRY          := 51;

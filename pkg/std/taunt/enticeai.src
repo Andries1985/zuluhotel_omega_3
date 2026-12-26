@@ -11,6 +11,7 @@ use os;
 use npc;
 use cfgfile;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/attributes";
 include "include/eventid";
 
@@ -27,8 +28,7 @@ var myhp := GetHP(me);
 
 // Important check.
 if (!mainaiscript)
-	var configfile := ReadConfigFile("::npcdesc");
-	var elem := FindConfigElem( configfile, me.npctemplate );
+	var elem := NpcDescElem( me.npctemplate );
 	mainaiscript := elem.script;
 endif
 

@@ -12,6 +12,7 @@ include "include/classes";
 include "include/objtype";
 include "include/utility";
 include "include/itemutil";
+include "include/harvesttiles";
 include "include/random";
 include "include/autoloop";
 
@@ -56,8 +57,24 @@ program use_axe( character , axe )
 		return 0;
 	endif*/
 
+	// 2026-12-24: a planted fruit tree or grapevine is cut down whole
+	if( use_on.item )
+		if( GetObjProperty( use_on.item , "PlacedBy" ) )
+			if( Run_Script( ":botanic:felltree" , array{ character , use_on.item } ) == 1 )
+				return;
+			endif
+		endif
+	endif
+
 	if( use_on.objtype == 0x0d37 || use_on.objtype == 0x0d38 )
 		SendSysmessage( character , "Don't know how to lumberjack from that." );
+		return;
+	endif
+
+	// 2026-12-24: the tree is looked up on the map, at any height. That replaces the search one and two steps up
+	// and down in the loop below, which went on without a word when it found nothing.
+	if( !IsRealTree( use_on ) )
+		SendSysmessage( character , "You can't get any wood from that." );
 		return;
 	endif
 
@@ -73,61 +90,11 @@ program use_axe( character , axe )
 		    result = 0  - Failure	- autoloop goes on
 		    result < 0  - Nomore logs	- autoloop stops
 		*/
-		if( IsTree( use_on.objtype ) )
+		SendSysmessage( character , "You start lumberjacking..." );
+		result := ChopTree( character , use_on , info , axe );
 
-			SendSysmessage( character , "You start lumberjacking..." );
-			result := ChopTree( character , use_on , info , axe );
-
-			if (!axe) //Tool broken
-				SendSysMessage( character , "You stop lumberjacking." );			
-			        Autoloop_finish ();
-				return;
-			endif
-		elseif(!use_on.objtype)
-		var found := 0;
-			foreach item in ListStaticsAtLocation( use_on.x, use_on.y, use_on.z+1, 0, character.realm )
-				if(IsTree( item.objtype ))
-					use_on := item;
-					found := 1;
-				endif
-			endforeach
-			if(!found)
-				foreach item in ListStaticsAtLocation( use_on.x, use_on.y, use_on.z-1, 0, character.realm )
-					if(IsTree( item.objtype ))
-						use_on := item;
-						found := 1;
-					endif
-				endforeach
-			endif
-			if(!found)
-				foreach item in ListStaticsAtLocation( use_on.x, use_on.y, use_on.z-2, 0, character.realm )
-					if(IsTree( item.objtype ))
-						use_on := item;
-						found := 1;
-					endif
-				endforeach
-			endif
-			if(!found)
-				foreach item in ListStaticsAtLocation( use_on.x, use_on.y, use_on.z+2, 0, character.realm )
-					if(IsTree( item.objtype ))
-						use_on := item;
-						found := 1;
-					endif
-				endforeach
-			endif
-
-			if(found)
-				SendSysmessage( character , "You start lumberjacking..." );
-				result := ChopTree( character , use_on , info , axe );
-
-				if (!axe) //Tool broken
-					SendSysMessage( character , "You stop lumberjacking." );			
-					Autoloop_finish ();
-					return;
-				endif
-			endif
-		else
-			SendSysmessage( character , "You can't get any wood from that." );
+		if (!axe) //Tool broken
+			SendSysMessage( character , "You stop lumberjacking." );			
 		        Autoloop_finish ();
 			return;
 		endif

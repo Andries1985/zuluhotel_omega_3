@@ -3,12 +3,10 @@ use os;
 use util;
 use cfgfile;
 
-include "include/client";
 include "include/objtype";
 include ":mdgumps:gumps";
 include ":mdgumps:gumps_ex";
 include ":mdgumps:yesNo";
-include "include/utility";
 //include "util/bank";
 include ":containers:storageAreas";
 //include "include/constants/storageareas";
@@ -16,6 +14,7 @@ include ":customhousing:house";
 include ":house:multihouse_settings";
 include ":house:placement";
 include ":customhousing:housefixtures";
+include ":customhousing:housedeed";
 include ":currency:cheque";
 
 Const UOBJECT_BRASS_SIGN := 0x0bd2;
@@ -167,6 +166,7 @@ program usehousedeed (character, deed)
 		SetObjProperty (sign, "signname", "a house" );
 		RegisterAccountHouseSign (sign, character.acctname);
 		RegisterCustomHouseSign (sign);
+		CustomHouse_GiveDeed (sign, created.house, character); // 2026-12-24
 		SetObjProperty (sign, "baseprice", extracharges);
 		// 2026-12-22: staff pay nothing for the plot, so demolishing it pays nothing back
 		if (must_pay)

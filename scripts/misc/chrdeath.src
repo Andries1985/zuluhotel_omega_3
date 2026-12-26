@@ -9,9 +9,9 @@ include "include/client";
 include "include/constants/locations";
 include "include/attributes";
 include "include/reportmurder";
-include ":mdgumps:yesNo";
 include ":karmafame:karmafame";
 include "include/dismount";
+include "include/forgetmount";	// 2026-12-24: ClientForgetMount
 include "include/combatlog";	// 2026-12-06: CLogDeath (.combatlog)
 include "include/myutil";
 include "include/res";
@@ -281,6 +281,7 @@ program chrdeath(corpse,ghost)
 	endforeach
 
 	if(mount)
+		ClientForgetMount(ghost,mount);
 		Dismount(ghost,mount);
 	endif
 
@@ -304,7 +305,7 @@ program chrdeath(corpse,ghost)
 	SetObjProperty(ghost,"death",ReadGameClock()+3600);
 
 	// Play the "death" music midi
-	PlayMidiMusic( ghost, "2A" );
+	PlayMidiMusic( ghost, 0x2A );	// 2026-12-24: track 42; the text "2A" was read as 2
 
 	// Fast loot own corpse
 	Start_Script(":loot:lootgump", corpse);

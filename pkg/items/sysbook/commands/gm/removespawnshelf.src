@@ -15,9 +15,6 @@
 use uo;
 use datafile;
 
-include ":mdgumps:requestGump";
-include "../pkg/items/sysbook/include/settings";
-include "../pkg/items/sysbook/include/sysBook";
 
 program removespawnshelf(who)
 

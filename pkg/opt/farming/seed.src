@@ -2,10 +2,9 @@ use uo;
 use cfgfile;
 use os;
 
-include "include/checkcity";
 include "include/areas";
 include "include/utility";
-include "include/client";
+include "include/harvesttiles";
 
 program plant_seed(character, seed)
 
@@ -76,7 +75,7 @@ endprogram
 function is_plantable(theobj)
 
 	//check valid static dirt tiles
-	if( (theobj.objtype >=0x31F4) and (theobj.objtype <= 0x31FB) )
+	if( IsRealDirt( theobj ) )	// 2026-12-24: looked up on the map
 		return 1;
 	endif
 

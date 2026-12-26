@@ -126,7 +126,16 @@ function TFR_Worded( tfr_who, tfr_text )
 
 endfunction
 
-// dresses through dressme (it gives gargoyle bodies gargish clothes)
+// 2026-12-25: for a townsperson that is already in the world: one that has no job suit yet gets one
+function TFR_CheckSuit( tfr_who )
+
+	if( !GetObjProperty( tfr_who, "TownSuit" ) )
+		TFR_Dress( tfr_who, "suit" );
+	endif
+
+endfunction
+
+// dresses through dressme: a job suit from config/townsuits.cfg, or the style when the job has none
 function TFR_Dress( tfr_who, tfr_style )
 
 	var tfr_parms := array{ tfr_who, tfr_style };

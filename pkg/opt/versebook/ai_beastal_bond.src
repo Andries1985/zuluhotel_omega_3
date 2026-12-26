@@ -2,12 +2,8 @@ use npc;
 use os;
 use uo;
 
-include "include/eventid";
 include "include/classes";
-include "../pkg/mobiles/npcs/include/NPCBackpacks";
-include "include/npccast";
 include "include/randname";
-include "include/string";
 
 //include "include/rituals";
 include "include/client";

@@ -28,7 +28,6 @@ use uo;
 
 include "include/recalling";
 include ":mdgumps:yesNo";
-include "include/utility";
 
 program walk_on_moongate( mobile , gate )
 

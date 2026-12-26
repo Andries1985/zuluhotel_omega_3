@@ -14,7 +14,6 @@ use uo;
 use datafile;
 
 include ":mdgumps:gumps";
-include ":mdgumps:gumps_ex";
 include ":staff:include/staff";
 include "include/ipban";
 

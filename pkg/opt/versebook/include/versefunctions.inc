@@ -270,6 +270,13 @@ endfunction
 
 function InterruptedPlaying(who, x, y, Stamina, hp)
 
+	// dead bard; 2026-12-24: checked first, the lost stamina and health of a dead bard gave the wrong message
+	if (who.dead)
+		SendSysMessage(who, "Death silences your music.");
+		EraseObjProperty(who, "#Casting");
+		return 1;
+	endif
+
 	// bard moved - if x and y are 0 wel allow moving....
 	if (x && y)
 		if ((who.x != x) || (who.y != y))
@@ -290,13 +297,6 @@ function InterruptedPlaying(who, x, y, Stamina, hp)
 		EraseObjProperty(who, "#Casting");
 		return 1;
 	endif
-	// dead bard
-	if (who.dead)
-		SendSysMessage(who, "Death silences your music.");
-		EraseObjProperty(who, "#Casting");
-		return 1;
-	endif
-
 	return 0;
 
 endfunction
@@ -693,6 +693,8 @@ function SmartSongAoE(who, person)
 
 	if ((person.isa(POLCLASS_NPC)) && (person.master == who))
 		return 0;
+	elseif ((person.isa(POLCLASS_NPC)) && person.master && who.party && (person.master.party == who.party))
+		return 0;	// 2026-12-24: pets of party members are skipped, as spells do
 	elseif ((!person.isa(POLCLASS_NPC)) && who.party && (person.party == who.party))
 		return 0;
 	endif
@@ -717,7 +719,7 @@ function SmartSongAoE(who, person)
 				same_CWcolor := GetObjProperty(person,"cwcolor") == GetObjProperty(who,"cwcolor");
 			endif
 		endif
-		if((who_noPK) || (person_noPK) || (!same_faction) || (same_CWcolor))
+		if((who_noPK) || (person_noPK) || (!same_faction) || (same_CWcolor) || PvP_KeepsOut(who, person))	// 2026-12-24: the Grand Arena
 			return 0;
 		endif
 	endif
@@ -744,6 +746,8 @@ function SmartSongBoost(who, person, include_guild := 0)
 	// error values compare equal, so two party-less strangers counted as a party.
 	if (person.serial == who.serial)
 		return 1;
+	elseif (PvP_KeepsOut(who, person))	// 2026-12-24: a match in the Grand Arena
+		return 0;
 	elseif ((person.isa(POLCLASS_NPC)) && (person.master == who))
 		return 1;
 	elseif ((!person.isa(POLCLASS_NPC)) && (!who.isa(POLCLASS_NPC)) && ((who.party && (person.party == who.party)) || same_guild))

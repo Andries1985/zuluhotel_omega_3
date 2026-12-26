@@ -26,11 +26,9 @@ if (me.name["<random>"])
 	me.gender := Random(2);
 	TFR_SetBody(me);
 	SetName(me, RandomName(me));
-	if (TFR_IsGargoyle(me))
-		TFR_Dress(me, "rich");
-	else
-		EquipFromTemplate(me, "Crier");
-	endif
+	TFR_Dress(me, "rich");	// 2026-12-25: job suits, was the Crier set
+else
+	TFR_CheckSuit(me);
 endif
 
 program Performer()

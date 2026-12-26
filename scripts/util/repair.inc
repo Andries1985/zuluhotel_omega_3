@@ -9,6 +9,20 @@ include "include/random";
 const TEXT_COLOR 		:= 319;
 const TYPE_PENALTY 		:= 1;
 
+// 2026-12-24: 1 when this craft has a recipe for the item, by its picture or by its item type
+// (Tekagi and the throwing weapons use another number for their picture than for their recipe).
+function CanRepairFrom( craft_cfg, item )
+
+	if( craft_cfg[item.graphic] )
+		return 1;
+	endif
+	if( craft_cfg[item.objtype] )
+		return 1;
+	endif
+	return 0;
+
+endfunction
+
 function repair_item( character, item, skillid )
 
 	if(!IsInContainer( character.backpack , item ))

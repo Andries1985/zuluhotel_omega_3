@@ -8,7 +8,6 @@ use uo;
 use os;
 
 include ":mdgumps:yesNo";
-include "include/security";
 
 program textcmd_visit( who )
 

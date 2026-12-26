@@ -15,14 +15,16 @@ program open_trapped_item( character , item )
 	var thelock	:= GetObjProperty( item , "lockid" );
 	var has_key	:= 0;
 
-	foreach thing in EnumerateItemsInContainer( character.backpack )
-		if( thing.objtype in key_types )
-			if (GetObjProperty( thing ,"lockid" ) == thelock )
-				has_key := 1;
-				break;
+	if( thelock )	// 2026-12-24: a key is looked for only when the container has a lock
+		foreach thing in EnumerateItemsInContainer( character.backpack )
+			if( thing.objtype in key_types )
+				if (GetObjProperty( thing ,"lockid" ) == thelock )
+					has_key := 1;
+					break;
+				endif
 			endif
-		endif
-	endforeach
+		endforeach
+	endif
 
 	if( !has_key )
 		if( item.locked )
@@ -35,7 +37,7 @@ program open_trapped_item( character , item )
 			return;
 		endif
 		
-		var traptype		:= GetObjProperty( item, "Trap_Type" );
+		var traptype		:= CInt( GetObjProperty( item, "Trap_Type" ) );	// 2026-12-24: boxes trapped by Magic Trap or Tinkering stored it as text, which matched no case below
 		var trapstrength	:= GetObjProperty( item, "Trap_Strength" );
 		var trapcrafter		:= GetObjProperty( item, "Trapped_By" );
 		

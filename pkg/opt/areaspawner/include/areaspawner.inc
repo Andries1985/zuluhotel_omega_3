@@ -7,6 +7,7 @@ use vitals;
 use attributes;
 use basic;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/constants/propids";
 include "include/constants/cfgfiles";
 include "include/constants/usescriptids";	// USESCRIPTID_TRAPPED_CONTAINER - chest kind traps, matches pkg/opt/spawnpoint
@@ -17,6 +18,7 @@ include ":attributes:npcvitals";	// SetNpcVitalOverride - custom npc max HP/Stam
 include "include/npcdifficulty";	// GetSnoopDifficulty/GetStealDifficulty - snoopme/stealme are template fields now (2026-09-30)
 include "include/npcrollprops";	// 2026-12-21 (review): RollTemplateCProps for the scratch npc below (RandomDiceStr comes in with include/starteqp)
 include "include/starteqp";	// MakeLoot - chest kind loot rolling, matches pkg/opt/spawnpoint's CreateSpawnPointContainer
+include ":spawnpoint:nospawner";	// 2026-12-24: SpawnerBarred (NoSpawner templates)
 include ":areas:include/areapolicy";	// pulls in :datafile:datafile for DFOpenDataFile/DFFindElement/DFGetProp
 include ":paragon:include/paragonspawn";	// 2026-12-11: ParagonSpawnRoll (a rare spawn comes up as a Copper, Silver or Gold paragon)
 
@@ -700,6 +702,9 @@ endfunction
 // name collision, never an intentional exclusion, so item/chestgroup sources
 // skip this entirely (see PlaceAreaSpawnerBatch).
 function IsAreaSpawnerTemplateForbidden(template)
+	if( SpawnerBarred(template) )	// 2026-12-24
+		return 1;
+	endif
 	var forbidden := GetGlobalProperty( PROPID_GLOBAL_SPAWNPOINTS_FORBIDDEN_TEMPLATES );
 	if( !forbidden )
 		return 0;
@@ -1154,8 +1159,7 @@ endfunction
 // the template picker, not a capturable/override stat like Appearance/
 // Stats/Prots). Returns 0 if the template doesn't exist in npcdesc.cfg.
 function AreaSpawnerNpcLootInfo(template)
-	var npccfg := ReadConfigFile(CFGFILE_NPCS);
-	var elem := FindConfigElem(npccfg, template);
+	var elem := NpcDescElem( template );
 	if( !elem )
 		return 0;
 	endif
@@ -1172,6 +1176,9 @@ endfunction
 // GM then edits the returned struct's fields before it's saved as an entry's
 // overrides.
 function GetNpcTemplateBaseStats(template)
+	if( SpawnerBarred(template) )	// 2026-12-24
+		return 0;
+	endif
 	var scratch := CreateNpcFromTemplate( template, AREASPAWNER_HOME_X, AREASPAWNER_HOME_Y, 0, 0, "britannia_alt" );
 	if( !scratch )
 		return 0;
@@ -1210,8 +1217,7 @@ function GetNpcTemplateBaseStats(template)
 	// is set, else the template's MoveSpeed field, else blank (= Dex-based default).
 	stats.movespeed	:= CStr(GetObjProperty(scratch, "MoveSpeed"));
 	if( !stats.movespeed )
-		var mscfg := ReadConfigFile( "::npcdesc" );
-		stats.movespeed := CStr(GetConfigString( mscfg[scratch.npctemplate], "MoveSpeed" ));
+		stats.movespeed := CStr(GetConfigString( NpcDescElem( scratch.npctemplate ), "MoveSpeed" ));
 	endif
 	stats.snoopme	:= GetSnoopDifficulty(scratch);	// 2026-09-30: template field (instance override first)
 	stats.stealme	:= GetStealDifficulty(scratch);

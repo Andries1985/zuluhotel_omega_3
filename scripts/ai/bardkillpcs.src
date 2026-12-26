@@ -22,10 +22,8 @@ use util;
 use cfgfile;
 
 include "include/myutil";
-include "../pkg/mobiles/npcs/include/NPCBackpacks";
 include "include/eventid";
 include "include/randname";
-include "include/npcutil";
 include "include/objtype";
 include "include/anchors";
 include "ai/main/killpcsloop";
@@ -33,7 +31,6 @@ include "ai/combat/fight";
 include "ai/combat/bardcombatevent";
 include "ai/setup/modsetup";
 include "ai/setup/killpcssetup";
-include "ai/main/loot";
 include "ai/main/sleepmode";
 include "include/attributes";
 include "include/dotempmods";

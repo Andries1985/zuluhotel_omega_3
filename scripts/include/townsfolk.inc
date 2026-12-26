@@ -14,7 +14,7 @@ function SayRandomFromArray(arr)
 	say(arr[idx]);
 endfunction
 
-var DISENGAGED_SAYINGS;
+var DISENGAGED_SAYINGS := array{};	// 2026-12-24: an unset variable took no lines
 DISENGAGED_SAYINGS[1] := "Is it over?";
 DISENGAGED_SAYINGS[2] := "Thank the heavens!";
 DISENGAGED_SAYINGS[3] := "I survived... somehow.";
@@ -26,7 +26,7 @@ DISENGAGED_SAYINGS[8] := "I thought I was done for.";
 DISENGAGED_SAYINGS[9] := "Maybe I should lay low for a while.";
 DISENGAGED_SAYINGS[10] := "Thank you, whoever helped me!";
 
-var ENGAGED_SAYINGS;
+var ENGAGED_SAYINGS := array{};	// 2026-12-24: an unset variable took no lines
 ENGAGED_SAYINGS[1] := "Help! Help! I'm being attacked!";
 ENGAGED_SAYINGS[2] := "Somebody stop this madness!";
 ENGAGED_SAYINGS[3] := "Guards! Guards!";
@@ -38,7 +38,7 @@ ENGAGED_SAYINGS[8] := "What did I do to deserve this?";
 ENGAGED_SAYINGS[9] := "Leave me alone!";
 ENGAGED_SAYINGS[10] := "I just want to live!";
 
-var DAMAGED_SAYINGS;
+var DAMAGED_SAYINGS := array{};	// 2026-12-24: an unset variable took no lines
 DAMAGED_SAYINGS[1] := "Ouch! Heeelp!";
 DAMAGED_SAYINGS[2] := "That hurts! Stop it!";
 DAMAGED_SAYINGS[3] := "Aaaagh! Why?!";

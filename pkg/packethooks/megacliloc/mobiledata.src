@@ -8,7 +8,7 @@ use uo;
 use cfgfile;
 use polsys;
 
-include "include/math";
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/attributes";
 include "include/classes";
 include "include/npcdifficulty";	// 2026-09-30: snoopme/stealme template fields (instance override first)
@@ -33,7 +33,6 @@ HP/MP/ST
 
 */
 
-var mob := ReadConfigFile(":*:npcdesc");
 
 program mobiledata(parms)
 	var elem_prot;
@@ -110,7 +109,7 @@ program mobiledata(parms)
 		if(npc)
 			var npc_script := xObject.script;
 			if (!npc_script)
-				npc_script := mob[xObject.npctemplate].script;
+				npc_script := NpcDescElem( xObject.npctemplate ).script;
 			endif
 
 			prop.clilocid := 1070722;
@@ -135,8 +134,7 @@ program mobiledata(parms)
 				loot_mlevel    := cloot[2];
 				loot_lootgroup := cloot[3];
 			else
-				var _npcdesc := ReadConfigFile("::npcdesc");
-				var _elem := FindConfigElem(_npcdesc, xObject.npctemplate);
+				var _elem := NpcDescElem( xObject.npctemplate );
 				loot_mprop     := GetConfigString(_elem, "MagicItemChance");	// 2026-12-05: text, so a range shows as "8-9"
 				loot_mlevel    := GetConfigString(_elem, "MagicItemLevel");
 				loot_lootgroup := GetConfigInt(_elem, "lootgroup");
@@ -304,7 +302,7 @@ program mobiledata(parms)
 		endif
 		if(xObject.paralyzed)
 			prop.clilocid := 1026360; // 
-			prop.values := array {};
+			prop.values := array {"Paralyzed"};	// 2026-12-24: was an empty line
 			allprops.append(prop);
 		endif
 		if(xObject.poisoned)
@@ -313,7 +311,7 @@ program mobiledata(parms)
 			allprops.append(prop);
 		endif
 		if(npc)
-			var taming := mob[xObject.npctemplate].tameskill;
+			var taming := NpcDescElem( xObject.npctemplate ).tameskill;
 			var own_taming := GetObjProperty(xObject, "tamableAt");	// 2026-12-11: this NPC's own (rolled) tame skill, once it is a number
 			if(TypeOf(own_taming) == "Integer")
 				if(own_taming > 0)
@@ -328,7 +326,7 @@ program mobiledata(parms)
 				prop.values := array {taming};
 				allprops.append(prop);
 			endif
-			var provoke := mob[xObject.npctemplate].provoke;
+			var provoke := NpcDescElem( xObject.npctemplate ).provoke;
 			var own_provoke := GetNpcDifficultyOverride(xObject, "provoke");	// 2026-12-11: this NPC's own value (.npcedit, a paragon) beats the template's
 			if(own_provoke >= 0)	// 2026-12-12: an instance 0 = cannot be provoked, so no line (was: template value shown)
 				provoke := own_provoke;

@@ -27,6 +27,13 @@ program Dress (mstr, text)
 	LogCommand(mstr, GetProcess(GetPid()).name, me.name+"/"+me.serial, text);
 	text := lower(text);
 
+	// 2026-12-24: check the class word before anything is removed
+	if( !(text in { "poor", "rich", "warrior", "mage" }) )
+		SendSysMessage(mstr,"Current Classes are:");
+		SendSysMessage(mstr,"Poor, Rich, Warrior, Mage");
+		return;
+	endif
+
 	var beard := GetEquipmentByLayer( me, LAYER_BEARD );
 	DestroyItem( beard );
 	var hair := GetEquipmentByLayer( me, LAYER_HAIR );
@@ -61,9 +68,6 @@ program Dress (mstr, text)
 		DressMage(me,gender);
 		return;
 	endif
-
-	SendSysMessage(mstr,"Current Classes are:");
-	SendSysMessage(mstr,"Poor, Rich, Warrior, Mage");
 
 endprogram
 
@@ -454,7 +458,10 @@ function DressWar(me,gender)
 
 	4:
 		//plate
-		me.setstr(100);
+		// 2026-12-24: was me.setstr(100), which did nothing
+		if (GetStrength(me) < 100)
+			SetBaseStrength(me, 100);
+		endif
 		item := 0x1410;		//PlatemailArms
 		CreateAndEquip(me,item,0);
 		item := 0x1411;		//PlatemailLegs

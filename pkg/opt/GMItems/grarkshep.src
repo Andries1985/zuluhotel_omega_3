@@ -1,14 +1,13 @@
 use uo;
 use cfgfile;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/client";
 include "include/objtype";
 include "include/skillpoints";
 include "include/bard";
 include "include/eventid";
-include "include/checkcity";
 include "include/attributes";
-include "include/difficulty";
 include "include/npcdifficulty";	// 2026-12-21 (review): GetNpcDifficultyOverride
 
 
@@ -38,12 +37,11 @@ program superprovoke(who, crook)
 	if(range > 25)
 		range := 25;
 	endif
-	var configfile := ReadConfigFile( "::npcdesc");
 
 	SendSysmessage( who, "Against who would you like to provoke these on?" );
 	var provtarg := Target( who, TGTOPT_CHECK_LOS+TGTOPT_HARMFUL );
 	var theobj := provtarg.npctemplate;
-	var elem := FindConfigElem(configfile, theobj);
+	var elem := NpcDescElem( theobj );
 	if( !provtarg )
 		SendSysmessage( who, "Canceled.");
 		return;
@@ -69,7 +67,7 @@ program superprovoke(who, crook)
 	var i := 0;
 	foreach targ in ListMobilesInLineOfSight(who, range)
 		theobj := targ.npctemplate;
-		elem := FindConfigElem(configfile, theobj);
+		elem := NpcDescElem( theobj );
 		var difficulty := Cint(elem.provoke);
 		if(!difficulty && targ.isa(POLCLASS_NPC))
 			difficulty := Cint(GetIntelligence(targ));

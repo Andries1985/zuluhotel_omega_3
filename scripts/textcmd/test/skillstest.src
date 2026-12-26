@@ -14,7 +14,6 @@ use cfgfile;
 
 include ":mdgumps:include/gumps";
 include "include/attributes";
-include "include/classes";
 include "include/client";
 
 const SKILL_START	:= 71;

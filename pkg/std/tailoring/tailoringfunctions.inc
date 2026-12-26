@@ -131,7 +131,7 @@ exported function RunTailoringGump( character, station := 0 )
 			SendSysmessage( character, "What would you like to repair?" );
 			var use_on := Target( character, TGTOPT_CHECK_LOS );
 			if( use_on and Accessible(character, use_on) )
-				if( use_on.hp and use_on.quality and tailor_cfg[use_on.graphic] )
+				if( use_on.hp and use_on.quality and CanRepairFrom( tailor_cfg, use_on ) )
 					repair_item( character, use_on, SKILLID_TAILORING );
 				else
 					SendSysMessage( character, "You can't repair that with this." );
@@ -164,7 +164,10 @@ exported function RunTailoringGump( character, station := 0 )
 		else
 			TryToMakeItem( character, detail.slot1, choice, station );
 		endif
-		return;
+		// 2026-12-24: the menu opens again when the crafting is done
+		if( !CraftMenu_StayOpen( character ) )
+			return;
+		endif
 	endwhile
 
 endfunction
@@ -251,7 +254,8 @@ function TryToMakeItem( character, resourceRequest, item, station := 0 )
 	//Require half resources during Crafting PH
 	// 2026-09-21: /2.0, not /2 -- int/int is whole-number division in the engine,
 	// so Ceil had nothing left to round: 1 became 0 (a free craft) and 25 became 12.
-	if(GetGlobalProperty("PHC") || GetObjProperty(character, "#PPHC"))
+	craft_half_cost := CraftHalfCostNow( character );	// 2026-12-24
+	if( craft_half_cost )
 		material := CInt(Ceil(material/2.0));
 	endif
 
@@ -633,7 +637,15 @@ function IsHat( what )
 		0x171A:
 		0x171B:
 		0x171C:
-		0x3172:		return 1;	// elven glasses, a hat as on live (2026-12-15)
+		0x3172:		// elven glasses, a hat as on live (2026-12-15)
+		0x278f:
+		0x781a:
+		0x9ef9:
+		0xb40a:
+		0xa410:
+		0xa42b:
+		0xa1c7:
+		0xa411:		return 1;	// 2026-12-24: the new cloth hats and hoods
 
 		default:	return 0;
 	endcase
@@ -660,7 +672,25 @@ function IsHelm( what )
 		0x1456:
 		0x1DB9:
 		0x1DBA:
-		0x2645:		return 1;	// dragon helm (2026-12-15)
+		0x2645:		// dragon helm (2026-12-15)
+		0x2784:
+		0x2774:
+		0x2781:
+		0x2775:
+		0x2777:
+		0x236c:
+		0x2789:
+		0x2785:
+		0x2778:
+		0xa7de:
+		0x2689:
+		0x2b71:
+		0x2b72:
+		0x2b73:
+		0x2776:
+		0x278e:
+		0xa7df:
+		0x7828:		return 1;	// 2026-12-24: the new helms, metal and leather
 				break;
 
 		default:	return 0;

@@ -12,8 +12,6 @@ use cfgfile;
 
 include "include/client";
 include "include/objtype";
-include "include/myutil";
-include "include/attributes";
 
 
 program use_thread( character , thread )

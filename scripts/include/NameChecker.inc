@@ -2,7 +2,6 @@ use uo;
 use os;
 
 include ":mdgumps:include/gumps";
-include ":mdgumps:include/gumps_ex";
 
 var blacklist := {"developer", "admin", "gm", "cn", "dev", "seer", "coun", "counselor", "game master", "gamemaster", "administrator", "dev"};
 var bLTowns := {"vesper", "minoc", "ocllo", "occlo", "cove", "jhelom", "nujel'm", "britain", "trinsic", "moonglow", "elven town", "nujelm", "magincia", "buccaneer's den", "serpent's hold", "skara brae", "yew", "buccaneers den", "serpents hold"};
@@ -19,10 +18,12 @@ Set_Script_Option(SCRIPTOPT_NO_RUNAWAY, 1);
 function CheckName(name, who := 0)
 
 if (who.cmdlevel > 0)
+	EraseObjProperty( who, "NameChecked" ); // 2026-12-24: checked afresh if this character is ever checked again
 	return 1;
 endif
 
 if(GetObjProperty( who, "IsRPer" ) || GetObjProperty( who, "WasRPer" ))
+	EraseObjProperty( who, "NameChecked" ); // 2026-12-24
 	return 1;
 endif
 
@@ -64,6 +65,19 @@ if (valid == 0)
 	return {0, "illegal characters"};
 endif;
 
+// 2026-12-24: the all-characters comparison is skipped while the character's own name is the one last checked
+var own_name := 0;
+if (who)
+	if (name == who.name)
+		own_name := 1;
+	endif
+endif
+if (own_name)
+	if (GetObjProperty(who, "NameChecked") == name)
+		return 1;
+	endif
+endif
+
 var accounts := ListAccounts();
 i := 1;
 var unique := 1;
@@ -86,6 +100,10 @@ endforeach
 
 if (unique == 0)
 	return {0, "duplicate"};
+endif
+
+if (own_name)
+	SetObjProperty(who, "NameChecked", name); // 2026-12-24
 endif
 
 return 1;

@@ -1,9 +1,9 @@
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include ":spawnpoint:customnpc";
 
 set_critical(0);
 var me := self();
-var npccfg := readconfigfile("::npcdesc"); // 2026-10-29: "::" so a package script reads config/, not its own package config (ZH2.5 1.1.5 port)
-var speechelem := npccfg[me.npctemplate];
+var speechelem := NpcDescElem( me.npctemplate );
 var speech := getconfigstring(speechelem, "speech") ;
 var saywords := speechelem.saywords;
 var flee_point := speechelem.flee_point;
@@ -30,8 +30,8 @@ if (!me.backpack)
 		me.graphic := 400 + me.gender;
 		var tname := randomname(me);
 		me.name := tname + " the town crier";
-		if (npccfg[me.npctemplate].equip)
-    			EquipFromTemplate(me, npccfg[me.npctemplate].equip);
+		if (NpcDescElem( me.npctemplate ).equip)
+    			EquipFromTemplate(me, NpcDescElem( me.npctemplate ).equip);
 		endif
 	endif
 	var myhome := { };

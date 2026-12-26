@@ -2,8 +2,7 @@ use uo;
 use os;
 
 include "include/housing";
-include "../pkg/items/houseExtras/include/settings";
-include "include/canAccess";
+include ":houseextras:settings";
 
 var htele1 := 0;
 var htele2 := 0;

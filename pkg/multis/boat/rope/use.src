@@ -3,7 +3,6 @@ use os;
 use math;
 
 include ":keys:key";
-include "include/itemutil";
 
 program Userope( mobile, rope )
 

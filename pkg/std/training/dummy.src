@@ -5,7 +5,6 @@ include "include/attributes";
 
 include "include/client";
 include "include/objtype";
-include "include/utility";
 
 program training_dummy(who , dummy)
   EraseObjProperty(who, "IsMeditating");

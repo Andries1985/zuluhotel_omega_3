@@ -68,7 +68,7 @@ program use_securecontainer(who, item)
 		securitylevel := 2;
 	elseif(who.serial in friendinfo)
 		// 2026-12-15: a friend needs the secure permission, as in the other houses.
-		if(house.HasHousePermission(who, "secure"))
+		if(house.HasHousePermission(who, "secure_view"))
 			securitylevel := 3;
 		endif
 	endif

@@ -19,8 +19,6 @@ use cfgfile;
 
 include "include/eventid";
 include "include/randname";
-include "include/npcutil";
-include "include/objtype";
 include "include/anchors";
 include "ai/setup/modsetup";
 include "include/random";

@@ -12,6 +12,7 @@ use uo;
 use os;
 use cfgfile;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/client";
 include "include/random";
 include "include/starteqp";
@@ -106,8 +107,7 @@ function LootLottery(who)
 	//var lootbag := Createitematlocation(5288 , 1176 , 0, "lootbag", 1, "britannia");
 	var lootbag := Createitematlocation(DEFAULT_LOCATION_ITEM_CREATION_X , DEFAULT_LOCATION_ITEM_CREATION_Y , DEFAULT_LOCATION_ITEM_CREATION_Z, "lootbag", 1, DEFAULT_LOCATION_ITEM_CREATION_R);
 	//get the original loot parameters
-	var npcdesc := ReadConfigFile( "::npcdesc" );
-	var elem := FindConfigElem( npcdesc, GetObjProperty( who, "npctemplate" ) );
+	var elem := NpcDescElem( GetObjProperty( who, "npctemplate" ) );
 	// 2026-12-05: pass the template's text; MakeLoot rolls a range/list/dice ("8-9", "8,9,9", "1d2+7") per bag
 	var magic_chance := GetConfigString( elem, "Magicitemchance");
 	var magic_level := GetConfigString( elem, "Magicitemlevel");

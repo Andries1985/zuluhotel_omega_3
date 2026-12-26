@@ -13,11 +13,11 @@ use uo;
 use cfgfile;
 use os;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/client";
 include "include/dotempmods";
 include "include/classes";
 include "include/random";
-include "include/res";
 include "include/attributes";
 include "include/difficulty";
 include "include/math";
@@ -385,8 +385,7 @@ function ResAnimal( who , patient , bandages )
 
 	var npctemplate := GetObjProperty(patient, "npctemplate");
 
-	var cfgfile := ReadConfigFile("::npcdesc");
-	npctemplate := FindConfigElem( cfgfile, npctemplate );
+	npctemplate := NpcDescElem( npctemplate );
 	var tameat := GetConfigInt(npctemplate, "tameskill");
 	// 2026-12-11: the pet's own (rolled) tame skill, kept on its corpse, beats the template's, as in taming.src
 	if( CInt( GetObjProperty( patient, "tamableAt" ) ) > 0 )

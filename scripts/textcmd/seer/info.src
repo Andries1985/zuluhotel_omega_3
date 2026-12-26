@@ -12,11 +12,11 @@ use vitals;
 use attributes;
 use guilds;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/attributes";
 //include "util/bank";
 include ":mdgumps:yesNo";
 include ":mdgumps:gumps_ex";
-include "include/math";
 include ":staff:include/staff";
 include "include/constants/locations";
 include ":containers:storageAreas";
@@ -27,6 +27,7 @@ include ":attributes:include/regen";    // 2026-09-26: regen-mod dictionary on t
 include ":attributes:npcvitals";        // 2026-09-30: template HITS/MANA/STAM + overrides on the Status page
 include "include/spellprots";           // 2026-10-25: active Dragon Skin / Sanctuary / Antidote levels on the Status page
 include ":adminpanel:include/panelpick";
+include ":adminpanel:include/adminactions";   // 2026-12-24: AP_DoCage, AP_RankAllows
 include ":zuluitems:raceset";          // 2026-12-17: RemoveRace
 
 
@@ -671,7 +672,8 @@ program textcmd_info( character , whom )
       return;
     endif
 
-    var val := cint(SendTextEntryGump( character, "How many days will this account remain jailed? (Max 14)", 40 ));
+    // 2026-12-24: the prompt says character, which is what is jailed
+    var val := cint(SendTextEntryGump( character, "How many days will this character remain jailed? (Max 14)", 40 ));
     var time:=0;
     case(val)
       1: time := 86400;
@@ -768,6 +770,12 @@ program textcmd_info( character , whom )
 
   if (result[0]==24) // rename
 
+    // 2026-12-24: the rank rule .changename applies; yourself is fine
+    if( who.serial != character.serial && !AP_RankAllows( character, who ) )
+      SendSysMessage( character, "You can't do that to staff of your own level or higher." );
+      return;
+    endif
+
     newname := RequestInput( character, character.backpack, "Enter a new name:");
 
     if (!newname)
@@ -784,6 +792,12 @@ program textcmd_info( character , whom )
 
   if (result[0]==25) // rename prefix
 
+    // 2026-12-24: the rank rule .changename applies; yourself is fine
+    if( who.serial != character.serial && !AP_RankAllows( character, who ) )
+      SendSysMessage( character, "You can't do that to staff of your own level or higher." );
+      return;
+    endif
+
     newname := RequestInput( character, character.backpack, "Enter a new prefix name:");
 
     if (!newname)
@@ -798,6 +812,12 @@ program textcmd_info( character , whom )
   endif
 
   if (result[0]==26) // rename suffix
+
+    // 2026-12-24: the rank rule .changename applies; yourself is fine
+    if( who.serial != character.serial && !AP_RankAllows( character, who ) )
+      SendSysMessage( character, "You can't do that to staff of your own level or higher." );
+      return;
+    endif
 
     newname := RequestInput( character, character.backpack, "Enter a new suffix name:");
 
@@ -814,7 +834,19 @@ program textcmd_info( character , whom )
 
   if (result[0]==27) // Gender
 
-    tempitem := cint(RequestInput( character, character.backpack, "Enter a gender(0=male, 1=female)"));
+    // 2026-12-24: the rank rule .changename applies; yourself is fine
+    if( who.serial != character.serial && !AP_RankAllows( character, who ) )
+      SendSysMessage( character, "You can't do that to staff of your own level or higher." );
+      return;
+    endif
+
+    // 2026-12-24: test the answer before CInt, so Esc cancels
+    var typed_gender := RequestInput( character, character.backpack, "Enter a gender(0=male, 1=female)");
+    if( !typed_gender )
+      SendSysMessage(character, "Canceled.");
+      return;
+    endif
+    tempitem := cint(typed_gender);
 
     if ((tempitem==1) or (tempitem==0))
       who.gender := tempitem;
@@ -923,10 +955,9 @@ program textcmd_info( character , whom )
   EndIf
   EndFor
 
-  if(note)
-    acc.setprop("Notes", note);
-    RecordAccountNote(acc, note, ADMINPANEL_INITIATOR_STAFF);
-  endif
+  // 2026-12-24: an empty note is saved too, so a note can be cleared (RecordAccountNote skips empty ones)
+  acc.setprop("Notes", note);
+  RecordAccountNote(acc, note, ADMINPANEL_INITIATOR_STAFF);
   LogCommand(character, GetProcess(GetPid()).name, who.name+"/"+who.serial, "Set Note: "+note);
   return;
   endif
@@ -949,31 +980,10 @@ program textcmd_info( character , whom )
       return;
     endif
 
-    MoveObjecttoLocation(who, character.x+1, character.y+1, character.z, character.realm, MOVEOBJECT_FORCELOCATION);
-    // 2026-09-23: was tempitem.decay := 20 on every bar; items have no decay member, so the eight bars were permanent
-    tempitem := CreateItemAtLocation( who.x-1,who.y, who.z, 0x821, 1, who.realm );
-    tempitem.decayat := ReadGameClock() + 20;
-    tempitem := CreateItemAtLocation( who.x+1,who.y, who.z, 0x821, 1, who.realm );
-    tempitem.decayat := ReadGameClock() + 20;
-
-    tempitem := CreateItemAtLocation( who.x-1,who.y+1, who.z, 0x821, 1, who.realm );
-    tempitem.decayat := ReadGameClock() + 20;
-    tempitem := CreateItemAtLocation( who.x+1,who.y+1, who.z, 0x821, 1, who.realm );
-    tempitem.decayat := ReadGameClock() + 20;
-
-    tempitem := CreateItemAtLocation( who.x,who.y-1, who.z, 0x823, 1, who.realm );
-    tempitem.decayat := ReadGameClock() + 20;
-    tempitem := CreateItemAtLocation( who.x,who.y+1, who.z, 0x823, 1, who.realm );
-    tempitem.decayat := ReadGameClock() + 20;
-
-    tempitem := CreateItemAtLocation( who.x+1,who.y-1, who.z, 0x823, 1, who.realm );
-    tempitem.decayat := ReadGameClock() + 20;
-    tempitem := CreateItemAtLocation( who.x+1,who.y+1, who.z, 0x823, 1, who.realm );
-    tempitem.decayat := ReadGameClock() + 20;
-    who.paralyzed := 1;
+    // 2026-12-24: the panel's cage (it can be taken down with .uncage); it writes its own log line
+    AP_DoCage( character, who );
 
     showflame(who);
-    LogCommand(character, GetProcess(GetPid()).name, who.name+"/"+who.serial, "Summon Cage");
 
     return;
   endif
@@ -1171,7 +1181,6 @@ endfunction
 function FillInWeapon( who )
 
    var weapfile := ReadConfigFile( ":combat:itemdesc" );
-   var npcfile := ReadConfigFile( "::npcdesc" );
 
    if(who.weapon)
 
@@ -1204,9 +1213,9 @@ function FillInWeapon( who )
       data[142] := "n/a";
 
       if(who.npctemplate) //Hi, i'm an NPC
-           var dam := npcfile[who.npctemplate].AttackDamage;
-           var weap := npcfile[who.npctemplate].AttackAttribute;      
-           var ar := npcfile[who.npctemplate].AR;      
+           var dam := NpcDescElem( who.npctemplate ).AttackDamage;
+           var weap := NpcDescElem( who.npctemplate ).AttackAttribute;      
+           var ar := NpcDescElem( who.npctemplate ).AR;      
 
            if( weap )
               data[138] := weap;

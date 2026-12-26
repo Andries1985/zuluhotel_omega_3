@@ -4,7 +4,6 @@ use uo;
 
 include "include/attributes";
 include ":mdgumps:include/gumps";
-include "include/itemutil";
 include ":staff:include/staff";
 
 const STAT_CHECKBOX_OFFSET := 2000;

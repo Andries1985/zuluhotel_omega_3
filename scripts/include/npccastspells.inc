@@ -40,6 +40,9 @@ function SpecialSorcerersBane(caster, cast_on)
 	var dmg := CalcSpellDamage( caster ,cast_on , circle );
 	ApplyElementalDamage( caster , cast_on , circle , Cint( dmg / 2 ) , element1 );
 	
+	if( !caster or !cast_on )	// 2026-12-25: one of them died: no mana to steal
+		return;
+	endif
 	var stolen := Resisted( caster , cast_on , circle , ModifyWithMagicEfficiency( caster , GetMana(cast_on) ) );
 	stolen := Cint( stolen / ClasseBonus( cast_on , CLASSEID_MAGE ) );
 

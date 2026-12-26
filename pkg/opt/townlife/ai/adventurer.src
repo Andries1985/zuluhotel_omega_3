@@ -1,0 +1,860 @@
+// adventurer.src -- an adventurer of a town (2026-12-24). It walks from stop to stop (config/towns.cfg), stays a while, greets players,
+// tells the way when somebody asks, and has short conversations with the others (config/scenes.cfg).
+// It never fights: it runs, and calls the guards when it is hit.
+// With no player near it stands still, and now and then turns up at another stop, so the town looks different when you come back.
+
+use npc;
+use os;
+use uo;
+use basic;
+use math;
+use util;
+use cfgfile;
+use vitals;
+
+include ":townlife:townlife";
+include ":townlife:looks";
+
+const TLA_HEAR_RANGE := 4;		// hears players this close
+const TLA_ANSWER_RANGE := 3;		// answers without being named
+const TLA_GREET_RANGE := 4;
+const TLA_WATCH_RANGE := 22;		// a player this close keeps it going
+const TLA_GREET_PAUSE := 180;		// seconds before anybody greets the same player again
+const TLA_GUARDS_PAUSE := 10;		// seconds before it calls the guards again
+const TLA_BOW := 0x20;			// PerformAction, client.inc ACTION_BOW
+const TLA_EV_SAY := 0x00009201;		// from another adventurer: say this
+const TLA_EV_HOLD := 0x00009202;	// from another adventurer: stay here, we are talking
+
+var me := Self();
+var tla_town := 0;
+var tla_here := "";		// the node it is at, or was at last
+var tla_hold := 0;		// stays until then: somebody is talking with it
+var tla_next_talk := 0;
+var tla_next_answer := 0;
+var tla_last_line := "";
+var tla_last_scene := "";
+var tla_next_guards := 0;
+var tla_lost := 0;		// walks that failed in a row
+var tla_scene_list := 0;		// config/scenes.cfg, read the first time it is needed
+
+program townlife_adventurer()
+
+	SleepMS( 50 );	// TL_Spawn writes the town on it right after making it
+	if( !TL_IsOurs( me ) )
+		me.hidden := 1;
+		SysLog( "townlife: removed an adventurer that .townlife did not make" );
+		TL_Remove( me );
+		return 0;
+	endif
+	tla_town := TL_LoadTown( GetObjProperty( me, TLC_TOWN_PROP ) );
+	if( !tla_town )
+		TL_Remove( me );	// its town is no longer in towns.cfg
+		return 0;
+	endif
+
+	if( !GetObjProperty( me, TLL_RACE_PROP ) )
+		TLA_BecomeSomebody();
+	endif
+	EraseObjProperty( me, "#TLBusy" );
+	tla_here := TL_NearestNode( tla_town, me.x, me.y, me.z );
+	tla_next_talk := ReadGameClock() + 10 + RandomInt( 60 );
+	EnableEvents( TLC_EV_SPEECH, TLA_HEAR_RANGE );
+	EnableEvents( TLC_EV_ENGAGED + TLC_EV_DAMAGED );
+	SetWarMode( 0 );
+
+	while( 1 )
+		if( TLA_PlayerNear( me.x, me.y, me.z ) )
+			TLA_Linger();
+			if( TLA_PlayerNear( me.x, me.y, me.z ) )
+				TLA_WalkTo( TLA_NextStop() );
+			endif
+		else
+			TLA_Unseen();
+		endif
+	endwhile
+
+endprogram
+
+
+// ---- who it is ------------------------------------------------------------------------------------------------------------------
+
+function TLA_BecomeSomebody()
+
+	var tla_race := TL_TownRace( tla_town.race );
+	if( RandomInt( 100 ) < tla_town.visitors )
+		tla_race := TL_OtherRace( tla_town.race );
+	endif
+	var tla_gender := 0;
+	if( RandomInt( 100 ) < 35 )
+		tla_gender := 1;
+	endif
+	var tla_taken := array{};
+	var tla_others := TL_Adventurers( tla_town );
+	foreach tla_mob in tla_others
+		tla_taken.append( TLA_FirstName( tla_mob ) );
+	endforeach
+	TL_Become( me, tla_race, tla_gender, "Adventurer", tla_taken );	// "Brommund the Dwarven Adventurer"
+	TL_Dress( me, TL_AnyOutfit( tla_others ) );
+
+endfunction
+
+
+// ---- standing around ------------------------------------------------------------------------------------------------------------
+
+// Hidden staff and ghosts count too: somebody is watching.
+function TLA_PlayerNear( tla_x, tla_y, tla_z )
+
+	var tla_seen := ListMobilesNearLocationEx( tla_x, tla_y, tla_z, TLA_WATCH_RANGE,
+		LISTEX_FLAG_NORMAL + LISTEX_FLAG_HIDDEN + LISTEX_FLAG_GHOST + LISTEX_FLAG_CONCEALED + LISTEX_FLAG_PLAYERS_ONLY, me.realm );
+	return ( tla_seen.size() > 0 );
+
+endfunction
+
+// Nobody near: no walking and no path searches. Every one to four minutes it turns up somewhere else, if nobody sees that either.
+function TLA_Unseen()
+
+	var tla_move_at := ReadGameClock() + 60 + RandomInt( 180 );
+	while( !TLA_PlayerNear( me.x, me.y, me.z ) )
+		var tla_ev := os::wait_for_event( 10 );
+		if( tla_ev )
+			TLA_Handle( tla_ev );
+		endif
+		if( ReadGameClock() >= tla_move_at )
+			TLA_TurnUpAt( TLA_NextStop() );
+			tla_move_at := ReadGameClock() + 60 + RandomInt( 180 );
+		endif
+	endwhile
+
+endfunction
+
+function TLA_TurnUpAt( tla_stop_id )
+
+	var tla_spot := TL_SpotNear( tla_town, tla_stop_id );
+	if( TLA_PlayerNear( tla_spot.x, tla_spot.y, tla_spot.z ) )
+		return 0;
+	endif
+	if( !MoveObjectToLocation( me, tla_spot.x, tla_spot.y, tla_spot.z, tla_town.realm, MOVEOBJECT_NORMAL ) )
+		return 0;
+	endif
+	tla_here := tla_stop_id;
+	tla_lost := 0;
+	return 1;
+
+endfunction
+
+// A stop for the next walk. Tries three times for one without a crowd.
+function TLA_NextStop()
+
+	var tla_nodes := tla_town.nodes;
+	var tla_pick := "";
+	var tla_try;
+	for( tla_try := 1; tla_try <= 3; tla_try := tla_try + 1 )
+		tla_pick := TL_PickStop( tla_town, tla_here );
+		var tla_node := tla_nodes[tla_pick];
+		var tla_crowd := 0;
+		var tla_mobs := ListMobilesNearLocation( tla_node.x, tla_node.y, tla_node.z, 5, tla_town.realm );
+		foreach tla_mob in tla_mobs
+			if( tla_mob.npctemplate == TLC_TEMPLATE )
+				tla_crowd := tla_crowd + 1;
+			endif
+		endforeach
+		if( tla_crowd < 4 )
+			return tla_pick;
+		endif
+	endfor
+	return tla_pick;
+
+endfunction
+
+function TLA_Linger()
+
+	var tla_leave_at := ReadGameClock() + 40 + RandomInt( 80 );
+	while( ReadGameClock() < Max( tla_leave_at, tla_hold ) )
+		var tla_ev := os::wait_for_event( 3 );
+		if( tla_ev )
+			if( TLA_Handle( tla_ev ) )
+				return 0;
+			endif
+		elseif( ReadGameClock() >= tla_hold )
+			if( !TLA_PlayerNear( me.x, me.y, me.z ) )
+				return 0;
+			endif
+			if( !TLA_GreetSomebody() and ReadGameClock() >= tla_next_talk )
+				tla_next_talk := ReadGameClock() + 40 + RandomInt( 80 );
+				if( TLA_SmallTalk() )
+					return 0;
+				endif
+			endif
+		endif
+	endwhile
+	return 1;
+
+endfunction
+
+// One greeting per player every few minutes, whoever gives it.
+function TLA_GreetSomebody()
+
+	var tla_guests := ListMobilesNearLocationEx( me.x, me.y, me.z, TLA_GREET_RANGE, LISTEX_FLAG_NORMAL + LISTEX_FLAG_PLAYERS_ONLY, me.realm );
+	foreach tla_guest in tla_guests
+		if( CInt( GetObjProperty( tla_guest, "#TLGreeted" ) ) <= ReadGameClock() )
+			SetObjProperty( tla_guest, "#TLGreeted", ReadGameClock() + TLA_GREET_PAUSE );
+			if( RandomInt( 100 ) < 60 )
+				TurnToward( tla_guest );
+				SleepMS( 600 + RandomInt( 800 ) );
+				if( RandomInt( 4 ) == 0 )
+					PerformAction( me, TLA_BOW );
+				endif
+				TLA_SayFrom( "greet", tla_guest.name );
+				return 1;
+			endif
+		endif
+	endforeach
+	return 0;
+
+endfunction
+
+// A conversation when there is company, else a line to nobody. Returns 1 when it had to run away.
+function TLA_SmallTalk()
+
+	if( RandomInt( 100 ) < 65 )
+		var tla_company := TLA_FreeCompany();
+		if( tla_company.size() )
+			return TLA_PlayScene( tla_company );
+		endif
+	endif
+	var tla_stop := TL_StopAt( tla_town, tla_here );
+	if( tla_stop )
+		if( RandomInt( 2 ) )
+			TLA_SayFrom( "idle_" + tla_stop.kind, "" );
+			return 0;
+		endif
+	endif
+	TLA_SayFrom( "idle", "" );
+	return 0;
+
+endfunction
+
+
+// ---- talking --------------------------------------------------------------------------------------------------------------------
+
+// 2026-12-25: the lines of the block, those of its own town, <block>_<town>, and those of its race there, <block>_<town>_<race>, when there are any.
+function TLA_SayFrom( tla_block, tla_who )
+
+	var tla_own := tla_block + "_" + tla_town.id;
+	var tla_lines := TL_TalkLines( tla_block ) + TL_TalkLines( tla_own ) + TL_TalkLines( tla_own + "_" + Lower( GetObjProperty( me, TLL_RACE_PROP ) ) );
+	var tla_text := TL_AnyOf( tla_lines );
+	if( tla_text == tla_last_line )
+		tla_text := TL_AnyOf( tla_lines );	// once more, so it rarely repeats itself
+	endif
+	if( tla_text == "" )
+		return 0;
+	endif
+	tla_last_line := tla_text;
+	Say( TLA_Fill( tla_text, tla_who ) );
+	return 1;
+
+endfunction
+
+function TLA_Fill( tla_text, tla_who )
+
+	tla_text := StrReplace( tla_text, "%name%", tla_who );
+	tla_text := StrReplace( tla_text, "%me%", TLA_FirstName( me ) );
+	tla_text := StrReplace( tla_text, "%race%", TL_RaceWord( GetObjProperty( me, TLL_RACE_PROP ) ) );
+	return StrReplace( tla_text, "%town%", tla_town.name );
+
+endfunction
+
+function TLA_FirstName( tla_mob )
+
+	var tla_names := SplitWords( tla_mob.name );
+	return tla_names[1];
+
+endfunction
+
+// Small letters, without the punctuation.
+function TLA_SplitSpeech( tla_text )
+
+	tla_text := Lower( tla_text );
+	foreach tla_mark in array{ ".", ",", "!", "?", ";", ":" }
+		tla_text := StrReplace( tla_text, tla_mark, " " );
+	endforeach
+	return SplitWords( tla_text );
+
+endfunction
+
+// Adventurers close by who are neither walking nor talking.
+function TLA_FreeCompany()
+
+	var tla_free := array{};
+	var tla_mobs := ListMobilesNearLocationEx( me.x, me.y, me.z, 5, LISTEX_FLAG_NORMAL + LISTEX_FLAG_NPC_ONLY, me.realm );
+	foreach tla_mob in tla_mobs
+		if( tla_mob.npctemplate == TLC_TEMPLATE and tla_mob.serial != me.serial )
+			if( CInt( GetObjProperty( tla_mob, "#TLBusy" ) ) <= ReadGameClock() )
+				tla_free.append( tla_mob );
+			endif
+		endif
+	endforeach
+	return tla_free;
+
+endfunction
+
+// scenes.cfg as an array of struct{ id, kind, roles }, without the scenes that belong to another town.
+function TLA_Scenes()
+
+	if( TypeOf( tla_scene_list ) != "Array" )
+		tla_scene_list := array{};
+		var tla_cfg := ReadConfigFile( ":townlife:scenes" );
+		var tla_ids := GetConfigStringKeys( tla_cfg );
+		foreach tla_id in tla_ids
+			var tla_elem := FindConfigElem( tla_cfg, tla_id );
+			var tla_only := GetConfigString( tla_elem, "Town" );
+			if( TypeOf( tla_only ) == "String" )
+				if( Lower( tla_only ) != Lower( tla_town.id ) )
+					continue;
+				endif
+			endif
+			tla_scene_list.append( struct{ id := tla_id, kind := GetConfigString( tla_elem, "Kind" ), roles := CInt( GetConfigInt( tla_elem, "Roles" ) ) } );
+		endforeach
+	endif
+	return tla_scene_list;
+
+endfunction
+
+// Leads a conversation: says its own lines and sends the others theirs. Returns 1 when it had to run away.
+function TLA_PlayScene( tla_company )
+
+	var tla_kind := "";
+	var tla_stop := TL_StopAt( tla_town, tla_here );
+	if( tla_stop )
+		tla_kind := tla_stop.kind;
+	endif
+	var tla_fitting := array{};
+	var tla_all := TLA_Scenes();
+	foreach tla_scene in tla_all
+		if( tla_scene.roles <= tla_company.size() + 1 and tla_scene.id != tla_last_scene )
+			if( tla_scene.kind == "any" or tla_scene.kind == tla_kind )
+				tla_fitting.append( tla_scene );
+			endif
+		endif
+	endforeach
+	if( !tla_fitting.size() )
+		return 0;
+	endif
+
+	var tla_play := TL_AnyOf( tla_fitting );
+	tla_last_scene := tla_play.id;
+	var tla_lines := GetConfigStringArray( FindConfigElem( ReadConfigFile( ":townlife:scenes" ), tla_play.id ), "Line" );
+	var tla_ends := ReadGameClock() + tla_lines.size() * 5 + 3;
+	var tla_cast := array{ me };
+	foreach tla_mob in tla_company
+		if( tla_cast.size() < tla_play.roles )
+			tla_cast.append( tla_mob );
+			SetObjProperty( tla_mob, "#TLBusy", tla_ends );
+			SendEvent( tla_mob, struct{ type := TLA_EV_HOLD, source := me, seconds := tla_lines.size() * 5 + 3 } );
+		endif
+	endforeach
+	SetObjProperty( me, "#TLBusy", tla_ends );
+	TurnToward( tla_cast[2] );
+
+	foreach tla_line in tla_lines
+		var tla_parts := SplitWords( tla_line, "|" );
+		var tla_actor := tla_cast[CInt( tla_parts[1] )];
+		var tla_text := tla_parts[2];
+		var tla_role;
+		for( tla_role := 1; tla_role <= tla_cast.size(); tla_role := tla_role + 1 )
+			tla_text := StrReplace( tla_text, "%" + tla_role + "%", TLA_FirstName( tla_cast[tla_role] ) );
+		endfor
+		tla_text := StrReplace( tla_text, "%town%", tla_town.name );
+		if( !tla_actor )
+			break;		// gone or dead: the rest makes no sense
+		endif
+		if( tla_actor.serial == me.serial )
+			Say( tla_text );
+		else
+			SendEvent( tla_actor, struct{ type := TLA_EV_SAY, source := me, text := tla_text } );
+		endif
+
+		// time to read it, and still open for whatever happens
+		var tla_go_on := ReadGameClock() + 3 + CInt( Len( tla_text ) / 30 );
+		while( ReadGameClock() < tla_go_on )
+			var tla_ev := os::wait_for_event( 1 );
+			if( tla_ev )
+				if( TLA_Handle( tla_ev ) )
+					return 1;
+				endif
+			endif
+		endwhile
+	endforeach
+	EraseObjProperty( me, "#TLBusy" );
+	return 0;
+
+endfunction
+
+
+// ---- what happens to it ---------------------------------------------------------------------------------------------------------
+
+// Returns 1 when it dropped everything and ran.
+function TLA_Handle( tla_ev )
+
+	case( tla_ev.type )
+		TLC_EV_SPEECH:
+			TLA_Heard( tla_ev.source, tla_ev.text );
+		TLC_EV_ENGAGED:
+			TLA_RunFrom( tla_ev.source, 0 );
+			return 1;
+		TLC_EV_DAMAGED:
+			TLA_RunFrom( tla_ev.source, 1 );
+			return 1;
+		TLA_EV_HOLD:
+			tla_hold := ReadGameClock() + tla_ev.seconds;
+			if( tla_ev.source )
+				TurnToward( tla_ev.source );
+			endif
+		TLA_EV_SAY:
+			if( tla_ev.source )
+				TurnToward( tla_ev.source );
+			endif
+			Say( tla_ev.text );
+	endcase
+	return 0;
+
+endfunction
+
+// A player said something near. Answers when it is named, or when it is the nearest one and understands a word.
+function TLA_Heard( tla_speaker, tla_text )
+
+	if( !tla_speaker )
+		return 0;
+	endif
+	if( tla_speaker.npctemplate or tla_speaker.dead or ReadGameClock() < tla_next_answer )
+		return 0;
+	endif
+	var tla_words := TLA_SplitSpeech( tla_text );
+	if( !tla_words.size() )
+		return 0;
+	endif
+
+	var tla_named := ( Lower( TLA_FirstName( me ) ) in tla_words );
+	if( !tla_named )
+		if( !TLA_MyTurn( tla_speaker, tla_words ) )
+			return 0;
+		endif
+	endif
+
+	var tla_reply := TLA_Directions( tla_words );
+	var tla_topic := "";
+	if( tla_reply == "" )
+		foreach tla_block in array{ "bye", "thanks", "who", "class", "hunt", "news", "help", "greet" }
+			var tla_keys := TL_TalkLines( tla_block, "Word" );
+			foreach tla_key in tla_keys
+				if( ( tla_key in tla_words ) and tla_topic == "" )
+					tla_topic := tla_block;
+				endif
+			endforeach
+		endforeach
+		if( tla_topic == "" )
+			if( !tla_named )
+				return 0;	// not for it, perhaps for a shopkeeper
+			endif
+			tla_topic := "unsure";
+		endif
+	endif
+
+	tla_next_answer := ReadGameClock() + 2;
+	tla_hold := Max( tla_hold, ReadGameClock() + 12 );	// it stays for the next question
+	SetObjProperty( tla_speaker, "#TLGreeted", ReadGameClock() + TLA_GREET_PAUSE );
+	TurnToward( tla_speaker );
+	SleepMS( 700 + RandomInt( 900 ) );
+	if( tla_reply != "" )
+		Say( tla_reply );
+	else
+		TLA_SayFrom( tla_topic, tla_speaker.name );
+	endif
+	return 1;
+
+endfunction
+
+// Only the nearest adventurer answers, and none of them when another one was named.
+function TLA_MyTurn( tla_speaker, tla_words )
+
+	var tla_far := Distance( me, tla_speaker );
+	if( tla_far > TLA_ANSWER_RANGE )
+		return 0;
+	endif
+	var tla_mobs := ListMobilesNearLocationEx( tla_speaker.x, tla_speaker.y, tla_speaker.z, TLA_HEAR_RANGE, LISTEX_FLAG_NORMAL + LISTEX_FLAG_NPC_ONLY, tla_speaker.realm );
+	foreach tla_mob in tla_mobs
+		if( tla_mob.npctemplate == TLC_TEMPLATE and tla_mob.serial != me.serial )
+			if( Lower( TLA_FirstName( tla_mob ) ) in tla_words )
+				return 0;
+			endif
+			var tla_other := Distance( tla_mob, tla_speaker );
+			if( tla_other < tla_far or ( tla_other == tla_far and tla_mob.serial < me.serial ) )
+				return 0;
+			endif
+		endif
+	endforeach
+	return 1;
+
+endfunction
+
+// "where is the smith" -> "The smithy? That's west of here, a short walk." "" when nobody asked for a place it knows.
+function TLA_Directions( tla_words )
+
+	var tla_asks := 0;
+	foreach tla_word in tla_words
+		if( tla_word in array{ "where", "wheres", "where's", "find", "directions" } )
+			tla_asks := 1;
+		endif
+	endforeach
+	if( !tla_asks )
+		return "";
+	endif
+
+	var tla_nodes := tla_town.nodes;
+	var tla_stops := tla_town.stops;
+	foreach tla_stop in tla_stops
+		var tla_known := tla_stop.words;
+		foreach tla_word in tla_words
+			if( tla_word in tla_known )
+				var tla_node := tla_nodes[tla_stop.node];
+				var tla_far := CoordinateDistance( me.x, me.y, tla_node.x, tla_node.y );
+				if( tla_far <= 6 )
+					return tla_stop.place + "? You found it. It's right here.";
+				endif
+				var tla_long := "a fair walk";
+				if( tla_far <= 15 )
+					tla_long := "just a few steps";
+				elseif( tla_far <= 35 )
+					tla_long := "a short walk";
+				endif
+				return tla_stop.place + "? That's " + TLA_Compass( tla_node.x - me.x, tla_node.y - me.y ) + " of here, " + tla_long + ".";
+			endif
+		endforeach
+	endforeach
+	return "";
+
+endfunction
+
+function TLA_Compass( tla_dx, tla_dy )
+
+	var tla_ns := "south";
+	if( tla_dy < 0 )
+		tla_ns := "north";
+	endif
+	var tla_ew := "east";
+	if( tla_dx < 0 )
+		tla_ew := "west";
+	endif
+	if( Abs( tla_dx ) * 2 < Abs( tla_dy ) )
+		return tla_ns;
+	elseif( Abs( tla_dy ) * 2 < Abs( tla_dx ) )
+		return tla_ew;
+	endif
+	return tla_ns + tla_ew;
+
+endfunction
+
+
+// ---- walking --------------------------------------------------------------------------------------------------------------------
+
+// Walks from node to node. Returns 1 when it got there.
+function TLA_WalkTo( tla_stop_id )
+
+	SetObjProperty( me, "#TLBusy", ReadGameClock() + 300 );
+	var tla_arrived := TLA_WalkRoute( tla_stop_id );
+	EraseObjProperty( me, "#TLBusy" );
+	if( tla_arrived )
+		tla_lost := 0;
+		return 1;
+	endif
+
+	tla_here := TL_NearestNode( tla_town, me.x, me.y, me.z );
+	tla_lost := tla_lost + 1;
+	if( tla_lost >= 3 )
+		// stuck somewhere off the paths: put it back on one, seen or not
+		var tla_spot := TL_SpotNear( tla_town, tla_here );
+		MoveObjectToLocation( me, tla_spot.x, tla_spot.y, tla_spot.z, tla_town.realm, MOVEOBJECT_FORCELOCATION );
+		tla_lost := 0;
+	endif
+	return 0;
+
+endfunction
+
+function TLA_WalkRoute( tla_stop_id )
+
+	var tla_route := TL_FindRoute( tla_town, tla_here, tla_stop_id );
+	if( TypeOf( tla_route ) != "Array" )
+		return 0;
+	endif
+	var tla_nodes := tla_town.nodes;
+	foreach tla_id in tla_route
+		var tla_node := tla_nodes[tla_id];
+		if( !TLA_WalkLeg( tla_node.x, tla_node.y, tla_node.z ) )
+			return 0;
+		endif
+		tla_here := tla_id;
+	endforeach
+	var tla_spot := TL_SpotNear( tla_town, tla_stop_id );
+	TLA_WalkLeg( tla_spot.x, tla_spot.y, tla_spot.z );	// not getting that last step is no reason to be lost
+	return 1;
+
+endfunction
+
+// Opens the closed doors at a tile and right beside it (double doors). closedoor.src shuts them again.
+function TLA_OpenDoors( tla_x, tla_y, tla_z )
+
+	var tla_opened := 0;
+	var tla_things := ListItemsNearLocation( tla_x, tla_y, tla_z, 1, me.realm );
+	foreach tla_door in tla_things
+		if( tla_door.IsA( POLCLASS_DOOR ) )
+			if( !tla_door.isopen and !tla_door.locked )
+				Start_Script( ":townlife:closedoor", array{ tla_door, tla_door.x, tla_door.y } );
+				tla_door.open();
+				PlaySoundEffect( tla_door, 0xEB );
+				tla_opened := 1;
+			endif
+		endif
+	endforeach
+	return tla_opened;
+
+endfunction
+
+// Next to a spot and on the same floor.
+function TLA_IsAt( tla_x, tla_y, tla_z )
+
+	if( Abs( me.z - tla_z ) >= 10 )
+		return 0;
+	endif
+	return ( CoordinateDistance( me.x, me.y, tla_x, tla_y ) <= 1 );
+
+endfunction
+
+// 2026-12-25: a door that stands in the way goes to its other side: a closed one opens, and an open one, which stands on the tile it
+// swung to, closes. closedoor.src shuts what was opened here.
+function TLA_SwingDoors( tla_x, tla_y, tla_z )
+
+	var tla_things := ListItemsNearLocation( tla_x, tla_y, tla_z, 0, me.realm );
+	foreach tla_door in tla_things
+		if( tla_door.IsA( POLCLASS_DOOR ) )
+			if( tla_door.isopen )
+				tla_door.close();
+				PlaySoundEffect( tla_door, 0xF2 );
+			elseif( !tla_door.locked )
+				Start_Script( ":townlife:closedoor", array{ tla_door, tla_door.x, tla_door.y } );
+				tla_door.open();
+				PlaySoundEffect( tla_door, 0xEB );
+			endif
+		endif
+	endforeach
+	return 1;
+
+endfunction
+
+// Clears the next tile of doors; a slanted step also needs the two tiles beside it.
+function TLA_ClearWay( tla_x, tla_y, tla_z )
+
+	if( me.x != tla_x and me.y != tla_y )
+		TLA_SwingDoors( me.x, tla_y, tla_z );
+		TLA_SwingDoors( tla_x, me.y, tla_z );
+	endif
+	return TLA_SwingDoors( tla_x, tla_y, tla_z );
+
+endfunction
+
+// The first search goes straight through people and doors, they may be gone by the time it gets there. When that way was blocked
+// the next one goes around the people, and the one after that around the doors too, as they stand (2026-12-25).
+function TLA_SearchPath( tla_x, tla_y, tla_z, tla_search )
+
+	var tla_flags := TLC_PATH_FLAGS;
+	if( tla_search == 2 )
+		tla_flags := FP_IGNORE_DOORS;
+	elseif( tla_search == 3 )
+		tla_flags := 0;
+	endif
+	var tla_path := FindPath( me.x, me.y, me.z, tla_x, tla_y, tla_z, me.realm, tla_flags, 5 );
+	if( TypeOf( tla_path ) != "Array" and tla_flags != TLC_PATH_FLAGS )
+		tla_path := FindPath( me.x, me.y, me.z, tla_x, tla_y, tla_z, me.realm, TLC_PATH_FLAGS, 5 );
+	endif
+	if( TypeOf( tla_path ) != "Array" )
+		tla_path := FindPath( me.x, me.y, me.z, tla_x, tla_y, tla_z, me.realm, TLC_PATH_FLAGS, 12 );	// a longer way around
+	endif
+	return tla_path;
+
+endfunction
+
+// Past somebody who stands in a gap: from in front of them to the tile behind them, when nobody is there. Returns 1 when it got there.
+function TLA_SqueezePast( tla_there, tla_behind )
+
+	var tla_who := ListMobilesNearLocation( tla_there.x, tla_there.y, tla_there.z, 0, me.realm );
+	if( !tla_who.size() )
+		return 0;
+	endif
+	tla_who := ListMobilesNearLocation( tla_behind.x, tla_behind.y, tla_behind.z, 0, me.realm );
+	if( tla_who.size() )
+		return 0;
+	endif
+	if( !MoveObjectToLocation( me, tla_behind.x, tla_behind.y, tla_behind.z, me.realm, MOVEOBJECT_NORMAL ) )
+		return 0;
+	endif
+	return 1;
+
+endfunction
+
+// One leg, 20 steps at most. Next to the goal counts as there: somebody may be standing on it.
+function TLA_WalkLeg( tla_x, tla_y, tla_z )
+
+	var tla_searches := 0;
+	while( tla_searches < 4 )
+		if( TLA_IsAt( tla_x, tla_y, tla_z ) )
+			return 1;
+		endif
+		tla_searches := tla_searches + 1;
+		var tla_path := TLA_SearchPath( tla_x, tla_y, tla_z, tla_searches );
+		if( TypeOf( tla_path ) != "Array" )
+			return 0;
+		endif
+
+		var tla_blocked := 0;
+		var tla_n := 1;
+		while( tla_n <= tla_path.size() and tla_blocked < 4 )
+			var tla_ev := os::wait_for_event( 0 );
+			if( tla_ev )
+				if( TLA_Handle( tla_ev ) )
+					return 0;
+				endif
+			endif
+			while( ReadGameClock() < tla_hold )	// somebody asked it something on the way
+				tla_ev := os::wait_for_event( 2 );
+				if( tla_ev )
+					if( TLA_Handle( tla_ev ) )
+						return 0;
+					endif
+				endif
+			endwhile
+
+			var tla_next := tla_path[tla_n];
+			TLA_ClearWay( tla_next.x, tla_next.y, tla_next.z );
+			WalkTowardLocation( tla_next.x, tla_next.y );
+			if( me.x == tla_next.x and me.y == tla_next.y )
+				if( Abs( me.z - tla_next.z ) > 4 )
+					// 2026-12-25: at some stairs a step ends on the other floor than the path search said
+					MoveObjectToLocation( me, tla_next.x, tla_next.y, tla_next.z, me.realm, MOVEOBJECT_NORMAL );
+				endif
+				tla_n := tla_n + 1;
+				tla_blocked := 0;
+			else
+				tla_blocked := tla_blocked + 1;
+				SleepMS( 250 );		// 2026-12-25: whoever stands there may walk on
+				if( CoordinateDistance( me.x, me.y, tla_next.x, tla_next.y ) > 1 )
+					tla_blocked := 4;	// stepped aside for somebody: look for the way again
+				elseif( tla_blocked == 3 and tla_searches >= 2 and tla_n < tla_path.size() )
+					// 2026-12-25: no way around whoever stands there
+					if( TLA_SqueezePast( tla_next, tla_path[tla_n + 1] ) )
+						tla_n := tla_n + 2;
+						tla_blocked := 0;
+					endif
+				endif
+			endif
+		endwhile
+	endwhile
+	return TLA_IsAt( tla_x, tla_y, tla_z );
+
+endfunction
+
+
+// ---- running away ---------------------------------------------------------------------------------------------------------------
+
+// Calls a guard of this package (ai/guard) on whoever hit it, when the town has guards (Guarded in towns.cfg). Not on staff, on players
+// who are neither criminal nor murderer, or on monsters with more health than GuardMaxHits. Returns 1 when it called.
+function TLA_CallGuards( tla_foe )
+
+	if( !tla_foe or !tla_town.guarded or ReadGameClock() < tla_next_guards )
+		return 0;
+	endif
+	if( tla_foe.dead or tla_foe.serial == me.serial or tla_foe.cmdlevel )
+		return 0;
+	endif
+	if( tla_foe.IsA( POLCLASS_NPC ) )
+		if( tla_foe.npctemplate == TLC_TEMPLATE or tla_foe.npctemplate == TLC_GUARD_TEMPLATE )
+			return 0;
+		endif
+		if( CInt( GetVitalMaximumValue( tla_foe, "Life" ) / 100 ) > tla_town.guardmax )
+			return 0;
+		endif
+	elseif( !tla_foe.criminal and !tla_foe.murderer )
+		return 0;
+	endif
+
+	tla_next_guards := ReadGameClock() + TLA_GUARDS_PAUSE;
+	TLA_SayFrom( "guards", "" );
+	if( CInt( GetObjProperty( tla_foe, "#TLGuard" ) ) > ReadGameClock() )
+		return 1;		// somebody else's guard is after it already
+	endif
+	SetObjProperty( tla_foe, "#TLGuard", ReadGameClock() + TLA_GUARDS_PAUSE );
+	var tla_guard := CreateNpcFromTemplate( TLC_GUARD_TEMPLATE, me.x, me.y, me.z, 0, me.realm, 1 );
+	if( !tla_guard )
+		SysLog( "townlife: no guard for " + me.name + ": " + tla_guard.errortext );
+		return 1;
+	endif
+	tla_guard.saveonexit := 0;
+	SetObjProperty( tla_guard, TLC_TOWN_PROP, tla_town.id );
+	SetObjProperty( tla_guard, TLC_BORN_PROP, tla_guard.serial );
+	SetObjProperty( tla_guard, "#TLFoe", tla_foe.serial );
+	return 1;
+
+endfunction
+
+// tla_hurt: 1 when it was hit, 0 when somebody only went for it. The guards are called for a hit, now or on the way.
+function TLA_RunFrom( tla_foe, tla_hurt )
+
+	var tla_called := 0;
+	if( tla_hurt )
+		tla_called := TLA_CallGuards( tla_foe );
+	endif
+	if( !tla_called )
+		TLA_SayFrom( "attacked", "" );
+	endif
+	tla_hold := 0;
+	EraseObjProperty( me, "#TLBusy" );
+	var tla_steps := 0;
+	var tla_calm := 0;
+	while( tla_steps < 60 and tla_calm < 6 )
+		tla_steps := tla_steps + 1;
+		var tla_ev := os::wait_for_event( 0 );
+		while( tla_ev )
+			if( tla_ev.type == TLC_EV_DAMAGED )
+				TLA_CallGuards( tla_ev.source );
+			endif
+			tla_ev := os::wait_for_event( 0 );
+		endwhile
+		var tla_close := 0;
+		if( tla_foe )
+			if( !tla_foe.dead and Distance( me, tla_foe ) < 12 )
+				tla_close := 1;
+			endif
+		endif
+		if( tla_close )
+			tla_calm := 0;
+			if( tla_steps % 6 == 1 )
+				TLA_OpenDoors( me.x, me.y, me.z );
+			endif
+			RunAwayFromLocation( tla_foe.x, tla_foe.y );
+			if( me.x <= tla_town.x1 + 1 or me.x >= tla_town.x2 - 1 or me.y <= tla_town.y1 + 1 or me.y >= tla_town.y2 - 1 )
+				break;		// the edge of its town
+			endif
+		else
+			tla_calm := tla_calm + 1;
+			SleepMS( 500 );
+		endif
+	endwhile
+
+	Clear_Event_Queue();
+	SetWarMode( 0 );
+	tla_here := TL_NearestNode( tla_town, me.x, me.y, me.z );
+	if( tla_calm >= 6 )
+		TLA_SayFrom( "escaped", "" );
+		SetVital( me, "Life", GetVitalMaximumValue( me, "Life" ) );	// patched up again
+	endif
+	return 1;
+
+endfunction

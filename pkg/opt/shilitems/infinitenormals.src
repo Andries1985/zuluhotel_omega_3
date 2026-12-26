@@ -1,8 +1,6 @@
 use uo;
 use os;
 
-include "include/itemutil";
-include "include/objtype";
 
 const DELAY_BETWEEN_REFILL	:= 1800;
 const REAGENT_AMOUNT		:= 500;

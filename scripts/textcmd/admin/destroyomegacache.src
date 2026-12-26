@@ -34,9 +34,9 @@ program textcmd_destroyomegacache( who )
 	var others := 0;
 	var house := SystemFindObjectBySerial(house_serial);
 	if(house)
-		var house_items := house.items;
-		foreach thing in house_items
-			if(thing.objtype == OMEGACACHE_OBJTYPE and thing.serial != tgt.serial)
+		var placed_caches := ListPlacedOmegaCaches(house);	// 2026-12-24: also knows static houses
+		foreach thing in placed_caches
+			if(thing.serial != tgt.serial)
 				others := others + 1;
 			endif
 		endforeach

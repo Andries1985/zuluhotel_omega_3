@@ -8,6 +8,17 @@ include "include/math";
 
 const GOLD_COLOR	:= 0x0033;
 
+// 2026-12-24: 1 while the running craft pays half (Half-Resources Power Hour). Each craft sets it where it works out its cost;
+// the item gets the mark HalfCost and gives half back when it is smelted, unstitched or salvaged.
+var craft_half_cost := 0;
+
+function CraftHalfCostNow( character )
+	if( GetGlobalProperty( "PHC" ) || GetObjProperty( character, "#PPHC" ) )
+		return 1;
+	endif
+	return 0;
+endfunction
+
 // Shared exceptional-quality multiplier: ArmsLore + Crafter-class bonus on
 // top of a 100% base. Previously duplicated inline in both tinkering.src and
 // bowcraft.src (which had drifted to a 50% base instead of 100% -- a real
@@ -127,6 +138,9 @@ function ApplyMaterialProperties(byref product_desc, material, is_exceptional, c
 	endif
 
 	product_desc.CProps.insert("CraftedWith", material.objtype);
+	if( craft_half_cost )	// 2026-12-24
+		product_desc.CProps.insert("HalfCost", 1);
+	endif
 	product_desc.CProps.insert("BaseName", product_desc.Desc);
 
 	if(product_desc.hitscript)// only weapons have hitscripts, right??
@@ -188,6 +202,8 @@ function NearASoulforge(me)
 		if (ot >= UOBJ_MINISOULFORGE_START and ot <= UOBJ_MINISOULFORGE_END)
 			return 1;
 		elseif (ot >= UOBJ_LARGESOULFORGE_START and ot <= UOBJ_LARGESOULFORGE_END)
+			return 1;
+		elseif (ot == UOBJ_SOULFORGE)	// 2026-12-24: the standalone one was left out
 			return 1;
 		endif
 	endforeach
@@ -359,6 +375,9 @@ function ApplyMaterialPropertiesDeed(byref product_desc, material, is_exceptiona
 	endif
 
 	product_desc.CProps.insert("CraftedWith", material.objtype);
+	if( craft_half_cost )	// 2026-12-24
+		product_desc.CProps.insert("HalfCost", 1);
+	endif
 	product_desc.CProps.insert("BaseName", product_desc.Desc);
 	product_desc.CProps.insert("DeedName", product_desc.deedname);
 

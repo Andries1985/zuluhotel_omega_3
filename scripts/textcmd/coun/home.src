@@ -1,6 +1,5 @@
 // Synopsis: Teleport yourself to the staff home location
 use uo;
-include ":staff:include/staff";
 program textcmd_home( who )
     MoveObjectToLocation( who, 7141, 50, 0, "britannia", MOVEOBJECT_FORCELOCATION );
 endprogram

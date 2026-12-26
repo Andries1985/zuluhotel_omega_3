@@ -24,7 +24,6 @@
 use uo;
 use os;
 
-include "include/clock";
 include "include/client";
 
 program cmd_shutdown( cmd )

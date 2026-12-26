@@ -10,6 +10,7 @@ include "include/time";
 include "include/objtype"; // add start & end hair
 include "include/itemutil"; // added for getcursedlevel()
 include ":spawnpoint:customnpc";
+include ":spawnpoint:nospawner";	// 2026-12-24
 include ":lootlottery:include/lootlottery";
 include "include/all";
 //include "include/constants";
@@ -85,17 +86,12 @@ program CheckPoint( point )
 	endif
 
 	// Check for expiry based on number.
+	// 2026-12-24: counted down below for each spawn that really appears; the whole missing number was taken off here,
+	// also for a point that brings them one at a time
 	var deleterune	:= 0;
 	var expirenum	:= Cint(pt_data[11]);
-	if( expirenum )
-		var expireleft := expirenum - numtospawn;
-		if( expireleft <= 0 )
-			numtospawn := expirenum;
-			deleterune := 1;
-		else
-			pt_data[11] := expireleft;
-			SetObjProperty( point, PROPID_SPAWNPOINT_SETTING, pt_data );
-		endif
+	if( expirenum && numtospawn > expirenum )
+		numtospawn := expirenum;
 	endif
 
 	// Check if grouping, otherwise stagger.
@@ -121,6 +117,17 @@ program CheckPoint( point )
 			"Quest NPC":	ret := CreateSpawnPointNpc( point, pt_data[2], pt_data );
 		endcase
 		
+		if( expirenum )	// 2026-12-24
+			if( ret )
+				expirenum := expirenum - 1;
+				pt_data[11] := expirenum;
+				SetObjProperty( point, PROPID_SPAWNPOINT_SETTING, pt_data );
+				if( expirenum <= 0 )
+					deleterune := 1;
+				endif
+			endif
+		endif
+
 		if( ret == error )
 			if( ret.errortext["Invalid spawning location."] )
 				pt_data[7] := 1;
@@ -170,37 +177,27 @@ function CanSpawn( byref point, byref pt_data )
 	var start_hr := Cint(pt_data[12]);
 	var end_hour := Cint(pt_data[13]);
 	if( start_hr || end_hour )
-		var delaying;
+		// 2026-12-24: hours past midnight (20 to 6) work before midnight too, and frequency 0 spawns inside the hours
 		var current_time := GetCurrentTimeData();
 		var current_hour := Cint(current_time.hour);
+		var in_hours := 0;
 		if( start_hr < end_hour )
-			if( current_hour >= start_hr )
-				if( current_hour < end_hour )
-					if( pt_data[6] )
-						SetObjProperty( point, PROPID_SPAWNPOINT_NEXT_SPAWNING, ReadGameClock()+(Cint(pt_data[6])*TIMEID_SECONDS_PER_MINUTE) );
-						return 1;
-					endif
-				else
-					delaying := 24 - current_hour + start_hr;
-				endif
-			else
-				delaying := start_hr - current_hour;
+			if( current_hour >= start_hr && current_hour < end_hour )
+				in_hours := 1;
 			endif
-		else
-			end_hour	:= end_hour + 24;
-			current_hour	:= current_hour + 24;
-			if( current_hour >= start_hr )
-				if( current_hour < end_hour )
-					if( pt_data[6] )
-						SetObjProperty( point, PROPID_SPAWNPOINT_NEXT_SPAWNING, ReadGameClock()+(Cint(pt_data[6])*TIMEID_SECONDS_PER_MINUTE) );
-						return 1;
-					endif
-				else
-					delaying := 24 - current_hour + start_hr;
-				endif
-			else
-				delaying := start_hr - current_hour;
+		elseif( current_hour >= start_hr || current_hour < end_hour )
+			in_hours := 1;
+		endif
+		if( in_hours )
+			if( pt_data[6] )
+				SetObjProperty( point, PROPID_SPAWNPOINT_NEXT_SPAWNING, ReadGameClock()+(Cint(pt_data[6])*TIMEID_SECONDS_PER_MINUTE) );
 			endif
+			return 1;
+		endif
+
+		var delaying := start_hr - current_hour;
+		if( delaying <= 0 )
+			delaying := delaying + 24;
 		endif
 		
 		DespawnAll(point); // Despawn all, can't spawn now.
@@ -393,6 +390,8 @@ function CreateSpawnPointItem( byref point, byref pt_data )
 		endif
 		
 		item := CreateItemAtLocation( x, y, z, objtype, amount, realm);
+		try := try + 1;	// 2026-12-24: it was never counted
+		amount := 1;	// an item that doesn't stack can't be made as a pile, so the next try makes one
 	endwhile
 
 	if( !item )
@@ -457,7 +456,7 @@ function CreateSpawnPointNpc( byref point, byref template, byref pt_data )
 		forbidden := {};
 	endif
 	
-	if( Lower(template) in forbidden )
+	if( ( Lower(template) in forbidden ) or SpawnerBarred( template ) )	// 2026-12-24: NoSpawner templates
 		var ret := error;
 		ret.+errortext := "Forbidden template.";
 		return ret;
@@ -514,7 +513,7 @@ function CreateSpawnPointNpc( byref point, byref template, byref pt_data )
 	
 	var standing := GetStandingHeight( x, y, z, realm);
 	var count := 1;
-	var maxcount := 10000;
+	var maxcount := 100;	// 2026-12-24: was 10000; the loop ends here now, see below
 	while( count <= maxcount )
 		if( standing )
 			if( !standing.multi )
@@ -560,10 +559,7 @@ function CreateSpawnPointNpc( byref point, byref template, byref pt_data )
 			standing := GetStandingHeight( x, y, z, realm);
 			// 2026-09-23: was a single retry, and the vitals restore below ran for every
 			// point; a normal point has no NPCVits, so SetHP got an error and the creature
-			// was placed with 1 hit point. Up to ten tries now, vitals for custom points only.
-			if( count >= 10 )
-				count := maxcount;
-			endif
+			// was placed with 1 hit point. Vitals for custom points only.
 			if( GetObjProperty(point, "CustomPoint") )
 				vits := GetObjProperty(point, "NPCVits");
 				SetHP(critter, vits.hits);
@@ -577,11 +573,11 @@ function CreateSpawnPointNpc( byref point, byref template, byref pt_data )
 		
 	endwhile
 	
-	//var ret := error;
-	//ret.errortext := "Invalid spawning location.";
-
+	// 2026-12-24: no usable tile in the whole appear range: the point is switched off, like one without a range
 	KillMobile(critter,1);
-	//return ret;
+	var noplace := error;
+	noplace.+errortext := "Invalid spawning location.";
+	return noplace;
 	
 endfunction
 
@@ -613,6 +609,11 @@ function CreateSpawnPointNpcFromGroup( byref point, byref pt_data )
 	var template := possibles[RandomInt(possibles.size())+1];
 	if( !template )
 		return 0;
+	endif
+	if( SpawnerBarred( template ) )	// 2026-12-24
+		var barred := error;
+		barred.+errortext := "Forbidden template.";
+		return barred;
 	endif
 	
 	var x		:= Cint(point.x);
@@ -659,7 +660,7 @@ function CreateSpawnPointNpcFromGroup( byref point, byref pt_data )
 	
 	var standing := GetStandingHeight( x, y, z, realm);
 	var count := 1;
-	var maxcount := 10000;
+	var maxcount := 100;	// 2026-12-24: was 10000; the loop ends here now, see below
 	while( count <= maxcount )
 		if( standing )
 			if( !standing.multi )
@@ -682,6 +683,10 @@ function CreateSpawnPointNpcFromGroup( byref point, byref pt_data )
 					SetObjProperty(point,PROPID_SPAWNPOINT_SPAWNED_OBJECTS,serials);
 					SetObjProperty( critter, PROPID_MOBILE_SPAWNPOINT_SERIAL, point.serial );
 					critter.hidden := 0;
+					// 2026-12-25: a vendor from a group gets its stock boxes too, like one from an NPC point
+					if( critter.script == "merchant" || critter.script == "vanityvendor" || critter.script == "animaltrainer" )
+						Create_Node_Merc( FindMerchantType( template ), Hex(critter.serial), point );
+					endif
 					return critter;
 				endif
 			endif
@@ -692,7 +697,6 @@ function CreateSpawnPointNpcFromGroup( byref point, byref pt_data )
 			x := point.x + RandomInt((appear*2)+1) - appear;
 			y := point.y + RandomInt((appear*2)+1) - appear;
 			standing := GetStandingHeight( x, y, z, realm);
-			count := maxcount;
 		else
 			// 2026-09-23: was sleep(5), two console lines and count := 0, retrying the same
 			// spot forever with a hidden creature parked at the staging spot; now the same
@@ -705,11 +709,11 @@ function CreateSpawnPointNpcFromGroup( byref point, byref pt_data )
 		
 	endwhile
 	
-	//var ret := error;
-	//ret.errortext := "Invalid spawning location.";
-	//print("roligt");
+	// 2026-12-24: no usable tile in the whole appear range: the point is switched off, like one without a range
 	KillMobile(critter,1);
-	//return ret;
+	var noplace := error;
+	noplace.+errortext := "Invalid spawning location.";
+	return noplace;
 
 endfunction
 

@@ -9,48 +9,69 @@ use cfgfile;
 
 include "botanik";
 
-program awake(item, PlacedBy)
+program awake( item )
 
-    printtextabove(item,"*You plant a new tree*");
+	PrintTextAbove( item, "*You plant a new tree*" );
 
-    var newleaves,newtree,i,tree,leaves,cfg:=readconfigfile("tree");
-    if (!cfg) return; endif
+	var cfg := ReadConfigFile( "tree" );
+	if( !cfg )
+		return;
+	endif
 
-    sleep(cfg[item.objtype].awake);
+	Sleep( CInt( cfg[item.objtype].awake ) );
+	// 2026-12-24: a tree can be cut down while it grows
+	if( !item )
+		return;
+	endif
 
-    newleaves:=createitematlocation(cint(item.x),cint(item.y),cint(item.z),cint(cfg[item.objtype].awaketype),1, item.realm);
-    newleaves.movable:=0;
-    newtree:=createitematlocation(cint(newleaves.x),cint(newleaves.y),cint(newleaves.z),cint(cfg[newleaves.objtype].treetype),1, item.realm);
+	var PlacedBy := GetObjProperty( item, "PlacedBy" );
+	var leaves := NextStage( cfg, item, 0, PlacedBy );
+	if( !leaves[1] )
+		return;
+	endif
+	PrintTextAbove( leaves[1], "*grows*" );
 
-    //Need to tell the tree which realm to grow in
-    newtree.realm := item.realm;
-    printtextabove(newleaves,"*grows*");
-    
-    PlacedBy := GetObjProperty(item, "PlacedBy");
-    SetObjProperty(newleaves,"PlacedBy", PlacedBy);
-    SetObjProperty(newtree,"PlacedBy", PlacedBy);
+	Sleep( CInt( cfg[leaves[1].objtype].awake ) );
+	if( !leaves[1] )
+		return;
+	endif
 
-    destroyitem(item);
-
-    sleep(cfg[newleaves.objtype].awake);
-
-    leaves:=createitematlocation(cint(newleaves.x),cint(newleaves.y),cint(newleaves.z),cint(cfg[newleaves.objtype].awaketype),1, newtree.realm);
-
-    //Need to tell the tree which realm to grow in
-    leaves.realm := newtree.realm;
-    leaves.movable:=0;
-    
-    PlacedBy := GetObjProperty(newleaves, "PlacedBy");
-    destroyitem(newleaves);
-    destroyitem(newtree);
-
-    tree:=createitematlocation(cint(leaves.x),cint(leaves.y),cint(leaves.z), cint(cfg[leaves.objtype].treetype),1, leaves.realm);
-
-    SetObjProperty(leaves,"PlacedBy", PlacedBy);
-    SetObjProperty(tree,"PlacedBy", PlacedBy);
-    PlacedBy := GetObjProperty(tree, "PlacedBy");
-
-    printtextabove(leaves,"*matures*");
-    fixtree(tree,cfg[tree.objtype].regrown,cfg[tree.objtype].maxamount,PlacedBy);
+	leaves := NextStage( cfg, leaves[1], leaves[2], PlacedBy );
+	if( leaves[1] )
+		PrintTextAbove( leaves[1], "*matures*" );
+	endif
 
 endprogram
+
+// Puts the next size in place of the old pieces. Returns { leaves, trunk }; a banana tree has no separate trunk.
+function NextStage( cfg, old_leaves, old_trunk, PlacedBy )
+
+	var x := old_leaves.x;
+	var y := old_leaves.y;
+	var z := old_leaves.z;
+	var realm := old_leaves.realm;
+
+	var leaves := CreateItemAtLocation( x, y, z, CInt( cfg[old_leaves.objtype].awaketype ), 1, realm );
+	if( !leaves )
+		return array{ 0, 0 };
+	endif
+	// the fruit grows on the leaves, a new size starts with a full load
+	fixtree( leaves, cfg[leaves.objtype].maxamount, PlacedBy );
+
+	var trunk := 0;
+	var trunktype := CInt( cfg[leaves.objtype].treetype );
+	if( trunktype )
+		trunk := CreateItemAtLocation( x, y, z, trunktype, 1, realm );
+		if( trunk )
+			fixtree( trunk, 0, PlacedBy );
+		endif
+	endif
+
+	DestroyItem( old_leaves );
+	if( old_trunk )
+		DestroyItem( old_trunk );
+	endif
+
+	return array{ leaves, trunk };
+
+endfunction

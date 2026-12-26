@@ -1,6 +1,7 @@
 use uo;
 use os;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/spelldata";
 include "include/client";
 
@@ -51,15 +52,10 @@ program cast_flame_spirit( parms )
 	endif
 endprogram
 
-// 2026-12-09: alignment good in npcdesc.cfg; a package template ":pkg:name" is looked up as "name"
+// 2026-12-09: alignment good in npcdesc.cfg
 function IsGoodNpcTemplate( tmpl_name )
 
-	tmpl_name := CStr( tmpl_name );
-	if( tmpl_name[1] == ":" )
-		var tmpl_parts := SplitWords( tmpl_name, ":" );
-		tmpl_name := tmpl_parts[Len(tmpl_parts)];
-	endif
-	var tmpl_elem := ReadConfigFile( "::npcdesc" )[tmpl_name];
+	var tmpl_elem := NpcDescElem( tmpl_name );
 	if( !tmpl_elem )
 		return 0;
 	endif

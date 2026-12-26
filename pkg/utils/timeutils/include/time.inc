@@ -8,7 +8,6 @@
  */
 use uo;
 
-include ":timeutils:settings";
 
 enum TIME_UNITS
 	// Base unit: Millisecond

@@ -84,6 +84,13 @@ const GUILD_MEMBER_RANKS_PROP := "MemberRanks";
 // them in sync with that file if ever renamed.
 const GUILD_HOUSE_PERM_SECURE := "secure";
 const GUILD_HOUSE_PERM_TELEPORTER := "teleporter";
+// 2026-12-24: the six single permissions. A rank with SECURE or TELEPORTER set has all three of them.
+const GUILD_HOUSE_PERM_VIEW := "secure_view";
+const GUILD_HOUSE_PERM_ADD := "secure_add";
+const GUILD_HOUSE_PERM_REMOVE := "secure_remove";
+const GUILD_HOUSE_PERM_RECALL := "travel_recall";
+const GUILD_HOUSE_PERM_GATE_TO := "travel_gateto";
+const GUILD_HOUSE_PERM_GATE_FROM := "travel_gatefrom";
 const GUILD_HOUSE_PERM_LOCKDOWN := "lockdown";
 const GUILD_HOUSE_PERM_MANAGER := "house_manager";
 

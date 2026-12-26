@@ -8,7 +8,7 @@ use os;
 
 //include ":rituals:rituals";
 include "include/string";
-include "../pkg/opt/rituals/include/rituals";
+include ":rituals:rituals";
 
 program ritual_consecration( parms )
 

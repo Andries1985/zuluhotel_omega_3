@@ -8,8 +8,6 @@ use math;
 
 include ":mdgumps:yesNo";
 include "include/client";
-include "include/constants";
-include ":mdgumps:requestGump";
 include ":mdgumps:selectionGump";
 
 program createspawntrigger(who, input)
@@ -34,10 +32,15 @@ program createspawntrigger(who, input)
 	var triggertile_array := GetObjProperty(spawnpoint, "TriggerArea");
 	if(triggertile_array)
 		if(YesNo(who, "Replace current area?"))
+			// 2026-12-24: the list holds serials, so the tiles have to be looked up; and the new area starts empty
 			foreach tile in triggertile_array
-				DestroyItem(tile);
+				var oldtile := SystemFindObjectBySerial(Cint(tile));
+				if(oldtile)
+					DestroyItem(oldtile);
+				endif
 			endforeach
 			EraseObjProperty(spawnpoint, "TriggerArea");
+			triggertile_array := {};
 		elseif(!YesNo(who, "Append to current area?"))
 			SendSysMessage( who, "Cancelled area adition.", FONT_NORMAL, 4372);
 			return 0;

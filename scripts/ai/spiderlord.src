@@ -4,12 +4,10 @@ use uo;
 use cfgfile;
 
 include "include/myutil";
-include "../pkg/mobiles/npcs/include/NPCBackpacks";
 include "include/attributes";
 
 include "include/eventid";
 include "include/randname";
-include "include/npcutil";
 include "include/objtype";
 include "include/npccast";
 include "include/anchors";
@@ -18,7 +16,6 @@ include "ai/combat/chaosfight";
 include "ai/combat/spellcombatevent";
 include "ai/setup/spellsetup";
 include "ai/setup/modsetup";
-include "ai/main/loot";
 include "ai/main/sleepmode";
 
 const HALT_THRESHOLD := 8; // how close before he attacks?

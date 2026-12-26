@@ -11,7 +11,7 @@ include "include/string";
 // include ":rituals:rituals";
 include "include/classes";
 include "include/namingbyenchant";
-include "../pkg/opt/rituals/include/rituals";
+include ":rituals:rituals";
 
 program ritual_spellWarding( parms )
 

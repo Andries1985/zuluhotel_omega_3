@@ -2,6 +2,7 @@ use os;
 use uo;
 use cfgfile;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/client";
 include "include/objtype";
 include "include/skillpoints";
@@ -19,7 +20,6 @@ program bard_peacemake( character )
 		return;
 	endif
 
-	var configfile := ReadConfigFile("::npcdesc");
     var elem;
 	var difficulty;
 	var range := Cint(GetEffectiveSkill(character,SKILLID_PEACEMAKING)/10);
@@ -30,7 +30,7 @@ program bard_peacemake( character )
 
 	foreach mobile in ListMobilesNearLocation( character.x, character.y, character.z, range, character.realm )
 		if( mobile.warmode and mobile != character )
-			elem := FindConfigElem( configfile, mobile.npctemplate );
+			elem := NpcDescElem( mobile.npctemplate );
 			if( !mobile.npctemplate and !mobile.cmdlevel )
 				difficulty := GetIntelligence(mobile);
 			elseif( elem and !(elem.Privs == "invul") )

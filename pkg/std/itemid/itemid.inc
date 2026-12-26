@@ -6,7 +6,6 @@ include "include/namingbyenchant";
 include "include/skillpoints";
 include "include/itemutil";
 //include "include/chests";
-include ":containers:checks";
 
 // 2026-09-21: which skill stands in for Item ID depends on the class. This was
 // an if-chain inside SelectItemToID; it is shared now so do_itemid's cooldown

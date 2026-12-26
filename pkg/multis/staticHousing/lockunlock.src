@@ -3,7 +3,6 @@ use os;
 use cliloc;
 use cfgfile;
 
-include "include/utility";
 include "include/housing";
 include "include/furnituredeed";
 include ":statichousing:include/staticHousing";

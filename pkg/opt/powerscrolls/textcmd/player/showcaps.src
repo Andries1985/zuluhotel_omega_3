@@ -4,8 +4,6 @@ use os;
 
 include "include/client";
 include ":mdgumps:include/gumps";
-include ":mdgumps:include/gumps_ex";
-include "include/spelldata";
 
 use uo;
 use os;

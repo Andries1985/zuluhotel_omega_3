@@ -10,6 +10,7 @@ use basic;
 use cfgfile;
 use polsys;
 
+include "include/npcdescnames";	// 2026-12-25: NpcDescElem and NpcDescNames, the NPCs of every npcdesc.cfg
 include ":testbed:testbed";
 include "include/managers";
 include "include/constants/propids";
@@ -225,7 +226,6 @@ function TB_MonstersOf( tb_section )
 	if( tb_section == "Champion" )
 		return TB_Champions();
 	endif
-	var tb_npcs := ReadConfigFile( "::npcdesc" );
 	var tb_seen := dictionary;
 	var tb_list := array{};
 	foreach tb_group in ( TB_AllGroups() )
@@ -237,7 +237,7 @@ function TB_MonstersOf( tb_section )
 				var tb_low := Lower( tb_template );
 				if( !tb_seen.exists( tb_low ) )
 					tb_seen[tb_low] := 1;
-					var tb_elem := FindConfigElem( tb_npcs, tb_template );
+					var tb_elem := NpcDescElem( tb_template );
 					if( tb_elem )
 						tb_list.append( struct{ "template" := tb_template, "name" := TB_ShortName( CStr( GetConfigString( tb_elem, "Name" ) ), tb_template ), "boss" := TB_IsBoss( tb_elem ) } );
 					endif
@@ -252,14 +252,13 @@ endfunction
 // 2026-12-17: every champion, by the CProp Type sChampion of its template, by name: array of struct{ template, name, boss }.
 function TB_Champions()
 
-	var tb_npcs := ReadConfigFile( "::npcdesc" );
 	var tb_found := array{};
-	foreach tb_elem in tb_npcs
+	foreach tb_template in ( NpcDescNames() )	// 2026-12-25: the packages' own NPCs too
+		var tb_elem := NpcDescElem( tb_template );
 		foreach tb_prop in ( GetConfigStringArray( tb_elem, "CProp" ) )
 			var tb_words := SplitWords( tb_prop );
 			if( tb_words.size() >= 2 )
 				if( tb_words[1] == "Type" and tb_words[2] == "sChampion" )
-					var tb_template := CStr( _tb_elem_iter );
 					var tb_name := TB_ShortName( CStr( GetConfigString( tb_elem, "Name" ) ), tb_template );
 					tb_found.append( array{ tb_name, tb_template } );
 				endif

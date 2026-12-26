@@ -16,6 +16,7 @@ use uo;
 use os;
 use cfgfile;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/attributes";
 include "include/paragonread";
 include ":attributes:npcvitals";	// GetNpcVitalSetting / SetNpcVitalOverride
@@ -200,8 +201,7 @@ function MakeParagon( pg_npc, pg_layer )
 	// ---- bard difficulty: an instance value the three skills read before the template's
 	var pg_bard := CInt( GetConfigInt( pg_cfg, "BardBonus" ) );
 	if( pg_bard )
-		var pg_npccfg := ReadConfigFile( "::npcdesc" );
-		var pg_tpl := FindConfigElem( pg_npccfg, pg_npc.npctemplate );
+		var pg_tpl := NpcDescElem( pg_npc.npctemplate );
 		var pg_fields := array{ "provoke", "peacemake", "entice" };
 		foreach pg_field in pg_fields
 			var pg_own := GetObjProperty( pg_npc, pg_field );

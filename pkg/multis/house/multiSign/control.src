@@ -7,16 +7,15 @@ use cliloc;
 use guilds;
 
 include ":house:multihouse_settings";
-include "include/eventid";
 include "include/attributes";
-include "include/sysevent";
-include "include/objtype";
 include "include/housing";
 include "include/furnituredeed";
 include "include/omegacache_utils";
 include ":guilds:include/guildconstants";
 include ":guilds:items/guildstone/companions";
 include ":houseExtras:settings";
+include ":house:househeight";
+include ":house:recount";	// 2026-12-24
 
 program SignListener(sign)
 	var house := GetObjProperty(sign, "houseserial");
@@ -43,6 +42,12 @@ program SignListener(sign)
 		EraseObjProperty(house, "bantiles");
 	endif
 	sign.RegisterBanWatch();
+	HouseHeight_UpdateHouse(sign, house); // 2026-12-24
+	// 2026-12-24: free lockdowns and secures are worked out again at start, as static houses do. Only for a sign
+	// that has its limits and its area stored.
+	if(CInt(GetObjProperty(sign, "MaxLockdowns")) > 0 && GetObjProperty(sign, "footage"))
+		STH_RecountLimits(sign, house.serial);
+	endif
 	if(owning_acct)
 		RegisterAccountHouseSign(sign, owning_acct);
 	endif

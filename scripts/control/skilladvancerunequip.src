@@ -255,6 +255,10 @@ function UndoImmunity( who , item )
 		var i;
 		for( i := 1 ; i <= len(prots) ; i := i + 1 )
 			var protlvl := Cint( GetObjProperty( item , prots[i] ) );
+			// 2026-12-24: a Warrior for Hire carries at most 85 of these, so that is the number to take off again
+			if( who.npctemplate == "warriorforhire" and protlvl > 85 and prots[i] in elementalprots )
+				protlvl := 85;
+			endif
 			if( protlvl )
 				var new_prot_vector := {};
 				if( !equipped_matrix[i] )
@@ -328,45 +332,30 @@ function UndoImmunity( who , item )
 endfunction
 
 
+// 2026-12-24: when the item that gave the protection comes off, another worn item with the same one takes over
+// (as UndoProt in skilladvancerequip.src).
 function UndoProt( who , item )
-
-	var equipped_matrix := GetObjProperty( who , "ProtectionMatrix" );
-	if( !equipped_matrix )
-		equipped_matrix := {};
-	endif
 
 	var prots := { "PoisonImmunity",
 			 "MagicImmunity",
 			 "SpellReflect" };
-			 
-	var i;
-	for( i := 1 ; i <= len(prots) ; i := i + 1 )
-		if( GetObjProperty( item , prots[i] ) )
-			var new_prot_vector := {};
-			if( !equipped_matrix[i] )
-				equipped_matrix[i] := {};
+
+	foreach prot in prots
+		if( GetObjProperty( item , prot ) )
+			if( GetObjProperty( who , prot ) == item.serial )
+				EraseObjProperty( who , prot );
+				foreach thing in ListEquippedItems( who )
+					if( thing != item )
+						if( GetObjProperty( thing , prot ) )
+							SetObjProperty( who , prot , thing.serial );
+							break;
+						endif
+					endif
+				endforeach
 			endif
-			
-			foreach serial in (equipped_matrix[i])
-				if( serial != item.serial )
-					new_prot_vector.append( serial );
-				endif
-			endforeach
-			
-			if( len(new_prot_vector) )
-				if( GetObjProperty( who , prots[i] ) == item.serial )
-					SetObjProperty( who , prots[i] , cint(new_prot_vector[len(new_prot_vector)]) );
-				endif
-			else
-				EraseObjProperty( who , prots[i] );
-			endif
-			
-			equipped_matrix[i] := new_prot_vector;
 		endif
-	endfor
-	
-	SetObjProperty( who , "ProtectionMatrix" , equipped_matrix );
-	
+	endforeach
+
 endfunction
 
 function GetMaxGain(item)

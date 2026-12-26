@@ -38,7 +38,7 @@ function TownMapAreas()
 	array{ 2, 689, 489, 989, 789, 200, 200, "Ver Lor Reg" },
 	array{ 3, 839, 389, 1139, 689, 200, 200, "Luna" },
 	array{ 3, 1883, 1193, 2183, 1493, 200, 200, "Umbra" },
-	array{ 4, 589, 1115, 893, 1419, 200, 200, "Zento" },
+	array{ 4, 589, 1115, 893, 1419, 200, 200, "Zento City" },
 	array{ 5, 597, 3219, 1037, 3659, 200, 200, "Royal City" }
 	};
 endfunction

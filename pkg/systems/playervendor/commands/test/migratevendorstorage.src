@@ -24,6 +24,7 @@ use storage;
 use os;
 
 include "include/myutil";
+include "include/housevendors";
 
 const MERCHANT_STORAGE := "Merchant Storage";
 
@@ -76,7 +77,7 @@ program textcmd_migratevendorstorage(who, text)
 			if(!mob or !mob.IsA(POLCLASS_NPC))
 				continue;
 			endif
-			if(mob.npctemplate != "playervendor")
+			if(!IsPlayerVendorNpc(mob))	// 2026-12-24: elf and gargoyle vendors too
 				continue;
 			endif
 

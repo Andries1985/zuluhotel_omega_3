@@ -1,7 +1,6 @@
 // Synopsis: Move gold, silver, or copper coins to a container in your bank box or vault, consolidating stacks
 use uo;
 
-include "include/client";
 include "include/canstack";
 include "include/objtype";
 include ":containers:storageAreas";

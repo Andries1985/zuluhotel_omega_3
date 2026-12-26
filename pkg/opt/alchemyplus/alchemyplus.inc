@@ -87,7 +87,10 @@ function RunAlchemyPlusGump( character, station, at_machine )
 		endif
 
 		APlus_Brew( character, station, at_machine, element, detail, divider );
-		return 1;
+		// 2026-12-24: the menu opens again when the crafting is done
+		if( !CraftMenu_StayOpen( character ) )
+			return 1;
+		endif
 	endwhile
 
 endfunction

@@ -7,6 +7,7 @@ use polsys;
 include "include/client";
 include "include/random";
 include "include/itemutil";
+include "include/harvesttiles";	// 2026-12-24: IsRealWater() replaces check_for_water()
 include "include/attributes";
 include "include/skillpoints";
 include ":quests:questfishing";
@@ -378,29 +379,6 @@ endif
 
 return hands;
 
-endfunction
-
-function check_for_water (theobj)
-	//static water tiles
-	if( (theobj.objtype >=0x346E) and (theobj.objtype <= 0x3485) )
-		return 1;
-	elseif( (theobj.objtype >= 0x3494) and (theobj.objtype <= 0x34AB) )
-		return 1;
-	elseif( (theobj.objtype >= 0x34B8) and (theobj.objtype <= 0x34BB) )
-		return 1;
-	elseif( (theobj.objtype >= 0x34BD) and (theobj.objtype <= 0x34C0) )
-		return 1;
-	elseif( (theobj.objtype >= 0x34C2) and (theobj.objtype <= 0x34C5) )
-		return 1;
-	elseif( (theobj.objtype >= 0x34C7) and (theobj.objtype <= 0x34CA) )
-		return 1;
-	elseif( (theobj.objtype >= 0x1796) and (theobj.objtype <= 0x17B2) )
-		return 1;
-	elseif(IsWater(theobj))
-		return 1;
-	else
-		return 0;
-	endif
 endfunction
 
 function IsWaterTile(x, y, realm)

@@ -23,6 +23,9 @@ program place_omegacache(who, deed)
 	// Must be inside a house
 	var house := who.multi;
 	if(!house)
+		house := FindStaticCacheHouse(who);	// 2026-12-24: a static house has no multi, its sign stands in for it
+	endif
+	if(!house)
 		SendSysMessage(who, "You must be inside a house to place this.");
 		return;
 	endif
@@ -36,20 +39,14 @@ program place_omegacache(who, deed)
 	var placesign := FindOmegaCacheHouseSign(house, house);
 
 	// Must be owner or co-owner
-	var can_place := 0;
-	if(placesign)
-		can_place := placesign.IsCoOwnerOrOwner(who);
-	else
-		can_place := (IsCowner(who, house) or GetObjProperty(house, "ownerserial") == who.serial);
-	endif
-	if(!can_place)
+	if(!MayPlaceCache(who, house, placesign))
 		SendSysMessage(who, "You must be the owner or co-owner of this house.");
 		return;
 	endif
 
 	// Lazy-init cache slots if not yet set (new house, sign never opened)
 	if(GetObjProperty(house, "numomegacache") == error)
-		var maxcache := GetMaxOmegaCacheForHouse(house.objtype);
+		var maxcache := GetMaxOmegaCacheSlots(house);
 		SetObjProperty(house, "numomegacache", maxcache);
 		SetObjProperty(house, "maxnumomegacache", maxcache);
 		if(placesign)
@@ -73,12 +70,20 @@ program place_omegacache(who, deed)
 	endif
 
 	// Validate target is inside the house
-	// Create a temporary test item to check if it's within the house multi
-	var testitem := CreateItemAtLocation(where.x, where.y, where.z, 0x6200, 1, where.realm);
-	var inside_multi := testitem.multi;
-	DestroyItem(testitem);
+	var inside_house := 0;
+	if(IsStaticOmegaCacheHouse(house))
+		inside_house := house.IsObjectInsideHouse(where);
+	else
+		// Create a temporary test item to check if it's within the house multi
+		var testitem := CreateItemAtLocation(where.x, where.y, where.z, 0x6200, 1, where.realm);
+		var inside_multi := testitem.multi;
+		DestroyItem(testitem);
+		if(inside_multi)
+			inside_house := (inside_multi.serial == house.serial);
+		endif
+	endif
 
-	if(!inside_multi or inside_multi.serial != house.serial)
+	if(!inside_house)
 		SendSysMessage(who, "You can only place this inside your house.");
 		return;
 	endif
@@ -98,6 +103,12 @@ program place_omegacache(who, deed)
 	endif
 
 	var selected_graphic := CInt(choice.objtype);
+
+	// 2026-12-24: asked again, the house may have been given up or filled while the questions were open.
+	if(!MayPlaceCache(who, house, placesign) or CInt(GetObjProperty(house, "numomegacache")) <= 0)
+		SendSysMessage(who, "You can't place an Omega Cache in this house any more.");
+		return;
+	endif
 
 	// Create the Omega Cache item
 	var cache := CreateItemAtLocation(where.x, where.y, where.z, OMEGACACHE_OBJTYPE, 1, where.realm);
@@ -134,3 +145,35 @@ program place_omegacache(who, deed)
 	endif
 
 endprogram
+
+function MayPlaceCache(who, house, placesign)
+	if(!house)
+		return 0;
+	endif
+	if(IsStaticOmegaCacheHouse(house))
+		if(GetObjProperty(house, "NewHouse") or GetObjProperty(house, "Emptying"))
+			return 0;	// for sale, or being packed up
+		endif
+	endif
+	if(placesign)
+		return placesign.IsCoOwnerOrOwner(who);
+	endif
+	return (IsCowner(who, house) or GetObjProperty(house, "ownerserial") == who.serial);
+endfunction
+
+// The sign of the static house the player stands in, or 0. Houses can share a wall, so one where the player
+// may place a cache comes first.
+function FindStaticCacheHouse(who)
+	var found := 0;
+	foreach candidate in ListItemsNearLocation(who.x, who.y, LIST_IGNORE_Z, 32, who.realm)
+		if(candidate.IsStaticHouseSign())
+			if(candidate.IsObjectInsideHouse(who))
+				if(MayPlaceCache(who, candidate, candidate))
+					return candidate;
+				endif
+				found := candidate;
+			endif
+		endif
+	endforeach
+	return found;
+endfunction

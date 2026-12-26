@@ -6,7 +6,6 @@ use cfgfile;
 include "include/attributes";
 include "include/client";
 include "include/classes";
-include "include/random";
 
 var item_cfg := ReadConfigFile( ":*:itemdesc" );;
 

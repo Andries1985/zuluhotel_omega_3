@@ -3,7 +3,6 @@ use os;
 
 include "include/spelldata";
 include "include/client";
-include "include/dotempmods";
 
 const USE_TIME := 30; // in minutes
 const USE_RANGE := 12; // in tiles, 2026-12-21 (review)

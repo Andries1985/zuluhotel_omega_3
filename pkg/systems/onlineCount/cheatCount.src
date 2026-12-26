@@ -7,7 +7,6 @@ use os;
 use cfgfile;
 use util;
 
-include "include/security";
 include ":onlineCount:bots";
 include ":onlineCount:settings";
 include ":timeutils:time";
@@ -22,6 +21,7 @@ program Cheat_OnlineCount()
         SetGlobalProperty( "#OnlineCountPid", GetPid() );
         EraseGlobalProperty( "#Bots" );
 
+        var tickle_delay := 0; // 2026-12-24: set once per change, not on every round
         while( 1 )
                 var settings := OC_GetSettingsCfgElem( "Settings" ),
                     bots := GetGlobalProperty( "#Bots" );
@@ -35,7 +35,9 @@ program Cheat_OnlineCount()
                         setting_delay := 180;
                 endif
                 
-                var tickle_delay := ReadGameClock() + setting_delay;
+                if( !tickle_delay )
+                        tickle_delay := ReadGameClock() + setting_delay;
+                endif
                 
 		var event := Wait_For_Event( 60 );
 		if( event )
@@ -51,6 +53,7 @@ program Cheat_OnlineCount()
                         if( !CheckDisconnectBot( bots, settings ))
                                 CheckConnectBot( bots, settings );
                         endif
+                        tickle_delay := 0;
 		endif
 
                 SetGlobalProperty( "#Bots", bots );

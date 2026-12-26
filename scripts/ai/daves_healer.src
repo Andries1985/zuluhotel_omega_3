@@ -21,15 +21,13 @@ use os;
 use uo;
 
 include "include/npccast";
-include "../pkg/mobiles/npcs/include/NPCBackpacks";
 include "include/randname";
-include "include/eventid";
 include "include/anchors";
 include "include/speech";
 include "include/res";
 include "ai/setup/modsetup";
 //include ":housing:utility";
-include "../pkg/multis/house/include/utility";
+include ":house:utility";
 
 Const SOUND_EFFECT_RES := 0x215;
 Const ACTION_EFFECT_CAST2 := 0x11;
@@ -51,6 +49,8 @@ if( me.name["<random>"] )
 	endif
 	SetName( me , TFR_Worded( me, RandomName( me ) ) );
 	TFR_Dress( me, "healer" );
+else
+	TFR_CheckSuit( me );	// 2026-12-25: job suits
 endif
 
 program HealerAI()

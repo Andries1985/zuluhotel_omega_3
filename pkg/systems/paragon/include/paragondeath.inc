@@ -16,6 +16,7 @@ use os;
 use util;
 use cfgfile;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/client";
 include "include/paragonread";
 include "include/combatlog";	// CLogOn / CLogPrint: the LOOT line of a logged fight
@@ -101,8 +102,7 @@ function ParagonCorpseLootNumbers( pd_corpse )
 		pd_numbers.level := ClampLootLevel( RollLootNumber( pd_custom[2] ) );
 		return pd_numbers;
 	endif
-	var pd_npccfg := ReadConfigFile( "::npcdesc" );
-	var pd_elem := FindConfigElem( pd_npccfg, GetObjProperty( pd_corpse, "npctemplate" ) );
+	var pd_elem := NpcDescElem( GetObjProperty( pd_corpse, "npctemplate" ) );
 	if( pd_elem )
 		pd_numbers.chance := RollLootNumber( GetConfigString( pd_elem, "Magicitemchance" ) );
 		pd_numbers.level := ClampLootLevel( RollLootNumber( GetConfigString( pd_elem, "Magicitemlevel" ) ) );

@@ -3,7 +3,6 @@ use os;
 use basic;
 
 include "include/spelldata";
-include "../pkg/mobiles/npcs/include/NPCBackpacks";
 include "include/client";
 include "include/attributes";
 include ":attributes:npcvitals";	// 2026-12-12: half HITS/MANA/STAM for the raised creature

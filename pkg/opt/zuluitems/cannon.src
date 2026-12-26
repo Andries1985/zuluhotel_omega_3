@@ -5,7 +5,6 @@ use uo;
 use vitals;
 
 include "include/client";
-include "include/random";
 include "include/damages";
 
 program shootcannon(who, item)

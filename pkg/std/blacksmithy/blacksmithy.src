@@ -83,8 +83,12 @@ function MakeGlass( character , ore )
 		if(!destroy)
 			return;
 		else
-		CreateItemInBackpack( character , what , amount );
-		SendSysmessage( character, "You create some glass and place it in your pack." );
+		// 2026-12-24: at the feet when the pack is full
+		if( CreateItemInBackpack( character , what , amount ) )
+			SendSysmessage( character, "You create some glass and place it in your pack." );
+		elseif( CreateItemAtLocation( character.x, character.y, character.z, what, amount, character.realm ) )
+			SendSysmessage( character, "You create some glass, but as your backpack is full, you place it by your feet." );
+		endif
 		endif
 
 /*
@@ -121,8 +125,12 @@ function MakeIngots( character , ore )
 		if(!destroy)
 			return;
 		else
-			CreateItemInBackpack( character , UOBJECT_INGOTS , amount );
-			SendSysmessage( character, "You create some ingots and place them in your pack." );
+			// 2026-12-24: at the feet when the pack is full
+			if( CreateItemInBackpack( character , UOBJECT_INGOTS , amount ) )
+				SendSysmessage( character, "You create some ingots and place them in your pack." );
+			elseif( CreateItemAtLocation( character.x, character.y, character.z, UOBJECT_INGOTS, amount, character.realm ) )
+				SendSysmessage( character, "You create some ingots, but as your backpack is full, you place them by your feet." );
+			endif
 		endif
 
 /*

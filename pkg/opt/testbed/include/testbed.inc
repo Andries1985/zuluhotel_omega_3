@@ -21,6 +21,8 @@ use os;
 use basic;
 use cfgfile;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
+
 const TB_REALM       := "britannia";
 const TB_FIRST       := 25;		// first grass tile of square 0
 const TB_PITCH       := 275;	// from one square to the next
@@ -197,7 +199,7 @@ endfunction
 // "Orc" for CProp Type sOrc in npcdesc.cfg, or "".
 function TB_SlayTypeOf( tb_template )
 
-	var tb_elem := FindConfigElem( ReadConfigFile( "::npcdesc" ), CStr( tb_template ) );
+	var tb_elem := NpcDescElem( CStr( tb_template ) );
 	foreach tb_line in ( GetConfigStringArray( tb_elem, "CProp" ) )
 		var tb_words := SplitWords( tb_line );
 		if( tb_words.size() >= 2 )

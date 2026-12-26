@@ -11,8 +11,7 @@ use file;
 use os;
 use uo;
 
-include "../pkg/items/sysbook/include/sysBook";
-include "../pkg/items/sysbook/include/spawnShelf";
+include ":sysbook:sysBook";
 
 program InitBookDatastore()
 	print("Sysbook: Starting bookShelfMonitor program.");

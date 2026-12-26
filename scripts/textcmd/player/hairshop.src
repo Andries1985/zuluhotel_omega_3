@@ -2,7 +2,6 @@
 use uo;
 
 include ":mdgumps:include/gumps";
-include ":mdgumps:include/gumps_ex";
 include "include/areas";
 include "include/racebody";	// 2026-12-19: RB_FamilyOfBody
 

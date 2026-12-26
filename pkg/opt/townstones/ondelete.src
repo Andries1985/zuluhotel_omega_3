@@ -1,0 +1,76 @@
+// 2026-12-24: a deleted character gives up citizenship, vote, candidacy and mayorship in its town.
+// Run by the engine before the character is removed; nothing in here may Sleep.
+use uo;
+use os;
+use basic;
+use datafile;
+use cfgfile;
+
+include ":townstone:tstone";
+
+const TOWNSTONE_DATAFILE := ":townstone:townstone_data";
+
+program ondelete(who)
+	var stones := FindTownstonesFromDatafile();
+	foreach stone_item in stones
+		RemoveDeletedFromStone(stone_item, who);
+	endforeach
+endprogram
+
+function RemoveDeletedFromStone(stone_item, who)
+	var changed := 0;
+	var election := CInt(GetObjProperty(stone_item, "eleicao"));
+	var poll := GetObjProperty(stone_item, "pleibicito");
+	var votes := CInt(GetObjProperty(stone_item, "votos"));
+
+	var citizen_list := LoadCitizenList(stone_item);
+	if(RemoveCitizenChar(citizen_list, who.serial))
+		SetObjProperty(stone_item, "citizen", citizen_list);
+		SetObjProperty(stone_item, "populacao", citizen_list.size());
+		changed := 1;
+	endif
+
+	// candidacy first: it also moves the other candidates' votes along
+	if(election)
+		var candidate_list := GetObjProperty(stone_item, "candidatos");
+		if(candidate_list)
+			votes := votes - WithdrawCandidate(stone_item, candidate_list, who.serial);
+		endif
+	endif
+
+	// votes cast by this character (a vote kept under the account name stays with the account)
+	foreach runa in EnumerateItemsInContainer(stone_item)
+		if(runa.objtype == 0xa321)
+			if(CInt(GetObjProperty(runa, "serial")) == CInt(who.serial))
+				if(DestroyItem(runa))
+					votes := votes - 1;
+					changed := 1;
+				endif
+			endif
+		endif
+	endforeach
+
+	if(election or poll)
+		if(votes < 0)
+			votes := 0;
+		endif
+		SetObjProperty(stone_item, "votos", votes);
+		var people := CInt(GetObjProperty(stone_item, "populacao"));
+		if(people > 0)
+			SetObjProperty(stone_item, "votepercent", CInt((votes * 100) / people));
+		else
+			SetObjProperty(stone_item, "votepercent", 0);
+		endif
+	endif
+
+	if(CInt(GetObjProperty(stone_item, "mayorserial")) == CInt(who.serial))
+		EraseObjProperty(stone_item, "mayor");
+		EraseObjProperty(stone_item, "mayorserial");
+		SetObjProperty(stone_item, "nextcitizenelection", 0);
+		changed := 1;
+	endif
+
+	if(changed or election or poll)
+		SyncTownstoneState(stone_item);
+	endif
+endfunction

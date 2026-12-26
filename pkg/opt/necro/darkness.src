@@ -1,7 +1,6 @@
 use uo;
 
 include "include/spelldata";
-include "include/dotempmods";
 include "include/client";
 include "include/attributes";
 include "include/oneeye";	// 2026-12-19: a blinded Valley Cyclops swings at whoever is nearest

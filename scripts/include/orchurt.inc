@@ -8,7 +8,6 @@ use polsys;		// GetItemDescriptor
 
 include "include/client";
 include "include/damages";
-include "include/random";
 include "include/areas";
 
 const ORC_SLOW_THIRD := 25;	// a swing takes a third longer

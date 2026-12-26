@@ -2,8 +2,8 @@ use cfgfile;
 use uo;
 use os;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/client";
-include "include/eventid";
 include "include/classes";
 include "include/attributes";
 
@@ -29,8 +29,7 @@ endprogram
 
 function EvaluateAnimal (character, animal)
 
-	var npc_config := ReadConfigFile ("::npcdesc");
-	var elem := FindConfigElem (npc_config, animal.npctemplate);
+	var elem := NpcDescElem( animal.npctemplate );
 	if (!elem)
 		SendSysmessage(character, "You know nothing about this creature");
 		return;

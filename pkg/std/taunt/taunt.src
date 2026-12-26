@@ -21,6 +21,7 @@ use os;
 use uo;
 use cfgfile;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/client";
 include "include/objtype";
 include "include/skillpoints";
@@ -58,10 +59,9 @@ program Enticement( who )
 		return 0;
 	endif
 
-	var configfile := ReadConfigFile("::npcdesc");
 
 	// Don't allow enticing of invul npcs, this is the only check for certain npcs.
-	var elem := FindConfigElem( configfile, subject.npctemplate );
+	var elem := NpcDescElem( subject.npctemplate );
 		if( elem.Privs == "invul" )
 			SendSysMessage( who, "You can't entice an invulnerable npc!" );
 			return;
@@ -83,7 +83,7 @@ program Enticement( who )
 	// 2026-09-30: Enticement has its own template field (seeded from provoke in the npcdesc
 	// reformat). If no .entice found, 100 used.
 
-	elem := FindConfigElem( configfile, subject.npctemplate );
+	elem := NpcDescElem( subject.npctemplate );
 	difficulty := Cint( elem.entice );
 	// 2026-12-11: an instance "entice" value beats the template field, as provoke and peacemake already do
 	// (a paragon carries one: its template value plus the layer's bard bonus)

@@ -10,7 +10,7 @@ program CanInsert( character, container, movetype, unused inserttype, adding_ite
 	if( character && movetype != MOVETYPE_COREMOVE )
 		var secure_cont := FindHouseSecureContainer( container );
 		if( secure_cont && character.cmdlevel < 2 )
-			if( !HouseSecureAccessAllowed( character, secure_cont ))
+			if( !HouseSecureAccessAllowed( character, secure_cont, "secure_add" ))
 				SendSysMessageCL( character, 1010565, color := 33 ); // You do not have permission to place things in this container.
 				return 0;
 			endif

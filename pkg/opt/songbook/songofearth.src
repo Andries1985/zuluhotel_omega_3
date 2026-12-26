@@ -5,9 +5,6 @@ include "include/client";
 include "include/objtype";
 include "include/skillpoints";
 include "include/bard";
-include "include/eventid";
-include "include/checkcity";
-include "include/dotempmods";
 
 const SPELL_EFFECT_TYPE_MOVING 	:= MOVING_SPELL_SHIFTING_EARTH;
 const SPELL_EFFECT_ID		:= FX_SPELL_SHIFTING_EARTH;

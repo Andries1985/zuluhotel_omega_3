@@ -4,7 +4,6 @@ use cfgfile;
 use cliloc;
 
 include ":itemutils:itemUtil";
-include "include/string";
 include ":containers:containers";
 include "include/housing";
 include ":mdgumps:gumps";
@@ -107,26 +106,58 @@ function BuildandSendOrientGump ( who, deed, sign, targ )
 	return 1;
 	endif
 
-	var multiplier, ItemY, intorient;
+	// 2026-12-24: South/East/North/West first, then the numbered facings, one row each. Rows past the fourth
+	// used to be drawn on top of the first ones (music stand, dart board); the window now grows instead.
+	cfg_elem.sort();
+	var facings := {};
+	foreach entry in ( cfg_elem )
+		if( IsCardinalFacing( CInt( entry ) ) )
+			facings.append( CInt( entry ) );
+		endif
+	endforeach
+	foreach entry in ( cfg_elem )
+		if( !IsCardinalFacing( CInt( entry ) ) )
+			facings.append( CInt( entry ) );
+		endif
+	endforeach
+	var extra_height := 0;
+	if( num_elem > 4 )
+		extra_height := 30 * ( num_elem - 4 );
+	endif
+
+	// 2026-12-24: a build can bring its own Label (music stand, dart board); the window is wider then.
+	var labels := {};
+	var extra_width := 0;
+	foreach intorient in ( facings )
+		var facing_label := GetConfigString( FindConfigElem( cfg, intorient ), "Label" );
+		if( facing_label == error or !facing_label )
+			facing_label := "";
+		else
+			extra_width := 50;
+		endif
+		labels.append( facing_label );
+	endforeach
+
+	var ItemY;
 	var gump := GFCreateGump(30, 50);
 	GFPage(gump, 0);
-	GFResizePic ( gump, 0, 0, 9200, 220, 235 );
-	GFResizePic ( gump, 10, 10, 3000, 200, 215 );
-	GFResizePic ( gump, 20, 20, 3000, 180, 80 );
-	GFHTMLArea ( gump, 24, 24, 170, 70, "Select the item's orientation in which it will be placed." );
+	GFResizePic ( gump, 0, 0, 9200, 220 + extra_width, 235 + extra_height );
+	GFResizePic ( gump, 10, 10, 3000, 200 + extra_width, 215 + extra_height );
+	GFResizePic ( gump, 20, 20, 3000, 180 + extra_width, 80 );
+	GFHTMLArea ( gump, 24, 24, 170 + extra_width, 70, "Select the item's orientation in which it will be placed." );
 
-	foreach entry in ( cfg_elem )
-		intorient := CInt ( entry );
-		multiplier := CInt ( _entry_iter - 1 );
-		ItemY := Cint ( 105 + ( 30 * ( multiplier % 4 ) ) );
+	foreach intorient in ( facings )
+		ItemY := 105 + ( 30 * ( _intorient_iter - 1 ) );
 		GFAddButton ( gump, 20, ItemY, 4005, 4007, GF_CLOSE_BTN, intorient );
 		// Only the 4 cardinal facings (South/East/North/West) have real
 		// clilocs; anything else (build keys aren't cliloc IDs) falls back
 		// to a plain numbered label.
-		if( intorient == 1075386 || intorient == 1075387 || intorient == 1075389 || intorient == 1075390 )
+		if( labels[_intorient_iter] )
+			GFHTMLArea ( gump, 55, ItemY, 150 + extra_width, 20, labels[_intorient_iter] );
+		elseif( IsCardinalFacing( intorient ) )
 			GFAddHTMLLocalized ( gump, 55, ItemY, 150, 20, intorient );
 		else
-			GFHTMLArea ( gump, 55, ItemY, 150, 20, "Facing " + multiplier + 1 );
+			GFHTMLArea ( gump, 55, ItemY, 150, 20, "Facing " + _intorient_iter );
 		endif
 		SleepMS( 2 );
 	endforeach
@@ -139,6 +170,11 @@ function BuildandSendOrientGump ( who, deed, sign, targ )
 	endif
 	input := input[0];
 	BuildItem ( who, deed, sign, targ, buildCFG, RetainColor, input );
+endfunction
+
+// The four build keys that are clilocs: South, East, North, West.
+function IsCardinalFacing ( orient )
+	return ( orient == 1075386 || orient == 1075387 || orient == 1075389 || orient == 1075390 );
 endfunction
 
 // 2026-12-14: a deeded item uses one lockdown. Refused before anything is placed,
@@ -170,6 +206,7 @@ function BuildItem ( who, deed, sign, targ, buildCFG, RetainColor, direction )
 	var is_excep := GetObjProperty( deed , "IsExceptional" );
 	var CraftedBy := GetObjProperty( deed , "CraftedBy");
 	var CraftedWith := GetObjProperty( deed , "CraftedWith");
+	var halfcost := GetObjProperty( deed , "HalfCost" );	// 2026-12-24
 	var ided := GetObjProperty( deed , "IDed" );
 
 	var created := {},
@@ -193,12 +230,20 @@ function BuildItem ( who, deed, sign, targ, buildCFG, RetainColor, direction )
 	//pop out of the house, that there are no doors being blocked, no items other than carpets/rugs
 	//below the item.
 	//ToDo: Check for static items at the item's location
+	// 2026-12-23: a spot nobody can stand on gives an error, not a height. Players are refused; staff may build anywhere.
+	var base_z := targ.z;
 	var targStHt := GetStandingHeight(targ.x, targ.y, targ.z, targ.realm);
+	if ( targStHt )
+		base_z := targStHt.z;
+	elseif ( !is_gm )
+		SendSysMessageCL ( who, 1156219, color := 33 ); // You cannot place this there!
+		return 0;
+	endif
 	foreach item in ( component )
 		broken := SplitWords(item);
 		newx := targ.x + CInt(broken[2]);
 		newy := targ.y + CInt(broken[3]);
-		newz := targStHt.z + CInt(broken[4]);
+		newz := base_z + CInt(broken[4]);
 		// dispatched method calls don't honor declared defaults (see
 		// guilds.src's IsInsideGuildHouse) -- must pass all 5 args
 		// (sign + x, y, z, realm) or the call mismatches at runtime.
@@ -295,9 +340,14 @@ function BuildItem ( who, deed, sign, targ, buildCFG, RetainColor, direction )
 			SetObjProperty( part , "DeedName" , deedname );
 			SetObjProperty( part , "CraftedBy" , CraftedBy);
 			SetObjProperty( part , "CraftedWith" , CraftedWith);
+			if ( halfcost )
+				SetObjProperty( part , "HalfCost" , halfcost );
+			endif
 			SetObjProperty( part , "IsExceptional" , is_excep );
 			SetObjProperty( part , "IDed" , 1 );
-			part.name := itemname;
+			if ( itemname ) // 2026-12-24: only crafted deeds carry a name
+				part.name := FurnitureName( itemname );
+			endif
 
 	//	Let's place the lockdown property on only the last item placed by the deed
 	//	which is a "cheat" to only have deeded items take up one lockdown.
@@ -318,6 +368,18 @@ function BuildItem ( who, deed, sign, targ, buildCFG, RetainColor, direction )
 		SendSysMessageCL ( who, 1042021, color := 33 ); // Cancelled
 	endif
 	return 1;
+endfunction
+
+// 2026-12-24: many recipes are called "... Deed", and the furniture they placed was too.
+function FurnitureName( itemname )
+	itemname := CStr( itemname );
+	var short_length := len( itemname ) - 5;
+	if ( short_length > 0 )
+		if ( Lower( itemname[short_length + 1, 5] ) == " deed" )
+			return itemname[1, short_length];
+		endif
+	endif
+	return itemname;
 endfunction
 
 function destroy_parts( created )

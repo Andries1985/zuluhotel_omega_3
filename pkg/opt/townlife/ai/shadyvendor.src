@@ -1,0 +1,290 @@
+// shadyvendor.src -- the Shady Vendor (2026-12-24), the only one in the world. He strolls around a dark place far from any city, sells out of his
+// own shop, and after a while he is gone in a puff of smoke and turns up somewhere else (include/shady.inc, config/shady.cfg).
+// Nobody can hurt him: whoever tries sees him slip away into the shadows for a moment.
+
+use npc;
+use os;
+use uo;
+use basic;
+use math;
+use util;
+use cfgfile;
+
+include ":townlife:townlife";
+include ":townlife:looks";
+include ":townlife:shady";
+
+const TLV_EV_SOLD := 0x00000200;	// engine: a player bought something
+const TLV_PATH_FLAGS := 0x01;		// FP_IGNORE_MOBILES. Closed doors stay shut
+const TLV_HEAR_RANGE := 8;
+const TLV_SHOP_RANGE := 5;
+const TLV_GREET_RANGE := 4;
+const TLV_GREET_PAUSE := 300;		// seconds before he greets the same player again
+const TLV_SHOP_PAUSE := 60;		// stays this long after opening the shop for somebody
+const TLV_LATE := 300;			// a customer keeps him this much longer at most
+const TLV_HIDE := 20;
+
+var me := Self();
+var tlv_hold := 0;		// stands still until then: somebody is trading
+var tlv_shown_at := 0;		// hidden until then
+var tlv_lost := 0;		// strolls that failed in a row
+
+program townlife_shadyvendor()
+
+	SleepMS( 50 );	// TLS_Spawn writes on him right after making him
+	var tlv_state := TLS_State();
+	if( !TL_IsOurs( me ) or tlv_state.serial != me.serial )
+		me.hidden := 1;
+		SysLog( "townlife: removed a Shady Vendor that .townlife did not make. There is only one." );
+		TLS_Remove( me );
+		return 0;
+	endif
+
+	if( !GetObjProperty( me, TLL_RACE_PROP ) )
+		TLS_Become( me );
+	endif
+	EnableEvents( TLC_EV_SPEECH, TLV_HEAR_RANGE );
+	EnableEvents( TLC_EV_ENGAGED + TLC_EV_DAMAGED + TLV_EV_SOLD );
+	SetWarMode( 0 );
+
+	while( 1 )
+		TLS_Restock();
+		tlv_state := TLS_State();
+		if( ReadGameClock() >= tlv_state.move_at )
+			if( TLV_MayGo( tlv_state.move_at ) )
+				TLV_SayFrom( "shady_leave", "" );
+				Sleep( 2 );
+				if( TLS_Move( me ) )
+					tlv_lost := 0;
+				endif
+			endif
+		endif
+		TLV_Linger( 10 + RandomInt( 30 ) );
+		if( ReadGameClock() >= tlv_hold and !me.hidden )
+			TLV_Stroll();
+		endif
+	endwhile
+
+endprogram
+
+
+// ---- standing around ------------------------------------------------------------------------------------------------------------
+
+// Not in the middle of a sale, nor with a player right beside him. After five minutes he goes all the same.
+function TLV_MayGo( tlv_due )
+
+	if( ReadGameClock() >= tlv_due + TLV_LATE )
+		return 1;
+	endif
+	if( ReadGameClock() < tlv_hold )
+		return 0;
+	endif
+	var tlv_near := ListMobilesNearLocationEx( me.x, me.y, me.z, 3, LISTEX_FLAG_NORMAL + LISTEX_FLAG_PLAYERS_ONLY, me.realm );
+	return ( tlv_near.size() == 0 );
+
+endfunction
+
+function TLV_Linger( tlv_seconds )
+
+	var tlv_until := ReadGameClock() + tlv_seconds;
+	while( ReadGameClock() < tlv_until )
+		var tlv_ev := os::wait_for_event( 3 );
+		if( tlv_ev )
+			TLV_Handle( tlv_ev );
+		elseif( !me.hidden )
+			TLV_Greet();
+		endif
+		if( me.hidden and ReadGameClock() >= tlv_shown_at )
+			me.hidden := 0;
+		endif
+	endwhile
+
+endfunction
+
+function TLV_Greet()
+
+	var tlv_guests := ListMobilesNearLocationEx( me.x, me.y, me.z, TLV_GREET_RANGE, LISTEX_FLAG_NORMAL + LISTEX_FLAG_PLAYERS_ONLY, me.realm );
+	foreach tlv_guest in tlv_guests
+		if( CInt( GetObjProperty( tlv_guest, "#TLShady" ) ) <= ReadGameClock() )
+			SetObjProperty( tlv_guest, "#TLShady", ReadGameClock() + TLV_GREET_PAUSE );
+			TurnToward( tlv_guest );
+			TLV_SayFrom( "shady_greet", tlv_guest.name );
+			tlv_hold := Max( tlv_hold, ReadGameClock() + 15 );
+			return 1;
+		endif
+	endforeach
+	return 0;
+
+endfunction
+
+function TLV_SayFrom( tlv_block, tlv_who )
+
+	var tlv_text := TL_AnyOf( TL_TalkLines( tlv_block ) );
+	if( tlv_text == "" )
+		return 0;
+	endif
+	Say( StrReplace( tlv_text, "%name%", tlv_who ) );
+	return 1;
+
+endfunction
+
+
+// ---- what happens to him --------------------------------------------------------------------------------------------------------
+
+function TLV_Handle( tlv_ev )
+
+	case( tlv_ev.type )
+		TLC_EV_SPEECH:
+			TLV_Heard( tlv_ev.source, tlv_ev.text );
+		TLV_EV_SOLD:
+			TLV_SayFrom( "shady_sold", "" );
+			tlv_hold := ReadGameClock() + 20;
+		TLC_EV_ENGAGED:
+		TLC_EV_DAMAGED:
+			TLV_SlipAway();
+	endcase
+	return 1;
+
+endfunction
+
+function TLV_Heard( tlv_speaker, tlv_text )
+
+	if( !tlv_speaker or me.hidden )
+		return 0;
+	endif
+	if( tlv_speaker.npctemplate or tlv_speaker.dead )
+		return 0;
+	endif
+	tlv_text := Lower( tlv_text );
+	foreach tlv_mark in array{ ".", ",", "!", "?" }
+		tlv_text := StrReplace( tlv_text, tlv_mark, " " );
+	endforeach
+	var tlv_words := SplitWords( tlv_text );
+	foreach tlv_block in array{ "shady_shop", "shady_sell", "shady_ask" }
+		var tlv_keys := TL_TalkLines( tlv_block, "Word" );
+		foreach tlv_key in tlv_keys
+			if( tlv_key in tlv_words )
+				TurnToward( tlv_speaker );
+				if( tlv_block == "shady_shop" )
+					return TLV_OpenShop( tlv_speaker );
+				endif
+				tlv_hold := Max( tlv_hold, ReadGameClock() + 15 );
+				return TLV_SayFrom( tlv_block, tlv_speaker.name );
+			endif
+		endforeach
+	endforeach
+	return 0;
+
+endfunction
+
+function TLV_OpenShop( tlv_customer )
+
+	if( Distance( me, tlv_customer ) > TLV_SHOP_RANGE )
+		return TLV_SayFrom( "shady_closer", tlv_customer.name );
+	endif
+	tlv_hold := ReadGameClock() + TLV_SHOP_PAUSE;
+	SetObjProperty( tlv_customer, "#TLShady", ReadGameClock() + TLV_GREET_PAUSE );
+	var tlv_goods := TLS_ShopBox( "for sale" );
+	var tlv_on_sale := EnumerateItemsInContainer( tlv_goods );
+	if( !tlv_on_sale.size() )
+		return TLV_SayFrom( "shady_soldout", tlv_customer.name );
+	endif
+	var tlv_result := SendBuyWindow( tlv_customer, tlv_goods, me, TLS_ShopBox( "bought" ), VENDOR_SEND_AOS_TOOLTIP );
+	if( !tlv_result )
+		SysLog( "townlife: no shop window for " + tlv_customer.name + ": " + tlv_result.errortext );
+		return 0;
+	endif
+	return 1;
+
+endfunction
+
+function TLV_SlipAway()
+
+	if( me.hidden )
+		return 0;
+	endif
+	TLV_SayFrom( "shady_attacked", "" );
+	SleepMS( 500 );
+	TLS_Smoke( me );
+	me.hidden := 1;
+	SetWarMode( 0 );
+	tlv_shown_at := ReadGameClock() + TLV_HIDE;
+	tlv_hold := 0;
+	return 1;
+
+endfunction
+
+
+// ---- walking --------------------------------------------------------------------------------------------------------------------
+
+// A walk to some spot around the middle of his place, never into a city. He looks for one a few times, then waits for the next round.
+function TLV_Stroll()
+
+	var tlv_state := TLS_State();
+	var tlv_roam := TLS_Setting( "Roam", 5 );
+	var tlv_try;
+	for( tlv_try := 1; tlv_try <= 4; tlv_try := tlv_try + 1 )
+		var tlv_x := me.x + RandomInt( 25 ) - 12;
+		var tlv_y := me.y + RandomInt( 25 ) - 12;
+		if( CoordinateDistance( tlv_x, tlv_y, tlv_state.x, tlv_state.y ) > tlv_roam or CoordinateDistance( tlv_x, tlv_y, me.x, me.y ) < 4 )
+			continue;
+		endif
+		var tlv_stand := GetStandingHeight( tlv_x, tlv_y, me.z - 10, me.realm );
+		if( TypeOf( tlv_stand ) != "Struct" )
+			continue;
+		endif
+		if( Abs( tlv_stand.z - me.z ) > 15 )
+			continue;
+		endif
+		var tlv_path := FindPath( me.x, me.y, me.z, tlv_x, tlv_y, tlv_stand.z, me.realm, TLV_PATH_FLAGS, 6 );
+		if( TypeOf( tlv_path ) == "Array" )
+			TLV_Walk( tlv_path, tlv_state.move_at );
+			tlv_lost := 0;
+			return 1;
+		endif
+		SleepMS( 100 );
+	endfor
+
+	tlv_lost := tlv_lost + 1;
+	if( tlv_lost >= 8 )
+		// shut in somewhere: back to the middle, and when that does not help, on to the next place
+		tlv_lost := 0;
+		if( me.x == tlv_state.x and me.y == tlv_state.y )
+			TLS_Move( me );
+		else
+			MoveObjectToLocation( me, tlv_state.x, tlv_state.y, tlv_state.z, tlv_state.realm, MOVEOBJECT_FORCELOCATION );
+		endif
+	endif
+	return 0;
+
+endfunction
+
+function TLV_Walk( tlv_path, tlv_move_at )
+
+	var tlv_realm := me.realm;
+	var tlv_missed := 0;
+	foreach tlv_next in tlv_path
+		var tlv_ev := os::wait_for_event( 0 );
+		if( tlv_ev )
+			TLV_Handle( tlv_ev );
+		endif
+		// also when staff sent him elsewhere on the way
+		if( me.hidden or ReadGameClock() < tlv_hold or ReadGameClock() >= tlv_move_at or me.realm != tlv_realm )
+			return 0;
+		endif
+		if( CoordinateDistance( me.x, me.y, tlv_next.x, tlv_next.y ) > 2 or TLS_NearCity( tlv_next.x, tlv_next.y, tlv_realm ) )
+			return 0;
+		endif
+		WalkTowardLocation( tlv_next.x, tlv_next.y );
+		if( me.x != tlv_next.x or me.y != tlv_next.y )
+			tlv_missed := tlv_missed + 1;
+			if( tlv_missed > 2 )
+				return 0;
+			endif
+		endif
+		SleepMS( 350 );
+		TLV_Greet();
+	endforeach
+	return 1;
+
+endfunction

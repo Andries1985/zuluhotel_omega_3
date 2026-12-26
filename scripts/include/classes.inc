@@ -954,8 +954,8 @@ function ClassWeapons(classString)
 		//Shepherds Crook, bow, heavy crossbow, crossbow, Yumi, Composite Bow, Repeating Crossbow, Lajatang
 		"IsBard": return {0x0e81, 0x13B2, 0x13fd, 0x0f4f, 0x27a5, 0x26c2, 0x26c3, 0x27a7};
 
-		//Black Staff, Gnarled Staff, QuarterStaff, Lajatang
-		"IsMage": return {0x0df0, 0x13f9, 0x0e8a, 0x27a7};
+		//Black Staff, Gnarled Staff, QuarterStaff, Lajatang, Wild Staff, Bo Staff (last two 2026-12-24)
+		"IsMage": return {0x0df0, 0x13f9, 0x0e8a, 0x27a7, 0x2d25, 0xb4c3};
 		default:
 	endcase
 

@@ -2,7 +2,6 @@ use uo;
 use os;
 use cfgfile;
 
-include "include/checkcity";
 include "include/areas";
 
 const MOVING_EFFECT_PURPLE_POTION  := 0x0F0D; 

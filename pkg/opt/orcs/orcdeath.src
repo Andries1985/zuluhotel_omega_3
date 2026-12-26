@@ -12,7 +12,6 @@ use os;
 use basic;
 use vitals;
 
-include "include/orchurt";
 include "include/orcclan";
 include "include/attributes";
 include ":orcs:include/clans";

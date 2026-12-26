@@ -5,7 +5,7 @@ include "include/spelldata";
 include "include/client";
 include "include/attributes";
 //include ":housing:utility";
-include "../pkg/multis/house/include/utility";
+include ":house:utility";
 include "include/housetravel";	// 2026-10-02: FindHouseAtSpot / CanTravelIntoHouse
 
 var water := { 0xA8, 0xA9, 0x64, 0xAA, 0xAB };

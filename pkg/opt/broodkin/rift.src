@@ -6,7 +6,6 @@ use os;
 
 include "include/client";
 include "include/damages";
-include "include/random";
 include "ai/main/feud";		// FeudFriend, which asks about "me"
 
 var me := 0;

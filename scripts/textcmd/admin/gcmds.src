@@ -11,10 +11,7 @@
 use uo;
 use os;
 
-include ":staff:include/staff";
 include ":mdgumps:include/gumps";
-include ":mdgumps:include/gumps_ex";
-include "include/privs";
 
 program gcmds(who)
 

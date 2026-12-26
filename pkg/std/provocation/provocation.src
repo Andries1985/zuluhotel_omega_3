@@ -2,12 +2,12 @@
 use uo;
 use cfgfile;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/client";
 include "include/objtype";
 include "include/skillpoints";
 include "include/bard";
 include "include/eventid";
-include "include/checkcity";
 include "include/attributes";
 include "include/difficulty";
 include "include/npcdifficulty";	// 2026-10-25: GetNpcDifficultyOverride -- .newmobedit's per-NPC provoke difficulty (ZH2.5 1.1.5 port)
@@ -44,9 +44,8 @@ program bard_provoke( character )
 	endif*/
 
 
-	var configfile := ReadConfigFile( "::npcdesc" );
 	var theobj	 := thetarg.npctemplate;
-	var elem	 := FindConfigElem( configfile, theobj );
+	var elem	 := NpcDescElem( theobj );
 	var difficulty;
 
 	if( elem and !(elem.Privs == "invul") )
@@ -89,7 +88,7 @@ program bard_provoke( character )
 	endif
 	
 	if( newtarg.npctemplate )
-		elem	 := FindConfigElem( configfile, newtarg.npctemplate );
+		elem	 := NpcDescElem( newtarg.npctemplate );
 		if( elem.Privs == "invul" )
 			SendSysMessage( character, "You cannot provoke against an invul npc!" );
 			return;

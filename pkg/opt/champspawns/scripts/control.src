@@ -120,8 +120,10 @@ endprogram
 
 function fixSpawning(altar)
 	var creatures := {};
-		foreach creature in ListMobilesNearLocation( altar.x, altar.y, altar.z, 300, altar.realm );
-			if(GetObjProperty(creature, "iChampSpawn"))
+		// 2026-12-24: every floor height and hidden ones too, and only the ones this altar spawned
+		var flags := LISTEX_FLAG_NORMAL | LISTEX_FLAG_HIDDEN | LISTEX_FLAG_CONCEALED;
+		foreach creature in ListMobilesNearLocationEx( altar.x, altar.y, LIST_IGNORE_Z, 300, flags, altar.realm );
+			if(GetObjProperty(creature, "iChampSpawn") && CInt(GetObjProperty(creature, "sAltarSerial")) == altar.serial)
 				creatures.append(creature.serial);
 			endif
 		endforeach

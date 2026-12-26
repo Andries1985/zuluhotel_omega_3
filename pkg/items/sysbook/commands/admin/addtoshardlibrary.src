@@ -16,7 +16,7 @@ use file;
 use cfgfile;
 use datafile;
 
-include "../pkg/items/sysbook/include/sysBook";
+include ":sysbook:sysBook";
 include ":mdgumps:gumps";
 
 program addtoshardlibrary(who)

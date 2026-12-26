@@ -22,10 +22,16 @@ var location := gatedetails[1];
 var timer := gatedetails[2];
 var colour := gatedetails[3];
 
+// 2026-12-24: the destination's map is the fourth value; gates set before it was stored use the corpse's map
+var dest_realm := location[4];
+if (!dest_realm)
+	dest_realm := corpse.realm;
+endif
+
 var i := i;
 var gate1, gate2;
 gate1 := CreateItemAtLocation(corpse.x, corpse.y, corpse.z, MOON_GATE, 1, corpse.realm);
-gate2 := CreateItemAtLocation(location[1], location[2], location[3], MOON_GATE, 1, location[4]);
+gate2 := CreateItemAtLocation(location[1], location[2], location[3], MOON_GATE, 1, dest_realm);
 SetObjProperty(gate1, "IgnoreCheck", 1);
 SetObjProperty(gate2, "IgnoreCheck", 1);
 

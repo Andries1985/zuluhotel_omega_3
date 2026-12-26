@@ -12,7 +12,7 @@ use basic;
 
 include "include/eventid";
 //include "include/itemutil";
-include "../pkg/opt/shilitems/include/shilitems";
+include ":shilitems:shilitems";
 
 program wordofpowergate(me)
 
