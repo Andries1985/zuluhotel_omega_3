@@ -13,14 +13,15 @@ include "include/housing";
 include "include/housesigngump";
 include "include/housedesign";
 include ":mdgumps:confirmationSizable";
-include "../include/settings";
-include "../include/gumpMessage";
+include ":statichousing:settings";
+include ":statichousing:gumpMessage";
 include ":mdgumps:gumps";
 include ":mdgumps:gumps_ex";
 include ":house:multihouse_settings";
+include ":house:signcommon";
 include "include/omegacache_utils";
 include ":houseExtras:settings";
-include "../include/housereset";
+include ":statichousing:housereset";
 
 const KEYSTART := 0x100e;
 const KEYEND := 0x1013;
@@ -41,55 +42,6 @@ function GetPlaqueLines(sign)
 		sgnname := "A house";
 	endif
 	return sgnname;
-endfunction
-
-function GetHouseDecayDisplay(sign)
-	var decaytime := GetObjProperty(sign, "decay");
-	if(!decaytime || decaytime.errortext)
-		return "Unknown";
-	endif
-	var remaining := CInt(decaytime) - ReadGameClock();
-	if(remaining <= 0)
-		return "0mo 0d 0h 0m";
-	endif
-
-	var months := 0;
-	while(remaining >= 2592000)
-		months := months + 1;
-		remaining := remaining - 2592000;
-	endwhile
-
-	var days := 0;
-	while(remaining >= 86400)
-		days := days + 1;
-		remaining := remaining - 86400;
-	endwhile
-
-	var hours := 0;
-	while(remaining >= 3600)
-		hours := hours + 1;
-		remaining := remaining - 3600;
-	endwhile
-
-	var mins := 0;
-	while(remaining >= 60)
-		mins := mins + 1;
-		remaining := remaining - 60;
-	endwhile
-
-	return CStr(months) + "mo " + CStr(days) + "d " + CStr(hours) + "h " + CStr(mins) + "m";
-endfunction
-
-// "numomegacache" on the sign tracks *remaining* slots (see
-// pkg/opt/omegacache), so the used count shown to players is max-remaining.
-function GetOmegaCacheCountDisplay(sign)
-	var maxslots := CInt(GetObjProperty(sign, "maxnumomegacache"));
-	var remaining := CInt(GetObjProperty(sign, "numomegacache"));
-	var used := maxslots - remaining;
-	if(used < 0)
-		used := 0;
-	endif
-	return CStr(used) + " / " + CStr(maxslots);
 endfunction
 
 // "numhteles" on the sign tracks the number of house teleporter pairs
@@ -136,7 +88,9 @@ function ShowHouseSignGump(who, sign, owner_name, decay_display, lockdowns, secu
 	GFTextLine( gump, 135, 187, 3417, "Remaining secures:");
 	GFTextLine( gump, 370, 187, 3679, CStr(secures));
 	GFTextLine( gump, 135, 210, 3417, "Number of Omega Cache containers:");
-	GFTextLine( gump, 370, 210, 3679, GetOmegaCacheCountDisplay(sign));
+	// 2026-12-24: also right before the first cache is placed; the counts are only written to the sign then.
+	var cache_slots := GetOmegaCacheSlotState(sign);
+	GFTextLine( gump, 370, 210, 3679, CStr(cache_slots[2] - cache_slots[1]) + " / " + CStr(cache_slots[2]));
 	GFTextLine( gump, 135, 233, 3417, "Number of Teleporters:");
 	GFTextLine( gump, 370, 233, 3679, GetTeleporterCountDisplay(sign));
 
@@ -162,9 +116,12 @@ function ShowHouseSignGump(who, sign, owner_name, decay_display, lockdowns, secu
 	GFTextLine( gump, 155, 164, 2302, "Change the house name");
 	GFAddButton( gump, 125,164,2714,2715, GF_CLOSE_BTN,1);
 
-	if(can_help && !can_manage)
+	if(can_manage) // 2026-12-24
+		GFTextLine( gump, 155, 187, 2302, "Change the picture of the sign");
+		GFAddButton( gump, 125,187,2714,2715, GF_CLOSE_BTN,18);
+	elseif(can_help)
 		GFTextLine( gump, 125, 190, 33, "You can only use House management here.");
-	elseif(!can_manage)
+	else
 		GFTextLine( gump, 125, 190, 33, "You can view info, but cannot manage this house.");
 	endif
 
@@ -172,75 +129,212 @@ function ShowHouseSignGump(who, sign, owner_name, decay_display, lockdowns, secu
 	return send_res;
 endfunction
 
-function ShowPagedNameSelectionGump(who, title, action_label, names, action_x := 165, action_y := 335)
-	var gump := GFCreateGump(0, 0, 400, 300);
-	GFDisposable(gump, 0);
-	GFResizePic( gump, 100, 100, 40288, 400, 300);
-	GFResizePic( gump, 147, 359, 5100, 310, 25);
-	GFTextLine( gump, 185, 118, 995, title);
-	GFAddButton( gump, 270,360,247,248, GF_CLOSE_BTN,1);
-	GFTextLine( gump, action_x, action_y, 995, action_label);
-
-	if(names.size() > 10)
-		GFAddButton( gump, 425,363,5224,5224, GF_PAGE_BTN,2);
+function OpenManageHouseFriendsGump(sign, who)
+	if(!sign.IsFullHouseManager(who))
+		SendSysMessage(who, "Only owners or co-owners can manage house friend permissions.", color := 33);
+		return;
 	endif
-
-	GFPage(gump, 1);
-	var i := 1;
-	for(i := 1; i <= 10; i := i + 1)
-		if(names[i])
-			var y := 120 + (i * 20);
-			GFTextLine( gump, 180, y, 0, names[i]);
-			GFAddButton( gump, 150,y,210,211, GF_CLOSE_BTN,i + 2);
-		endif
-	endfor
-
-	GFPage(gump, 2);
-	for(i := 11; i <= 20; i := i + 1)
-		if(names[i])
-			var y2 := 120 + ((i - 10) * 20);
-			GFTextLine( gump, 180, y2, 0, names[i]);
-			GFAddButton( gump, 150,y2,210,211, GF_CLOSE_BTN,i + 2);
-		endif
-	endfor
-	GFAddButton( gump, 160,363,5223,5223, GF_PAGE_BTN,1);
-
-	var send_res := GFSendGump(who, gump);
-	return send_res;
+	var gump := GFCreateGump(0, 0, 400, 280);
+	GFDisposable(gump, 0);
+	GFResizePic( gump, 100, 100, 40288, 400, 280);
+	GFTextLine( gump, 155, 120, 995, "Manage House Friends");
+	GFAddButton( gump, 130,150,2714,2715, GF_CLOSE_BTN,210);
+	GFTextLine( gump, 165, 150, 0, "Add person to house lists");
+	GFAddButton( gump, 130,172,2714,2715, GF_CLOSE_BTN,211);
+	GFTextLine( gump, 165, 172, 0, "Remove person from house lists");
+	GFAddButton( gump, 130,194,2714,2715, GF_CLOSE_BTN,212);
+	GFTextLine( gump, 165, 194, 0, "Toggle co-owner");
+	GFAddButton( gump, 130,216,2714,2715, GF_CLOSE_BTN,213);
+	GFTextLine( gump, 165, 216, 0, "Toggle lockdown permission");
+	GFAddButton( gump, 130,238,2714,2715, GF_CLOSE_BTN,214);
+	GFTextLine( gump, 165, 238, 0, "Secures, recall and gate permissions"); // 2026-12-24: the window of the other houses
+	GFAddButton( gump, 130,260,2714,2715, GF_CLOSE_BTN,215);
+	GFTextLine( gump, 165, 260, 0, "Toggle eject permission");
+	GFAddButton( gump, 130,282,2714,2715, GF_CLOSE_BTN,216);
+	GFTextLine( gump, 165, 282, 0, "Toggle ban permission");
+	GFAddButton( gump, 130,304,2714,2715, GF_CLOSE_BTN,218);
+	GFTextLine( gump, 165, 304, 0, "Show permission overview");
+	GFAddButton( gump, 130,326,2714,2715, GF_CLOSE_BTN,219);
+	GFTextLine( gump, 165, 326, 0, "Show banned people");
+	var res := GFSendGump(who, gump);
+	if(res)
+		HandleManageFriendsAction(sign, who, res[0]);
+	endif
 endfunction
 
-function ShowPagedNameListGump(who, title, names)
-	var gump := GFCreateGump(0, 0, 400, 300);
-	GFDisposable(gump, 0);
-	GFResizePic( gump, 100, 100, 40288, 400, 300);
-	GFResizePic( gump, 147, 359, 5100, 310, 25);
-	GFTextLine( gump, 185, 118, 995, title);
-	GFAddButton( gump, 270,360,247,248, GF_CLOSE_BTN,1);
-
-	if(names.size() > 10)
-		GFAddButton( gump, 425,363,5224,5224, GF_PAGE_BTN,2);
+function HandleManageFriendsAction(sign, who, action)
+	if(!sign.IsFullHouseManager(who))
+		SendSysMessage(who, "You do not have permission to manage house friends.", color := 33);
+		return;
 	endif
+	case(action)
+		210: AddFriend(sign, who);
+		211: DeleteFriend(sign, who);
+		212: ToggleCoOwnerStatus(sign, who);
+		213: ToggleHousePermission(sign, who, "lockdown", "lockdown");
+		214: NewFriendsControl(who, sign);
+		215: ToggleHousePermission(sign, who, "eject", "eject");
+		216: ToggleHousePermission(sign, who, "ban", "ban");
+		218: ShowHousePermissionOverview(sign, who);
+		219: ListBan(sign, who);
+		default: return;
+	endcase
+	OpenManageHouseFriendsGump(sign, who);
+endfunction
 
-	GFPage(gump, 1);
-	var i := 1;
-	for(i := 1; i <= 10; i := i + 1)
-		if(names[i])
-			var y := 120 + (i * 20);
-			GFTextLine( gump, 180, y, 0, names[i]);
+function ToggleCoOwnerStatus(sign, who)
+	SendSysMessage(who, "Target the person whose co-owner status you want to toggle.", color := 88);
+	var targetchr := Target(who, TGTOPT_NOCHECK_LOS);
+	if(!targetchr)
+		SendSysMessageCL(who, 1042023, color := 33);
+		return;
+	endif
+	if(!targetchr.isa(POLCLASS_MOBILE))
+		SendSysMessage(who, "That cannot be added to house lists.", color := 33);
+		return;
+	endif
+	if(!HouseSign_StillAllowed(sign, who)) // 2026-12-21 (review)
+		return;
+	endif
+	if(sign.IsOwner(targetchr)) // 2026-10-09: same account counts as the owner
+		SendSysMessage(who, "You cannot modify the house owner.", color := 33);
+		return;
+	endif
+	if(sign.IsACoOwner(targetchr))
+		sign.ClearAllFriendPermissions(targetchr);
+		if(sign.RemoveCoOwner(targetchr) == 1)
+			SendSysMessage(who, targetchr.name + " is no longer a co-owner.", color := 66);
+		else
+			SendSysMessage(who, "Could not remove that co-owner.", color := 33);
 		endif
-	endfor
-
-	GFPage(gump, 2);
-	for(i := 11; i <= 20; i := i + 1)
-		if(names[i])
-			var y2 := 120 + ((i - 10) * 20);
-			GFTextLine( gump, 180, y2, 0, names[i]);
+	else
+		if(!HouseSign_MayBeListed(sign, who, targetchr)) // 2026-12-23
+			return;
 		endif
-	endfor
-	GFAddButton( gump, 160,363,5223,5223, GF_PAGE_BTN,1);
+		if(!sign.IsAFriend(targetchr))
+			var addres := sign.AddFriend(targetchr);
+			if(addres == -1)
+				SendSysMessage(who, "Friend list is full.", color := 33);
+				return;
+			endif
+		endif
+		var cores := sign.AddCoOwner(targetchr);
+		if(cores == 1)
+			sign.SetFriendPermission(targetchr, "lockdown", 1);
+			sign.SetFriendPermission(targetchr, "secure", 1);
+			sign.SetFriendPermission(targetchr, "eject", 1);
+			sign.SetFriendPermission(targetchr, "ban", 1);
+			sign.SetFriendPermission(targetchr, "teleporter", 1);
+			SendSysMessage(who, targetchr.name + " is now a co-owner.", color := 66);
+		elseif(cores == -1)
+			SendSysMessage(who, "Co-owner list is full.", color := 33);
+		else
+			SendSysMessage(who, "That person is already a co-owner.", color := 33);
+		endif
+	endif
+endfunction
 
-	var send_res := GFSendGump(who, gump);
-	return send_res;
+function ToggleHousePermission(sign, who, perm_key, label)
+	SendSysMessage(who, "Target the person whose " + label + " permission you want to toggle.", color := 88);
+	var targetchr := Target(who, TGTOPT_NOCHECK_LOS);
+	if(!targetchr)
+		SendSysMessageCL(who, 1042023, color := 33);
+		return;
+	endif
+	if(!targetchr.isa(POLCLASS_MOBILE))
+		SendSysMessage(who, "That cannot be modified.", color := 33);
+		return;
+	endif
+	if(!HouseSign_StillAllowed(sign, who)) // 2026-12-21 (review)
+		return;
+	endif
+	if(sign.IsOwner(targetchr)) // 2026-10-09: same account counts as the owner
+		SendSysMessage(who, "Owner always has full permissions.", color := 33);
+		return;
+	endif
+	if(sign.IsACoOwner(targetchr))
+		SendSysMessage(who, "Co-owners always have full permissions.", color := 33);
+		return;
+	endif
+	if(!sign.IsAFriend(targetchr))
+		SendSysMessage(who, "That person is not on your friend list.", color := 33);
+		return;
+	endif
+	var profile := sign.GetFriendPermissionProfile(targetchr);
+	var enabled := 0;
+	case(perm_key)
+		"lockdown": enabled := profile[2];
+		"eject": enabled := profile[4];
+		"ban": enabled := profile[5];
+	endcase
+	if(enabled)
+		sign.SetFriendPermission(targetchr, perm_key, 0);
+		SendSysMessage(who, "Disabled " + label + " permission for " + targetchr.name + ".", color := 66);
+	else
+		sign.SetFriendPermission(targetchr, perm_key, 1);
+		SendSysMessage(who, "Enabled " + label + " permission for " + targetchr.name + ".", color := 66);
+	endif
+endfunction
+
+// 2026-12-24: a friend's rights in words, was "L:1 S:0 E:0 B:0 T:1"
+function FriendRightsText(profile, ticks)
+	var names := {"view secures", "add to secures", "take from secures", "recall in", "gate in", "gate out"};
+	var rights := {};
+	if(profile[2])
+		rights.append("lock down");
+	endif
+	if(profile[4])
+		rights.append("eject");
+	endif
+	if(profile[5])
+		rights.append("ban");
+	endif
+	foreach ticked in ticks
+		if(ticked)
+			rights.append(names[_ticked_iter]);
+		endif
+	endforeach
+	if(!rights.size())
+		return "nothing yet";
+	endif
+	var text := "";
+	foreach right in rights
+		if(text)
+			text := text + ", ";
+		endif
+		text := text + right;
+	endforeach
+	return text;
+endfunction
+
+function ShowHousePermissionOverview(sign, who)
+	SendSysMessage(who, "House permissions overview:", color := 66);
+	var owner := SystemFindObjectBySerial(CInt(GetObjProperty(sign, "ownerserial")));
+	if(owner)
+		SendSysMessage(who, owner.name + " [owner] full access", color := 66);
+	endif
+	foreach serial in (sign.GetCoOwnerList())
+		var co := SystemFindObjectBySerial(serial);
+		if(!co)
+			co := SystemFindObjectBySerial(serial, SYSFIND_SEARCH_OFFLINE_MOBILES);
+		endif
+		if(co)
+			SendSysMessage(who, co.name + " [co-owner] full access", color := 66);
+		endif
+	endforeach
+	foreach serial in (sign.GetFriendList())
+		if(serial in (sign.GetCoOwnerList()))
+			continue;
+		endif
+		var fr := SystemFindObjectBySerial(serial);
+		if(!fr)
+			fr := SystemFindObjectBySerial(serial, SYSFIND_SEARCH_OFFLINE_MOBILES);
+		endif
+		if(fr)
+			var p := sign.GetFriendPermissionProfile(fr);
+			SendSysMessage(who, fr.name + " [friend] can: " + FriendRightsText(p, sign.GetFriendTicks(fr)), color := 88); // 2026-12-24
+		endif
+	endforeach
 endfunction
 
 program static_sign_use(who, sgn)
@@ -496,9 +590,10 @@ sign := sgn;
 			9: SHDebug("Action add enemy by " + who.name + " sign=" + sign.serial); AddEnemy(sign, who);
 			10: SHDebug("Action eject by " + who.name + " sign=" + sign.serial); Eject(who);
 			11: SHDebug("Action list bans by " + who.name + " sign=" + sign.serial); ListBan(sign, who);
-			12: SHDebug("Action remove ban by " + who.name + " sign=" + sign.serial); DeleteBan(sign, who);
+			12: SHDebug("Action remove ban by " + who.name + " sign=" + sign.serial); DeleteBan(sign, who, "");
 			15: SHDebug("Action open house management by " + who.name + " sign=" + sign.serial); OpenHouseManagementGump(sign, who);
 			16: SHDebug("Action change locks by " + who.name + " sign=" + sign.serial); ChangeLocks(sign, who);
+			18: ChangeSignPicture(sign, who); // 2026-12-24
 			20:
 				if(sign.IsOwner(who) || (who.cmdlevel > 2)) // 2026-10-09: same account counts
 					SHDebug("Action relinquish by " + who.name + " sign=" + sign.serial);
@@ -513,381 +608,6 @@ sign := sgn;
 		SHDebug("Non-manager viewed sign gump. who=" + who.name + " sign=" + sign.serial + " result=" + result[0]);
 	endif
 endprogram
-
-function DeleteFriend(hsign, who)
-	var z := 0;
-	var fillname;
-	var retval1 := 0;
-	var names := {};
-	var friendlist := hsign.GetFriendList();
-	var newlist := {};
-	foreach thing in friendlist
-		fillname := SystemFindObjectBySerial(thing);
-		if(!fillname)
-			fillname := SystemFindObjectBySerial(thing, SYSFIND_SEARCH_OFFLINE_MOBILES);
-		endif
-		if(fillname)
-			newlist.append(thing);
-			names[z+1] := fillname.name;
-			z := z + 1;
-		endif
-	endforeach
-	hsign.SetFriendList(newlist);
-	retval1 := ShowPagedNameSelectionGump(who, "Remove a friend", "Remove", names, 165, 335);
-	var friendcheck, returncheck;
-	if(retval1[0] > 2 && retval1[0] <= 22)
-		returncheck := retval1[0] - 2;
-		friendcheck := newlist[returncheck];
-		if(!HouseSign_StillAllowed(hsign, who)) // 2026-12-21 (review)
-			return 0;
-		endif
-		var unfriended := SystemFindObjectBySerial(friendcheck);
-		if(!unfriended)
-			unfriended := SystemFindObjectBySerial(friendcheck, SYSFIND_SEARCH_OFFLINE_MOBILES);
-		endif
-		if(unfriended)
-			hsign.ClearAllFriendPermissions(unfriended);
-			var result := hsign.RemoveFriend(unfriended);
-			if(result > 0)
-				SendSysMessageCL(who, 501298, color := 66);
-			elseif(!result)
-				SendSysMessage(who, "The friend list is empty.", color := 33);
-			elseif(result == -1)
-				SendSysMessage(who, "There is no person in that slot.", color := 33);
-			endif
-		endif
-	endif
-endfunction
-
-function ListFriend(hsign, who)
-	var z := 0;
-	var fillname;
-	var names := {};
-	var friendlist := hsign.GetFriendList();
-	var newlist := {};
-	foreach thing in friendlist
-		fillname := SystemFindObjectBySerial(thing);
-		if(!fillname)
-			fillname := SystemFindObjectBySerial(thing, SYSFIND_SEARCH_OFFLINE_MOBILES);
-		endif
-		if(fillname)
-			newlist.append(thing);
-			names[z+1] := fillname.name;
-			z := z + 1;
-		endif
-	endforeach
-	hsign.SetFriendList(newlist);
-	return ShowPagedNameListGump(who, "Friends of the house", names);
-endfunction
-
-function DeleteBan(hsign, who)
-	var z := 0;
-	var fillname;
-	var retval1 := 0;
-	var names := {};
-	var banlist := hsign.GetBanList();
-	var newlist := {};
-	foreach thing in banlist
-		fillname := SystemFindObjectBySerial(thing, SYSFIND_SEARCH_OFFLINE_MOBILES);
-		if(fillname)
-			newlist.append(thing);
-			names[z+1] := fillname.name;
-			z := z + 1;
-		endif
-	endforeach
-	hsign.SetBanList(newlist);
-	retval1 := ShowPagedNameSelectionGump(who, "Lift a Ban", "Remove", names, 170, 340);
-	var bancheck, returncheck;
-	if(retval1[0] > 2 && retval1[0] <= 22)
-		returncheck := retval1[0] - 2;
-		bancheck := newlist[returncheck];
-		if(!HouseSign_StillAllowed(hsign, who)) // 2026-12-21 (review)
-			return 0;
-		endif
-		var unbanned := SystemFindObjectBySerial(bancheck);
-		if(!unbanned)
-			unbanned := SystemFindObjectBySerial(bancheck, SYSFIND_SEARCH_OFFLINE_MOBILES);
-		endif
-		if(unbanned)
-			var result := hsign.RemoveBan(unbanned);
-			if(result > 0)
-				SendSysMessage(who, "The banned person has been removed from the banned list.", color := 66);
-			elseif(!result)
-				SendSysMessage(who, "The ban list is empty.", color := 33);
-			elseif(result == -1)
-				SendSysMessage(who, "There is no person in that slot.", color := 33);
-			endif
-		endif
-	endif
-endfunction
-
-function ListBan(hsign, who)
-	var z := 0;
-	var fillname;
-	var names := {};
-	var banlist := hsign.GetBanList();
-	if(!banlist)
-		banlist := {};
-	endif
-	var newlist := {};
-	foreach thing in banlist
-		fillname := SystemFindObjectBySerial(thing, SYSFIND_SEARCH_OFFLINE_MOBILES);
-		if(fillname)
-			newlist.append(thing);
-			names[z+1] := fillname.name;
-			z := z + 1;
-		endif
-	endforeach
-	hsign.SetBanList(newlist);
-	return ShowPagedNameListGump(who, "Enemies of the house", names);
-endfunction
-
-function DeleteCoowner(hsign, who)
-	var z := 0;
-	var fillname;
-	var retvalue := 0;
-	var names := {};
-	var coownlist := hsign.GetCoOwnerList();
-	var newlist := {};
-	foreach thing in coownlist
-		fillname := SystemFindObjectBySerial(thing, SYSFIND_SEARCH_OFFLINE_MOBILES);
-		if(fillname)
-			newlist.append(thing);
-			names[z+1] := fillname.name;
-			z := z + 1;
-		endif
-	endforeach
-	hsign.SetCoOwnerList(newlist);
-	retvalue := ShowPagedNameSelectionGump(who, "Remove a Co-owner", "Remove", names, 165, 335);
-	if(!retvalue[0])
-		SendSysMessageCL(who, 1042023, color := 33);
-		return 0;
-	endif
-	var cocheck, returncheck;
-	if(retvalue[0] > 2 && retvalue[0] <= 22)
-		returncheck := retvalue[0] - 2;
-		cocheck := newlist[returncheck];
-		if(!HouseSign_StillAllowed(hsign, who)) // 2026-12-21 (review)
-			return 0;
-		endif
-		var uncoowner := SystemFindObjectBySerial(cocheck);
-		if(!uncoowner)
-			uncoowner := SystemFindObjectBySerial(cocheck, SYSFIND_SEARCH_OFFLINE_MOBILES);
-		endif
-		if(uncoowner)
-			hsign.ClearAllFriendPermissions(uncoowner);
-			var result := hsign.RemoveCoOwner(uncoowner);
-			if(result > 0)
-				SendSysMessage(who, "The person has been removed from the co-owner list.", color := 66);
-			elseif(!result)
-				SendSysMessage(who, "The co-owner list is empty.", color := 33);
-			elseif(result == -1)
-				SendSysMessage(who, "There is no person in that slot.", color := 33);
-			endif
-		endif
-	endif
-	SendSysMessageCL(who, 501299, color := 66);
-endfunction
-
-function ListCoowner(sign, who)
-	var z := 0;
-	var fillname;
-	var names := {};
-	var coownlist := sign.GetCoOwnerList();
-	var newlist := {};
-	foreach thing in coownlist
-		fillname := SystemFindObjectBySerial(thing, SYSFIND_SEARCH_OFFLINE_MOBILES);
-		if(fillname)
-			newlist.append(thing);
-			names[z+1] := fillname.name;
-			z := z + 1;
-		endif
-	endforeach
-	sign.SetCoOwnerList(newlist);
-	return ShowPagedNameListGump(who, "Co-owners of the house", names);
-endfunction
-
-function OpenManageHouseFriendsGump(sign, who)
-	if(!sign.IsFullHouseManager(who))
-		SendSysMessage(who, "Only owners or co-owners can manage house friend permissions.", color := 33);
-		return;
-	endif
-	var gump := GFCreateGump(0, 0, 400, 280);
-	GFDisposable(gump, 0);
-	GFResizePic( gump, 100, 100, 40288, 400, 280);
-	GFTextLine( gump, 155, 120, 995, "Manage House Friends");
-	GFAddButton( gump, 130,150,2714,2715, GF_CLOSE_BTN,210);
-	GFTextLine( gump, 165, 150, 0, "Add person to house lists");
-	GFAddButton( gump, 130,172,2714,2715, GF_CLOSE_BTN,211);
-	GFTextLine( gump, 165, 172, 0, "Remove person from house lists");
-	GFAddButton( gump, 130,194,2714,2715, GF_CLOSE_BTN,212);
-	GFTextLine( gump, 165, 194, 0, "Toggle co-owner");
-	GFAddButton( gump, 130,216,2714,2715, GF_CLOSE_BTN,213);
-	GFTextLine( gump, 165, 216, 0, "Toggle lockdown permission");
-	GFAddButton( gump, 130,238,2714,2715, GF_CLOSE_BTN,214);
-	GFTextLine( gump, 165, 238, 0, "Toggle secure permission");
-	GFAddButton( gump, 130,260,2714,2715, GF_CLOSE_BTN,215);
-	GFTextLine( gump, 165, 260, 0, "Toggle eject permission");
-	GFAddButton( gump, 130,282,2714,2715, GF_CLOSE_BTN,216);
-	GFTextLine( gump, 165, 282, 0, "Toggle ban permission");
-	GFAddButton( gump, 130,304,2714,2715, GF_CLOSE_BTN,217);
-	GFTextLine( gump, 165, 304, 0, "Toggle teleporter permission");
-	GFAddButton( gump, 130,326,2714,2715, GF_CLOSE_BTN,218);
-	GFTextLine( gump, 165, 326, 0, "Show permission overview");
-	GFAddButton( gump, 130,348,2714,2715, GF_CLOSE_BTN,219);
-	GFTextLine( gump, 165, 348, 0, "Show banned people");
-	var res := GFSendGump(who, gump);
-	if(res)
-		HandleManageFriendsAction(sign, who, res[0]);
-	endif
-endfunction
-
-function HandleManageFriendsAction(sign, who, action)
-	if(!sign.IsFullHouseManager(who))
-		SendSysMessage(who, "You do not have permission to manage house friends.", color := 33);
-		return;
-	endif
-	case(action)
-		210: AddFriend(sign, who);
-		211: DeleteFriend(sign, who);
-		212: ToggleCoOwnerStatus(sign, who);
-		213: ToggleHousePermission(sign, who, "lockdown", "lockdown");
-		214: ToggleHousePermission(sign, who, "secure", "secure");
-		215: ToggleHousePermission(sign, who, "eject", "eject");
-		216: ToggleHousePermission(sign, who, "ban", "ban");
-		217: ToggleHousePermission(sign, who, "teleporter", "teleporter");
-		218: ShowHousePermissionOverview(sign, who);
-		219: ListBan(sign, who);
-		default: return;
-	endcase
-	OpenManageHouseFriendsGump(sign, who);
-endfunction
-
-function ToggleCoOwnerStatus(sign, who)
-	SendSysMessage(who, "Target the person whose co-owner status you want to toggle.", color := 88);
-	var targetchr := Target(who, TGTOPT_NOCHECK_LOS);
-	if(!targetchr)
-		SendSysMessageCL(who, 1042023, color := 33);
-		return;
-	endif
-	if(!targetchr.isa(POLCLASS_MOBILE))
-		SendSysMessage(who, "That cannot be added to house lists.", color := 33);
-		return;
-	endif
-	if(!HouseSign_StillAllowed(sign, who)) // 2026-12-21 (review)
-		return;
-	endif
-	if(sign.IsOwner(targetchr)) // 2026-10-09: same account counts as the owner
-		SendSysMessage(who, "You cannot modify the house owner.", color := 33);
-		return;
-	endif
-	if(sign.IsACoOwner(targetchr))
-		sign.ClearAllFriendPermissions(targetchr);
-		if(sign.RemoveCoOwner(targetchr) == 1)
-			SendSysMessage(who, targetchr.name + " is no longer a co-owner.", color := 66);
-		else
-			SendSysMessage(who, "Could not remove that co-owner.", color := 33);
-		endif
-	else
-		if(!HouseSign_MayBeListed(sign, who, targetchr)) // 2026-12-23
-			return;
-		endif
-		if(!sign.IsAFriend(targetchr))
-			var addres := sign.AddFriend(targetchr);
-			if(addres == -1)
-				SendSysMessage(who, "Friend list is full.", color := 33);
-				return;
-			endif
-		endif
-		var cores := sign.AddCoOwner(targetchr);
-		if(cores == 1)
-			sign.SetFriendPermission(targetchr, "lockdown", 1);
-			sign.SetFriendPermission(targetchr, "secure", 1);
-			sign.SetFriendPermission(targetchr, "eject", 1);
-			sign.SetFriendPermission(targetchr, "ban", 1);
-			sign.SetFriendPermission(targetchr, "teleporter", 1);
-			SendSysMessage(who, targetchr.name + " is now a co-owner.", color := 66);
-		elseif(cores == -1)
-			SendSysMessage(who, "Co-owner list is full.", color := 33);
-		else
-			SendSysMessage(who, "That person is already a co-owner.", color := 33);
-		endif
-	endif
-endfunction
-
-function ToggleHousePermission(sign, who, perm_key, label)
-	SendSysMessage(who, "Target the person whose " + label + " permission you want to toggle.", color := 88);
-	var targetchr := Target(who, TGTOPT_NOCHECK_LOS);
-	if(!targetchr)
-		SendSysMessageCL(who, 1042023, color := 33);
-		return;
-	endif
-	if(!targetchr.isa(POLCLASS_MOBILE))
-		SendSysMessage(who, "That cannot be modified.", color := 33);
-		return;
-	endif
-	if(!HouseSign_StillAllowed(sign, who)) // 2026-12-21 (review)
-		return;
-	endif
-	if(sign.IsOwner(targetchr)) // 2026-10-09: same account counts as the owner
-		SendSysMessage(who, "Owner always has full permissions.", color := 33);
-		return;
-	endif
-	if(sign.IsACoOwner(targetchr))
-		SendSysMessage(who, "Co-owners always have full permissions.", color := 33);
-		return;
-	endif
-	if(!sign.IsAFriend(targetchr))
-		SendSysMessage(who, "That person is not on your friend list.", color := 33);
-		return;
-	endif
-	var profile := sign.GetFriendPermissionProfile(targetchr);
-	var enabled := 0;
-	case(perm_key)
-		"lockdown": enabled := profile[2];
-		"secure": enabled := profile[3];
-		"eject": enabled := profile[4];
-		"ban": enabled := profile[5];
-		"teleporter": enabled := profile[6];
-	endcase
-	if(enabled)
-		sign.SetFriendPermission(targetchr, perm_key, 0);
-		SendSysMessage(who, "Disabled " + label + " permission for " + targetchr.name + ".", color := 66);
-	else
-		sign.SetFriendPermission(targetchr, perm_key, 1);
-		SendSysMessage(who, "Enabled " + label + " permission for " + targetchr.name + ".", color := 66);
-	endif
-endfunction
-
-function ShowHousePermissionOverview(sign, who)
-	SendSysMessage(who, "House permissions overview:", color := 66);
-	var owner := SystemFindObjectBySerial(CInt(GetObjProperty(sign, "ownerserial")));
-	if(owner)
-		SendSysMessage(who, owner.name + " [owner] full access", color := 66);
-	endif
-	foreach serial in (sign.GetCoOwnerList())
-		var co := SystemFindObjectBySerial(serial);
-		if(!co)
-			co := SystemFindObjectBySerial(serial, SYSFIND_SEARCH_OFFLINE_MOBILES);
-		endif
-		if(co)
-			SendSysMessage(who, co.name + " [co-owner] full access", color := 66);
-		endif
-	endforeach
-	foreach serial in (sign.GetFriendList())
-		if(serial in (sign.GetCoOwnerList()))
-			continue;
-		endif
-		var fr := SystemFindObjectBySerial(serial);
-		if(!fr)
-			fr := SystemFindObjectBySerial(serial, SYSFIND_SEARCH_OFFLINE_MOBILES);
-		endif
-		if(fr)
-			var p := sign.GetFriendPermissionProfile(fr);
-			SendSysMessage(who, fr.name + " [friend] L:" + CStr(p[2]) + " S:" + CStr(p[3]) + " E:" + CStr(p[4]) + " B:" + CStr(p[5]) + " T:" + CStr(p[6]), color := 88);
-		endif
-	endforeach
-endfunction
 
 // True when this person may do at least one thing in House Management.
 function HasAnyManagementPermission(sign, who)
@@ -1043,8 +763,8 @@ function StaticHouseFunctionRemoveOmegaCache(sign, who)
 		return;
 	endif
 
-	if(!IsOmegaCacheEmpty(CInt(GetObjProperty(cache, "houseserial"))))
-		SendSysMessage(who, "This house Omega Cache still contains stored items. Withdraw them first.", color := 33);
+	if(IsLastFilledOmegaCache(cache)) // 2026-12-24: only the last one has to be empty
+		SendSysMessage(who, "This is the last Omega Cache container and it still holds items. Withdraw them first.", color := 33);
 		return;
 	endif
 
@@ -1053,6 +773,11 @@ function StaticHouseFunctionRemoveOmegaCache(sign, who)
 		return;
 	endif
 	if(!HouseSign_StillAllowed(sign, who)) // 2026-12-21 (review)
+		return;
+	endif
+
+	if(IsLastFilledOmegaCache(cache)) // the other cache was removed while the question was open
+		SendSysMessage(who, "This is the last Omega Cache container and it still holds items. Withdraw them first.", color := 33);
 		return;
 	endif
 
@@ -1177,16 +902,6 @@ function CanGiveUpHouse(sign, who)
 	return 1;
 endfunction
 
-function ChangeSign(who, result)
-  var signgraph := result[0];
-  if(sign.graphic == 3024 || sign.graphic == 3026 || sign.graphic == 3026 || sign.graphic == 3026)
-    SetObjProperty(sign, "oldsignprop", sign.graphic);
-    sign.graphic := signgraph;
-  else
-    sign.graphic := signgraph;
-  endif
-endfunction
-
 function Eject(who)
 	var targ := Target(who, TGTOPT_NOCHECK_LOS);
 	if(!targ)
@@ -1215,40 +930,6 @@ function Eject(who)
 		SendSysMessage(targ, who.name + " has ejected you from the house!", 3, 40);
 	endif
 endfunction
-
-function checklists(who, list1, list2)
-  var newarray := array;
-  var lista := GetObjProperty(sign, list1);
-  if(!lista)
-    lista := array;
-    SetObjProperty(sign, list1, lista);
-  else
-    if(who.serial in lista)
-      foreach thing in lista
-        if(thing != who.serial)
-          newarray.append(thing);
-        endif
-      endforeach
-      SetObjProperty(sign, list1, newarray);
-    endif
-  endif
-  newarray := array;
-  lista := GetObjProperty(sign, list2);
-  if(!lista)
-    lista := array;
-    SetObjProperty(sign, list2, lista);
-  else
-    if(who.serial in lista)
-      foreach thing in lista
-        if(thing != who.serial)
-          newarray.append(thing);
-        endif
-      endforeach
-      SetObjProperty(sign, list2, newarray);
-    endif
-  endif
-endfunction
-
 
 function SetPlaqueName( sign )
 	var sgnname := GetObjProperty(sign,"signname");

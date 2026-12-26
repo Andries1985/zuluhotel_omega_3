@@ -3,25 +3,18 @@ use os;
 use util;
 use cfgfile;
 
-function imalooter(npctemplate)
-
-	var cfg := ReadConfigFile("::npcdesc");
-	if (cfg[npctemplate].noloot) return 0; else return 1; endif
-
-endfunction
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 
 function imanundead(npctemplate)
 
-	var cfg := ReadConfigFile("::npcdesc");
-	var undead := cfg[npctemplate].undead;
+	var undead := NpcDescElem( npctemplate ).undead;
 	if (!undead) return 0; else return undead; endif
 
 endfunction
 
 function HasNoCorpse(npctemplate)
 
-	var cfg := ReadConfigFile("::npcdesc");
-	if (cfg[npctemplate].nocorpse) return 1; else return 0; endif
+	if (NpcDescElem( npctemplate ).nocorpse) return 1; else return 0; endif
 
 endfunction
 
@@ -38,7 +31,7 @@ function PlayAngerSound( who )
 		return 0;
 	endif
 
-	var anger_elem := FindConfigElem( ReadConfigFile( "::npcdesc" ), who.npctemplate );
+	var anger_elem := NpcDescElem( who.npctemplate );
 	if( !anger_elem )
 		return 0;
 	endif

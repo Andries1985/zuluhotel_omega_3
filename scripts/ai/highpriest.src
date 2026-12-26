@@ -4,7 +4,6 @@ use uo;
 
 include "include/namingbyenchant";
 include "include/randname";
-include "include/eventid";
 include "include/client";
 include "include/classes";
 include "include/constants/locations";
@@ -12,7 +11,6 @@ include "include/spelldata";
 include "include/dotempmods";
 include "include/speech";
 include ":warriorforhire:include/wfhvitals";	// 2026-09-30: SetWfhVitalCeilingsAndFill on restore
-include "../pkg/mobiles/npcs/include/NPCBackpacks";
 include "include/res";
 include "ai/setup/modsetup";
 include "include/attributes";
@@ -43,10 +41,9 @@ var speech := 5;
 
 // Prepare self
 if (priest.name["<random>"])
-   case( Random(2) )
-      0: priest.graphic := 400;
-      1: priest.graphic := 401;
-   endcase
+   // 2026-12-25: the gender goes with the body; it stayed a man's, so a priestess got a beard and a man's clothes
+   priest.gender := Random(2);
+   priest.graphic := 400 + priest.gender;
    SetName ( priest , RandomName( priest ) + " the High Priest");
    set_priority( 1 );
 	var parms := {};
@@ -54,6 +51,8 @@ if (priest.name["<random>"])
 	parms[2]:= "mage";
    	start_script("::/misc/dressme", parms);
    set_priority( 50 );
+else
+	TFR_CheckSuit( priest );	// 2026-12-25: job suits
 endif
 // done
 

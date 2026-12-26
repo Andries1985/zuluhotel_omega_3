@@ -1,0 +1,848 @@
+--- a/scripts/ai/tamed.src
++++ b/scripts/ai/tamed.src
+@@ -56,6 +56,7 @@
+ var staying := 0;
+ var followrefusals := 0;	// 2026-12-21 (review): follow tries in a row the house rules refused
+ var stopfight := 0;		// 2026-12-21 (review): "stop" was said, a running Fight() ends
++var comecalled := 0;		// 2026-12-24: "come" was said during a fight: afterwards the pet stays with its owner
+ var nextwatch := ReadGameClock();
+ var freetime := cint(ReadGameClock() + 2400);
+ var lastspeechkey := "";
+@@ -227,6 +228,7 @@
+ 				following := ev.target;
+ 			EVID_ALL_GUARD_CMD:
+ 				guarding := ev.target;
++				following := ev.target;	// 2026-12-24: from ZH2.5, see Guard()
+ 				guardinghp := GetHP(ev.target);
+ 				PrintTextAbove(me,"*guarding " + guarding.name + "*");
+ 			SYSEVENT_SPEECH:
+@@ -258,7 +260,7 @@
+ 			EVID_PEACEMADE:
+ 				SetWarMode( 0 );
+ 				opponent := 0;
+-				following := oldfollowing;
++				following := FollowAfterFight( oldfollowing );
+ 				return;
+ 		endcase
+ 
+@@ -269,7 +271,7 @@
+ 				SetWarMode( 0 );
+ 				opponent := 0;
+ 				if( !following )
+-					following := oldfollowing;
++					following := FollowAfterFight( oldfollowing );
+ 				endif
+ 				return;
+ 			endif
+@@ -295,7 +297,9 @@
+ 				nextbreath := readgameclock()+Random(5)+5;
+ 			endif
+ 		elseif (caster)
+-			if ( nextbreath <= readgameclock() )
++			// 2026-12-24 (ZH2.5 1.1.6): the 2 second wait of a wild caster. It asked nextbreath, which only the breath and
++			// poison branches move on, so a tamed caster cast on every turn of the fight.
++			if ( CInt(GetObjProperty(me,"#lastbreath")) <= readgameclock() )
+ 				if (Random(3) != 1)
+ 					sleep(1);
+ 					cast_offensive_spell( me, opponent );
+@@ -315,8 +319,10 @@
+ 			endif
+ 			SetWarMode( 0 );
+ 			opponent := 0;
+-			following := oldfollowing;
+-			guarding := oldguarding;
++			following := FollowAfterFight( oldfollowing );
++			if (!comecalled)	// 2026-12-24
++				guarding := oldguarding;
++			endif
+ 			staying := oldstaying;
+ 			return;
+ 		endif
+@@ -326,9 +332,19 @@
+ 	SetWarMode( 0 );
+ 	opponent := 0;
+ 
+-	following := oldfollowing;
++	following := FollowAfterFight( oldfollowing );
+ 
+ 	if (dragonspeak) dragontalk("aftercombat", targetname); endif
++
++endfunction
++
++// 2026-12-24: whom the pet follows after a fight: the same one as before, or its owner (0) when "come" was said meanwhile
++function FollowAfterFight( oldfollowing )
++
++	if (comecalled)
++		return 0;
++	endif
++	return oldfollowing;
+ 
+ endfunction
+ 
+@@ -1075,6 +1091,7 @@
+ 	while (1)
+ 		ev := os::wait_for_event( waittime );
+ 		stopfight := 0;	// 2026-12-21 (review): an earlier "stop" must not end the next fight
++		comecalled := 0;
+ 		if ( ev )
+ 			if (!ev.source.npctemplate)
+ 				waittime := 2;
+@@ -1117,6 +1134,7 @@
+ 					autonomous_defense := 0;
+ 					ClearAttackQueues();
+ 					guarding := ev.target;
++					following := ev.target;	// 2026-12-24: from ZH2.5, see Guard()
+ 					guardinghp := GetHP(ev.target);
+ 					PrintTextAbove(me,"*guarding " + guarding.name + "*");
+ 			endcase
+@@ -1253,6 +1271,12 @@
+ 
+ function Guard()
+ 
++	// 2026-12-24 (ZH2.5): a guard walks with the one it guards. After "all guard" it stood still, and gave up once they were
++	// more than 15 tiles away.
++	if (guarding)
++		following := guarding;
++	endif
++
+ 	if (guarding)
+ 		if (!guardinghp)
+ 			guardinghp := GetHP(guarding);
+@@ -1480,6 +1504,11 @@
+ 		ClearAttackQueues();
+ 	elseif ((evtext[mename + " come"]) or (evtext["all come"]))
+ 		autonomous_defense := 0;
++		// 2026-12-24: "come" ends following or guarding somebody else; the pet walked over and went straight back to them
++		comecalled := 1;
++		following := 0;
++		guarding := 0;
++		guardinghp := 0;
+ 		var done := 0;
+ 		chaseloop := 0;
+ 		while( done == 0 )
+@@ -1506,13 +1535,15 @@
+ 		ClearAttackQueues();
+ 		if (evtext["follow me"])
+ 			following	:= ev.source;
++			if (dragonspeak) dragontalk("follow", following.name); endif
+ 		else
+ 			var what := AcquireTargetWithSpeechLock(TGTOPT_CHECK_LOS);
+ 			if (what)
++				// 2026-12-24 (ZH2.5): the dragon names whom it was just told to follow, not the one before
++				if (dragonspeak) dragontalk("follow", what.name); endif
+ 				AllCommand(EVID_ALL_FOLLOW_CMD, what);
+ 			endif
+ 		endif
+-		if (dragonspeak and following) dragontalk("follow", following.name); endif
+ 	elseif (evtext[mename + " transfer"] or (evtext["all transfer"]))
+ 		Transfer();
+ 	elseif (evtext[mename + " release"] or (evtext["all release"]))
+@@ -1701,7 +1732,7 @@
+ 	eve.+target := what;
+ 	SendEvent( me , eve );
+ 	foreach mob in mobs
+-		if( GetObjProperty( mob , "master" ) == me.master.serial )
++		if( mob.serial != me.serial and GetObjProperty( mob , "master" ) == me.master.serial )	// 2026-12-24 (ZH2.5): it had its own order twice
+ 			SendEvent( mob , eve );
+ 		endif
+ 	endforeach
+--- a/scripts/include/npccast.inc
++++ b/scripts/include/npccast.inc
+@@ -16,6 +16,17 @@
+ 
+ // 2026-10-25: new spell names here or in GetSpellID() also go in include/npcspellnames.inc, the .newmobedit spell list (ZH2.5 1.1.5 port)
+ function castspell( caster, cast_on, spellname )
++
++	// 2026-12-24 (ZH2.5 1.1.6 port): the special spells below are free for a wild boss. A tamed pet pays the mana of the
++	// spell each one copies, so it can't cast them without end.
++	var special_mana_spellid := NpcSpecialSpellManaID( spellname );
++	if( special_mana_spellid )
++		if( PaysForSpecialSpells( caster ) )
++			if( !ConsumeMana( caster, special_mana_spellid ) )
++				return 0;
++			endif
++		endif
++	endif
+ 
+ 	case (spellname)
+ 	"summondrag":
+@@ -92,6 +103,51 @@
+ 	// so num_casts only counts real casts
+ 	CLogCast( caster, cast_on, spellname );	// 2026-12-06: .combatlog
+ 	return 1;
++endfunction
++
++// 2026-12-24 (ZH2.5 1.1.6 port): the spell whose mana a special spell costs a pet (see castspell); 0 = not a special one.
++function NpcSpecialSpellManaID( spellname )
++
++	case( spellname )
++		"massvatten":			return SPELLID_SORCERERS_BANE;
++		"massgust":
++		"summonsgustofair":		return SPELLID_GUST_OF_AIR;
++		"masswyvern":			return SPELLID_WYVERN_STRIKE;
++		"masskill":				return SPELLID_KILL;
++		"masscalllightning":	return SPELLID_CALL_LIGHTNING;
++		"massicestrike":
++		"summonsicestrike":		return SPELLID_ICE_STRIKE;
++		"massshiftingearth":
++		"summonsshiftingearth":	return SPELLID_SHIFTING_EARTH;
++		"massholybolt":			return SPELLID_HOLY_BOLT;
++		"masseld":
++		"champfire":			return SPELLID_METEOR_SWARM;
++		"summondrag":
++		"summonskel":
++		"summonskelarmy":
++		"gluttons":
++		"superspider":
++		"lordweb":				return SPELLID_SUMMON_DAEMON;
++		"summonsrisingfire":	return SPELLID_RISING_FIRE;
++		"summonsspectretouch":	return SPELLID_SPECTER_TOUCH;
++	endcase
++
++	return 0;
++
++endfunction
++
++// 2026-12-24 (ZH2.5 1.1.6 port): a pet pays for the special spells; a summoned creature and a wild one don't.
++function PaysForSpecialSpells( caster )
++
++	if( !caster.master and !GetObjProperty( caster, "master" ) )
++		return 0;
++	endif
++	if( GetObjProperty( caster, "summoned" ) or GetObjProperty( caster, "EBSummons" ) )
++		return 0;
++	endif
++
++	return 1;
++
+ endfunction
+ 
+ function Massvatten(me)
+--- a/pkg/std/cooking/cooking.src
++++ b/pkg/std/cooking/cooking.src
+@@ -14,6 +14,7 @@
+ include "include/random";
+ include "include/client";
+ include "food";
++include "cookspots";
+ include "include/autoloop";
+ include "include/difficulty";
+ include "include/resourcemanager";
+@@ -25,6 +26,13 @@
+ var original_ingredient_objtype := 0;
+ 
+ program cook ( character, ingredient )
++
++	// 2026-12-24: eat.src starts this script with both values in one array
++	if (TypeOf(character) == "Array")
++		var started_with := character;
++		character := started_with[1];
++		ingredient := started_with[2];
++	endif
+ 
+ 	original_ingredient_objtype := ingredient.objtype;
+ 
+@@ -500,86 +508,3 @@
+ 		return 0;
+ 	endif
+ endfunction
+-
+-
+-///////////////////
+-//  Scans the area around the character ONCE for every nearby item and static objtype, so
+-//  near_a_fire/near_an_oven (and the cooking_method==3 fire-or-oven case, which checks both) don't
+-//  each re-run their own ListItemsNearLocation + 3x3 ListStaticsAtLocation sweep per objtype range --
+-//  up to 10 separate location scans per cooking attempt before this. Result is checked in memory
+-//  against each range instead.
+-///////////////////
+-
+-function GetNearbyCookObjtypes(character)
+-	var found := {};
+-
+-	foreach item in ListItemsNearLocation(character.x, character.y, character.z, 1, character.realm)
+-		found.append(item.objtype);
+-	endforeach
+-
+-	var sx, sy;
+-	for (sx := character.x - 1; sx <= character.x + 1; sx := sx + 1)
+-		for (sy := character.y - 1; sy <= character.y + 1; sy := sy + 1)
+-			foreach item in ListStaticsAtLocation(sx, sy, LIST_IGNORE_Z, 0, character.realm)
+-				found.append(item.objtype);
+-			endforeach
+-		endfor
+-	endfor
+-
+-	return found;
+-endfunction
+-
+-
+-///////////////////
+-//  Checks the area around the character for a campfire/fireplace/hearth, either as a real item or
+-//  (in the case of hearths/fireplaces built into a house's floor plan) as a static that was never
+-//  spawned as a real item.
+-///////////////////
+-
+-// 2026-12-10: dropped the unused 'character' param here and in near_an_oven
+-function near_a_fire(nearby_objtypes)
+-	if (objtype_in_range_list(nearby_objtypes, 0x045d, 0x0460)) return 1; endif
+-	if (objtype_in_range_list(nearby_objtypes, 0x0475, 0x048e)) return 1; endif
+-	if (objtype_in_range_list(nearby_objtypes, 0x0935, 0x096c)) return 1; endif
+-	if (objtype_in_range_list(nearby_objtypes, 0x0de3, 0x0de8)) return 1; endif
+-	if (objtype_in_range_list(nearby_objtypes, 0x2352, 0x2366)) return 1; endif // Hearth of Home fireplace
+-	if (objtype_in_range_list(nearby_objtypes, 0x2a04, 0x2a04)) return 1; endif // Fire pit
+-	if (objtype_in_range_list(nearby_objtypes, 0x2ddb, 0x2ddc)) return 1; endif // Elven stove
+-	if (objtype_in_range_list(nearby_objtypes, 0x3651, 0x3653)) return 1; endif // Shadow fire pit
+-	if (objtype_in_range_list(nearby_objtypes, 0xa2a4, 0xa2ab)) return 1; endif // Wood Stove (crafting-station rollout, 2026-09-12)
+-	if (objtype_in_range_list(nearby_objtypes, 0x2068, 0x2068)) return 1; endif // Cauldron (crafting-station rollout, 2026-09-12)
+-	if (objtype_in_range_list(nearby_objtypes, 0x207a, 0x207a)) return 1; endif // Cauldron (crafting-station rollout, 2026-09-12)
+-	if (objtype_in_range_list(nearby_objtypes, 0x9987, 0x999e)) return 1; endif // Grill (crafting-station rollout, 2026-09-12)
+-	if (objtype_in_range_list(nearby_objtypes, 0x9d98, 0x9da2)) return 1; endif // Machine Cooking (crafting-station rollout, 2026-09-12)
+-	return 0;
+-endfunction
+-
+-
+-///////////////////
+-//  Same as above, but for ovens.  Ovens placed via a house's built-in floor plan (as opposed to a
+-//  crafted/deeded oven) only exist as statics, with no corresponding item, so those have to be
+-//  checked for separately from real items.
+-///////////////////
+-
+-function near_an_oven(nearby_objtypes)
+-	if (objtype_in_range_list(nearby_objtypes, 0x9d98, 0x9da2)) return 1; endif // Machine Cooking (crafting-station rollout, 2026-09-12)
+-	if (objtype_in_range_list(nearby_objtypes, 0x0461, 0x046f)) return 1; endif
+-	if (objtype_in_range_list(nearby_objtypes, 0x092b, 0x0934)) return 1; endif
+-	return 0;
+-endfunction
+-
+-
+-///////////////////
+-//  Checks an already-fetched list of nearby objtypes (see GetNearbyCookObjtypes) against a range,
+-//  with no further map/static lookups.
+-///////////////////
+-
+-function objtype_in_range_list(nearby_objtypes, min_objtype, max_objtype)
+-	foreach objtype in nearby_objtypes
+-		if ((objtype >= min_objtype) and (objtype <= max_objtype))
+-			return 1;
+-		endif
+-	endforeach
+-
+-	return 0;
+-endfunction
+--- a/pkg/std/cooking/eat.src
++++ b/pkg/std/cooking/eat.src
+@@ -12,12 +12,24 @@
+ include "include/dotempmods";
+ include "include/drinkpotion";
+ include "include/random";
++include ":mdgumps:yesNo";
++include "cookspots";
++
+ program eat_food( character, food )
+ 
+ 	//don't eat locked down food
+ 	if (food.movable == 0)
+ 		SendSysmessage (character, "You can't eat that.");
+ 		return;
++	endif
++
++	// 2026-12-24: wine and pitchers of cider could not be made: nothing in those recipes opens the cooking menu. At a fire
++	// or oven, with the rest of the recipe in the pack, grapes and apples now ask first.
++	if (CanCookInstead(character, food))
++		if (!YesNo(character, "Eat it, or cook with it?", "Eat it", "Cook with it"))
++			Run_Script(":cooking:cooking", {character, food});
++			return;
++		endif
+ 	endif
+ 
+ 	//temporary message string
+@@ -185,3 +197,39 @@
+ 	endif
+  
+ endprogram
++
++// 2026-12-24: 1 when this food is the main part of the wine (2 grapes, a glass of water) or pitcher of cider recipe
++// (6 apples, an empty pitcher), the rest is in the pack and there is a fire or oven to cook on.
++function CanCookInstead(character, food)
++
++	var needed, other;
++	case (food.objtype)
++		0x09d1:
++			needed := 2;
++			other := 0x1f91;	// glass of water
++		0x09d0:
++			needed := 6;
++			other := 0x09a7;	// empty pitcher
++		default:
++			return 0;
++	endcase
++
++	if (!FindObjtypeInContainer(character.backpack, other))
++		return 0;
++	endif
++
++	var have := 0;
++	var packed := EnumerateItemsInContainer(character.backpack);
++	foreach thing in packed
++		if (thing.objtype == food.objtype)
++			have := have + thing.amount;
++		endif
++	endforeach
++	if (have < needed)
++		return 0;
++	endif
++
++	var cookspots := GetNearbyCookObjtypes(character);
++	return near_a_fire(cookspots) or near_an_oven(cookspots);
++
++endfunction
+--- a/pkg/std/cooking/itemdesc.cfg
++++ b/pkg/std/cooking/itemdesc.cfg
+@@ -1589,7 +1589,8 @@
+ {
+ 	Name			GreenTeaLeaf
+ 	Desc			green tea leaf%s
+-	Script			eat
++	// 2026-12-24: opens the cooking menu; it was eaten, so green tea could not be made
++	Script			cooking
+ 	VendorBuysFor	4
+ 	VendorSellsFor	8
+ }
+--- /dev/null
++++ b/pkg/std/cooking/cookspots.inc
+@@ -0,0 +1,85 @@
++// 2026-12-24: the fire and oven search, moved out of cooking.src so eat.src can use it too.
++
++use uo;
++
++///////////////////
++//  Scans the area around the character ONCE for every nearby item and static objtype, so
++//  near_a_fire/near_an_oven (and the cooking_method==3 fire-or-oven case, which checks both) don't
++//  each re-run their own ListItemsNearLocation + 3x3 ListStaticsAtLocation sweep per objtype range --
++//  up to 10 separate location scans per cooking attempt before this. Result is checked in memory
++//  against each range instead.
++///////////////////
++
++function GetNearbyCookObjtypes(character)
++	var found := {};
++
++	foreach item in ListItemsNearLocation(character.x, character.y, character.z, 1, character.realm)
++		found.append(item.objtype);
++	endforeach
++
++	var sx, sy;
++	for (sx := character.x - 1; sx <= character.x + 1; sx := sx + 1)
++		for (sy := character.y - 1; sy <= character.y + 1; sy := sy + 1)
++			foreach item in ListStaticsAtLocation(sx, sy, LIST_IGNORE_Z, 0, character.realm)
++				found.append(item.objtype);
++			endforeach
++		endfor
++	endfor
++
++	return found;
++endfunction
++
++
++///////////////////
++//  Checks the area around the character for a campfire/fireplace/hearth, either as a real item or
++//  (in the case of hearths/fireplaces built into a house's floor plan) as a static that was never
++//  spawned as a real item.
++///////////////////
++
++// 2026-12-10: dropped the unused 'character' param here and in near_an_oven
++function near_a_fire(nearby_objtypes)
++	if (objtype_in_range_list(nearby_objtypes, 0x045d, 0x0460)) return 1; endif
++	if (objtype_in_range_list(nearby_objtypes, 0x0475, 0x048e)) return 1; endif
++	if (objtype_in_range_list(nearby_objtypes, 0x0935, 0x096c)) return 1; endif
++	if (objtype_in_range_list(nearby_objtypes, 0x0de3, 0x0de8)) return 1; endif
++	if (objtype_in_range_list(nearby_objtypes, 0x2352, 0x2366)) return 1; endif // Hearth of Home fireplace
++	if (objtype_in_range_list(nearby_objtypes, 0x2a04, 0x2a04)) return 1; endif // Fire pit
++	if (objtype_in_range_list(nearby_objtypes, 0x2ddb, 0x2ddc)) return 1; endif // Elven stove
++	if (objtype_in_range_list(nearby_objtypes, 0x3651, 0x3653)) return 1; endif // Shadow fire pit
++	if (objtype_in_range_list(nearby_objtypes, 0xa2a4, 0xa2ab)) return 1; endif // Wood Stove (crafting-station rollout, 2026-09-12)
++	if (objtype_in_range_list(nearby_objtypes, 0x2068, 0x2068)) return 1; endif // Cauldron (crafting-station rollout, 2026-09-12)
++	if (objtype_in_range_list(nearby_objtypes, 0x207a, 0x207a)) return 1; endif // Cauldron (crafting-station rollout, 2026-09-12)
++	if (objtype_in_range_list(nearby_objtypes, 0x9987, 0x999e)) return 1; endif // Grill (crafting-station rollout, 2026-09-12)
++	if (objtype_in_range_list(nearby_objtypes, 0x9d98, 0x9da2)) return 1; endif // Machine Cooking (crafting-station rollout, 2026-09-12)
++	return 0;
++endfunction
++
++
++///////////////////
++//  Same as above, but for ovens.  Ovens placed via a house's built-in floor plan (as opposed to a
++//  crafted/deeded oven) only exist as statics, with no corresponding item, so those have to be
++//  checked for separately from real items.
++///////////////////
++
++function near_an_oven(nearby_objtypes)
++	if (objtype_in_range_list(nearby_objtypes, 0x9d98, 0x9da2)) return 1; endif // Machine Cooking (crafting-station rollout, 2026-09-12)
++	if (objtype_in_range_list(nearby_objtypes, 0x0461, 0x046f)) return 1; endif
++	if (objtype_in_range_list(nearby_objtypes, 0x092b, 0x0934)) return 1; endif
++	return 0;
++endfunction
++
++
++///////////////////
++//  Checks an already-fetched list of nearby objtypes (see GetNearbyCookObjtypes) against a range,
++//  with no further map/static lookups.
++///////////////////
++
++function objtype_in_range_list(nearby_objtypes, min_objtype, max_objtype)
++	foreach objtype in nearby_objtypes
++		if ((objtype >= min_objtype) and (objtype <= max_objtype))
++			return 1;
++		endif
++	endforeach
++
++	return 0;
++endfunction
+--- a/pkg/std/training/archery_butte.src
++++ b/pkg/std/training/archery_butte.src
+@@ -15,6 +15,7 @@
+ use attributes;
+ use uo;
+ use os;
++use cfgfile;
+ 
+ // move to a master include file ? example include/client ?
+ // or split to object, animation, sound, ... file
+@@ -25,7 +26,6 @@
+ Const SFX_ARROWHIT2 := 0x225;
+ 
+ Const GFX_ARROW_FLIGHT := 0x0f42;
+-Const GFX_BOLT_FLIGHT := 0x1bfe;
+ 
+ var projectile;
+ var used_arrows;
+@@ -66,26 +66,28 @@
+ 	var skillid := GetSkillIdByAttributeId( who.weapon.attribute );
+ 
+ 	if( skillid == SKILLID_ARCHERY )
+-		var itemtype := GetObjType( who.weapon );
+-
+-		if ( itemtype == 0x13b2 ) // bow
+-			ammunitiontype := UOBJECT_ARROW;
++		// 2026-12-24: the ammunition, swing and flying picture come from the weapon's own entry; only three of the bows and
++		// crossbows were known here, and every other one was told it had no ammunition.
++		var bow_desc := FindConfigElem( ReadConfigFile( ":combat:itemdesc" ), who.weapon.objtype );
++		ammunitiontype := GetConfigInt( bow_desc, "ProjectileType" );
++		panim := GetConfigInt( bow_desc, "Anim" );
++		effect := GetConfigInt( bow_desc, "ProjectileAnim" );
++		if( !panim )
+ 			panim := ANIM_ATTACK_BOW;
+-                        effect := GFX_ARROW_FLIGHT;		
++		endif
++		if( !effect )
++			effect := GFX_ARROW_FLIGHT;
+ 		endif
+ 
+-		if (( itemtype == 0xf4f ) or ( itemtype == 0x13fd )) //xbow
+-			ammunitiontype := UOBJECT_BOLT;
+-			panim := ANIM_ATTACK_XBOW;
+-                        effect := GFX_BOLT_FLIGHT;	
++		// 2026-12-24: a weapon that never runs out needs no ammunition here either
++		var found := 1;
++		if( !GetObjProperty( who.weapon, "NonConsumingProjectile" ) )
++			found := checkforammunition( who, ammunitiontype );
+ 		endif
+ 
+-		var found := checkforammunition( who, ammunitiontype );
+-
+ 		if( !found )
+-		        SendSysMessage( who, "You don't have any ammunition in the bag." );
+-		return;
+-	
++			SendSysMessage( who, "You don't have any ammunition in the bag." );
++			return;
+ 		else
+ 			theshot( who, panim, butte ,effect );
+ 		endif
+@@ -141,6 +143,10 @@
+ 		SendSysmessage( who, "You miss." );
+ 	endif
+ 
++	if( !projectile )	// 2026-12-24: a weapon that never runs out
++		return;
++	endif
++
+ 	SubtractAmount( projectile, 1 );
+ 
+         if( projectile.objtype == UOBJECT_ARROW )
+--- a/pkg/opt/versebook/explode_corpse.src
++++ b/pkg/opt/versebook/explode_corpse.src
+@@ -37,6 +37,10 @@
+ 	endforeach
+ 
+ 	foreach person in ListMobilesInLineOfSight( corpse, range );
++		// 2026-12-24: the Bard is not hurt by their own corpse
++		if (person.serial == who.serial)
++			continue;
++		endif
+ 		if (SmartSongAoE(who, person))
+ 			PerformAction( person, 0x14 );
+ 			ApplyBardicDamage(who, person, elements, damage);
+--- a/pkg/opt/versebook/include/versefunctions.inc
++++ b/pkg/opt/versebook/include/versefunctions.inc
+@@ -270,6 +270,13 @@
+ 
+ function InterruptedPlaying(who, x, y, Stamina, hp)
+ 
++	// dead bard; 2026-12-24: checked first, the lost stamina and health of a dead bard gave the wrong message
++	if (who.dead)
++		SendSysMessage(who, "Death silences your music.");
++		EraseObjProperty(who, "#Casting");
++		return 1;
++	endif
++
+ 	// bard moved - if x and y are 0 wel allow moving....
+ 	if (x && y)
+ 		if ((who.x != x) || (who.y != y))
+@@ -290,13 +297,6 @@
+ 		EraseObjProperty(who, "#Casting");
+ 		return 1;
+ 	endif
+-	// dead bard
+-	if (who.dead)
+-		SendSysMessage(who, "Death silences your music.");
+-		EraseObjProperty(who, "#Casting");
+-		return 1;
+-	endif
+-
+ 	return 0;
+ 
+ endfunction
+--- a/pkg/opt/songbook/songofsalvation.src
++++ b/pkg/opt/songbook/songofsalvation.src
+@@ -93,15 +93,14 @@
+ 			SetStamina( player, ps );
+ 		endif
+ 
++		sleep(1);	// 2026-12-24: before the check, as in the other songs; damage during the song never stopped it
+ 		if (!npc_cast and GetHp( player ) < singinghp)  // 2026-10-25: NPCs can't be interrupted (ZH2.5 1.1.5 port)
+-			sleep(1);
+ 			PrintTextAbove(player,"*"+player.name+" plays a song poorly*");
+ 			PrintTextAbovePrivate( player, "You were interrupted!",player );
+ 			PlaySoundEffect( player , sfx_failure );
+ 			EraseObjProperty( player , "#Casting" );
+ 			return;
+ 		else
+-			sleep(1);
+ 			if (!spec)
+ 				spec := 0;	
+ 			endif
+--- a/scripts/include/spelldata.inc
++++ b/scripts/include/spelldata.inc
+@@ -1286,6 +1286,12 @@
+ 				return 0;
+ 			endif
+ 		endif
++		// 2026-12-24: the same for a weapon in hand that blocks casting; the scroll was used up
++		if( FindOption( options, CASTINGOPT_USE_SCROLL ) and !FindOption( options, CASTINGOPT_ANY_EQUIPMENT ) )
++			if( HandsBlockCasting( caster ) )
++				return INVALID_EQUIPMENT;
++			endif
++		endif
+ 		EraseObjProperty( caster, CASTINGOPT_PROP_NAME );
+ 	endif
+ 	
+@@ -1301,25 +1307,8 @@
+ 	//Check for the equipment in hands
+ 	if( !FindOption( options, CASTINGOPT_ANY_EQUIPMENT ) )
+ 
+-		var hand1	:= GetEquipmentByLayer( caster, LAYER_HAND1 );
+-		var hand2	:= GetEquipmentByLayer( caster, LAYER_HAND2 );
+-
+-		if( hand1 or hand2 )
+-			var weapcfg := ReadConfigFile( ":*:itemdesc" );
+-
+-			if( hand1 and weapcfg[hand1.objtype].BlocksCastingIfInHand != 0 )
+-				SendSysmessage( caster, ERROR_MSG_WRONG_EQUIPMENT );
+-				PlayObjectCenteredEffect( caster, FX_SPELL_FIZZLE, SPEED_SPELL_FIZZLE, LOOP_SPELL_FIZZLE );
+-				PlaySoundEffect( caster, SFX_SPELL_FIZZLE );
+-				return INVALID_EQUIPMENT;
+-			endif
+-
+-			if( hand2 and weapcfg[hand2.objtype].BlocksCastingIfInHand != 0)
+-				SendSysmessage( caster, ERROR_MSG_WRONG_EQUIPMENT );
+-				PlayObjectCenteredEffect( caster, FX_SPELL_FIZZLE , SPEED_SPELL_FIZZLE , LOOP_SPELL_FIZZLE );
+-				PlaySoundEffect( caster, SFX_SPELL_FIZZLE );
+-				return INVALID_EQUIPMENT;
+-			endif
++		if( HandsBlockCasting( caster ) )
++			return INVALID_EQUIPMENT;
+ 		endif
+ 	endif
+ 
+@@ -1457,9 +1446,42 @@
+ 
+ endfunction
+ 
++// 2026-12-24: taken out of TryToCast, which asks twice. 1 (with the message and the fizzle) when something in hand blocks casting.
++function HandsBlockCasting( caster )
++
++	var hand1	:= GetEquipmentByLayer( caster, LAYER_HAND1 );
++	var hand2	:= GetEquipmentByLayer( caster, LAYER_HAND2 );
++	if( !hand1 and !hand2 )
++		return 0;
++	endif
++
++	var weapcfg := ReadConfigFile( ":*:itemdesc" );
++	var blocked := 0;
++	if( hand1 and weapcfg[hand1.objtype].BlocksCastingIfInHand != 0 )
++		blocked := 1;
++	endif
++	if( hand2 and weapcfg[hand2.objtype].BlocksCastingIfInHand != 0 )
++		blocked := 1;
++	endif
++
++	if( blocked )
++		SendSysmessage( caster, ERROR_MSG_WRONG_EQUIPMENT );
++		PlayObjectCenteredEffect( caster, FX_SPELL_FIZZLE, SPEED_SPELL_FIZZLE, LOOP_SPELL_FIZZLE );
++		PlaySoundEffect( caster, SFX_SPELL_FIZZLE );
++	endif
++	return blocked;
++
++endfunction
++
+ function SendBoostMessage( mobile, targ, spell, points, delay, a )
+ // 2026-10-03: the x0.8 is gone; DoTempMod stopped scaling the amount in 3.0.3, so the message showed 80% of what was applied.
+ points := CInt(points);
++	// 2026-12-24: minutes with one decimal at most ("25.1", "5"); it read "25.083333333333332 minutes"
++	var tenths := CInt( delay / 6.0 + 0.5 );
++	var minutes := CStr( tenths / 10 );
++	if( tenths % 10 )
++		minutes := minutes + "." + CStr( tenths % 10 );
++	endif
+ 	if(!delay)
+         if( mobile.serial != targ.serial )
+ 			SendSysMessage( mobile, "You cast "+spell+" on "+targ.name+" for "+points+" points." );
+@@ -1476,16 +1498,16 @@
+ 		endif
+ 	else
+         if( mobile.serial != targ.serial )
+-			SendSysMessage( mobile, "You cast "+spell+" on "+targ.name+" for "+points+" points. The effect will last for "+ delay / 60.0+" minutes." );
++			SendSysMessage( mobile, "You cast "+spell+" on "+targ.name+" for "+points+" points. The effect will last for "+minutes+" minutes." );
+ 		else
+-			SendSysMessage( mobile, "You cast "+spell+" on yourself for "+points+" points. The effect will last for "+ delay / 60.0 +" minutes." );
++			SendSysMessage( mobile, "You cast "+spell+" on yourself for "+points+" points. The effect will last for "+minutes+" minutes." );
+         endif
+  
+         if( mobile.serial != targ.serial )
+ 			if( a == 1 )
+-                 SendSysMessage( targ, "You recieved an "+spell+" boost for "+points+" points. The effect will last for "+ delay / 60.0 +" minutes." );
++                 SendSysMessage( targ, "You recieved an "+spell+" boost for "+points+" points. The effect will last for "+minutes+" minutes." );
+ 			else
+-                 SendSysMessage( targ, "You recieved a "+spell+" boost for "+points+" points. The effect will last for "+ delay / 60.0 +" minutes." );
++                 SendSysMessage( targ, "You recieved a "+spell+" boost for "+points+" points. The effect will last for "+minutes+" minutes." );
+ 			endif
+ 		endif
+ 	endif
+--- a/pkg/std/fishing/magicfish.src
++++ b/pkg/std/fishing/magicfish.src
+@@ -115,10 +115,10 @@
+ 						var mod_amount := CInt(GetModAmountFish( who, miscprop1 ) );
+ 						var duration := CInt(GetModDurationFish( who, miscprop2 ) );
+ 						DoTempMod(who, "dex", mod_amount, duration);
+-						SendBoostMessage( who, who, "dex fish", mod_amount, duration, 1 );
++						SendBoostMessage( who, who, "agility", mod_amount, duration, 1 );
+ 					else
+ 						DoTempMod(who, "dex", miscprop1, miscprop2);
+-						SendBoostMessage( who, who, "dex fish", miscprop1, miscprop2, 1 );
++						SendBoostMessage( who, who, "agility", miscprop1, miscprop2, 1 );
+ 					endif
+ 					DELAY_BETWEEN_FISH := buff_delay;
+ 				else
+@@ -131,10 +131,10 @@
+ 						var mod_amount := CInt(GetModAmountFish( who, miscprop1 ) );
+ 						var duration := CInt(GetModDurationFish( who, miscprop2 ) );
+ 						DoTempMod(who, "int", mod_amount, duration);
+-						SendBoostMessage( who, who, "int fish", mod_amount, duration, 1 );
++						SendBoostMessage( who, who, "cunning", mod_amount, duration, 1 );
+ 					else
+ 						DoTempMod(who, "int", miscprop1, miscprop2);
+-						SendBoostMessage( who, who, "int fish", miscprop1, miscprop2, 1 );
++						SendBoostMessage( who, who, "cunning", miscprop1, miscprop2, 1 );
+ 					endif
+ 					DELAY_BETWEEN_FISH := buff_delay;
+ 				else
+@@ -144,7 +144,7 @@
+ 			11:	// cure
+ 				if (who.poisoned)
+ 					PlayObjectCenteredEffect( who, FX_BLESS_EFFECT, 10,10);
+-					CurePoison(who,SFX_SPELL_CURE,"The fish has CURED you!");
++					CurePoison(who,SFX_SPELL_CURE,"The scroll has cured you!");
+ 				else
+ 					SendSysMessage(who, "You are not poisoned!");
+ 					refused := 1;
+@@ -157,10 +157,10 @@
+ 						var mod_amount := CInt(GetModAmountFish( who, miscprop1 ) );
+ 						var duration := CInt(GetModDurationFish( who, miscprop2 ) );
+ 						DoTempMod(who, "str", mod_amount, duration);
+-						SendBoostMessage( who, who, "str fish", mod_amount, duration, 1 );
++						SendBoostMessage( who, who, "strength", mod_amount, duration, 1 );
+ 					else
+ 						DoTempMod(who, "str", miscprop1, miscprop2);
+-						SendBoostMessage( who, who, "str fish", miscprop1, miscprop2, 1 );
++						SendBoostMessage( who, who, "strength", miscprop1, miscprop2, 1 );
+ 					endif
+ 					DELAY_BETWEEN_FISH := buff_delay;
+ 				else
+@@ -172,7 +172,7 @@
+ 						var mod_amount := CInt(GetModAmountFish( who, miscprop1 ) );
+ 						var duration := CInt(GetModDurationFish( who, miscprop2 ) );
+ 						DoTempMod(who, "all", mod_amount, duration);
+-						SendBoostMessage( who, who, "bless fish", mod_amount, duration, 0 );
++						SendBoostMessage( who, who, "bless", mod_amount, duration, 0 );
+ 						DELAY_BETWEEN_FISH := buff_delay;
+ 						if (CanMod(who, "ar"))
+ 							var arAmount := Cint(mod_amount/1.7);
+@@ -184,7 +184,7 @@
+ 				else
+ 					if (CanMod(who, "all") && CanModNoConflict( who, "all" ))
+ 						DoTempMod(who, "all", miscprop1, miscprop2);
+-						SendBoostMessage( who, who, "bless fish", miscprop1, miscprop2, 1 );
++						SendBoostMessage( who, who, "bless", miscprop1, miscprop2, 1 );
+ 						DELAY_BETWEEN_FISH := buff_delay;
+ 					else
+ 						refused := 1;
+--- a/scripts/ai/animaltrainer.src
++++ b/scripts/ai/animaltrainer.src
+@@ -144,7 +144,10 @@
+ 				SendOpenSpecialContainer(ev.source, shop_sell);
+ 			elseif((ev.source.cmdlevel > 2) && (text["showrestock"]))
+ 				SendOpenSpecialContainer(ev.source, shop_resale);
+-			else
++			elseif (text["stable"])	// 2026-12-24: capital letters are fine too
++				TurnToward (ev.source);
++				stable(ev.source);
++			elseif (Distance(me, ev.source) <= 1)	// 2026-12-24: buying, selling and training still need the player next to the trainer
+         if(text["buy"] )
+           //PrintTextAbove(me, "" + ev.source.name + " one moment please.");
+           //Sleep(2);
+@@ -156,7 +159,7 @@
+             print( "SendBuyWindow failed: " + res.errortext );
+           endif
+           //say(process_text(ev.text, "default", 38));
+-        elseif (ev.text["sell"])
++        elseif (text["sell"])
+           TurnToward( ev.source );
+           if (getobjproperty(ev.source, "#buy")==1)
+             say( "You can't sell while buying." );
+@@ -166,9 +169,6 @@
+         elseif ( text["vendor train"] or text["vendor teach"] or text["merchant train"] or text["merchant teach"] ) // 2026-10-04: lowercased like merchant.src (capital letters failed), and "teach" works too
+           TurnToward( ev.source );
+           MerchantTrain( me , ev.source , ev.text );
+-        elseif (ev.text["stable"])
+-          TurnToward (ev.source);
+-          stable(ev.source);
+         endif
+       endif
+       elseif(ev.type == SYSEVENT_MERCHANT_BOUGHT)
+@@ -629,6 +629,6 @@
+ 	EnableEvents( SYSEVENT_DAMAGED );
+ 	EnableEvents( SYSEVENT_ENTEREDAREA, 6 );
+ 	EnableEvents( SYSEVENT_LEFTAREA, 40);
+-	EnableEvents( SYSEVENT_SPEECH, 1 );
++	EnableEvents( SYSEVENT_SPEECH, 3 );	// 2026-12-24: was 1, so "stable" was only heard right next to the trainer
+ 
+ endfunction

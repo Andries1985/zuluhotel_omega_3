@@ -11,9 +11,11 @@
 use uo;
 use os;
 use guilds;
+use polsys;
 
 include "include/objtype";
 include "include/omegacache_utils";
+include ":omegacache:cachestore";
 include ":containers:storageAreas";
 include ":keys:key";
 include ":house:multihouse_settings";
@@ -22,6 +24,8 @@ include ":playervendor:include/escrow";
 include "include/housesigngump";
 include ":guilds:include/guildconstants";
 include ":guilds:items/guildstone/companions";
+// 2026-12-24: STH_ListContents, STH_BelongsElsewhere and STH_RecountLimits, shared with deed houses
+include ":house:recount";
 
 const STH_PACK_MAX_ITEMS	:= 100;
 const STH_PACK_MAX_WEIGHT	:= 40000;
@@ -112,45 +116,6 @@ endfunction
 ///////////////////
 // What is in the house
 ///////////////////
-
-// Everything inside, each item once (boxes of a house may overlap).
-function STH_ListContents(sign)
-	var seen := dictionary;
-	var found := {};
-	var contents := sign.GetItemsInHouse();
-	foreach thing in contents
-		if (!seen.Exists(thing.serial))
-			seen[thing.serial] := 1;
-			found.append(thing);
-		endif
-	endforeach
-	return found;
-endfunction
-
-// Locked down, secured or placed by another house: two houses may share a wall.
-// 2026-12-15 (review): not a loose item, nor one fixed by this house. Releasing an item used to leave its old
-// "houseserial" behind, so goods that once stood in another house were not packed.
-function STH_BelongsElsewhere(sign, thing)
-	if (thing.movable)
-		return 0;
-	endif
-	var fixed_by := array{"lockeddown", "secured", "signserial", "displaycontainer"};
-	foreach mark_name in fixed_by
-		if (CInt(GetObjProperty(thing, mark_name)) == sign.serial)
-			return 0;
-		endif
-	endforeach
-	var links := array{"houseserial", "signserial", "lockeddown", "secured"};
-	foreach link_name in links
-		var linked := CInt(GetObjProperty(thing, link_name));
-		if (linked > 1 && linked != sign.serial)
-			if (SystemFindObjectBySerial(linked))
-				return 1;
-			endif
-		endif
-	endforeach
-	return 0;
-endfunction
 
 // True when a player fixed it in place here, so not scenery that was there before.
 function STH_IsHeldByHouse(sign, thing)
@@ -264,15 +229,7 @@ function STH_PackThing(byref job, thing)
 			DestroyItem(thing);
 			return;
 		OMEGACACHE_OBJTYPE:
-			// Can't be placed in a static house. Just in case one ever is: an empty one
-			// becomes a deed again, a full one stays where it is.
-			if (IsOmegaCacheEmpty(CInt(GetObjProperty(thing, "houseserial"))))
-				EraseObjProperty(thing, "houseserial");
-				DestroyItem(thing);
-				STH_PackNew(job, OMEGACACHE_DEED_OBJTYPE);
-			else
-				SysLog("Static house sign " + CStr(sign.serial) + ": Omega Cache " + CStr(thing.serial) + " still holds items and was left in place.");
-			endif
+			STH_PackCache(job, thing);
 			return;
 	endcase
 
@@ -314,6 +271,118 @@ function STH_PackThing(byref job, thing)
 
 	STH_Unfix(thing);
 	STH_PackItem(job, thing);
+endfunction
+
+// 2026-12-24: what is stored in the house's Omega Cache goes to escrow like everything else, and the cache
+// becomes its deed again. If anything can't be packed the cache stays for the next try.
+function STH_PackCache(byref job, cache)
+	var sign := job.sign;
+	var house_serial := CInt(GetObjProperty(cache, "houseserial"));
+	STH_PackCacheStore(job, house_serial);
+
+	// Unlinked in the same breath as the check, so nobody can put anything in afterwards.
+	set_critical(1);
+	var is_empty := IsOmegaCacheEmpty(house_serial);
+	if (is_empty)
+		EraseObjProperty(cache, "houseserial");
+	endif
+	set_critical(0);
+	if (!is_empty)
+		SysLog("Static house sign " + CStr(sign.serial) + ": Omega Cache " + CStr(cache.serial) + " still holds items.");
+		job.failed := job.failed + 1;
+		return;
+	endif
+
+	if (STH_PackNew(job, OMEGACACHE_DEED_OBJTYPE))
+		DestroyItem(cache);
+	else
+		SetObjProperty(cache, "houseserial", house_serial);
+	endif
+endfunction
+
+function STH_PackCacheStore(byref job, house_serial)
+	var df := OpenOmegaCacheStore(house_serial);
+	if (!df)
+		return;
+	endif
+	var store_keys := df.Keys();
+	foreach store_key in store_keys
+		if (store_key[1, 3] != LEASE_PREFIX)
+			while (STH_PackCacheStack(job, df, store_key))
+				SleepMS(2);
+			endwhile
+		endif
+	endforeach
+	// What is left are the reservations of a craft that was running.
+	store_keys := df.Keys();
+	foreach store_key in store_keys
+		if (store_key[1, 3] == LEASE_PREFIX)
+			df.DeleteElement(store_key);
+		endif
+	endforeach
+endfunction
+
+// One stack from the store into escrow. Returns 1 when it worked, 0 when nothing is left or it failed.
+function STH_PackCacheStack(byref job, df, store_key)
+	var elem := df.FindElement(store_key);
+	if (!elem)
+		return 0;
+	endif
+	var objtype := CInt(elem.GetProp("objtype"));
+	var amount := CInt(elem.GetProp("qty"));
+	var desc_info := GetItemDescriptor(objtype);
+	if (!desc_info || amount < 1)
+		SysLog("Static house sign " + CStr(job.sign.serial) + ": " + amount + " of " + Hex(objtype) + " in its Omega Cache no longer exist as an item and were dropped.");
+		df.DeleteElement(store_key);
+		return 0;
+	endif
+
+	var stack_limit := CInt(desc_info.StackLimit);
+	if (stack_limit < 1 || stack_limit > 60000)
+		stack_limit := 60000;
+	endif
+	if (amount > stack_limit)
+		amount := stack_limit;
+	endif
+	var unit_weight := CDbl(elem.GetProp("weight"));
+	if (unit_weight > 0.0)
+		// Only divided when it is too heavy: for coins, that weigh next to nothing, the result is too big for a whole number.
+		if (amount * unit_weight > STH_PACK_MAX_WEIGHT - 1000)
+			amount := CInt((STH_PACK_MAX_WEIGHT - 1000) / unit_weight);
+			if (amount < 1)
+				amount := 1;
+			endif
+		endif
+	else
+		unit_weight := 0.0;
+	endif
+
+	var bag := STH_PackWithRoom(job, 1, CInt(amount * unit_weight) + 1);
+	if (!bag)
+		return 0;
+	endif
+
+	// Taken out and made in one step, as in the cache's own withdrawal.
+	var packed := 0;
+	set_critical(1);
+	elem := df.FindElement(store_key);
+	if (elem)
+		var snapshot := SnapshotCacheElement(elem);
+		var taken := DebitCacheElement(df, store_key, amount, 0);
+		if (taken > 0)
+			var newitem := RecreateItemFromProps(bag, snapshot, taken);
+			if (newitem)
+				packed := 1;
+			else
+				RestoreCacheElement(df, store_key, snapshot, taken);
+			endif
+		endif
+	endif
+	set_critical(0);
+	if (packed)
+		job.items := job.items + 1;
+	endif
+	return packed;
 endfunction
 
 // Takes every house mark off an item, so it is an ordinary one again.
@@ -554,10 +623,18 @@ function STH_ResetForSale(sign)
 	SetObjProperty(sign, "lastownername", GetObjProperty(sign, "ownername"));
 	SetObjProperty(sign, "lastownerserial", GetObjProperty(sign, "ownerserial"));
 
+	// 2026-12-24: the picture an owner chose goes with the owner
+	var first_picture := CInt(GetObjProperty(sign, "FirstPicture"));
+	if (first_picture)
+		sign.graphic := first_picture;
+		EraseObjProperty(sign, "FirstPicture");
+	endif
+
 	SetObjProperty(sign, "NewHouse", 1);
 	var gone := array{
 		"owneracct", "ownerserial", "ownername", "signname", "friendlist", "coowners", "banlist",
 		"perm_lockdown", "perm_secure", "perm_eject", "perm_ban", "perm_teleporter",
+		"perm_secview", "perm_secadd", "perm_secremove", "perm_recall", "perm_gateto", "perm_gatefrom",
 		"numhteles", "numomegacache", "maxnumomegacache", "barrelserial", "Vendors", "Emptying",
 		"EmptyingSince", "EmptyPackages", "#EmptyingBy", "nodecay"
 	};
@@ -681,48 +758,4 @@ function STH_NotifyOwner(sign, notice)
 		waiting.append(notice);
 		acct.SetProp("StaticHouseNotices", waiting);
 	endif
-endfunction
-
-///////////////////
-// Limits
-///////////////////
-
-// Works out the free lockdowns and secures from what really is fixed in place. They
-// were never used up before 2026-12-15. Furniture from a deed counts once, however
-// many pieces it has. Never below zero, so a house over its limit keeps what it has
-// but can't add more.
-function STH_RecountLimits(sign)
-	var locked := 0;
-	var secured := 0;
-	var counted_sets := dictionary;
-	var contents := STH_ListContents(sign);
-	foreach thing in contents
-		if (STH_BelongsElsewhere(sign, thing))
-			continue;
-		endif
-		if (GetObjProperty(thing, "secure"))
-			secured := secured + 1;
-		elseif (GetObjProperty(thing, "lockeddown"))
-			var set_parts := GetObjProperty(thing, "OtherItems");
-			if (set_parts)
-				if (!counted_sets.Exists(set_parts[1]))
-					counted_sets[set_parts[1]] := 1;
-					locked := locked + 1;
-				endif
-			else
-				locked := locked + 1;
-			endif
-		endif
-	endforeach
-
-	var free_lockdowns := CInt(GetObjProperty(sign, "MaxLockdowns")) - locked;
-	if (free_lockdowns < 0)
-		free_lockdowns := 0;
-	endif
-	var free_secures := CInt(GetObjProperty(sign, "MaxSecures")) - secured;
-	if (free_secures < 0)
-		free_secures := 0;
-	endif
-	SetObjProperty(sign, "RemainingLockdowns", free_lockdowns);
-	SetObjProperty(sign, "RemainingSecures", free_secures);
 endfunction

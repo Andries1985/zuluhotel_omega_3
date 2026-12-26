@@ -4,7 +4,6 @@ use os;
 use uo;
 use polsys;
 
-include "include/client";
 include ":mdgumps:yesNo";
 
 program CustomItemName (who, soulpen)

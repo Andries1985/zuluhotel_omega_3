@@ -35,6 +35,7 @@ use math;
 use polsys;
 use basic;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/client";
 include "include/attributes";
 include "include/constants/locations";
@@ -484,8 +485,7 @@ function OM_CleanName( kind, petname )
 	endif
 	var elem := OM_KindElem( kind );
 	if( elem )
-		var npccfg := ReadConfigFile( "::npcdesc" );
-		var tmpl := FindConfigElem( npccfg, GetConfigString(elem, "Template") );
+		var tmpl := NpcDescElem( GetConfigString(elem, "Template") );
 		if( tmpl and Lower(GetConfigString(tmpl, "Name")) == Lower(petname) )
 			return "";
 		endif

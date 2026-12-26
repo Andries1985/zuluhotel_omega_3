@@ -15,10 +15,11 @@ use os;
 use uo;
 use cfgfile;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/constants";
-include "include/mobileutil";
 include "include/managers";
 include ":spawnpoint:customnpc";
+include ":spawnpoint:nospawner";	// 2026-12-24
 include ":quests:questspawncheck";
 
 const MIN_CMD_LEVEL			:= 4;    //CMDLEVEL_ADMIN;
@@ -522,13 +523,23 @@ function IsValidTemplate( who, type, template )
 		endif
 	endif
 
+	// 2026-12-24: templates no spawner may use
+	if( type == "NPC" || type == "Custom NPC" )
+		if( SpawnerBarred( template ) )
+			SendSysMessage( who, "That template can't be used in a spawner." );
+			return 0;
+		endif
+	endif
+
 	var cfg;
 	var key;
 	case( type )
 	    "Custom NPC":
-		"NPC":		cfg := ReadConfigFile(CFGFILE_NPCS);
-				key := template;
-				break;
+		"NPC":		if( !NpcDescElem( template ) )
+					SendSysMessage( who, "Invalid template." );
+					return 0;
+				endif
+				return 1;
 
 		"Group":	cfg := ReadConfigFile( ":spawnpoint:groups" );
 				key := template;

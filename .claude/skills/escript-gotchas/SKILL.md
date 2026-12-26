@@ -37,6 +37,12 @@ Classic repeat offender: `var target := Target(character);` collides with `uo.em
 - Include paths are case-sensitive against the actual filename on disk even on Windows — `include "include/eventID"` fails with "Case mismatch" if the real file is `eventid.inc`.
 - No confirmed cycle protection — keep the include graph a strict DAG by hand.
 - Global vars declared in an include become global in the including script — don't reuse global var names across includes used together.
+- **The four include rules (user, 2026-12-23, new code only, old code is not moved for them):**
+  1. An include lives in the package it belongs to and is called as `:package:file`, never by a `../` path (all 91 were changed that day; the 9 left point at `pkg/mobiles/npcs`, which has no pkg.cfg and so no name). The name is the one in pkg.cfg, not the folder (`pkg/opt/moongates` is `:dirmoongates:`).
+  2. Including a file only defines things, it never runs anything (gotcha 25).
+  3. Settings come from a `Get...()` function, without `UnloadConfigFile` (that re-reads the file from disk on every call; `.unloadcfg` is for after an edit).
+  4. The second time code is needed, it moves to an include instead of being pasted. Already there: `:house:signcommon` (house signs), `ai/combat/close_*.inc` (CloseDistance), `ai/combat/soulwhispererfight`, `ai/main/vendortraining`, `ai/main/walkhome`, `:lifestones:lifestone`, `:keys:keyringgump`.
+- Include what the script itself uses. A constant that only arrived through some other include breaks when that include is tidied (`EVID_*` is in `include/eventid`).
 
 **4. `cfgfile.em` block lookups: a one-token block header keys as `""`, not the header word.**
 `Global\n{` (used by `regions/{fish,ore,wood,sand,clay}.cfg`) has no name after `Global`, so `FindConfigElem(cfg, "Global")` always fails — use `FindConfigElem(cfg, "")`. Only a two-line header like `Region Background\n{` keys as `"Background"`. Check for a bare single-word header before assuming the word itself is the key.
@@ -153,7 +159,7 @@ Why it matters: the usual "create it, `Sleep(n)`, destroy it" pattern has no cle
 - Rotate-script items (`Script :itemutils:rotate/rotate`) never get a deed — craft them direct (`ApplyMaterialProperties` + `CreateItemInBackpack`), no `MakeDeed`.
 - Before inventing Material/Skill/CoSkill numbers, grep POLMD's actual `pkg/skills/<skill>/config/<skill>.cfg` for the objtype — if it's not there, POLMD never made it craftable; don't invent a recipe.
 - Every deeded item needs a `pkg/items/deed/built/<name>.cfg` — `deed/use.src` hard-requires a non-blank `BuildCFG`.
-- `pkg/systems/crafting/previewart.cfg` (art bounds for centring gump item previews) covers every item graphic in the client art since 2026-12-11, so a new recipe or item needs no regen; re-run `python pythonscripts/_gen_craft_preview_art_cfg.py` once only when the client art changes. Never hand-edit the cfg. A graphic missing there still shows, just at a fixed top-left spot.
+- `pkg/systems/crafting/previewart.cfg` (art bounds for centring gump item previews) covers every item graphic in the client art since 2026-12-11, so a new recipe or item needs no regen; re-run `python pythonscripts/_gen_craft_preview_art_cfg.py` once only when the client art changes. Never hand-edit the cfg. Exception since 2026-12-24: a new add-on built from SEVERAL pieces needs one regen (it also writes `previewpieces.cfg`, the piece sizes); without it the preview shows only the first piece. A graphic missing there still shows, just at a fixed top-left spot.
 - `CoSkillid` only works via the Ingots/Cloth/Bones branch in `carpentry.src` — never the Logs branch, and never at all in `tinkering.src` (no second-resource mechanism exists there).
 
 ## Objtype relocation checklist (abbreviated)
@@ -193,3 +199,13 @@ Why it matters: the usual "create it, `Sleep(n)`, destroy it" pattern has no cle
 **42. Bracket every nested `?:`.** `a ? 1 : b ? 2 : 3` is read as `( a ? 1 : b ) ? 2 : 3`, the other way round from C, with no warning. Write `a ? 1 : ( b ? 2 : 3 )` (area spawner window, 2026-12-23).
 
 **43. `GetWorldHeight` gives the LOWEST place to stand on a tile, and `GetStandingHeight( x, y, z )` the lowest one at or above z, however far above.** Something placed that way can land under a building, in a sealed slit beside a cave wall or on top of a cliff. When placing monsters, also check that several neighbouring tiles can be stood on within a step (`AreaSpawnerSpotHasRoom`, `:areaspawner:include/areaspawner`, 2026-12-23).
+
+**44. `Run_Script` and `Start_Script` hand an array over as ONE parameter.** `Run_Script( ":cooking:cooking", { who, food } )` gives a `program cooking( character, food )` the whole array in `character` and nothing in `food`; here that looped without end and ate 12 GB (2026-12-24). A program that is also started by a double-click needs an unpack at its top: `if( TypeOf( character ) == "Array" )`, take `[2]` first, then `[1]`.
+
+**45. A number plus a missing cfg value is an error since the September core, and the sum is lost.** `x + GetConfigInt( cfg, "Xmod3" )` with no `Xmod3` line gives an error, not `x`; it stopped every ritual (2026-12-24). Wrap optional numbers: `CInt( GetConfigInt( ... ) )`.
+
+**46. `Damage` of a Weapon must be dice.** `Damage 1` stops the item from being created; write `1d1`. And a weapon hit script calls `RecalcDmg( attacker, defender, weapon, armor, basedamage )`: with the armour left out it compiles and every hit does 0 (Silver Bow, 2026-12-24). Copy `:combat:mainhit`.
+
+**47. A blacksmith recipe with a second material** (`Material2 n`, `Material2Type Bone` + `Material2Objtype 0xf7e`, or `Material2Type Hide`) gets the undead ward only in the category "Bone Armor". The categories "Weapons - Elven" and "Armor - Elven" need a Soulforge. The recipe key is the item TYPE, never its picture (Tekagi 0x3043b, throwing weapons 0x7660-0x7668). A new category sorts itself, and in Carpentry and Tinkering it must read "Material: Name", or the material list disappears for that whole craft (2026-12-24).
+
+**48. Read an NPC's template with `NpcDescElem( who.npctemplate )` (`include "include/npcdesc"`), never `ReadConfigFile( "::npcdesc" )[...]`.** A package can have its own npcdesc.cfg (townlife has); its NPCs go by `:package:name`, which is neither in the main file nor in `":*:npcdesc"` (that list drops the `:package:` part). For a list of every template: `NpcDescNames()` from `include/npcdescnames` (needs polsys and file, so only staff tools include it) (2026-12-25).

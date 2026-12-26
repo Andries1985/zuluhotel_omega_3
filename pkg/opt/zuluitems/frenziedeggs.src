@@ -2,7 +2,6 @@
 
 use uo;
 
-include "include/client";
 include "include/random";
 include "include/areas";
 

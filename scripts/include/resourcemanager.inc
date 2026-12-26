@@ -14,7 +14,7 @@ use math;
 include "include/omegacache_utils";
 include "include/racepowers";	// 2026-12-17: RaceFreeCraft
 //include ":omegacache:omegacache";
-include "../pkg/opt/omegacache/omegacache";
+include ":omegacache:omegacache";
 
 // ============================================================
 // Constants

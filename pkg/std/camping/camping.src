@@ -16,7 +16,6 @@ use os;
 
 include "include/client";
 include "include/objtype";
-include "include/skillpoints";
 include "include/classes";
 
 // fixme: (??) make the fire a light source

@@ -1,6 +1,7 @@
 use uo;
 use os;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/attributes";
 include "include/classes";
 include ":versebook:include/versefunctions";
@@ -195,9 +196,8 @@ function BondToAnimal(who, animal)
 		return 0;
 	endif
 	
-	var conf := ReadConfigFile( ":*:npcdesc" );
 	var elem;
-	elem := FindConfigElem( conf , animal.npctemplate );
+	elem := NpcDescElem( animal.npctemplate );
 	if( !elem )
 		return 0;
 	endif

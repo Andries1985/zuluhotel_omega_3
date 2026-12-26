@@ -6,12 +6,10 @@ use cfgfile;
 const HALT_THRESHOLD := 5;
 
 include "include/myutil";
-include "../pkg/mobiles/npcs/include/NPCBackpacks";
 include "include/attributes";
 
 include "include/eventid";
 include "include/randname";
-include "include/npcutil";
 include "include/objtype";
 include "ai/main/mainloopcrier";
 include "ai/combat/fight";
@@ -19,6 +17,7 @@ include "ai/combat/defaultcombatevent";
 include "ai/main/sleepmode";
 include "ai/setup/criersetup";
 include "ai/setup/modsetup";
+include "ai/combat/close_run_nodelay";
 
 program TownCrier()
 
@@ -42,19 +41,6 @@ program TownCrier()
     	main_AI_loop();
 
 endprogram
-
-function CloseDistance( opponent )
-
-    case (Distance( me, opponent ))
-        1:
-        0:
-            return 1;
-        default:
-            RunToward( opponent );
-            return 0;
-    endcase
-
-endfunction
 
 function walkhome()
 

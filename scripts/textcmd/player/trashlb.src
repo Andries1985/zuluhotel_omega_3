@@ -53,20 +53,7 @@ function FillInArrays()
     var player;
 
     // Counter.
-    var i := 0, j := 0, online := 0, locationscount := 5 ,rowcount :=80, pagecount :=2, playercount :=0, temp;
-
-    for (i := 1; i <= numplayer; i := i + 1)
-        for (j := 1; j <= numplayer; j := j + 1)
-            if(trash[j] < trash[i])
-                temp := trash[i];
-                trash[i] := trash[j];
-                trash[j] := temp;
-                temp := players[i];
-                players[i] := players[j];
-                players[j] := temp;
-            endif
-        endfor 
-    endfor
+    var i := 0, online := 0, locationscount := 5 ,rowcount :=80, pagecount :=2, playercount :=0;
 
     layout.append("page 1");
 
@@ -119,7 +106,7 @@ function GetTrashLeaderboard()
 	// 2026-09-23: the board is built once and kept in a global property for ten minutes; it
 	// used to walk every account twice (five slots each, 5 ms per slot) on every press.
 	var cached := GetGlobalProperty("TrashLeaderboardCache");
-	if( cached.built )
+	if( cached.built and cached.sorted )	// 2026-12-24: a list saved before sorting moved here is rebuilt
 		if( cached.built + TRASHLB_CACHE_SECONDS > ReadGameClock() )
 			return cached;
 		endif
@@ -145,7 +132,24 @@ function GetTrashLeaderboard()
 		SleepMS(5);
 	endforeach
 
+	// 2026-12-24: sorted once here, with pauses, instead of at every use
+	var si, sj, temp;
+	for( si := 1; si <= len(players); si := si + 1 )
+		for( sj := 1; sj <= len(players); sj := sj + 1 )
+			if( trash[sj] < trash[si] )
+				temp := trash[si];
+				trash[si] := trash[sj];
+				trash[sj] := temp;
+				temp := players[si];
+				players[si] := players[sj];
+				players[sj] := temp;
+			endif
+		endfor
+		SleepMS(2);
+	endfor
+
 	var board := struct;
+	board.+sorted := 1;
 	board.+built := ReadGameClock();
 	board.+players := players;
 	board.+trash := trash;

@@ -4,18 +4,12 @@ use util;
 use cfgfile;
 use attributes;
 
-include "util/repair";
 include "include/client";
-include ":mdgumps:yesNo";
 include "include/random";
 include "include/objtype";
-include "include/classes";
 include "include/itemutil";
-include "include/autoloop";
-include "include/utility";
-include ":karmafame:karmafame";
+include "include/harvesttiles";
 include "include/attributes";
-include "include/difficulty";
 include "include/resourcemanager";
 include ":fishing:fishsteaks";
 
@@ -37,55 +31,25 @@ program use_blade( user )
 			return;
 		endif
 	endif
-	if( use_on.objtype == UOBJ_CORPSE )
+	// 2026-12-24: use_on.objtype is the picture number the client sends; 85 of the 98 fish have another picture than
+	// the old ones IsFish knows, so ask the item itself
+	var is_fish := 0;
+	if( use_on.item )
+		is_fish := IsFish( use_on.item.objtype );
+	endif
+	if( use_on.item.objtype == UOBJ_CORPSE )	// 2026-12-24: the item itself has to be a corpse
 		Carve_Corpse(user, use_on.item);
 
-	elseif( IsFish(use_on.objtype ) )
+	elseif( is_fish )
 		CarveFish(user,use_on.item);
 
-	elseif( IsTree(use_on.objtype ) )
+	elseif( IsRealTree( use_on ) )	// 2026-12-24: looked up on the map, at any height
 		CarveTree(user,use_on);
 
 /*
 	elseif (use_on.mobile && IsThief(user) && blade.graphic == 3921)
 		return Start_Script(":combat:hitscript/balanceddagger", {user, use_on.mobile, blade});
 */
-	elseif(!use_on.objtype)
-		var found := 0;
-			foreach item in ListStaticsAtLocation( use_on.x, use_on.y, use_on.z+1, 0, user.realm )
-				if(IsTree( item.objtype ))
-					use_on := item;
-					found := 1;
-				endif
-			endforeach
-			if(!found)
-				foreach item in ListStaticsAtLocation( use_on.x, use_on.y, use_on.z-1, 0, user.realm )
-					if(IsTree( item.objtype ))
-						use_on := item;
-						found := 1;
-					endif
-				endforeach
-			endif
-			if(!found)
-				foreach item in ListStaticsAtLocation( use_on.x, use_on.y, use_on.z-2, 0, user.realm )
-					if(IsTree( item.objtype ))
-						use_on := item;
-						found := 1;
-					endif
-				endforeach
-			endif
-			if(!found)
-				foreach item in ListStaticsAtLocation( use_on.x, use_on.y, use_on.z+2, 0, user.realm )
-					if(IsTree( item.objtype ))
-						use_on := item;
-						found := 1;
-					endif
-				endforeach
-			endif
-
-			if(found)
-				CarveTree(user,use_on);
-			endif
 	else
 		SendSysmessage( user , "You don't know how to use those items together." );
 	endif

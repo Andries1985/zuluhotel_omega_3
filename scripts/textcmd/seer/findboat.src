@@ -19,16 +19,20 @@ program textcmd_WhereBoat( mobile )
                 return 0;
         endif
         
-        var boat_serial := GetObjProperty( targ, "BoatOwned" );
+	// 2026-12-24: was "BoatOwned", which nothing writes any more
+        var boat_serial := GetObjProperty( targ, "HasBoat" );
         if( !boat_serial )
                 SendSysMessage( mobile, targ.name+" has no boat." );
                 return 0;
 	endif
  
-	var boat;
-	var boatser := GetObjProperty( targ , "BoatOwned" );
-	boat := SystemFindObjectBySerial( boatser );
-	SendSysmessage( mobile , "You boat is at : "+boat.x+", "+boat.y+", "+boat.z );	
+	var boat := SystemFindObjectBySerial( boat_serial );
+	if( !boat )
+		EraseObjProperty( targ, "HasBoat" );
+		SendSysMessage( mobile, targ.name+" has no boat." );
+		return 0;
+	endif
+	SendSysmessage( mobile , targ.name+"'s boat is at: "+boat.x+", "+boat.y+", "+boat.z+", "+boat.realm+"." );
  
 	return 1;
 endprogram

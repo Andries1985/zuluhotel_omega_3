@@ -3,7 +3,6 @@ use uo;
 use os;
 
 include "include/client";
-include "include/myutil";
 
 program textcmd_undressme(me)
 

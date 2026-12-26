@@ -17,6 +17,8 @@ const SPELL_EFFECT_ID		:= FX_SPELL_DISPEL;
 const SPELL_EFFECT_SPEED	:= SPEED_SPELL_DISPEL;
 const SPELL_EFFECT_LOOP		:= LOOP_SPELL_DISPEL;
 
+var totem_other := 0;	// 2026-12-24: a totem's other ingredient, used up only once the potion is spent
+
 program use_product (me, what)
 
 	if( !ReserveItem(what) )
@@ -88,11 +90,13 @@ function DoEffect( me , item , what )
 		if( !CheckSkill( me , SKILLID_ALCHEMY , item.skillcheck , item.skillcheck * 5 ) )
 			if( GetObjProperty( me , CLASSEID_MAGE ) )
 				if( !CheckSkill( me , SKILLID_ALCHEMY , item.skillcheck , item.skillcheck * 5 ) )
+					UseTotemOther();	// 2026-12-24
 					DoBadThingTo(me,Random(cint(item.skillcheck/5)));
 					SubtractAmount(what, 1);
 					return;
 				endif
 			else
+				UseTotemOther();	// 2026-12-24
 				DoBadThingTo(me,Random(cint(item.skillcheck/5)));
 				SubtractAmount(what, 1);
 				return;
@@ -380,8 +384,6 @@ function MakeTotem( me , what )
 		SendSysMessage(me, "You need to be at least level 4 mage to do that.");
 		return 0;
 	endif
-	SubtractAmount(what, 1);
-	
 	set_critical(1);
 	detach();
 	var parms := struct;
@@ -395,6 +397,10 @@ function MakeTotem( me , what )
 			return;
 		endif
 	endif
+
+	// 2026-12-24: the ingredients are used up only once the totem exists
+	SubtractAmount(what, 1);
+	UseTotemOther();
 
 	SetObjProperty( thecritter , "master" , me.serial );
 	SetObjProperty( thecritter , "script" , thecritter.script );
@@ -416,6 +422,15 @@ function MakeTotem( me , what )
 	endif
 	
 	set_critical(0);
+
+endfunction
+
+
+function UseTotemOther()
+
+	if( totem_other )
+		SubtractAmount( totem_other, 1 );
+	endif
 
 endfunction
 
@@ -451,7 +466,7 @@ function NukeTotemIngredient(me,item)
 			otherthing := FindItemType(otheritem);
 			if (otherthing.itemtype == findtype)
 				thingfound := 1;
-				SubtractAmount(otheritem, 1);
+				totem_other := otheritem;	// 2026-12-24: used up later (UseTotemOther)
 				return 1;
 			endif
 		endif
@@ -552,6 +567,13 @@ function DoRess( me , what)
 						endif
 					endwhile
 
+					// 2026-12-24: ten seconds have passed: the corpse may be gone or left behind
+					if( !patient || Distance( me , patient ) > 2 )
+						SendSysMessage( me , "The corpse is no longer here.", FONT_NORMAL, 4372 );
+						EraseObjProperty(patient, "#Ressing");
+						return;
+					endif
+
 					var npc := CreateNPCFromTemplate(GetObjProperty(patient, "npctemplate"), patient.x, patient.y, patient.z, 0, patient.realm);
 					if(npc)
 						var color := getobjproperty(patient,"color");
@@ -569,6 +591,11 @@ function DoRess( me , what)
 							setobjproperty(npc,"color", color);
 						endif
 						SendSysMessage( me , "You resurrected "+npc.name+"!", FONT_NORMAL, 3871 );
+					else
+						// 2026-12-24: the potion is kept when the pet can't be made
+						SendSysMessage( me , "The creature could not be revived.", FONT_NORMAL, 4372 );
+						EraseObjProperty(patient, "#Ressing");
+						return;
 					endif
 				endif
 			endif

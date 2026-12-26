@@ -2,7 +2,6 @@
 use os;
 use uo;
 
-include "include/random";
 include "include/client";
 include ":adminpanel:include/panelpick";
 include ":adminpanel:include/adminactions";

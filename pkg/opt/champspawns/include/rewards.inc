@@ -1,6 +1,7 @@
 include "include/client";
 // 2026-10-29: :Events:bag only served the dead reward code; reward bags need random + the bank storage area (ZH2.5 1.1.5 port)
 include "include/random";
+include "include/randomhue";
 include ":containers:storageAreas";
 include "include/constants/locations";	// 2026-10-29: the bag is built at DEFAULT_LOCATION_ITEM_CREATION
 
@@ -9,6 +10,7 @@ function RainDownMoney(corpse)
   var i;
   // 2026-09-23: 137-685 a pile over 441 tiles keeps the total near the old 121-tile
   // 500-2499 (about 180,000 gold a champion); see the GetMapInfo fix below.
+  // 2026-12-24: 34-170 a pile, a quarter of that: about 45,000 gold a champion
   for (i := -10; i <= 10 ; i := i + 1)
     var j;
     for (j := -10; j <= 10; j := j + 1)
@@ -23,13 +25,13 @@ function RainDownMoney(corpse)
 		endforeach
 		if(!blocked)
 			if(CheckLosBetween( corpse.x+i, corpse.y+j, corpse.z, corpse.x, corpse.y, corpse.z+5, corpse.realm) && CheckLosAt( corpse, corpse.x+i, corpse.y+j, corpse.z+5 ) )
-				CreateItemAtLocation( corpse.x+i, corpse.y+j, corpse.z, "goldcoin", RandomInt(549)+137, corpse.realm);
+				CreateItemAtLocation( corpse.x+i, corpse.y+j, corpse.z, "goldcoin", RandomInt(137)+34, corpse.realm);
 				PlayStationaryEffect( corpse.x+i, corpse.y+j, corpse.z, 0x36b0, 7, 0, 1, corpse.realm);
 			else
-				CreateItemAtLocation( corpse.x, corpse.y, corpse.z, "goldcoin", RandomInt(549)+137, corpse.realm);
+				CreateItemAtLocation( corpse.x, corpse.y, corpse.z, "goldcoin", RandomInt(137)+34, corpse.realm);
 			endif
 		else
-			CreateItemAtLocation( corpse.x+i, corpse.y+j, corpse.z+6, "goldcoin", RandomInt(549)+137, corpse.realm);
+			CreateItemAtLocation( corpse.x+i, corpse.y+j, corpse.z+6, "goldcoin", RandomInt(137)+34, corpse.realm);
 			PlayStationaryEffect( corpse.x+i, corpse.y+j, corpse.z+6, 0x36b0, 7, 0, 1, corpse.realm);
 		endif
         sleepms(50);
@@ -126,7 +128,7 @@ function GiveChampionBag(who, kills)
 		return 0;
 	endif
 	bag.name := "A Champion Reward Bag";
-	bag.color := RandomInt(3000);
+	bag.color := RandomHue(); // 2026-12-24
 
 	var missing := 0;
 	missing := missing + AddChampionReward(bag, "PowerTome", tomes);

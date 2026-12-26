@@ -28,6 +28,7 @@ include "include/classes";
 include "include/objtype";
 include "include/utility";
 include "include/itemutil";
+include "include/harvesttiles";
 include "include/random";
 include "include/autoloop";
 
@@ -74,6 +75,9 @@ program use_picktool( character , tool )
 		return;
 	endif
 
+	// 2026-12-24: the cave floor is looked up on the map
+	var cave_floor := RealCaveFloor( use_on );
+
   Autoloop_init ( character );
 
   while (Autoloop_more() && NOT character.dead)
@@ -85,7 +89,7 @@ program use_picktool( character , tool )
 		SendSysMessage( character , "You start mining..." );
 		result := DigForClay( character , use_on , info );
 		
-	elseif( IsMinable( info.landtile , use_on.objtype ) )
+	elseif( IsMinable( info.landtile , cave_floor ) )
 		SendSysMessage( character , "You start mining..." );
 		result := MineForOre( character , use_on , info , tool );
 		

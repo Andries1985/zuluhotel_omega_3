@@ -3,7 +3,6 @@ use os;
 
 include "include/objtype";
 include "include/client";
-include "include/classes";
 include "include/difficulty";
 include "include/omegacache_utils";
 include "include/resourcemanager";

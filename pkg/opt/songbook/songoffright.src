@@ -1,13 +1,11 @@
 use uo;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/spelldata";
 include "include/client";
 include "include/objtype";
 include "include/skillpoints";
 include "include/bard";
-include "include/eventid";
-include "include/checkcity";
-include "include/dotempmods";
 include "include/npcdifficulty";	// 2026-12-14: GetNpcDifficultyOverride, as Peacemaking
 
 const SPELL_EFFECT_TYPE_MOVING 	:= MOVING_SPELL_PARALYZE;
@@ -27,7 +25,6 @@ program cast_songoffright( parms )
 	*/
 
 	var singinghp := GetHp( player );
-	var configfile := ReadConfigFile("::npcdesc");
 	var circle := GetCircle( SPELLID_SONG_OF_FRIGHT  );
 	var instrument := GetSongInstrument( player, npc_cast );  // 2026-10-25: NPCs need no instrument (ZH2.5 1.1.5 port)
 	var sfx_success;
@@ -139,7 +136,7 @@ program cast_songoffright( parms )
 				if (!cast_near.isa(POLCLASS_NPC))
 					continue;
 				endif
-				var elem := FindConfigElem( configfile, cast_near.npctemplate );
+				var elem := NpcDescElem( cast_near.npctemplate );
 				if((cast_near.script != ":songbook:frightai") && (elem.Privs != "invul"))
 					// 2026-12-14: lesser bosses and paragons ("never flees", 3.1.9) are not frightened either
 					var fright_ok := 1;

@@ -4,7 +4,6 @@ use uo;
 use os;
 use guilds;
 
-include "housefriends";
 include "include/objtype";
 include ":house:multihouse_settings";
 include ":house:transferconsent";
@@ -21,6 +20,7 @@ include ":statichousing:include/staticHousing";
 // lookup, for MigrateCustomHouseLockIds/ReKeyCustomHouseDoors below.
 include ":keys:key";
 include ":containers:storageAreas";
+include ":customhousing:housedeed";
 
 Const HOUSE_LOCKDOWN_ITEM	:= 1;
 Const HOUSE_RELEASE_ITEM		:= 2;
@@ -223,6 +223,7 @@ function DemolishAbandonedCustomHouse (sign)
 		UnregisterAccountHouseSign (sign, demolished_acct);
 	endif
 	UnregisterCustomHouseSign (sign);
+	CustomHouse_DestroyDeed (sign); // 2026-12-24
 	var sign_serial := sign.serial; // 2026-12-17: for the log line; the sign is one of the parts removed below
 
 	if (owner)
@@ -738,6 +739,13 @@ function ChangeOwner (who, sign)
 	endif
 	if ((newowner.cmdlevel == 0) and !sign.IsOwner (newowner) and !IsAccountUnderHouseCap (newowner.acctname))
 		SendSysMessage (who, "That person already owns the maximum number of houses allowed on their account!");
+		return;
+	endif
+
+	// 2026-12-24: the deed goes to the new owner's bank first; without it the old owner could take the house back.
+	if (!CustomHouse_MoveDeed (sign, SystemFindObjectBySerial (ResolveCustomHouseSerial (sign)), newowner))
+		SendSysMessage (who, "The house can't be transferred: its deed doesn't fit in the bank box of the new owner.", color := 33);
+		SendSysMessage (newowner, "Make room in your bank box for the deed of the house first.", color := 33);
 		return;
 	endif
 

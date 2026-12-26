@@ -7,7 +7,7 @@ use uo;
 use os;
 
 include "include/sysevent";
-include "../pkg/opt/rituals/include/rituals";
+include ":rituals:rituals";
 
 program ritual_captor( captor )
  

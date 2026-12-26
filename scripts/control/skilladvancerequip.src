@@ -68,7 +68,10 @@ program equip( who, it )
 	FixProt(who, it);	
 
 	if( it.objtype == 0x86ef or it.objtype == 0x86df or (GetObjProperty( it , "noloot" ) and !who.npctemplate) )
-		Start_Script( ":shilitems:itemdestroyer" , it );
+		// 2026-12-24: staff only get the refusal, so an item they are testing is not lost
+		if( !who.cmdlevel )
+			Start_Script( ":shilitems:itemdestroyer" , it );
+		endif
 		return 0;
 	endif
 	
@@ -84,7 +87,9 @@ program equip( who, it )
 		return 1;
 	endif
 	
-	if( !who.cmdlevel )
+	// 2026-12-23: players only. A boss with a class CProp (IsMage) lost its shield at every restart: this script runs
+	// again for all worn gear when the world loads.
+	if( !who.cmdlevel and !who.npctemplate )
 		if( IsProhibitedByClasse( who , it ) )
 			SendSysMessage( who , "Your class prevents you from equipping items such as this." );
 			if( GetObjProperty(it,"skilladv") or GetObjProperty(it,"skilladv")==0 )

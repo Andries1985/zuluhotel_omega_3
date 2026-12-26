@@ -5,8 +5,6 @@ use os;
 
 
 include "include/client";
-include "include/irc";
-include ":staff:include/staff";
 
 program chat(who, text)
 
@@ -16,7 +14,8 @@ program chat(who, text)
 		return;
 	endif
 
-	if(GetGlobalProperty("ChatClosed"))
+	// 2026-12-24: the flag holds the time chat reopens
+	if( CInt( GetGlobalProperty( "ChatClosed" ) ) > ReadGameClock() )
 		SendSysMessage( who, "Chat is currently offline, welcome back later.");
 		return;
 	endif

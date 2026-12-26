@@ -2,7 +2,6 @@ use uo;
 use os;
 use cfgfile;
 
-include "../pkg/utils/itemutils/include/itemdesc";
 
 program Install()
 

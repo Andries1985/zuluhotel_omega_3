@@ -5,7 +5,9 @@ use npc;
 include "include/attributes";
 include "include/client";
 include "include/random";
+include "include/randomhue";	// 2026-12-24: RandomHue, no black and no dotted colours
 include "include/constants/locations";
+include "include/townsuits";	// 2026-12-25: TS_Wear, the job suits of config/townsuits.cfg
 include "include/racebody";	// 2026-12-19: RB_HairItems, RB_BeardItems
 
 const CID_ELF_MALE := 0x025d;
@@ -19,6 +21,16 @@ program Dress (parms)
 
 	var me := parms[1];
 	var text := lower(parms[2]);
+
+	// 2026-12-25: townsfolk from before the job suits change into one and keep their hair (TFR_CheckSuit starts this at
+	// every start of their AI). The wait is for a new one, whose own dressing may still be running.
+	if (text == "suit")
+		Sleep(5);
+		if (me && !GetObjProperty(me, "TownSuit"))
+			TS_Wear(me);
+		endif
+		return;
+	endif
 
 	var beard := GetEquipmentByLayer( me, LAYER_BEARD );
 	DestroyItem( beard );
@@ -38,6 +50,11 @@ program Dress (parms)
 
 	PlaceHair(me, gender);
 
+	// 2026-12-25: townsfolk with a job in config/townsuits.cfg wear a suit of that job, whatever style was asked for
+	if (TS_Wear(me))
+		return;
+	endif
+
 	// 2026-12-19: a gargoyle body cannot show human clothes; every style gets its gargish outfit instead
 	if (raceProfile(me) == "gargoyle")
 		DressGargoyle(me, gender, text);
@@ -47,7 +64,7 @@ program Dress (parms)
 	if (text=="poor")
 		DressPoor(me,gender);
 		return;
-	elseif (text=="rich")
+	elseif (text=="rich" or text=="banker")	// 2026-12-25: "banker" was for gargoyles only
 		DressRich(me,gender);
 		return;
 	elseif (text=="playermerchant")
@@ -64,6 +81,10 @@ program Dress (parms)
 		return;
 	elseif (text=="healer")
 		DressHealer(me);
+		return;
+		return;
+	elseif (text=="hireling")
+		DressHireling(me);
 		return;
 	endif
 
@@ -135,7 +156,7 @@ endfunction
 function MakeHairColor()
 
 	//return Random(46)+1102;
-	return Random(3000);
+	return RandomHue();	// 2026-12-24: was Random(3000)
 
 endfunction
 
@@ -148,7 +169,7 @@ function MakeClothColor();
 	//3:	return Random(47)+701;//yellow
 	//endcase
 
-	return Random(3000);
+	return RandomHue();	// 2026-12-24: was Random(3000)
 endfunction
 
 function DressPoor(me,gender)
@@ -304,7 +325,7 @@ endfunction
 
 function DressPlayerMerchant(me,gender)
 	gender := gender;
-	CreateAndEquip(me,0x1F03,Random(3000));
+	CreateAndEquip(me,0x1F03,RandomHue());	// 2026-12-24: was Random(3000)
 endfunction
 
 function DressWar(me,gender)
@@ -696,6 +717,15 @@ function DressHealer(me)
 		2:	item := 0x0e8a;	// quarterstaff
 	endcase
 	CreateAndEquip(me,item,0);
+
+endfunction
+
+// 2026-12-24: a Warrior for Hire starts in plain, undyed clothes and without a weapon; its master equips it
+function DressHireling(me)
+
+	CreateAndEquip(me,0x1517,0);	// shirt
+	CreateAndEquip(me,0x1539,0);	// long pants
+	CreateAndEquip(me,0x170B,0);	// leather boots
 
 endfunction
 

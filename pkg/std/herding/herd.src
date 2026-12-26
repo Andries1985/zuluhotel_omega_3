@@ -3,6 +3,7 @@ use uo;
 use cfgfile;
 use attributes;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/attributes";
 include "include/client";
 include "include/difficulty";
@@ -24,8 +25,7 @@ endif
   endif
   SetObjProperty( who , "#lastherd" , ReadGameClock() );	
 
-  var conf := ReadConfigFile(":*:npcdesc");
-	var elem := FindConfigElem(conf, npc.npctemplate);
+	var elem := NpcDescElem( npc.npctemplate );
 	if( !elem )
 		SendSysMessage(who, "You can't herd that!");
 		return;
@@ -61,6 +61,11 @@ endif
       if(npc.name)
         SendSysMessage(who, npc.name +" can't see that location!");
       endif
+      return;
+    endif
+    // 2026-12-24: checked again, someone else may have started herding it while the location was chosen
+    if (npc.script == ":herding:herdedai")
+      SendSysMessage(who, "That is already being herded.");
       return;
     endif
     SetObjProperty(npc, "locationx", location.x);

@@ -5,7 +5,6 @@ use uo;
 
 include ":mdgumps:gumps";
 include ":mdgumps:gumps_ex";
-include ":mdgumps:requestGump";
 include ":champspawns:settings";
 include ":champspawns:altar";
 

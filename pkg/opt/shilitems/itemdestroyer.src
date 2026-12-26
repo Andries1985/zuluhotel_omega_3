@@ -1,0 +1,24 @@
+// 2026-12-24: removes an item the equip script refused because no player may own it (staff robes, monster-only gear).
+// Started by scripts/control/skilladvancerequip.src, which had always called it, but the script was missing.
+
+use uo;
+use os;
+
+program itemdestroyer( item )
+
+	// the refused item is still on its way back to the backpack
+	var tries := 0;
+	while( tries < 10 )
+		SleepMS( 500 );
+		if( !item )
+			return 0;
+		endif
+		if( DestroyItem( item ) )
+			return 1;
+		endif
+		tries := tries + 1;
+	endwhile
+
+	return 0;
+
+endprogram

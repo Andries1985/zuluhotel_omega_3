@@ -9,6 +9,7 @@ include "include/client";
 include ":karmafame:karmafame";
 include ":areaspawner:areaspawner";
 include "include/dotempmods";
+include "include/onlinetime";	// 2026-12-23: StartOnlineTime
 //include "util/bank";
 include "include/constants/locations";
 include ":adminpanel:include/adminpanel";
@@ -29,6 +30,7 @@ program logon( who )
 	acc.setprop("IP", who.ip);
 	RecordAccountLoginIP(acc, who.ip);
 	SetObjProperty(who, "#logontime", ReadGameClock() );
+	StartOnlineTime( who );
 	var hunger := GetObjProperty( who, "hunger" );
 
 	// 2026-09-14: ceiling raised from 9 to 15 along with the rest of the

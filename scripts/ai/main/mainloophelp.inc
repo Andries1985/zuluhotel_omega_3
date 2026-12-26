@@ -1,3 +1,4 @@
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "ai/main/npcinfo";
 include "include/npcboosts";
 
@@ -6,7 +7,6 @@ function main_AI_loop(next_wander := 0)
     var ev;
     var wanders := 60;
 
-	var configfile := ReadConfigFile("::npcdesc");
 
     EnableMainEvents();
 
@@ -47,7 +47,7 @@ function main_AI_loop(next_wander := 0)
             case (ev.type)
 		SYSEVENT_ENTEREDAREA:
 			if ( (ev.source.npctemplate) and (ev.source.script != "tamed") && !GetObjProperty(ev.source, "NPCAttack") && ev.source.npctemplate != "warriorforhire" )
-                		if (!configfile[ev.source.npctemplate].guardignore)
+                		if (!NpcDescElem( ev.source.npctemplate ).guardignore)
 					say("Ah ha! " + ev.source.name);
                         		fight(ev.source);
                 		endif

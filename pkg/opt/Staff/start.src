@@ -1,0 +1,10 @@
+// 2026-12-24: at every server start the staff logs move to a dated backup, so the live files stay small.
+
+use os;
+
+program staff_start()
+
+	Run_Script_To_Completion( ":staff:logbackup" );	// done before the first login
+	return 1;
+
+endprogram

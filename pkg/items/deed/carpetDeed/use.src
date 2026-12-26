@@ -1,7 +1,7 @@
 use uo;
 use os;
 
-include "../pkg/items/deed/include/carpet";
+include ":deed:carpet";
 include ":mdgumps:gumps";
 include "include/housing";
 

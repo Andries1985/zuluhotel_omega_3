@@ -36,11 +36,20 @@ program VanityShop(who)
 	endif
 
 	LoadCategories();
-	GetConfigItems(":*:itemdesc");
+	// 2026-12-24: the list is built once and kept until .unloadcfg or a restart ("#" properties are not saved)
+	var cached := GetGlobalProperty("#VanityShopList");
+	if (cached)
+		vanitystuff := cached;
+	else
+		GetConfigItems(":*:itemdesc");
+	endif
 	var stuff_idx;
 	for (stuff_idx := 1; stuff_idx <= vanitystuff.size(); stuff_idx := stuff_idx + 1)
 		vanitystuff[stuff_idx].CatIdx := CategoryIndex(vanitystuff[stuff_idx].Category);
 	endfor
+	if (!cached)
+		SetGlobalProperty("#VanityShopList", vanitystuff);
+	endif
 
 	var cat_idx := 0;
 	while (who)

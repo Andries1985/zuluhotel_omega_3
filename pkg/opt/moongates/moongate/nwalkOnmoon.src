@@ -6,6 +6,7 @@
 use uo;
 use polsys;
 include "include/classes";
+include ":dirmoongates:justteleported";
 
 
 program walkOnScript( mobile, tile )
@@ -64,15 +65,3 @@ program walkOnScript( mobile, tile )
 
 	return 1;
 endprogram
-
-function JustTeleported( mobile )
-
-	var tele_time := CInt( GetObjProperty( mobile, "#Teleported" ));
-	if( tele_time > ReadMillisecondClock()-800 )
-		// Mobile just teleported. Too soon to teleport again.
-		return 1;
-	else
-		// Safe to teleport the mobile
-		return 0;
-	endif
-endfunction

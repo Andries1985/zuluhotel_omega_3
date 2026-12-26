@@ -80,10 +80,8 @@ program dispel ( parms, spell_id )
 			magery := magery * 2;
 		endif
 		
-		if( GetObjProperty( caster, CLASSEID_MAGE ) )
-			magery := Cint( magery * ClasseBonus( caster, CLASSEID_MAGE ) );
-
-		elseif( GetObjProperty( caster, CLASSEID_PALADIN ) )
+		// 2026-12-24: a Mage's class bonus is already in ModifyWithMagicEfficiency; it counted twice here and no summon could resist
+		if( GetObjProperty( caster, CLASSEID_PALADIN ) )
 			magery := Cint( magery * ClasseBonus( caster, CLASSEID_PALADIN ) );
 
 		endif
@@ -113,10 +111,8 @@ program dispel ( parms, spell_id )
 			magery := magery * 2;
 		endif
 		
-		if( GetObjProperty( caster, CLASSEID_MAGE ) )
-			magery := Cint( magery * ClasseBonus( caster, CLASSEID_MAGE ) );
-
-		elseif( GetObjProperty( caster, CLASSEID_PALADIN ) )
+		// 2026-12-24: a Mage's class bonus is already in ModifyWithMagicEfficiency; it counted twice here and no summon could resist
+		if( GetObjProperty( caster, CLASSEID_PALADIN ) )
 			magery := Cint( magery * ClasseBonus( caster, CLASSEID_PALADIN ) );
 
 		endif

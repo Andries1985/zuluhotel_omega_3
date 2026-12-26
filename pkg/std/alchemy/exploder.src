@@ -16,8 +16,22 @@ program exploder(parms)
 	var potion	:= parms[2];
 	var where	:= parms[3];
 	
+	// 2026-12-24: one running blast per pile on the ground (the mark is not saved)
+	var ground_pile := !potion.container;
+	if( ground_pile )
+		if( GetObjProperty( potion, "#Exploding" ) )
+			return;
+		endif
+		SetObjProperty( potion, "#Exploding", 1 );
+	endif
+
 	var power := GetPotionStrength( potion );
-	SubtractAmount(potion, 1);
+	if( !SubtractAmount(potion, 1) )	// 2026-12-24: no potion taken, no blast
+		if( ground_pile )
+			EraseObjProperty( potion, "#Exploding" );
+		endif
+		return;
+	endif
 	SetScriptController( thrower );
 	
 	if( CheckCity(thrower) )
@@ -79,6 +93,10 @@ program exploder(parms)
 			Start_script( ":alchemy:exploder" , parms2 );
 		endif
 	endforeach
+
+	if( ground_pile )
+		EraseObjProperty( potion, "#Exploding" );	// 2026-12-24: this blast is over
+	endif
 
 endprogram
 

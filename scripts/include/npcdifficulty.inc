@@ -8,7 +8,8 @@
 use uo;
 use cfgfile;
 
-var npcdifficulty_cfg := ReadConfigFile( "::npcdesc" );
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
+
 
 // 2026-10-25: the instance value of a difficulty field, or -1 when the NPC has none. 0 is a real value
 // (cannot be snooped / stolen from / provoked / peaced), which `if( override )` used to treat as unset
@@ -35,7 +36,7 @@ function GetNpcDifficultyField( mob, field )
 		return 0;
 	endif
 
-	return GetConfigInt( npcdifficulty_cfg[mob.npctemplate], field );
+	return GetConfigInt( NpcDescElem( mob.npctemplate ), field );
 
 endfunction
 

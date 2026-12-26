@@ -10,6 +10,7 @@ use cfgfile;
 //include "include/attributes";
 
 // //Include fixes
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/damages";
 include "include/objtype";
 include "include/constants/cmdlevels";
@@ -26,7 +27,7 @@ function GetNpcElement( byref npc )
 		return 0;
 	endif
 
-	return FindConfigElem( ReadConfigFile(CFGFILE_NPCS), npc.npctemplate );
+	return NpcDescElem( npc.npctemplate );
 
 endfunction
 

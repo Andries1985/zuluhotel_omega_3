@@ -9,5 +9,7 @@ include ":areaspawner:areaspawner";
 include ":areaspawner:areaspawnergump";
 
 program textcmd_aserrorall(who)
+	// 2026-12-24: reads every spawner, so no "ran too long" warning; the switch used to come from starteqp.inc
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
 	ShowAreaSpawnerErrorList(who, "All Area Spawner Errors", "", -1);
 endprogram

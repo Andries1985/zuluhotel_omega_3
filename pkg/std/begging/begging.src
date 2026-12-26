@@ -7,7 +7,8 @@ include "include/random";
 include "include/classes";
 include "include/attributes";
 include "include/objtype";
-include "../pkg/opt/karmafame/karmafame";
+include ":karmafame:karmafame";
+include "include/housevendors";
 include "include/racebody";	// 2026-12-19 (review): RB_FamilyOfBody, elf and gargoyle townsfolk
 
 const Minutes:=1; // You can beg only after this time
@@ -28,7 +29,7 @@ program begging ( character )
 		return;
 	endif
 
-	if (who.npctemplate == "playervendor")
+	if (IsPlayerVendorNpc(who))	// 2026-12-24: elf and gargoyle vendors too
 		SendSysMessage(character, "You can't beg from player vendors.");
 		return;
 	endif
@@ -63,6 +64,11 @@ program begging ( character )
 
 		if( GetObjProperty( character , CLASSEID_BARD ) )
 			money := money + bonus;
+		endif
+		// 2026-12-24: a quarter of that, ~4k gold an hour for a level 6 Bard: begging can be looped
+		money := CInt( money / 4 );
+		if( money < 1 )
+			money := 1;
 		endif
 		
 		performaction( character, ANIM_BOW);

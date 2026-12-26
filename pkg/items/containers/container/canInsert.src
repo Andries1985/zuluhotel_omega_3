@@ -8,6 +8,7 @@ use os;
 use cliloc;
 
 include ":containers:checks";
+include ":keys:key";
 include "include/housing";
 
 program canInsert( mobile, container, move_type, unused inserttype, unused adding_item, unused existing_stack, unused amount_to_add )
@@ -30,10 +31,17 @@ program canInsert( mobile, container, move_type, unused inserttype, unused addin
 		return 1;
 	elseif( mobile.cmdlevel >= 2 )
 		return 1;
-	elseif( CP_IsLocked( container ))
-		SendSysMessage( mobile, "You can't insert items into locked containers.", color := 33 );
-		return 0;
-	elseif( ContainerIsSecured( mobile, container ) )
+	endif
+
+	// 2026-12-24: with the boat key in your pack the hold needs no unlocking first
+	if( CP_IsLocked( container ))
+		if( !KP_HasKeyToHold( mobile, container ) )
+			SendSysMessage( mobile, "You can't insert items into locked containers.", color := 33 );
+			return 0;
+		endif
+	endif
+
+	if( ContainerIsSecured( mobile, container ) )
 		SendSysMessageCL ( mobile, 1010565, color := 33 ); // You do not have permission to place things in this container.
 		return 0;
 	endif
@@ -48,7 +56,7 @@ function ContainerIsSecured( mobile, container )
 	if ( !secure_cont )
 		// Nothing to worry about.
 		return 0;
-	elseif ( HouseSecureAccessAllowed( mobile, secure_cont ) )
+	elseif ( HouseSecureAccessAllowed( mobile, secure_cont, "secure_add" ) )
 		return 0;
 	else
 		return 1;

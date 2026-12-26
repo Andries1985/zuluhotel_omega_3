@@ -5,7 +5,7 @@
 // nine real tiles 0xFE6-0xFEE, laid out like the pentagram multi 0x1F52; the
 // Water lord's shells as their nine graphics) and loops until closed:
 //   Hand in  - one of each still-needed piece from the backpack (bags included)
-//   Claim    - at 9 of 9: the old prize window; the set is cleared before the
+//   Claim    - at 9 of 9: the prize window; the set is cleared before the
 //              prize is made.
 // Colours: held = the piece's own hue, in the backpack = SHRINE_HUE_INPACK,
 // missing = SHRINE_HUE_MISSING. One window per player (a new one closes the old).
@@ -20,12 +20,17 @@ use util;
 include ":mdgumps:include/gumps";
 include "include/client";
 include "include/random";
+include "include/randomhue";
 include "include/starteqp";
 include ":shrinelords:include/shrinepieces";
 
 const SW_BTN_CLOSE  := 1;
 const SW_BTN_HANDIN := 100;	// + set index
 const SW_BTN_CLAIM  := 200;	// + set index
+const SW_BTN_PRIZE  := 300;	// + SW_PRIZE_ number, in the prize window
+const SW_PRIZE_LEATHER := 5;	// 1 to 4 = shrineset.prizes
+const SW_PRIZE_PLATE   := 6;
+const SW_PRIZE_ROW  := 72;
 const SW_WIDTH      := 480;
 const SW_PENT_ROW   := 145;
 const SW_SHELL_ROW  := 155;
@@ -277,43 +282,49 @@ function SWClaim( who, lord, setkey )
 	return 1;
 endfunction
 
-// The old prize window (same layout and text). Returns 2 weapon, 3 leather,
-// 4 plate, 0 cancelled.
+// 2026-12-24: the prize window has one row per prize: regular weapon, ranged weapon, shield, cloak, then the two
+// armour sets. Returns 1..4 for shrineset.prizes, SW_PRIZE_LEATHER, SW_PRIZE_PLATE, or 0 when closed.
 function SWPrizeChoice( who, shrineset )
 	var desc := shrineset.desc;
-	var gump := GFCreateGump( 0, 0, 640, 480 );
-	GFResizePic( gump, 0, 0, 3600, 640, 480 );
+	var prizes := shrineset.prizes;
+	var rows := prizes.size();
+	if( !shrineset.stygian )
+		rows += 2;
+	endif
+
+	var height := 60 + rows * SW_PRIZE_ROW + 45;
+	var gump := GFCreateGump( 0, 0, 640, height );
+	GFResizePic( gump, 0, 0, 3600, 640, height );
 	GFTextLine( gump, 80, 15, 550, shrineset.prizetitle );
+	GFTextLine( gump, 80, 33, SW_TEXT, "Choose one." );
 
-	GFTextLine( gump, 20, 70, 600, shrineset.weaponlabel );
-	GFAddButton( gump, 150, 70, 210, 211, GF_CLOSE_BTN, 2 );
-	GFTilePic( gump, 20, 100, shrineset.weapontile );
-	GFTextLine( gump, 170, 100, 600, desc[1] );
-	GFTextLine( gump, 170, 115, 600, desc[2] );
-
-	if( shrineset.leathertile )
-		GFTextLine( gump, 20, 190, 600, "Magic Leather" );
-		GFAddButton( gump, 150, 190, 210, 211, GF_CLOSE_BTN, 3 );
-		GFTilePic( gump, 20, 230, shrineset.leathertile );
-		GFTextLine( gump, 170, 215, 600, desc[3] );
-		GFTextLine( gump, 170, 230, 600, desc[4] );
-		GFTextLine( gump, 170, 245, 600, desc[5] );
+	var y := 60;
+	foreach prize in prizes
+		SWPrizeRow( gump, y, prize.label, SW_BTN_PRIZE + _prize_iter, prize.tile, prize.hue, prize.line1, prize.line2, "" );
+		y += SW_PRIZE_ROW;
+	endforeach
+	if( !shrineset.stygian )
+		SWPrizeRow( gump, y, "Magic Leather", SW_BTN_PRIZE + SW_PRIZE_LEATHER, 5073, 0, desc[1], desc[2], desc[3] );
+		y += SW_PRIZE_ROW;
+		SWPrizeRow( gump, y, "PlateMail", SW_BTN_PRIZE + SW_PRIZE_PLATE, shrineset.platetile, prizes[4].hue, desc[4], desc[5], desc[6] );
 	endif
-	if( shrineset.platetile )
-		GFTextLine( gump, 20, 300, 600, "PlateMail" );
-		GFAddButton( gump, 150, 300, 210, 211, GF_CLOSE_BTN, 4 );
-		GFTilePic( gump, 20, 340, shrineset.platetile );
-		GFTextLine( gump, 170, 340, 600, desc[6] );
-		GFTextLine( gump, 170, 355, 600, desc[7] );
-		GFTextLine( gump, 170, 370, 600, desc[8] );
-	endif
+	GFAddButton( gump, 550, height - 40, 243, 241, GF_CLOSE_BTN, SW_BTN_CLOSE );
 
 	var res := GFSendGump( who, gump );
-	var btn := CInt( res[0] );
-	if( btn < 2 || btn > 4 )
+	var pick := CInt( res[0] ) - SW_BTN_PRIZE;
+	if( pick < 1 || pick > SW_PRIZE_PLATE )
 		return 0;
 	endif
-	return btn;
+	return pick;
+endfunction
+
+function SWPrizeRow( byref gump, y, label, button, tile, hue, line1, line2, line3 )
+	GFTilePic( gump, 25, y, tile, hue );
+	GFAddButton( gump, 110, y + 15, 210, 211, GF_CLOSE_BTN, button );
+	GFTextLine( gump, 138, y + 15, SW_HEAD, label );
+	GFTextLine( gump, 265, y + 5, SW_TEXT, line1 );
+	GFTextLine( gump, 265, y + 20, SW_TEXT, line2 );
+	GFTextLine( gump, 265, y + 35, SW_TEXT, line3 );
 endfunction
 
 function SWMakePrize( who, lord, shrineset, choice )
@@ -323,16 +334,17 @@ function SWMakePrize( who, lord, shrineset, choice )
 	// who logged out during the 2-7 second show lost what was not made yet.
 	var pieces := 1;
 	case( choice )
-		2:
+		SW_PRIZE_LEATHER:
+			pieces := SWGiveList( who, shrineset.leather, shrineset.prizehue );
+		SW_PRIZE_PLATE:
+			pieces := SWGiveList( who, shrineset.plate, shrineset.prizehue );
+		default:
 			if( shrineset.stygian )
 				SWStygianBag( who );
 			else
-				SWGivePrize( who, shrineset.weapon, shrineset.prizehue );
+				var single := shrineset.prizes[choice];
+				SWGivePrize( who, single.objtype, shrineset.prizehue );
 			endif
-		3:
-			pieces := SWGiveList( who, shrineset.leather, shrineset.prizehue );
-		4:
-			pieces := SWGiveList( who, shrineset.plate, shrineset.prizehue );
 	endcase
 
 	Sleep( 1 );
@@ -344,7 +356,7 @@ function SWMakePrize( who, lord, shrineset, choice )
 	SendSysMessage( who, "The Ground Begins to Rumble" );
 	PlaySoundEffect( lord, 0x0029 );
 
-	if( choice > 2 )
+	if( pieces > 1 )
 		PerformAction( lord, ANIM_CAST_DIR );
 		var i;
 		for( i := 2; i <= pieces; i := i + 1 )
@@ -384,7 +396,7 @@ function SWStygianBag( who )
 		return 0;
 	endif
 	bag.name := "a Stygian Shrine Reward Bag";
-	bag.color := Random( 3000 );
+	bag.color := RandomHue(); // 2026-12-24
 	MakeLoot( bag, 200, RandomInt( 100 ), RandomInt( 10 ) );
 	MakeLoot( bag, 200, RandomInt( 100 ), RandomInt( 10 ) );
 	MakeLoot( bag, 200, RandomInt( 100 ), RandomInt( 10 ) );

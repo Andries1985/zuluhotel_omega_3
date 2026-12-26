@@ -18,7 +18,6 @@ var cfg;
 include "include/eventid";
 include "include/randname";
 include "include/speech";
-include "include/objtype";
 include "include/townsfolk";
 
 include "ai/setup/modsetup";
@@ -117,39 +116,11 @@ function DressMe(me)
 		setname(me, tname + TFR_Worded(me, ttitle));
 	endif
 
-	if (TFR_IsGargoyle(me))	// 2026-12-19: gargish clothes; the human outfits would not show on the gargoyle body
-		set_priority(1);
-		if (first_spawn)	// 2026-12-19 (review): dressme strips and re-rolls everything, so only once
-			TFR_Dress(me, "poor");
-		endif
-		return;
-	endif
-
-	var style := Random(20);
-	case (style)
-		0: style := "mage";
-		1: style := "poor";   // was "warrior" -- no such template in equip.cfg, NPC ended up naked
-		2: style := "Clothes"; // was "rich"    -- no such template in equip.cfg, NPC ended up naked
-		3: style := "poor";
-		4: style := "poor";
-		5: style := "zulu2";
-		6: style := "zulu3";
-		7: style := "zulu";
-		8: style := "fisherman";
-		9: style := "farmer";
-		10: style := "merchant";
-		11: style := "AnimalTrainer";
-		12: style := "barber";
-		13: style := "innstaff";
-		14: style := "Clothes";
-		15: style := "ranger";
-		16: style := "Gardener";
-		17: style := "Blacksmith";
-		18: style := "Tailor";
-		19: style := "LeatherWorker";
-		default: style := "poor";
-	endcase
-
+	// 2026-12-25: job suits; was one of 20 outfits, put on again on top of the old one at every start
 	set_priority(1);
-	EquipFromTemplate(me, style);
+	if (first_spawn)
+		TFR_Dress(me, "poor");
+	else
+		TFR_CheckSuit(me);
+	endif
 endfunction

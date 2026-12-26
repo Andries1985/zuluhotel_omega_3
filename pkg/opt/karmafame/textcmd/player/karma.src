@@ -1,7 +1,7 @@
 // Synopsis: Display your current karma and fame values
 use uo;
 
-include "../../karmafame";
+include ":karmafame:karmafame";
 include ":mdgumps:include/gumps";
 
 program textcmd_karma( who )

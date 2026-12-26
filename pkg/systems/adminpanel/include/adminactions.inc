@@ -19,6 +19,7 @@ include ":zuluitems:raceset";	// 2026-12-17: RemoveRace
 include "include/attributes";
 include "include/constants/locations";
 include "include/constants/propids";
+include "include/NameChecker";	// 2026-12-24: CheckName for AP_DoRename
 
 const AP_RELEASE_X := 1433;
 const AP_RELEASE_Y := 1861;
@@ -593,6 +594,14 @@ function AP_DoRename(staff, mob, newname)
 	newname := CStr(newname);
 	if(!newname)
 		return 0;
+	endif
+	// 2026-12-24: a player's new name passes the same check as at login
+	if(mob.acct)
+		var verdict := CheckName(newname, mob);
+		if(verdict != 1)
+			SendSysMessage(staff, "The name you chose is either in use, or invalid (" + verdict[2] + ").");
+			return 0;
+		endif
 	endif
 	var oldname := mob.name;
 	SetObjProperty(mob, "OldName", oldname);

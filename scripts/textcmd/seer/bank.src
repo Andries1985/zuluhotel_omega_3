@@ -1,7 +1,6 @@
 // Synopsis: Open your own bank box
 
 Use uo;
-include ":staff:include/staff";
 //include "util/bank";
 include ":containers:storageAreas";
 

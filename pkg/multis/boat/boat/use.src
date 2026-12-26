@@ -4,7 +4,6 @@ use os;
 include ":itemutils:itemUtil";
 include "include/objtype";
 include ":multicommands:multicommands";
-include ":timeutils:time";
 include ":mdgumps:gumps";
 include ":keys:key";
 include ":boat:include/boatHelpers";
@@ -74,6 +73,9 @@ program UseBoatDeed( mobile, boat )
 		MoveObjectToLocation( mobile, multi.x+0, multi.y+1, multi.z+7, multi.realm, MOVEOBJECT_FORCELOCATION );
 	elseif (ship_name == "BritannianShip")
 		MoveObjectToLocation( mobile, multi.x+0, multi.y+1, multi.z+18, multi.realm, MOVEOBJECT_FORCELOCATION );
+	// 2026-12-24: the middle seat. One tile over is the row boat's side, where the boat sailed off without its owner.
+	elseif (Lower(ship_name) == "rowboat")
+		MoveObjectToLocation( mobile, multi.x+0, multi.y+0, multi.z+3, multi.realm, MOVEOBJECT_FORCELOCATION );
 	else
 		MoveObjectToLocation( mobile, multi.x+1, multi.y+1, multi.z+3, multi.realm, MOVEOBJECT_FORCELOCATION );
 	endif
@@ -81,7 +83,7 @@ program UseBoatDeed( mobile, boat )
 	// Create boat key
 	var key := CreateItemInBackpack(mobile, UOBJ_RUSTY_IRON_KEY);
 	key.SetLockId(LockID);
-	key.SetName("A boat key");
+	SetName(key, "A boat key"); // 2026-12-24: keys have no SetName method, so the name was never set
 
 	// Galleons/Britannia have no Gangplank components at all - only the
 	// classic 0x0-0x17 family does.
@@ -100,6 +102,12 @@ program UseBoatDeed( mobile, boat )
 	foreach hold in ( GetBoatHolds( multi.multi ) )
 		hold.locked := 1;
 		SetObjProperty( hold, "LockID", LockID );
+		// 2026-12-24: the only key is the one in the owner's pack, none may lie in a new hold.
+		foreach thing in ( EnumerateItemsInContainer( hold, ENUMERATE_IGNORE_LOCKED ) )
+			if( thing.IsKey() )
+				DestroyItem( thing );
+			endif
+		endforeach
 	endforeach
 
 	return 1;

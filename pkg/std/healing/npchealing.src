@@ -15,7 +15,6 @@ include "include/client";
 include "include/dotempmods";
 include "include/classes";
 include "include/random";
-include "include/res";
 
 const SOUND_EFFECT_RES 	  := 0x215;
 const BLOODY_BANDAGE 	  := 0x0e20;

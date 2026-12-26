@@ -2,7 +2,6 @@ use uo;
 use os;
 
 include "include/spelldata";
-include "include/dotempmods";
 include "include/client";
 
 const SPELL_EFFECT_TYPE_MOVING 	:= MOVING_SPELL_REMOVE_CURSE;

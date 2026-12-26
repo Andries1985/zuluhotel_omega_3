@@ -453,6 +453,22 @@ function RecordCharacterPoisoning(mobile, poisoned_by, level)
 		return;
 	endif
 
+	// 2026-12-24: the same poisoner on the same victim is recorded at most once a minute
+	var clock_now := ReadGameClock();
+	var recent := GetObjProperty(mobile, "#PoisonRecorded");
+	var kept := dictionary;
+	if(recent)
+		var names := recent.keys();
+		foreach recorded_name in names
+			if(clock_now - recent[recorded_name] < 60)
+				kept[recorded_name] := recent[recorded_name];
+			endif
+		endforeach
+	endif
+	if(kept.exists(CStr(poisoned_by)))
+		return;
+	endif
+
 	var acctname := CStr(mobile.acctname);
 	var df := OpenAdminPanelDataFile(acctname);
 	if(!df)
@@ -468,6 +484,9 @@ function RecordCharacterPoisoning(mobile, poisoned_by, level)
 		UnloadDataFile(AdminPanelFilespec(acctname));
 		return;
 	endif
+
+	kept[CStr(poisoned_by)] := clock_now;
+	SetObjProperty(mobile, "#PoisonRecorded", kept);
 
 	var history := elem.GetProp("poison_history");
 	if(!history)

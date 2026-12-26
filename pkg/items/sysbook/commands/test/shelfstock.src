@@ -13,8 +13,8 @@ use os;
 use util;
 use datafile;
 
-include "../pkg/items/sysbook/include/sysBook";
-include "../pkg/items/sysbook/include/spawnShelf";
+include ":sysbook:sysBook";
+include ":sysbook:spawnShelf";
 include ":mdgumps:confirmationSizable";
 
 program shelfstock(who);

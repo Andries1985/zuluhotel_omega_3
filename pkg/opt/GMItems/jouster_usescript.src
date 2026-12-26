@@ -3,7 +3,6 @@ use os;
 
 include "include/spelldata";
 include "include/client";
-include "include/dotempmods";
 
 const USE_TIME := 10; // in minutes
 

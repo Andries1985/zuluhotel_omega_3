@@ -15,6 +15,7 @@ use util;
 use polsys;
 use datafile;
 
+include "include/npcdescnames";	// 2026-12-25: NpcDescElem and NpcDescNames, the NPCs of every npcdesc.cfg
 include ":staff:include/staff";
 include ":adminpanel:include/adminpanel";
 include ":adminpanel:include/panelpick";
@@ -40,11 +41,7 @@ endfunction
 
 // The npcdesc.cfg element of a template name, or 0.
 function NP_TemplateElem(npctemplate)
-	var cfg := ReadConfigFile("::npcdesc");
-	if(!cfg)
-		return 0;
-	endif
-	var elem := FindConfigElem(cfg, NP_BareTemplate(npctemplate));
+	var elem := NpcDescElem(npctemplate);
 	if(!elem)
 		return 0;
 	endif
@@ -98,13 +95,9 @@ function NP_IsWholeNumber(text, allow_negative := 0)
 	return 1;
 endfunction
 
-// Every template name, as written in npcdesc.cfg.
+// Every template name, as written in npcdesc.cfg; ":package:name" for one in a package (2026-12-25).
 function NP_TemplateNames()
-	var cfg := ReadConfigFile("::npcdesc");
-	if(!cfg)
-		return array;
-	endif
-	return GetConfigStringKeys(cfg);
+	return NpcDescNames();
 endfunction
 
 // The template's CProp lines as a dictionary: name -> value ("CProp Boss i1" gives Boss -> 1,

@@ -1,6 +1,6 @@
 // Synopsis: Edit one NPC in a two-tab window (.npcedit): stats, vitals, defence, loot, behaviour, skills and spells, with its template's values beside every box
 //
-// 2026-12-10: replaces .mobedit and .newmobedit (both now in pkg/systems/oldmobedit, disabled).
+// 2026-12-10: replaces .mobedit and .newmobedit (both removed 2026-12-23).
 // Design picked on the "NPC editor: plan" page:
 //   - level 4, NPCs only (players are edited with .editcharacter)
 //   - two tabs, NPC and Skills; nothing changes until Apply, which saves both tabs at once and

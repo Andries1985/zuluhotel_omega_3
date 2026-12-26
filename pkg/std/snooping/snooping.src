@@ -7,17 +7,15 @@ use util;
 use storage;
 
 include "include/client";
-include "include/skillpoints";
 //include "include/utility";
 include ":containers:storageAreas";
-include "include/eventid";
 include "include/classes";
 include "include/attributes";
 include "include/difficulty";
 include "include/random";
-include "include/snoop";
 include "include/npcdifficulty";	// 2026-09-30: snoopme/stealme are template fields (instance override first)
-include "../pkg/opt/karmafame/karmafame";
+include ":karmafame:karmafame";
+include "include/housevendors";
 
 var stealme_cfg:= ReadConfigFile( "stealme" );
 var items_cfg:= ReadConfigFile( "stealitems" );
@@ -46,6 +44,14 @@ program snoop(who)
 	if (!victim)
 		sendsysmessage(who, "canceled");
 		return;
+	endif
+
+	// 2026-12-24: the target hook lets neutral cursors through between [RPer]s and others now, so snooping asks itself
+	if (!who.cmdlevel and victim.isa(POLCLASS_MOBILE) and !victim.isa(POLCLASS_NPC))
+		if (GetObjProperty(who, "IsRPer") != GetObjProperty(victim, "IsRPer"))
+			SendSysMessage(who, "You can only snoop players who share your [RPer] choice.", FONT_NORMAL, 4372);
+			return;
+		endif
 	endif
 
 	//var snoopstorage := CP_GetStorageArea( CP_SNOOPING_AREA, CP_CREATE );
@@ -86,7 +92,7 @@ program snoop(who)
 		return;
 	endif
 
-	if (victim.npctemplate == "playervendor")
+	if (IsPlayerVendorNpc(victim))	// 2026-12-24: elf and gargoyle vendors too
 		SendSysMessage(who, "You can't snoop player vendors.");
 		return;
 	endif
@@ -100,7 +106,7 @@ program snoop(who)
 	// 2026-12-14: ratmen and elementals (CProp Type, SNOOPABLE_MONSTER_TYPES) may be snooped too;
 	// 3.1.8 gave them snoop packs but this merchant-only gate kept them out.
 	if(victim.script != "merchant" && victim.script != "highpriest" && victim.script != "vanityvendor"
-		 && victim.script != "animaltrainer" && victim.script != "noble")
+		 && victim.script != "animaltrainer" && victim.script != "noble" && victim.npctemplate != ":townlife:shadyvendor")
 		if(!(GetObjProperty(victim, "Type") in SNOOPABLE_MONSTER_TYPES))
 			SendSysMessage(who, "You can't snoop this creature.");
 			return;
@@ -179,18 +185,14 @@ program snoop(who)
 		var stealitem;
 		var randnum;
 
-		//bonus to get rarer items determined by snoop skill
+		// bonus to get rarer items determined by snoop skill
+		// 2026-12-24: the bonus raises each item's chance by that many percent; it was added to a roll that had to be low, so skill lowered the loot
 		var bonus:= (snoopingskill/10);
 
 		if(GetObjProperty(who, CLASSEID_THIEF ) )
 			var classbonus := Cint( CLASSE_BONUS );
 			var speclevel := (Classbonus * 4);
 			bonus:= (bonus + speclevel);
-		endif
-
-
-		if (bonus < 1)
-			bonus:= 1;
 		endif
 
 
@@ -201,8 +203,8 @@ program snoop(who)
 
 			var thischance:= Cint(chance);
 
-			randnum:= randomint(100) + bonus;
-			if (randnum <= thischance)
+			randnum:= randomint(10000);
+			if (randnum < thischance * (100 + bonus))
 
 			        var itemname := CInt(throwaway[1]);
 
@@ -228,8 +230,8 @@ program snoop(who)
 
 			var thischance:= Cint(chance);
 
-			randnum:= randomint(100) + bonus;
-			if (randnum <= thischance)
+			randnum:= randomint(10000);
+			if (randnum < thischance * (100 + bonus))
 				var elem1:= items_cfg[splitrandum[1]];
 				if(!elem1)
 					continue;

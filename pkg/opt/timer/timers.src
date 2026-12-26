@@ -6,7 +6,8 @@
 use uo;
 use os;
 
-include "../karmafame/karmafame";
+include ":karmafame:karmafame";
+include "include/onlinetime";	// 2026-12-23: CountOnlineTime
 
 const LONG_COUNT_DECAY_TIME := 86400; //24 hours
 const SHORT_COUNT_DECAY_TIME := 3600; //1 hour
@@ -15,13 +16,8 @@ program timers()
 
   while(1)
 	foreach character in EnumerateOnlineCharacters()
-		var sessiontime := ReadGameClock() - Cint(GetObjProperty( character, "#logontime" ));
-		var timer	  := Cint( GetObjProperty(character,"onlinetimer") );
-		if(!timer)
-			timer := 0;
-		endif
-
-		SetObjProperty( character, "onlinetimer", Cint(timer+sessiontime) );
+		// 2026-12-23: only the time since the last count; this added the whole session again every 5 minutes
+		CountOnlineTime( character );
 
 		CheckMurderCountDecay( character );
 	endforeach

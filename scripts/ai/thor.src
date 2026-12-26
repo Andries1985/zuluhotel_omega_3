@@ -5,20 +5,16 @@ use cfgfile;
 
 include "include/eventid";
 include "include/randname";
-include "include/npcutil";
 include "include/objtype";
 
 include "include/anchors";
 include "ai/main/killpcsloop";
 include "ai/combat/fight";
 
-include "ai/main/defaultnoncombatevent";
 include "ai/combat/explosioncombatevent";
 include "ai/setup/archersetup";
-include "ai/main/loot";
 include "ai/main/sleepmode";
 include "include/client";
-include "../pkg/mobiles/npcs/include/NPCBackpacks";
 include "ai/setup/modsetup";
 
 const HALT_THRESHOLD := 10; // how close before he attacks?

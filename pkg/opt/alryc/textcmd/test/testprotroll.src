@@ -10,6 +10,7 @@ use uo;
 use os;
 use cfgfile;
 
+include "include/npcdescnames";	// 2026-12-25: NpcDescElem and NpcDescNames, the NPCs of every npcdesc.cfg
 include "include/npcrollprops";
 include ":adminpanel:include/panelpick";
 
@@ -32,14 +33,10 @@ program textcmd_testprotroll( who, text )
 	endif
 
 	// every template with at least one dice-string protection
-	var npccfg := ReadConfigFile( "::npcdesc" );
-	if( !npccfg )
-		SendSysMessage( who, "Could not read npcdesc.cfg" );
-		return;
-	endif
 	var roll_names := NpcRollPropNames();
 	var tests := array;
-	foreach tpl_elem in npccfg
+	foreach tpl_name in ( NpcDescNames() )
+		var tpl_elem := NpcDescElem( tpl_name );
 		var dice := dictionary;
 		var cprops := GetConfigStringArray( tpl_elem, "CProp" );
 		foreach cp_line in cprops
@@ -52,7 +49,7 @@ program textcmd_testprotroll( who, text )
 			endif
 		endforeach
 		if( dice.keys().size() )
-			tests.append( struct{ "tpl" := _tpl_elem_iter, "dice" := dice, "mob" := 0 } );
+			tests.append( struct{ "tpl" := tpl_name, "dice" := dice, "mob" := 0 } );
 		endif
 	endforeach
 	if( !tests.size() )

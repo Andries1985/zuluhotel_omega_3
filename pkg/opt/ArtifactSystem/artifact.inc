@@ -12,6 +12,9 @@ const ARTIFACT_FONT_COLOR := 43;
 function getItemArtifactBox()
 	
 	var artifact_list := EnumerateItemsInContainer(getArtifactBox());
+	if (!artifact_list.Size())	// 2026-12-24: nothing in the store
+		return 0;
+	endif
 	var rand := 1 + RandomInt(artifact_list.Size());
 
 	return artifact_list[rand];

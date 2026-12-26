@@ -1,6 +1,5 @@
 include "include/client";
 include "include/fields";
-include "include/spelldata";
 include "include/attributes";
 
 //Const UOBJ_FIREFIELD_NS := 0x398c;

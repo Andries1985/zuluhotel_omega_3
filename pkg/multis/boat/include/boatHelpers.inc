@@ -3,6 +3,9 @@ use boat;
 
 include ":keys:key";
 
+// 2026-12-24: cargo holds made by script, see ConvertOldHold. Also listed in KP_HasKeyToHold (:keys:key).
+const UOBJ_CUSTOM_HOLD := 0x303D8;
+
 /*
 	These helpers exist because config/boats.cfg (stock polserver engine data,
 	not something this package customizes) only assigns a Tillerman+Hold to
@@ -74,22 +77,117 @@ function GetBoatController( boat )
 	return 0;
 endfunction
 
-// A specific, deliberately-chosen deck offset (dx,dy from the controller) for
-// ship types where the generic nearby-wheel search lands somewhere ugly
+// A specific, deliberately-chosen deck spot, counted in tiles from the
+// controller towards the bow, for ship types where the generic nearby-wheel search lands somewhere ugly
 // (e.g. the default graphic looked wrong sitting right next to the wheel/
 // mast). Marked in-game with a placement blocker and read back from the
 // save file. Returns 0 for any ship type without an override, meaning "use
 // the generic nearby-wheel search instead."
+// 2026-12-24: was a fixed "tiles east", right only for a ship facing east. The others got the hold in the water or
+// inside the stern.
 function GetPreferredHoldOffset( ship_type )
-	if( ship_type == 0x16058 ) // Orc Ship - near the stern/wheel, 3 tiles east.
-		return Struct{ "dx":=3, "dy":=0 };
-	elseif( ship_type == 0x16059 ) // Gargoyle Ship - near the stern/wheel, 4 tiles east.
-		return Struct{ "dx":=4, "dy":=0 };
+	if( ship_type == 0x16058 ) // Orc Ship
+		return Struct{ "ahead":=3 };
+	elseif( ship_type == 0x16059 ) // Gargoyle Ship
+		return Struct{ "ahead":=4 };
 	elseif( ship_type == 0x1605A ) // Tokuno Ship - right at the wheel's own tile.
-		return Struct{ "dx":=0, "dy":=0 };
+		return Struct{ "ahead":=0 };
 	endif
 
 	return 0;
+endfunction
+
+// -1, 0 or 1: which way to go from one coordinate to another.
+function StepTowards( from_pos, to_pos )
+	if( to_pos > from_pos )
+		return 1;
+	elseif( to_pos < from_pos )
+		return -1;
+	endif
+	return 0;
+endfunction
+
+// The preferred hold spot of this ship, or 0 when it has none. The wheel stands behind the middle of the ship, so
+// from the wheel to the middle is towards the bow, whichever way the ship faces.
+function GetPreferredHoldSpot( boat, controller )
+	var preferred := GetPreferredHoldOffset( controller.GetShipType() );
+	if( !preferred )
+		return 0;
+	endif
+
+	return Struct{
+		"x":=controller.x + ( StepTowards( controller.x, boat.x ) * preferred.ahead ),
+		"y":=controller.y + ( StepTowards( controller.y, boat.y ) * preferred.ahead ),
+		"z":=boat.z
+	};
+endfunction
+
+// 2026-12-24: the engine takes objtype 0x1F01A for a built-in part of the ship when the server starts, and then no
+// longer moves it. Holds made by script have an objtype of their own; this swaps an old one, contents and all.
+function ConvertOldHold( boat )
+	var old_hold := SystemFindObjectBySerial( CInt( GetObjProperty( boat, "CustomHoldSerial" ) ) );
+	if( !old_hold )
+		return 0;
+	elseif( old_hold.objtype != 0x1F01A )
+		return 0;
+	endif
+
+	var new_hold := CreateItemAtLocation( old_hold.x, old_hold.y, old_hold.z, UOBJ_CUSTOM_HOLD, 1, boat.realm );
+	if( !new_hold )
+		return 0;
+	endif
+	new_hold.graphic := 0x5C2D;
+	new_hold.movable := 0;
+	foreach item in ( EnumerateItemsInContainer( old_hold, ENUMERATE_ROOT_ONLY + ENUMERATE_IGNORE_LOCKED ) )
+		MoveItemToContainer( item, new_hold );
+		SleepMS( 2 );
+	endforeach
+	var left := EnumerateItemsInContainer( old_hold, ENUMERATE_ROOT_ONLY + ENUMERATE_IGNORE_LOCKED );
+	if( left.size() )
+		SysLog( "Error --> :boat:include/boatHelpers.inc - "+left.size()+" items stayed in the old cargo hold of boat ser# "+CStr( boat.serial ) );
+	endif
+	var lock_id := GetObjProperty( old_hold, "LockID" );
+	if( lock_id )
+		SetObjProperty( new_hold, "LockID", lock_id );
+	endif
+	new_hold.locked := old_hold.locked;
+	SetObjProperty( boat, "CustomHoldSerial", new_hold.serial );
+	RegisterItemWithBoat( boat, new_hold );
+	if( !left.size() )
+		DestroyItem( old_hold );
+	endif
+	return 1;
+endfunction
+
+// 2026-12-24: puts a hold that was created in the wrong place on deck, contents and all. Never creates one.
+function MoveMisplacedHold( boat )
+	ConvertOldHold( boat );
+	var hold_serial := CInt( GetObjProperty( boat, "CustomHoldSerial" ) );
+	if( !hold_serial )
+		return 0;
+	endif
+
+	var custom_hold := SystemFindObjectBySerial( hold_serial );
+	var controller := GetBoatController( boat );
+	if( !IsValidBoatItem( custom_hold ) || !IsValidBoatItem( controller ) )
+		return 0;
+	endif
+
+	var spot := GetPreferredHoldSpot( boat, controller );
+	if( !spot )
+		return 0;
+	elseif( custom_hold.x == spot.x && custom_hold.y == spot.y )
+		return 0;
+	endif
+
+	var moved := MoveObjectToLocation( custom_hold, spot.x, spot.y, spot.z, boat.realm, MOVEOBJECT_FORCELOCATION+MOVEITEM_IGNOREMOVABLE );
+	if( !moved )
+		SysLog( "Error --> :boat:include/boatHelpers.inc - Could not move the cargo hold of boat ser# "+CStr( boat.serial )+" onto the deck. "+moved.errortext );
+		return 0;
+	endif
+
+	RegisterItemWithBoat( boat, custom_hold );
+	return 1;
 endfunction
 
 // Picks a deck tile to place the escript-created custom hold on, near the
@@ -108,9 +206,9 @@ function FindHoldSpot( boat, controller )
 
 	var deck_z := boat.z;
 
-	var preferred := GetPreferredHoldOffset( controller.GetShipType() );
-	if( preferred )
-		return Struct{ "x":=controller.x + preferred.dx, "y":=controller.y + preferred.dy, "z":=deck_z };
+	var preferred_spot := GetPreferredHoldSpot( boat, controller );
+	if( preferred_spot )
+		return preferred_spot;
 	endif
 
 	var occupied := array{};
@@ -226,12 +324,13 @@ function GetBoatHolds( boat )
 		if( IsValidBoatItem( controller ) )
 			spot := FindHoldSpot( boat, controller );
 		endif
-		custom_hold := CreateItemAtLocation( spot.x, spot.y, spot.z, 0x1F01A, 1, boat.realm );
+		custom_hold := CreateItemAtLocation( spot.x, spot.y, spot.z, UOBJ_CUSTOM_HOLD, 1, boat.realm );
 		if( custom_hold.errortext )
 			return holds; // Empty - creation failed.
 		endif
 
 		custom_hold.graphic := 0x5C2D;
+		custom_hold.movable := 0;
 		RegisterItemWithBoat( boat, custom_hold );
 		SetObjProperty( boat, "CustomHoldSerial", custom_hold.serial );
 

@@ -8,7 +8,6 @@ use basic;
 use boat;
 
 include "include/eventid";
-include "include/objtype";
 
 program PillarListener(pillar)
 

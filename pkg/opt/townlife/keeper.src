@@ -1,0 +1,70 @@
+// keeper.src -- keeps the towns that are on (.townlife on) full of adventurers (2026-12-24), started by start.src.
+// The first time, after .townlife refresh and when the number goes up, they come at once; when it goes down, the surplus leaves. Somebody who died is replaced after RespawnMinutes.
+// It also sees to it that there is exactly one Shady Vendor while he is on.
+
+use uo;
+use os;
+
+include ":townlife:townlife";
+include ":townlife:shady";
+
+const TLK_ROUND_SECONDS := 20;
+
+program townlife_keeper()
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var tlk_full := dictionary;	// town -> the number it was full at
+	var tlk_due := dictionary;	// town -> when the next one may come
+	while( 1 )
+		Sleep( TLK_ROUND_SECONDS );
+		var tlk_ids := TL_TownIds();
+		foreach tlk_id in tlk_ids
+			if( TL_IsOn( tlk_id ) )
+				TLK_Look( tlk_id, tlk_full, tlk_due );
+			else
+				tlk_full[tlk_id] := 0;
+				tlk_due[tlk_id] := 0;
+			endif
+		endforeach
+		TLS_Look();	// 2026-12-24: the Shady Vendor
+	endwhile
+
+endprogram
+
+function TLK_Look( tlk_id, byref tlk_full, byref tlk_due )
+
+	var tlk_town := TL_LoadTown( tlk_id );
+	if( !tlk_town )
+		return 0;
+	endif
+	var tlk_people := TL_Adventurers( tlk_town );
+	var tlk_missing := tlk_town.people - tlk_people.size();
+	if( tlk_missing <= 0 )
+		if( tlk_missing < 0 )
+			TL_RemoveSome( tlk_town, 0 - tlk_missing );
+		endif
+		tlk_full[tlk_id] := tlk_town.people;
+		tlk_due[tlk_id] := 0;
+		return 1;
+	endif
+
+	if( !tlk_people.size() or CInt( tlk_full[tlk_id] ) < tlk_town.people )
+		while( tlk_missing > 0 )
+			if( !TL_Spawn( tlk_town, TL_PickStop( tlk_town, "" ) ) )
+				return 0;	// says why in the log; again next round
+			endif
+			tlk_missing -= 1;
+			SleepMS( 200 );
+		endwhile
+		return 1;
+	endif
+
+	if( !CInt( tlk_due[tlk_id] ) )
+		tlk_due[tlk_id] := ReadGameClock() + tlk_town.respawn;
+	elseif( ReadGameClock() >= CInt( tlk_due[tlk_id] ) )
+		TL_Spawn( tlk_town, tlk_town.home );
+		tlk_due[tlk_id] := 0;
+	endif
+	return 1;
+
+endfunction

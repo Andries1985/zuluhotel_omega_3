@@ -66,7 +66,6 @@ function PolymorphSelf()
 endfunction
 
 function PolymorphOpponent(who)
-  // TODO: Check if attacker wears savage kin paint to prevent polymorph
   // TODO: Find out how to make the polymorphee grey.
   // Polymorph attacker into attackable Ratman. Dismount is to prevent clipping.
 

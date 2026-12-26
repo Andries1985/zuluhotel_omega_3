@@ -1,7 +1,7 @@
 // Synopsis: Staff panel: online players, find any player or account, and every player action (.adminpanel)
 //
 // 2026-12-10: replaces .admin (Zulu's online-player menu) and .testadminpanel (the history
-// browser); both now sit disabled in pkg/systems/oldadminpanel. Design picked on the "Admin
+// browser); both were removed 2026-12-23. Design picked on the "Admin
 // panel: one command" plan page:
 //   - main screen = Online Players; Find searches every account and character, online or not, by
 //     character name, account name, Discord ID or IP; lists send 20 rows a page, one page at a time
@@ -971,7 +971,7 @@ function PnlStaffLogDayScreen(who, byref cur)
 		y := y + 22;
 	endfor
 	if(!total)
-		GFTextLine(gump, 20, y, PNL_HUE_DIM, "(nothing logged that day)");
+		GFTextLine(gump, 20, y, PNL_HUE_DIM, "(nothing logged that day since the last restart; older days are in log/staff on the server)");
 	endif
 	PnlFooter(gump, height - 40, cur.page, pages);
 	var btn := PnlSend(who, gump);

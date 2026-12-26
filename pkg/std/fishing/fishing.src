@@ -13,7 +13,6 @@ include "include/client";
 include "include/objtype";
 include "include/skillpoints";
 include "include/starteqp";
-include "include/checkcity";
 include "include/autoloop";
 include "include/utility";
 include "fishing";
@@ -39,7 +38,7 @@ program use_fishpole( character , pole )
 	if(!ReserveItem(pole)) return; endif
 
 	var use_on := Targetcoordinates(character);
-	var water := check_for_water(use_on);
+	var water := IsRealWater(use_on);
 
 	if (!use_on) SendSysMessage(character, "Canceled"); return; endif
 

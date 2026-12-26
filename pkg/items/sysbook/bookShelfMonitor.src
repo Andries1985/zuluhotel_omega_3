@@ -19,9 +19,9 @@ use file;
 use datafile;
 use cfgfile;
 
-include "../pkg/items/sysbook/include/sysBook";
-include "../pkg/items/sysbook/include/spawnShelf";
-include "../pkg/items/sysbook/include/settings";
+include ":sysbook:sysBook";
+include ":sysbook:spawnShelf";
+include ":sysbook:settings";
 
 var sysbook_settings := SB_GetSettingsCfgElem( "Settings" );
 var RestockDelay := sysbook_settings.RestockDelay;

@@ -1,7 +1,7 @@
 // Synopsis: Recalculate and update karma and fame for all characters
 use uo;
 include ":staff:include/staff";
-include "../../karmafame";
+include ":karmafame:karmafame";
 
 program textcmd_updatekf( who )
 

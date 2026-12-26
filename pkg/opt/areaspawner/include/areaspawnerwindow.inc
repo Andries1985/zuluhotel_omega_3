@@ -17,6 +17,7 @@ use cfgfile;
 use datafile;
 use basic;
 
+include "include/npcdescnames";	// 2026-12-25: NpcDescElem and NpcDescNames, the NPCs of every npcdesc.cfg
 include ":areaspawner:areaspawner";
 include ":areaspawner:areaspawnergump";
 include ":areaspawner:spawnplans";
@@ -270,7 +271,7 @@ endfunction
 
 
 function ASW_NpcName( template )
-	var elem := FindConfigElem( ReadConfigFile( CFGFILE_NPCS ), CStr( template ) );
+	var elem := NpcDescElem( CStr( template ) );
 	if( !elem )
 		return CStr( template );
 	endif
@@ -1268,12 +1269,13 @@ function ASW_FindMonsters( wanted, with_groups )
 	var hits := dictionary{};	// templates whose name or template matches
 	var singles := array{};
 	wanted := Lower( wanted );
-	var cfg := ReadConfigFile( CFGFILE_NPCS );
-	foreach elem in cfg
-		var template := _elem_iter;
+	foreach template in ( NpcDescNames() )	// 2026-12-25: a package's own NPC by its full name, the only one the game takes
+		var elem := NpcDescElem( template );
 		if( Find( Lower( template+" "+ASW_CfgWord( elem, "Name" ) ), wanted, 1 ) )
-			hits.insert( Lower( template ), 1 );
-			singles.append( template );
+			if( !CInt( GetConfigInt( elem, "NoSpawner" ) ) )	// 2026-12-24: templates no spawner may use
+				hits.insert( Lower( template ), 1 );
+				singles.append( template );
+			endif
 		endif
 	endforeach
 
@@ -1298,7 +1300,7 @@ function ASW_FindMonsters( wanted, with_groups )
 
 	singles.sort();
 	foreach template in singles
-		var elem := FindConfigElem( cfg, template );
+		var elem := NpcDescElem( template );
 		var rung := ASW_BossRung( elem );
 		rows.append( struct{ key := "npc "+template, source := "npc", ref := template, rung := rung, title := ASW_NpcName( template ),
 			sub := template, tell := ( rung < 0 ) ? "one monster" : "one monster, "+ASW_RungName( rung ) } );

@@ -24,6 +24,8 @@ endif
 
 var newpw := "temp"+RandomInt(1000);
 acc.setpassword(newpw);
+// 2026-12-24: staff log line (the password is not logged)
+LogCommand(who, AP_RunningScriptName(), "account " + acc.name, "Password reset");
 
 SendSysMessage(who, "Account: "+acc.name+" Password reset to: "+newpw);
 		

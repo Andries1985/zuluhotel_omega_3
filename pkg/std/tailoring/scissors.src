@@ -59,6 +59,11 @@ program use_scissors( character , scissors )
 	endforeach
 
 	if (cloth.graphic==0x00CF)
+	// 2026-12-24: a sheep is shorn from within 2 tiles
+	if( Distance( character, cloth ) > 2 )
+		SendSysmessage( character, "You are too far away to shear that." );
+		return;
+	endif
 	Carvesheep(character, cloth, character.x, character.y);
 	return;
 	 elseif (cloth.graphic==0x00DF)

@@ -5,6 +5,7 @@ use uo;
 use cfgfile;
 use util;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/client";
 include "include/eventid";
 include "include/classes";
@@ -22,7 +23,6 @@ const UNRESPONSIVE_TIME	:= 300;
 
 program tame( character )
 
-	var conf := ReadConfigFile( ":*:npcdesc" );
 	var elem;
 
 	SendSysMessage( character, "What do you want to tame?" );
@@ -47,7 +47,7 @@ program tame( character )
 		return;
 	endif
 
-	elem := FindConfigElem( conf , the_creature.npctemplate );
+	elem := NpcDescElem( the_creature.npctemplate );
 	if( !elem )
 		SendSysmessage( character , "You cannot tame this!" );
 		return;
@@ -252,8 +252,7 @@ endfunction
 
 function IsABadAss(critter)
 
-	var npccfgfile := ReadConfigFile( "::npcdesc" );
-	var myscript := npccfgfile[critter.npctemplate].script;
+	var myscript := NpcDescElem( critter.npctemplate ).script;
 
 	case( critter.objtype )
 	0xc:

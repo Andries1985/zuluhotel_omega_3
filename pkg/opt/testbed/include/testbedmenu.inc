@@ -14,6 +14,7 @@ use uo;
 use os;
 use basic;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include ":testbed:testbed";
 include ":testbed:testbedbuild";
 include "include/attributes";
@@ -21,7 +22,6 @@ include "include/areas";
 include "include/constants/propids";
 include ":raceplaza:raceplaza";	// 2026-12-17: PLAZA_Contains
 include ":mdgumps:gumps";
-include ":mdgumps:gumps_ex";
 include ":mdgumps:yesNo";
 
 const TB_STAFF := 4;
@@ -310,7 +310,7 @@ endfunction
 // "1d2+7", as RollLootNumber in include/starteqp reads it), 0 for no magic loot.
 function TBM_TierOf( tm_template )
 
-	var tm_elem := FindConfigElem( ReadConfigFile( "::npcdesc" ), CStr( tm_template ) );
+	var tm_elem := NpcDescElem( CStr( tm_template ) );
 	if( !tm_elem )
 		return 0;
 	endif

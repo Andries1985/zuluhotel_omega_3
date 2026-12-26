@@ -37,6 +37,10 @@ program explode_corpse(parms)
 	endforeach
 
 	foreach person in ListMobilesInLineOfSight( corpse, range );
+		// 2026-12-24: the Bard is not hurt by their own corpse
+		if (person.serial == who.serial)
+			continue;
+		endif
 		if (SmartSongAoE(who, person))
 			PerformAction( person, 0x14 );
 			ApplyBardicDamage(who, person, elements, damage);

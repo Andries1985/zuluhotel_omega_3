@@ -13,7 +13,7 @@ use uo;
 use os;
 
 include "include/objtype";
-include "../pkg/multis/house/include/utility";	// HOUSE_SIGN_OBJTYPES, GetHouseSignFromObject, IsCowner, IsFriend
+include ":house:utility";	// HOUSE_SIGN_OBJTYPES, GetHouseSignFromObject, IsCowner, IsFriend
 
 // A sign can sit a whole house-width from the far corner of its footprint (castles are 31 x 32).
 const HOUSETRAVEL_SIGN_RANGE := 34;

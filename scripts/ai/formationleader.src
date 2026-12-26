@@ -3,12 +3,11 @@ use os;
 use uo;
 use cfgfile;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/myutil";
-include "../pkg/mobiles/npcs/include/NPCBackpacks";
 
 include "include/eventid";
 include "include/randname";
-include "include/npcutil";
 include "include/objtype";
 include "include/npccast";
 include "include/anchors";
@@ -17,7 +16,6 @@ include "ai/combat/chaosfight";
 include "ai/combat/spellcombatevent";
 include "ai/setup/spellsetup";
 include "ai/setup/modsetup";
-include "ai/main/loot";
 include "ai/main/sleepmode";
 include "include/attributes";
 
@@ -40,7 +38,6 @@ SetObjProperty(me,"myx",me.x);
 SetObjProperty(me,"myy",me.y);
   var mlvar ;
   var elem;
-  var configfile := ReadConfigFile("::npcdesc");
   SetStamina(me, GetMaxStamina(me)); // 2026-12-12: was me.stamina := me.maxstamina, a no-op
   SetMana(me, GetMana(me)+50);
   if (GetMana(me) > GetMaxMana(me))
@@ -51,7 +48,7 @@ SetObjProperty(me,"myy",me.y);
 	foreach critter in ListMobilesInLineOfSight( me, 20 )	
 		mlvar := GetObjProperty(critter,"myleader");
 		if (critter.npctemplate and GetObjProperty(critter,"Type") == GetObjProperty(me,"Type") or critter.graphic == me.graphic)
-		elem := FindConfigElem( configfile, critter.npctemplate );
+		elem := NpcDescElem( critter.npctemplate );
 		if( elem.Privs != "invul" )
 			if (!mlvar)
 				var pa := {};

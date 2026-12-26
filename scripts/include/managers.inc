@@ -3,7 +3,6 @@ use uo;
 use cfgfile;
 
 include "include/constants";
-include "include/eventid";
 include "include/constants/propids";
 include "include/mrcspawn";
 

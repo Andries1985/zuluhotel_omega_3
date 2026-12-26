@@ -2,11 +2,10 @@ use uo;
 use os;
 
 include "include/spelldata";
-include "include/recalling";
 include "include/objtype";
 include "include/client";
 //include ":housing:utility";
-include "../pkg/multis/house/include/utility";
+include ":house:utility";
 include "include/attributes";
 include "include/housetravel";	// 2026-10-02: FindHouseAtSpot / CanTravelIntoHouse / DestroyRefusedRune
 

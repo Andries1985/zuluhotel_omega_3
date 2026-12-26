@@ -7,13 +7,12 @@ use uo;
 use os;
 
 include "include/client";
-include "../pkg/utils/itemUtils/include/itemUtil";
-include "include/sysevent";
+include ":itemutils:itemUtil";
 include ":mdgumps:yesNo";
 include "include/attributes";
 //include ":mounts:mounts";
 include ":karmafame:karmafame";
-include "../pkg/opt/rituals/include/settings";
+include ":rituals:settings";
 include "include/spelldata";
 include "include/classes";
 include "include/string";
@@ -169,8 +168,12 @@ function CheckRitualEquip( mobile, spell_id )
         endif
         
         if( spell_id != 134 )
-		var staff := GetEquipmentByLayer( mobile, LAYER_HAND2 ),
+		// 2026-12-24: the young oak staff's picture is a one-handed one; only the other hand was looked at
+		var staff := GetEquipmentByLayer( mobile, LAYER_HAND1 ),
 	   	    robe  := GetEquipmentByLayer( mobile, LAYER_ROBE );
+		if( !staff.IsOakStaff() )
+			staff := GetEquipmentByLayer( mobile, LAYER_HAND2 );
+		endif
      
         	if( !robe.IsRitualRobe() )
 			SendSysMessage( mobile, "You must wear a consecrated ritual robe to perform a ritual." );
@@ -984,8 +987,9 @@ function ProcessRitual( mobile, spell_id, item, gate_info )
                 endif
 
 		var text := GetConfigString( ritual_cfg, "Print"+current_speech ),
-		    x_mod := GetConfigInt( ritual_cfg, "Xmod"+current_speech ),
-		    y_mod := GetConfigInt( ritual_cfg, "Ymod"+current_speech ),
+		    // 2026-12-24: CInt, a step without Xmod or Ymod means 0; a number plus a missing value is an error
+		    x_mod := CInt( GetConfigInt( ritual_cfg, "Xmod"+current_speech )),
+		    y_mod := CInt( GetConfigInt( ritual_cfg, "Ymod"+current_speech )),
 		    facing := GetConfigInt( ritual_cfg, "Facing"+current_speech ),
 		    action := GetConfigInt( ritual_cfg, "Action"+current_speech ),
 		    appear := GetConfigString( ritual_cfg, "Appear"+current_speech ),

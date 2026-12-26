@@ -1,4 +1,5 @@
 // include "include/starteqp";
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include ":spawnpoint:customnpc";
 include "include/npcspawncolor";	// 2026-12-09: colorlist / colorrange spawn hue (ApplySpawnHue)
 include "include/paragonread";	// 2026-12-17: ParagonFleePoint
@@ -9,12 +10,11 @@ include "include/paragonread";	// 2026-12-17: ParagonFleePoint
 	drop_anchor(me);
 
 	if (!me.backpack)
-		var npccfg := readconfigfile("::npcdesc"); // 2026-10-29: "::" so a package script reads config/, not its own package config (ZH2.5 1.1.5 port)
 		var newbackpack := CreateItemAtLocation( DEFAULT_LOCATION_ITEM_CREATION_X, DEFAULT_LOCATION_ITEM_CREATION_Y, DEFAULT_LOCATION_ITEM_CREATION_Z, 0xe75, 1, DEFAULT_LOCATION_ITEM_CREATION_R );
 		EquipItem(me, newbackpack);
-		ApplySpawnHue( me, npccfg[me.npctemplate] );	// 2026-12-09: colorlist / colorrange, also sets truecolor (include/npcspawncolor)
+		ApplySpawnHue( me, NpcDescElem( me.npctemplate ) );	// 2026-12-09: colorlist / colorrange, also sets truecolor (include/npcspawncolor)
 
-		if (npccfg[me.npctemplate].Name == "a Horse")
+		if (NpcDescElem( me.npctemplate ).Name == "a Horse")
 			if(!GetObjProperty(me, "nocut"))
 				if(Random(100000) > 90000)
 					me.color := Random(1050)+1;

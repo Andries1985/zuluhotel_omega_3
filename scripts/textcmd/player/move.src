@@ -1,7 +1,6 @@
 // Synopsis: Move all items of a targeted type to another container
 use uo;
 
-include "include/client";
 include "include/canstack";
 include ":mdgumps:yesNo";
 

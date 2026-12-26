@@ -28,10 +28,7 @@ use math;
 
 include ":staff:include/staff";
 //include "util/key";
-include "include/objtype";
-include ":mdgumps:yesNo";
 //include ":housing:utility";
-include "../pkg/multis/house/include/utility";
 include "include/attributes";
 
 program textcmd_tile( who, input )

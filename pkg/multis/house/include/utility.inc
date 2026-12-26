@@ -84,6 +84,19 @@ function GetCurrentHouseAtMobile(who)
 
 endfunction
 
+// 2026-12-24: the sign's permission for one of the numbers above, or "".
+function HousePermissionKey(priv)
+	case(priv)
+		VIEW_SECURE:        return "secure_view";
+		ADD_TO_SECURE:      return "secure_add";
+		REMOVE_FROM_SECURE: return "secure_remove";
+		RECALL_TO:          return "travel_recall";
+		GATE_TO:            return "travel_gateto";
+		GATE_FROM:          return "travel_gatefrom";
+		default:            return "";
+	endcase
+endfunction
+
 // Returns 1 if it's the owner of co-owner.
 function IsCowner( who, house )
 	if(!house)
@@ -135,10 +148,9 @@ function IsFriend( who, house, priv := 0 )
 	if(sign)
 		if(priv == CO_OWNER)
 			return sign.IsCoOwnerOrOwner(who);
-		elseif(priv == VIEW_SECURE || priv == ADD_TO_SECURE || priv == REMOVE_FROM_SECURE)
-			return sign.HasHousePermission(who, "secure");
-		elseif(priv == RECALL_TO || priv == GATE_TO || priv == GATE_FROM)
-			return sign.HasHousePermission(who, "teleporter");
+		// 2026-12-24: six separate permissions
+		elseif(HousePermissionKey(priv))
+			return sign.HasHousePermission(who, HousePermissionKey(priv));
 		elseif(priv == 0)
 			return sign.IsAFriend(who);
 		else

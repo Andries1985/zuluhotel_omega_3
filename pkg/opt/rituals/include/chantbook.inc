@@ -13,7 +13,7 @@ use os;
 use cfgfile;
 
 include ":mdgumps:gumps_ex";
-include "../pkg/opt/rituals/include/settings";
+include ":rituals:settings";
 
 const CHANTBOOK_OBJTYPE := 0xBA2C;
 const CHANTBOOK_GUMP_DOUBLE := 0xA9C;

@@ -351,21 +351,20 @@ function eleicao(item);
 			SetObjProperty(item, "votepercent", 0);
 			SetObjProperty(item, "timer", 0);
 		else
-			if(populacao > 0 and votos >= populacao)
-				var tied_options := GetTopTiedOptionNames(item);
-				BroadcastSystemLine("Poll Result");
-				BroadcastSystemLine("Town: " + city + " | Question: " + CStr(pleibicito));
-				BroadcastSystemLine("Result: Tie: " + tied_options);
-				SetObjProperty(item, "Pleibicito_Result", {pleibicito, "Tie: " + tied_options});
-				SetObjProperty(item, "pleibicito", 0);
-				SetObjProperty(item, "candidatos", { });
-				SetObjProperty(item, "votos", 0);
-				SetObjProperty(item, "votepercent", 0);
-				SetObjProperty(item, "timer", 0);
-			else
-				timer := ReadGameclock() + (3600*6);
-				SetObjProperty(item, "timer", timer);
+			// 2026-12-24: a poll is over at its deadline (or when all have voted), as a tie or without votes
+			var no_winner := "No votes";
+			if(votos > 0)
+				no_winner := "Tie: " + GetTopTiedOptionNames(item);
 			endif
+			BroadcastSystemLine("Poll Result");
+			BroadcastSystemLine("Town: " + city + " | Question: " + CStr(pleibicito));
+			BroadcastSystemLine("Result: " + no_winner);
+			SetObjProperty(item, "Pleibicito_Result", {pleibicito, no_winner});
+			SetObjProperty(item, "pleibicito", 0);
+			SetObjProperty(item, "candidatos", { });
+			SetObjProperty(item, "votos", 0);
+			SetObjProperty(item, "votepercent", 0);
+			SetObjProperty(item, "timer", 0);
 		endif
 
 	endcase
@@ -454,6 +453,12 @@ function ConvocarPleibicito(who, item)
 	endif
 
 	until(!temp);
+
+	// 2026-12-24: each option is two entries in the list
+	if(opcoes.size() < 4)
+		SendSysMessage(who, "A poll needs at least two options.");
+		return;
+	endif
 
 	// 2026-12-21 (review): writing the options takes time; someone may have started a vote or become mayor meanwhile
 	if(CInt(GetObjProperty(item, "mayorserial")) != who.serial)
@@ -607,6 +612,33 @@ function TouchTownstoneRegionEntry(item, region_name)
 	elem.SetProp("allow_upgrades", allow_upgrades_state);
 	elem.SetProp("allow_donations", allow_donations_state);
 	UnloadDataFile(TOWNSTONE_DATAFILE);
+endfunction
+
+// 2026-09-22: the stones the datafile knows about (stone_serial per region).
+// 2026-12-24: moved here from electionwatch.src, the character-delete script needs it too.
+function FindTownstonesFromDatafile()
+	var stones := {};
+	var df := OpenTownstoneDataFile();
+	if(!df)
+		return stones;
+	endif
+	var keys := df.Keys();
+	foreach region_name in keys
+		var elem := df.FindElement(region_name);
+		if(!elem)
+			continue;
+		endif
+		var serial := CInt(elem.GetProp("stone_serial"));
+		if(!serial)
+			continue;
+		endif
+		var stone_item := SystemFindObjectBySerial(serial);
+		if(stone_item and stone_item.objtype == 0x35006)
+			stones.append(stone_item);
+		endif
+	endforeach
+	UnloadDataFile(TOWNSTONE_DATAFILE);
+	return stones;
 endfunction
 
 function GetTownBankGold(region_name)
@@ -973,6 +1005,18 @@ function GetCityRegionsFromConfig()
 	return city_regions;
 endfunction
 
+// 2026-12-24: 0 for mines, test beds and other places that only count as a city for the guards.
+// city_key: the region name in small letters.
+function TownCanBeRun(city_key)
+	var not_run := {"mine", "mining", "test bed", "race plaza", "prison of alcatraz", "shandalaar bank", "the dark brotherhood"};
+	foreach word in not_run
+		if(Find(city_key, word, 1))
+			return 0;
+		endif
+	endforeach
+	return 1;
+endfunction
+
 function GetCandidateTownRegions()
 	var candidates := {};
 	var seen := dictionary;
@@ -986,6 +1030,10 @@ function GetCandidateTownRegions()
 				continue;
 			endif
 			var city_key := Lower(city_name);
+			// 2026-12-24: cities for the guards, but nobody runs them
+			if(!TownCanBeRun(city_key))
+				continue;
+			endif
 			if(seen[city_key])
 				continue;
 			endif

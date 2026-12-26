@@ -1,4 +1,5 @@
 include "include/random";
+include "include/randomhue";
 
 function CreateBagWithPrize(who)
 	var prize := GetPrize();
@@ -9,7 +10,7 @@ function CreateBagWithPrize(who)
 
 	var bag := CreateItemInBackpack(who, 0x0E76);
 	bag.name := "an Event Reward Bag";
-	bag.color := Random(3000);
+	bag.color := RandomHue(); // 2026-12-24
 
   var item := CreateItemInContainer(bag, graphic);
   item.movable := 1;

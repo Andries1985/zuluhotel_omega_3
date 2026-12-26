@@ -20,7 +20,7 @@ const WFH_ESCROW_EXPIRE_SECONDS := 7776000; //90 days
 // is real wall-clock (same source pkg/opt/powerhour/powerhour.src uses for its
 // own weekly schedule), so that's what the registry's "created" is stamped with.
 
-function WFH_SaveToEscrow(payout_pack, ownerserial, sourceserial)
+function WFH_SaveToEscrow(payout_pack, ownerserial, sourceserial, feepaid := 0)
 
 	var area := FindStorageArea(WFH_ESCROW_STORAGE_NAME);
 	if (!area)
@@ -44,6 +44,9 @@ function WFH_SaveToEscrow(payout_pack, ownerserial, sourceserial)
 	SetObjProperty(escrow_root, "vendorserial", sourceserial);
 	SetObjProperty(escrow_root, "vendorname", WFH_ESCROW_VENDOR_NAME);
 	SetObjProperty(escrow_root, "created", created);
+	if (feepaid)
+		SetObjProperty(escrow_root, "wfhfeepaid", 1);	// 2026-12-24: an extra pack of the same warrior
+	endif
 
 	if (!MoveItemToContainer(payout_pack, escrow_root))
 		DestroyRootItemInStorageArea(area, escrow_name);
@@ -446,14 +449,49 @@ function WFH_EscrowCorpseGear(corpse, ownerserial)
 		return WFH_GEAR_GROUND;
 	endif
 
+	// 2026-12-24: another pack is opened when one can't take more; what no pack takes stays where the warrior fell
+	var payouts := {payout};
 	foreach item in rootitems
-		MoveItemToContainer(item, payout);
+		if (!MoveItemToContainer(item, payout))
+			var stored := 0;
+			var extra := CreateItemAtLocation(corpse.x, corpse.y, corpse.z, UOBJ_BACKPACK, 1, corpse.realm);
+			if (extra)
+				if (MoveItemToContainer(item, extra))
+					payout := extra;
+					payouts.append(extra);
+					stored := 1;
+				else
+					DestroyItem(extra);
+				endif
+			endif
+			if (!stored)
+				MoveObjectToLocation(item, corpse.x, corpse.y, corpse.z, corpse.realm, MOVEOBJECT_FORCELOCATION);
+			endif
+		endif
 	endforeach
+
+	// the worst of what happened to any pack is the answer
+	var worst := WFH_GEAR_ESCROWED;
+	var feepaid := 0;
+	foreach gear_pack in payouts
+		var code := WFH_StoreGearPack(gear_pack, corpse, ownerserial, warriorname, feepaid);
+		if (code > worst)
+			worst := code;
+		endif
+		feepaid := 1;	// one fee covers the warrior's whole gear
+	endforeach
+
+	return worst;
+
+endfunction
+
+// Escrow, else the owner's bank box, else left where it lies.
+function WFH_StoreGearPack(payout, corpse, ownerserial, warriorname, feepaid)
 
 	var owner := SystemFindObjectBySerial(CInt(ownerserial));	// online only: nobody to message otherwise
 
-	if (WFH_SaveToEscrow(payout, ownerserial, corpse.serial))
-		if (owner)
+	if (WFH_SaveToEscrow(payout, ownerserial, corpse.serial, feepaid))
+		if (owner and !feepaid)
 			SendSysMessage(owner, warriorname + "'s belongings were left with the High Priest. Ask him to 'recover belongings' for 20,000 gold within 90 days.");
 		endif
 		return WFH_GEAR_ESCROWED;

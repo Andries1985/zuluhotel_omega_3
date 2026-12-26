@@ -5,8 +5,29 @@ program equip_delay(parms)
 
 var who := parms[1];
 var item := parms[2];
+var owner := parms[3];
 
 sleepms(500);
+
+// 2026-12-24: the core has put the item back by now: it is equipped from the owner's backpack, the hireling's own pack, or the
+// ground beside them
+if (!item or !who or !owner)
+	return;
+endif
+var holder := item;
+while (holder.container)
+	holder := holder.container;
+	if (holder.serial == owner.backpack.serial or holder.serial == who.backpack.serial)
+		break;
+	endif
+endwhile
+if (holder.serial == item.serial)
+	if (Distance(owner, item) > 3)
+		return;
+	endif
+elseif (holder.serial != owner.backpack.serial and holder.serial != who.backpack.serial)
+	return;
+endif
 
 EquipItem(who, item);
 

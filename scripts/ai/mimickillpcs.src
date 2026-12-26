@@ -10,11 +10,9 @@ use uo;
 use cfgfile;
 
 include "include/myutil";
-include "../pkg/mobiles/npcs/include/NPCBackpacks";
 
 include "include/eventid";
 include "include/randname";
-include "include/npcutil";
 include "include/objtype";
 include "include/anchors";
 include "ai/main/killpcsloop";
@@ -22,9 +20,9 @@ include "ai/combat/fight";
 include "ai/combat/defaultcombatevent";
 include "ai/setup/modsetup";
 include "ai/setup/killpcssetup";
-include "ai/main/loot";
 include "ai/main/sleepmode";
 include "include/attributes";
+include "ai/combat/close_walk_killpcs";
 
 const HALT_THRESHOLD := 8; // how close before he attacks?
 const EVID_MIMIC_SPRING := 0x00004D11;	// sent by :orcs:mimicchest when its chest is opened or hit
@@ -58,20 +56,6 @@ program MimicKillPlayers()
 	endwhile
 
 endprogram
-
-function CloseDistance( opponent )
-
-	var sleepdelay := GetNpcMoveDelay(me);	// 2026-09-30: MoveSpeed template field / instance override / Dex default (attributes.inc)
-
-	if( Distance( me, opponent ) <= 1)
-		return 1;
-	else
-		WalkToward( opponent );
-		Sleepms(sleepdelay);
-		return 0;
-	endif
-
-endfunction
 
 // Waits as a chest until the chest says it was opened or hit; returns who did it (or 0).
 function MimicWait()

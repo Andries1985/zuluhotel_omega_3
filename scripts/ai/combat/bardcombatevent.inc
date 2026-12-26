@@ -1,3 +1,4 @@
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 // 2026-12-06: combat events for the bard AI (scripts/ai/bardkillpcs.src), from the Ratman bards plan.
 // A bard sings from its template's "song" lines on its own timer (song_pct, song_delay, num_songs), picking by
 // priority from the songs it has: cure, heal, missing buffs, control, damage. Songs cost stamina (npcsongs.cfg)
@@ -304,10 +305,9 @@ function BardRally(opponent)
 	SetObjProperty(me, "#NextRally", ReadGameClock() + 15);
 
 	var rally_reach := SongReach(GetNpcBardLevel(GetAttribute(me, ATTRIBUTEID_MUSICIANSHIP)), 1);
-	var rally_cfg := ReadConfigFile("::npcdesc");
 	foreach rally_mob in ListMobilesInLineOfSight(me, rally_reach)
 		if (BardRallyCandidate(rally_mob))
-			var rally_diff := CInt(rally_cfg[rally_mob.npctemplate].provoke);
+			var rally_diff := CInt(NpcDescElem( rally_mob.npctemplate ).provoke);
 			if (!rally_diff)
 				rally_diff := 100;
 			endif

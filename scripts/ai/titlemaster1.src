@@ -9,6 +9,7 @@ use npc;
 
 include "include/eventid";
 include "include/randname";
+include "include/fixedsuit";
 include "include/classes";
 include "include/client";
 include "include/skilltitles";
@@ -24,8 +25,8 @@ const HALT_THRESHOLD := 5;
 
 if( me.name["<random>"] )
    SetName ( me , RandomName( me ) );
-   EquipFromTemplate( me , "19" );
 endif
+WearFixedSuit( me, "titlevanity" );	// 2026-12-24: always the same suit
 
 
 EnableMainEvents();
@@ -193,7 +194,7 @@ function FillInArrays( who , byref layout , byref data )
 		endif
 		level := Cint( skill_array[k][1] / 15 );
 		if( level > 8 )
-			if( Cint( skill_array[len(skill_array)][1] ) >= 150 )
+			if( Cint( skill_array[k][1] ) >= 150 )	// 2026-12-24: the skill being listed, not the top one
 				level := 9;
 			else
 				level := 8;

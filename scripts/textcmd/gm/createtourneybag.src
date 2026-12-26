@@ -2,7 +2,6 @@
 use uo;
 
 include "include/namingbyenchant";
-include "include/client";
 
 const UOBJ_REG_START := 0xf78;
 const UOBJ_REG_END := 0xf91;
@@ -18,7 +17,7 @@ function createRangerBag(backpack, damage)
     
     //Consumables
     CreateItemInContainer(backpack, "arrow", 200);
-    CreateItemInContainer(backpack, "fishsteak", 20);
+    CreateItemInContainer(backpack, "CookedFishSteak", 20);
     CreateItemInContainer(backpack, "greaterhealpotion", 20);
     CreateItemInContainer(backpack, "grandmagerefreshelixir5", 10);
     CreateItemInContainer(backpack, "greatercurepotion5", 10);
@@ -62,7 +61,7 @@ function createWarriorBag(backpack, damage)
 
     //Consumables
     CreateItemInContainer(backpack, "bandages", 100);
-    CreateItemInContainer(backpack, "fishsteak", 20);
+    CreateItemInContainer(backpack, "CookedFishSteak", 20);
     CreateItemInContainer(backpack, "greaterhealpotion", 20);
     CreateItemInContainer(backpack, "greatercurepotion5", 10);
     CreateItemInContainer(backpack, "magicfish1", 10);
@@ -99,7 +98,7 @@ function createMageBag(backpack, damage)
     SetNameByEnchant(staff);
     
     //Consumables
-    CreateItemInContainer(backpack, "fishsteak", 20);
+    CreateItemInContainer(backpack, "CookedFishSteak", 20);
     CreateItemInContainer(backpack, "greaterhealpotion", 20);
     CreateItemInContainer(backpack, "grandmagerefreshelixir5", 10);
     CreateItemInContainer(backpack, "greatercurepotion5", 10);
@@ -130,7 +129,7 @@ function createThiefBag(backpack, damage)
     
     //Consumables
     CreateItemInContainer(backpack, "arrow", 200);
-    CreateItemInContainer(backpack, "fishsteak", 20);
+    CreateItemInContainer(backpack, "CookedFishSteak", 20);
     CreateItemInContainer(backpack, "bandages", 100);
     CreateItemInContainer(backpack, "Deadlypoisonpotion", 100);
     CreateItemInContainer(backpack, "greaterhealpotion", 20);
@@ -166,7 +165,7 @@ function createBardBag(backpack, damage)
     SetNameByEnchant(crook);
     
     //Misc
-    CreateItemInContainer(backpack, "fishsteak", 20);
+    CreateItemInContainer(backpack, "CookedFishSteak", 20);
     CreateItemInContainer(backpack, "lute", 1);
     CreateItemInContainer(backpack, "greaterhealpotion", 20);
     CreateItemInContainer(backpack, "RefreshFullPotion", 10);
@@ -213,7 +212,7 @@ function createPPBag(backpack, damage)
 
     //Consumables
     CreateItemInContainer(backpack, "bandages", 100);
-    CreateItemInContainer(backpack, "fishsteak", 20);
+    CreateItemInContainer(backpack, "CookedFishSteak", 20);
     CreateItemInContainer(backpack, "Deadlypoisonpotion", 100);
     CreateItemInContainer(backpack, "greaterhealpotion", 20);
     CreateItemInContainer(backpack, "grandmagerefreshelixir5", 10);

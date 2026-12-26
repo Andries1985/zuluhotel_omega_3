@@ -5,7 +5,6 @@ use uo;
 use os;
 use storage;
 
-include "include/utility";
 
 program removepack(parms)
 

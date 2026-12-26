@@ -26,7 +26,6 @@ include "include/objtype";
 include "include/starteqp";
 include "include/classes";
 include "include/attributes";
-include "include/findcity";
 
 const CHEST_SMALL_BASIC_S		:= 0xB4A6;
 const CHEST_SMALL_BASIC_E		:= 0xB4A7;
@@ -350,7 +349,6 @@ function CreateGuardian( template, x , y , z, r )
 		SetObjProperty( nasty, "guardkill", 1 );
 		SetObjProperty( nasty, "noloot", 1 );
 		SetObjProperty( nasty, "nocut", 1 );
-		SetObjProperty( nasty, "tmonster", 1 );
 
 		var anchor	:= struct;
 		anchor.+x	:= x;

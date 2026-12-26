@@ -3,7 +3,6 @@ use os;
 
 include "include/attributes";
 include "include/classes";
-include "include/dotempmods";
 include ":versebook:include/versefunctions";
 include ":versebook:include/verseconstants";
 

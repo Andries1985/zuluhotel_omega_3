@@ -7,7 +7,6 @@ include "include/randname";
 include "include/eventid";
 include "include/client";
 include "include/mrcspawn";
-include "include/vetement";
 include "ai/setup/modsetup";
 include "include/random";
 const MONEY := 0xeed;
@@ -134,14 +133,12 @@ if( me.name["<random>"] )
 me.gender := Random(2);
 TFR_SetBody( me );
 SetName ( me , RandomName( me ) + TFR_Worded( me , " the gambler" ) );
-if( TFR_IsGargoyle( me ) )
-	TFR_Dress( me , "rich" );
-else
-	Habille( me, "Clothes" );
-endif
+TFR_Dress( me , "rich" );	// 2026-12-25: job suits, was the fixed Clothes set
 dealmoney := createitematlocation(me.x, me.y, me.z, 0x0e75, 1, me.realm);
 equipitem(me, dealmoney);
 CreateItemInBackpack(me, MONEY, (Random(100)+1)*300);
+else
+TFR_CheckSuit( me );
 endif
 
 EnableEvents( SYSEVENT_SPEECH , REACT_THRESHOLD );
@@ -297,11 +294,14 @@ case (box[0])
 		SendSysMessage( who, "Hand in Play!");
 	else
 	    value := cint(SendTextEntryGump( who, "What is your bet", 40 ));
-	    if ((!value) or (value <0) or (value >500))
-	    value := 500;
+	    // 2026-12-24: nothing valid typed keeps the old bet; 500 is still the most
+	    if (value >0)
+	     if (value >500)
+	      value := 500;
+	     endif
+	     youbet :=value;
+	     data[31] := youbet;
 	    endif
-	    youbet :=value;
-	    data[31] := youbet;
 	endif
 	    
 	666:
@@ -338,8 +338,27 @@ endfunction
 
 
 function GivePayment (who, price)
-	CreateItemInBackpack( who, MONEY, (price*2) );
-	me.spendgold( price*2 );
+	// 2026-12-24: the dealer's gold is taken first and only what was really taken is paid
+	var winnings := price*2;
+	var dealer_gold := CheckMoney( me );
+	if (winnings > dealer_gold)
+		winnings := dealer_gold;
+	endif
+	if (winnings <= 0)
+		say("I have no gold left to pay you with!");
+		return;
+	endif
+	if (!me.spendgold( winnings ))
+		say("I can't pay you right now!");
+		return;
+	endif
+	if (!CreateItemInBackpack( who, MONEY, winnings ))
+		CreateItemAtLocation( who.x, who.y, who.z, MONEY, winnings, who.realm );
+		SendSysMessage(who, "Your backpack is full, your winnings are at your feet.");
+	endif
+	if (winnings < price*2)
+		say("That is all the gold I have!");
+	endif
 endfunction
 
 

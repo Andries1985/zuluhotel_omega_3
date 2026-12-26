@@ -12,12 +12,24 @@ Const ACTION_EAT := 0x22;
 include "include/dotempmods";
 include "include/drinkpotion";
 include "include/random";
+include ":mdgumps:yesNo";
+include "cookspots";
+
 program eat_food( character, food )
 
 	//don't eat locked down food
 	if (food.movable == 0)
 		SendSysmessage (character, "You can't eat that.");
 		return;
+	endif
+
+	// 2026-12-24: wine and pitchers of cider could not be made: nothing in those recipes opens the cooking menu. At a fire
+	// or oven, with the rest of the recipe in the pack, grapes and apples now ask first.
+	if (CanCookInstead(character, food))
+		if (!YesNo(character, "Eat it, or cook with it?", "Eat it", "Cook with it"))
+			Run_Script(":cooking:cooking", {character, food});
+			return;
+		endif
 	endif
 
 	//temporary message string
@@ -185,3 +197,39 @@ program eat_food( character, food )
 	endif
  
 endprogram
+
+// 2026-12-24: 1 when this food is the main part of the wine (2 grapes, a glass of water) or pitcher of cider recipe
+// (6 apples, an empty pitcher), the rest is in the pack and there is a fire or oven to cook on.
+function CanCookInstead(character, food)
+
+	var needed, other;
+	case (food.objtype)
+		0x09d1:
+			needed := 2;
+			other := 0x1f91;	// glass of water
+		0x09d0:
+			needed := 6;
+			other := 0x09a7;	// empty pitcher
+		default:
+			return 0;
+	endcase
+
+	if (!FindObjtypeInContainer(character.backpack, other))
+		return 0;
+	endif
+
+	var have := 0;
+	var packed := EnumerateItemsInContainer(character.backpack);
+	foreach thing in packed
+		if (thing.objtype == food.objtype)
+			have := have + thing.amount;
+		endif
+	endforeach
+	if (have < needed)
+		return 0;
+	endif
+
+	var cookspots := GetNearbyCookObjtypes(character);
+	return near_a_fire(cookspots) or near_an_oven(cookspots);
+
+endfunction

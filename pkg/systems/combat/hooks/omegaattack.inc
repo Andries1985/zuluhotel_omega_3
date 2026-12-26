@@ -6,6 +6,7 @@ use util;
 use cfgfile;
 use vitals;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/classes";
 include ":combat:hitscriptinc";
 include ":armor:armorZones";
@@ -141,8 +142,7 @@ function OmegaAttack(attacker, defender)
 	// really do fight with the wrestling weapon and keep its 1d5.
 	if(attacker.isa(POLCLASS_NPC))
 		if(attacker.weapon.intrinsic)
-			var npc_templates := ReadConfigFile( "::npcdesc" );
-			var npc_attack_dice := npc_templates[attacker.npctemplate].AttackDamage;
+			var npc_attack_dice := NpcDescElem( attacker.npctemplate ).AttackDamage;
 			if(npc_attack_dice)
 				weapDMG := npc_attack_dice;
 			endif

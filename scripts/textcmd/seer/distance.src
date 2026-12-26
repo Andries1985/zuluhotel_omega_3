@@ -1,7 +1,6 @@
 // Synopsis: Measure the distance between two targeted objects
 use uo;
 
-include ":staff:include/staff";
 
 program textcmd_distance( who )
     SendSysMessage( who, "Target the first object." );

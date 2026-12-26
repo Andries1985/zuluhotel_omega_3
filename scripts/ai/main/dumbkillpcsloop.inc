@@ -85,6 +85,9 @@ endfunction
 function look_around()
 
 	foreach critter in ListMobilesInLineOfSight( me, ParagonAggroRange( me, HALT_THRESHOLD ) )
+          if( CInt( GetObjProperty( critter, "ResProtection" ) ) >= ReadGameClock() )
+                continue;	// 2026-12-24: just resurrected, left alone for now
+          endif
           if (!critter.npctemplate or critter.script == "tamed" || GetObjProperty(critter, "NPCAttack"))
                 Fight( critter );
           elseif( FeudMayAttack( critter, HALT_THRESHOLD ) )	// 2026-12-15

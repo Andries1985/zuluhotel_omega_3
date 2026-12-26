@@ -2,7 +2,7 @@
 use uo;
 use os;
 
-include "../pkg/opt/rituals/include/chantbook";
+include ":rituals:chantbook";
 
 program textcmd_chantbook( who, what )
 

@@ -2,7 +2,6 @@ use os;
 use uo;
 use party;
 
-include "include/client";
 
 program txtcmd_ReducePhysical(who, mult)
 

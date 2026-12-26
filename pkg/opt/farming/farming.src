@@ -5,7 +5,6 @@ use attributes;
 
 include "include/client";
 include "include/objtype";
-include "include/utility";
 include ":mdgumps:yesNo";
 include "include/random";
 

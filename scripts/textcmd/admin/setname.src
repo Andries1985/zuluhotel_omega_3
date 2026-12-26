@@ -4,6 +4,7 @@ use polsys;
 include ":staff:include/staff";
 include "include/NameChecker";
 include ":adminpanel:include/adminpanel";
+include ":adminpanel:include/adminactions";	// 2026-12-24: AP_RankAllows
 
 program setobjectname(who, text)
 
@@ -22,6 +23,14 @@ elseif (!what.isa(POLCLASS_ITEM) && !what.isa(POLCLASS_MOBILE))
 	SendSysMessage(who, "You can only rename mobiles or items");
 	SendSysMessage(who, "Cancelled.");
 	return 0;
+endif
+
+// 2026-12-24: the rank rule .changename applies; yourself is fine
+if (what.isa(POLCLASS_MOBILE) && what.serial != who.serial)
+	if (!AP_RankAllows(who, what))
+		SendSysMessage(who, "You can't do that to staff of your own level or higher.");
+		return 0;
+	endif
 endif
 
 if (CheckName(text) != 1 && what.isa(POLCLASS_MOBILE) && !what.acct)

@@ -17,7 +17,6 @@ use uo;
 use os;
 
 include ":mdgumps:gumps";
-include ":mdgumps:gumps_ex";
 include ":staff:include/staff";
 include ":adminpanel:include/adminactions"; // 2026-12-10: .adminpanel starts this with the player chosen and its reason
 program silence(who)
@@ -58,14 +57,13 @@ GFTextLine( gump, 80, 120, 60, "Speech" );
 GFTextLine( gump, 200, 120, 60, ".chat" );
 GFTextLine( gump, 320, 120, 60, "Guild" );
 GFTextLine( gump, 80, 160, 60, ".msg" );
-GFTextLine( gump, 200, 160, 60, ".barter" );
+// 2026-12-24: the .barter box is gone (no such command); entry 5 stays unused so saved settings keep their places
 GFTextLine( gump, 320, 160, 60, "Paging" );
 
 GFCheckBox( gump, 45, 120, 9026, 9027, silence[1], 1 );
 GFCheckBox( gump, 165, 120, 9026, 9027, silence[2], 2 );
 GFCheckBox( gump, 285, 120, 9026, 9027, silence[3], 3 );
 GFCheckBox( gump, 45, 160, 9026, 9027, silence[4], 4 );
-GFCheckBox( gump, 165, 160, 9026, 9027, silence[5], 5 );
 GFCheckBox( gump, 285, 160, 9026, 9027, silence[6], 6 );
 
 GFAddButton(gump, 300, 200, 2128, 2129, GF_CLOSE_BTN, 100 );

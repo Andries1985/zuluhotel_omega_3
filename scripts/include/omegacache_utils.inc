@@ -101,21 +101,74 @@ endfunction
 // The house multi's "numomegacache" (slots LEFT) and "maxnumomegacache" (cap)
 // are what placecache/destroycache read; the sign copies are display only.
 
-// Counts the Omega Cache containers placed for this house.
-function CountPlacedOmegaCaches(house)
-	var count := 0;
+// 2026-12-24: caches work in static houses too. Those have no multi, so their sign stands in for the house:
+// "houseserial" on the cache, the slot counts and the DataFile name all use the sign's serial.
+function IsStaticOmegaCacheHouse(house)
 	if(!house)
 		return 0;
 	endif
-	var house_items := house.items;
+	return (!house.IsA(POLCLASS_MULTI));
+endfunction
+
+// How many caches this house may have. A static house goes by its secure containers.
+function GetMaxOmegaCacheSlots(house)
+	if(IsStaticOmegaCacheHouse(house))
+		var secures := CInt(GetObjProperty(house, "MaxSecures"));
+		if(secures >= 20)
+			return 3;
+		elseif(secures >= 5)
+			return 2;
+		endif
+		return 1;
+	endif
+	return GetMaxOmegaCacheForHouse(CInt(house.objtype));
+endfunction
+
+// The Omega Cache containers placed for this house, each one once (the boxes of a static house may overlap).
+function ListPlacedOmegaCaches(house)
+	var placed := array{};
+	if(!house)
+		return placed;
+	endif
+	var house_items;
+	if(IsStaticOmegaCacheHouse(house))
+		house_items := house.GetItemsInHouse();
+	else
+		house_items := house.items;
+	endif
+	var seen := dictionary;
 	foreach thing in house_items
 		if(thing.objtype == OMEGACACHE_OBJTYPE)
-			if(CInt(GetObjProperty(thing, "houseserial")) == CInt(house.serial))
-				count := count + 1;
+			if(CInt(GetObjProperty(thing, "houseserial")) == CInt(house.serial) and !seen.Exists(thing.serial))
+				seen[thing.serial] := 1;
+				placed.append(thing);
 			endif
 		endif
 	endforeach
-	return count;
+	return placed;
+endfunction
+
+// Counts the Omega Cache containers placed for this house.
+function CountPlacedOmegaCaches(house)
+	var placed := ListPlacedOmegaCaches(house);
+	return placed.size();
+endfunction
+
+// 2026-12-24: 1 when this cache may not be removed: the store still holds something and no other cache stands in the
+// house to reach it from. The signs refused every cache as long as anything was stored.
+function IsLastFilledOmegaCache(cache)
+	var house_serial := CInt(GetObjProperty(cache, "houseserial"));
+	if(!house_serial)
+		return 0;
+	endif
+	if(IsOmegaCacheEmpty(house_serial))
+		return 0;
+	endif
+	var house := SystemFindObjectBySerial(house_serial);
+	if(!house)
+		return 1;
+	endif
+	return (CountPlacedOmegaCaches(house) <= 1);
 endfunction
 
 // Returns {remaining, max} for a house, filling in the per-type default for
@@ -123,7 +176,7 @@ endfunction
 function GetOmegaCacheSlotState(house)
 	var max_slots := GetObjProperty(house, "maxnumomegacache");
 	if(max_slots == error)
-		max_slots := GetMaxOmegaCacheForHouse(CInt(house.objtype));
+		max_slots := GetMaxOmegaCacheSlots(house);
 	endif
 	max_slots := CInt(max_slots);
 	var remaining := GetObjProperty(house, "numomegacache");

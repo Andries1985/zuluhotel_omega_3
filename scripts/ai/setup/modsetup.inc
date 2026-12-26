@@ -5,6 +5,7 @@ use os;
 use npc;
 use cfgfile;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/attributes";
 include "include/random";
 include ":attributes:regen";
@@ -39,9 +40,12 @@ endif
 // 2026-12-21 (review): a boss that was mid-ability (blood mist, unseen, hibernate: CProp AbilityHeld) when the shard stopped comes back
 // frozen and hidden, and the script that would undo it is gone. Its AI starting again lets it go.
 if( GetObjProperty( modnpc, "AbilityHeld" ) )
-	modnpc.frozen := 0;
-	modnpc.hidden := 0;
-	EraseObjProperty( modnpc, "AbilityHeld" );
+	// 2026-12-24: 2 = a timed spell hold whose script is still running during a short restart (modquick): left alone then
+	if( !modquick or GetObjProperty( modnpc, "AbilityHeld" ) != 2 )
+		modnpc.frozen := 0;
+		modnpc.hidden := 0;
+		EraseObjProperty( modnpc, "AbilityHeld" );
+	endif
 endif
 
 // 2026-09-30: the BaseStrmod/BaseIntmod/BaseDexmod CProps were folded into each template's
@@ -87,14 +91,13 @@ endfunction
 
 // 2026-10-29: this runs on every AI start. A Warrior for Hire dresses itself once (SetMeUp) and keeps what its
 // master gives it, so re-equipping its template here would hand out free items on each restart. Needed now that
-// "::npcdesc" below really reads config/npcdesc.cfg for package AIs (ZH2.5 1.1.5 port)
+// 2026-12-25: NpcDescElem below finds the NPC in config/npcdesc.cfg or in its own package's
 // 2026-12-21 (review): and once per monster. Whoever had put its bow away or lost its weapon got a new one with every AI start, all of it
 // loot. The mark is saved and holds the NPC's own serial, so a copy of its CProps on another NPC does not count.
 if( !modquick and !GetObjProperty(modnpc, "WarriorForHire") and CInt( GetObjProperty( modnpc, "TemplateEquip" ) ) != modnpc.serial )
 	var equip_cfg := ReadConfigFile(":*:equip");
 	if( equip_cfg )
-	var npccfg := readconfigfile("::npcdesc");	// 2026-10-29: "::" so a package AI reads config/, not its own package config
-		var equip_elem := FindConfigelem(equip_cfg, npccfg[modnpc.npctemplate].equip);
+		var equip_elem := FindConfigelem(equip_cfg, NpcDescElem( modnpc.npctemplate ).equip);
 		if( equip_elem )
 			// 2026-12-22: the dressed gargoyles, and the humans and elves: CProp EitherSex i1 makes every second one a woman
 			if( GetObjProperty( modnpc, "EitherSex" ) )
@@ -107,7 +110,7 @@ if( !modquick and !GetObjProperty(modnpc, "WarriorForHire") and CInt( GetObjProp
 					modnpc.graphic := 0x029A + modnpc.gender;
 				endif
 			endif
-			EquipFromTemplate(modnpc, npccfg[modnpc.npctemplate].equip);
+			EquipFromTemplate(modnpc, NpcDescElem( modnpc.npctemplate ).equip);
 			SetObjProperty( modnpc, "TemplateEquip", modnpc.serial );
 			if( modnpc.graphic == 0x029B )
 				GargoyleWomanWear( modnpc );

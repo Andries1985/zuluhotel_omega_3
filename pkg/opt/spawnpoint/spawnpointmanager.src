@@ -6,7 +6,6 @@ use cfgfile;
 
 include "include/all";
 include "include/starteqp";
-include "include/time";
 include "include/managers";
 
 

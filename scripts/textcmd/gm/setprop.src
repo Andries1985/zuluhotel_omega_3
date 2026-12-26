@@ -10,6 +10,7 @@ use os;
 
 include ":staff:include/staff";
 include ":adminpanel:include/adminpanel";
+include ":adminpanel:include/adminactions";	// 2026-12-24: AP_RankAllows
 
 program SetProp(who, text)
 
@@ -40,10 +41,24 @@ if (!pval)
 	return 0;
 endif
 
+// 2026-12-24: command levels are set with .makestaff only
+if (Lower(pname) == "cmdlevel")
+	SendSysMessage(who, "You can't set a command level with this command.");
+	return 0;
+endif
+
 var targ := Target(who, TGTOPT_NOCHECK_LOS);
 
 if (!targ)
 	return 0;
+endif
+
+// 2026-12-24: the rank rule the panel applies; yourself is fine
+if (targ.isa(POLCLASS_MOBILE) && targ.serial != who.serial)
+	if (!AP_RankAllows(who, targ))
+		SendSysMessage(who, "You can't do that to staff of your own level or higher.");
+		return 0;
+	endif
 endif
 
 // Again we basically only care about ints and strings

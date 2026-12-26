@@ -14,6 +14,8 @@ use uo;
 use os;
 use cfgfile;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
+
 const MAGICBIND_UNTIL_PROP	:= "MagicBindUntil";
 const MAGICBIND_PREVMASTER_PROP	:= "MagicBindPrevMaster";
 
@@ -82,8 +84,7 @@ function MagicBind_End( npc )
 	endif
 
 	if( TypeOf(orig_script) != "String" || !orig_script || orig_script == "tamed" )
-		var npccfg := ReadConfigFile( "::npcdesc" );
-		orig_script := npccfg[npc.npctemplate].script;
+		orig_script := NpcDescElem( npc.npctemplate ).script;
 	endif
 
 	npc.setmaster( 0 );

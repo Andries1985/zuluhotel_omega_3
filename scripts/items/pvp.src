@@ -1,3 +1,7 @@
+// pvp.src -- the PvP Arena Stone (0xa394): one player challenges another to a match in the Grand Arena south of Luna.
+// 2026-12-24: moved there from the Wisp Dungeon. The pit is closed off during a match, and nobody but the two fighters can
+// hurt or heal them (include/pvprule.inc). A fighter who dies is brought back by misc/chrdeath.src.
+
 use os;
 use uo;
 
@@ -7,457 +11,333 @@ include ":mdgumps:yesNo";
 include "include/res";
 include "include/attributes";
 include "include/dotempmods";
+include "include/pvparena";
+include "include/pvpcleanup";
 
-program pvp (who)
-	var ref;
-	var lkarma;
-	var lfame;
+const PVP_SECONDS := 300;	// a match ends without a winner after this
+
+program pvp( who )
+
 	Detach();
-	if (who.x < 750 or who.x > 757 or who.y > 1487 or who.y < 1472 )
-		SendSysMessage( who, "Cancelled, you are not in the arena." );
+	if( !PvP_InCourt( who ) )
+		SendSysMessage( who, "Cancelled, you must stand outside the entrance of the arena, by the stone." );
 		return;
 	endif
 	// 2026-12-21 (review): "#" = not saved, so a restart during a match can't leave the arena in use for good (pvp2vs2.src too)
-	if (GetGlobalProperty("#ArenaInUse"))
+	if( GetGlobalProperty( "#ArenaInUse" ) )
 		SendSysMessage( who, "Cancelled, the arena is in use" );
 		return;
 	endif
 	SendSysMessage( who, "Select your opponent." );
 
-	var player:=target(who, TGTOPT_NOCHECK_LOS);
-
-	if (player.npctemplate) 
+	var player := Target( who, TGTOPT_NOCHECK_LOS );
+	if( !player )
 		SendSysMessage( who, "Cancelled" );
-		return; 
+		return;
+	endif
+	if( !player.isA( POLCLASS_MOBILE ) || player.isA( POLCLASS_NPC ) || player.dead || player.serial == who.serial )
+		SendSysMessage( who, "Invalid selection." );
+		return;
+	endif
+	if( !PvP_InCourt( player ) )
+		SendSysMessage( who, "Cancelled, they must stand outside the entrance of the arena, by the stone." );
+		return;
 	endif
 
-	if(!player or player.dead or player.name == who.name )
-		SendSysmessage( who, "Invalid selection." ); 
-		return;
- 	endif
-	if (player.x < 750 or player.x > 757 or player.y > 1487 or player.y < 1472 )
-		SendSysMessage( who, "Cancelled, they are not in the arena." );
+	SendSysMessage( player, who.name + " is challenging you to PvP - accept?" );
+	if( !YesNo( player, "Accept PvP?" ) )
+		SendSysMessage( player, "You have refused the challenge." );
+		SendSysMessage( who, player.name + " has not accepted." );
 		return;
 	endif
-	SendSysmessage( player, who.name + " is challenging you to PvP - accept?" ); 
-	var answer:=YesNo(player,"Accept PvP?");
-
-	if (!answer)
-		SendSysMessage(player,"You have refused the challenge.");
-		SendSysMessage(who,player.name + " has not accepted.");
+	// 2026-12-24: asked again, a lot can happen while the question is open
+	if( !who || !player || who.dead || player.dead || !PvP_InCourt( who ) || !PvP_InCourt( player ) )
+		SendSysMessage( who, "Cancelled, you must both be alive and by the stone." );
+		SendSysMessage( player, "Cancelled, you must both be alive and by the stone." );
 		return;
 	endif
-	SendSysMessage(player,"You have accepted the challenge.");
-	SendSysMessage(who,player.name + " has accepted.");
-	if (GetGlobalProperty("#ArenaInUse"))
+	if( GetGlobalProperty( "#ArenaInUse" ) )
 		SendSysMessage( who, "Cancelled, the arena is in use" );
+		SendSysMessage( player, "Cancelled, the arena is in use" );
 		return;
 	endif
-	SetGlobalProperty("#ArenaInUse", 1 );
-	MakeFence ();
-	MoveObjectToLocation( who, 775, 1467, -28, "ilshenar");
-	MoveObjectToLocation( player, 775, 1492, -28, "ilshenar");
-	lkarma := GetObjProperty(player, "Karma");
-	lfame := GetObjProperty(player, "Fame");
-	SetObjProperty(player, "lkarma", lkarma);
-	SetObjProperty(player, "lfame", lfame);
-	lkarma := GetObjProperty(who, "Karma");
-	lfame := GetObjProperty(who, "Fame");
-	SetObjProperty(who, "lkarma", lkarma);
-	SetObjProperty(who, "lfame", lfame);
-	SetObjProperty(player, "pvping", 1);
-	SetObjProperty(who, "pvping", 1);
-	var IsRef;
-	foreach mobile in ListMobilesNearLocation( who.x, who.y, who.z, 40, "ilshenar" )
-		IsRef:= GetObjProperty( mobile, "referee");
-		if (IsRef)
-			ref := mobile;
-		endif
-	endforeach
-    PrintTextAbove( ref, "Get ready - PvP will start in 20 seconds." );
-	Sleepms(10000);
-	PrintTextAbove( ref, "10 seconds..." );
-	sleepms(5000);
-	PrintTextAbove( ref, "5 seconds..." );
-	sleepms(5000);
-	PrintTextAbove( ref, "FIGHT!!!! :)" );
-	DeleteFence(ref);
-	var tme := ReadGameClock() ;
-	var ponline := 0;
-	var wonline := 0;
-	var running := 1;
-	var booted;
-	var toolong := 0;
-	var leftarena ;
-	var pded;
-	var wded;
-	while (running)
-		sleep(1);
-		toolong := toolong + 1;
-		if (toolong > 299 )
-			running := 0;
-			if (toolong > 3)
-				ref.hidden := 1;
-			endif
-		endif	
-		
-		if (toolong == 240 )
-			PrintTextAbove( who, "PvP in progress 1 minutes left" );
-			PrintTextAbove( who, "PvP in progress 1 minutes left" );			
-		elseif (toolong == 180 )
-			PrintTextAbove( who, "PvP in progress 2 minutes left" );
-			PrintTextAbove( player, "PvP in progress 2 minutes left" );			
-		elseif (toolong == 120 )
-			PrintTextAbove( who, "PvP in progress 3 minutes left" );	
-			PrintTextAbove( player, "PvP in progress 3 minutes left" );			
-		elseif (toolong == 60 )
-			PrintTextAbove( who, "PvP in progress 4 minutes left" );
-			PrintTextAbove( player, "PvP in progress 4 minutes left" );
-		endif		
-		
-		pded := GetObjProperty(player, "pvping");
-		wded := GetObjProperty(who, "pvping");
-		if (!pded or !wded)
-			running := 0;
-		endif
-	
+	SetGlobalProperty( "#ArenaInUse", 1 );
+	SendSysMessage( player, "You have accepted the challenge." );
+	SendSysMessage( who, player.name + " has accepted." );
 
-		foreach char in EnumerateOnlineCharacters()
-			if (char == player )
-				ponline := 1;
-			endif
-			if (char == who)
-				wonline := 1;
-			endif
-		endforeach
-		if (!ponline or !wonline)
-			running := 0;
-			if (ponline)
-				booted := who.name;
-			else
-				booted := player.name;
-			endif
-		endif
-		ponline := 0;
-		wonline := 0;
-		if (who.x < 761 or who.x > 790 or who.y > 1494 or who.y < 1465)
-			leftarena := who.name;
-			running := 0;
-		endif
-		if (player.x < 761 or player.x > 790 or player.y > 1494 or player.y < 1465)
-			leftarena := player.name;
-			running := 0;
-		endif
-				
-		If (who.dead)
-				ResurrectMobile( who );
-		   		ReturnItems(who);
-				EraseObjProperty( who, "pvping" );
-		endif
-
-		
-		If (player.dead)
-		    ResurrectMobile( player );
-		    ReturnItems(player);
-		    EraseObjProperty( player, "pvping" );		
-		endif
-		
-		
-	endwhile	
-	
-
-
-	player.frozen := 1;
-	who.frozen := 1;
-	var tmenow := ReadGameClock() ;
-	var length := tmenow - tme;
-	var cont;
-	var serial;	
-	var score ;
-//	var wintext := string;
-	sleep (2);
-	ref.hidden := 0;
-	if (!pded and !wded)
-		PrintTextAbove( ref, "It was a draw!" );
-		foreach character in EnumerateOnlineCharacters()
-	SendSysMessage( character,who.name+" & "+player.name+" both died in the PvP arena, in "+length+" secs." );
-	PrintTextAbove( ref , character,player.name+" defeated "+who.name+" in the PvP arena, in "+length+" secs." );
-	
-//	wintext := character,who.name+" defeated "+player.name+" in the PvP arena, in "+length+" seconds";
-//    Broadcast( wintext, FONT_BOLD, 33 );
-		SetHP(who, GetMaxHP(who));
-		SetMana(who, GetMaxMana(who));
-		SetStamina(who, GetMaxStamina(who));
-		SetHP(player, GetMaxHP(player));
-		SetMana(player, GetMaxMana(player));
-		SetStamina(player, GetMaxStamina(player));
-				if (who.poisoned)
-				PlayObjectCenteredEffect( who, FX_BLESS_EFFECT, 10,10);
-				CurePoison(who,SFX_SPELL_CURE,"pvp ended so we cured you");
-				endif	
-				if (player.poisoned)
-				PlayObjectCenteredEffect( who, FX_BLESS_EFFECT, 10,10);
-				CurePoison(player,SFX_SPELL_CURE,"pvp ended so we cured you");
-				endif				
-		endforeach
-	endif
-	if (!pded and wded)
-		PrintTextAbove( ref, who.name + " is the winner!" );
-		score := GetObjProperty (who, "pvpwins") ;
-		if (!score)
-			score := 0;
-		endif
-		score := score + 1;
-		SetObjProperty (who, "pvpwins",score);
-		score := GetObjProperty(player,"pvplosses");
-		if (!score)
-			score := 0;
-		endif
-		score := score + 1;
-		SetObjProperty(player,"pvplosses",score);
-		foreach character in EnumerateOnlineCharacters()
-SendSysMessage( character,who.name+" defeated "+player.name+" in the PvP arena, in "+length+" secs." );	
-PrintTextAbove( ref , character,player.name+" defeated "+who.name+" in the PvP arena, in "+length+" secs." );
-//	wintext := character,who.name+" defeated "+player.name+" in the PvP arena, in "+length+" secs.";
-//    Broadcast( wintext, FONT_BOLD, 33 );
-		SetHP(who, GetMaxHP(who));
-		SetMana(who, GetMaxMana(who));
-		SetStamina(who, GetMaxStamina(who));
-		SetHP(player, GetMaxHP(player));
-		SetMana(player, GetMaxMana(player));
-		SetStamina(player, GetMaxStamina(player));
-				if (who.poisoned)
-				PlayObjectCenteredEffect( who, FX_BLESS_EFFECT, 10,10);
-				CurePoison(who,SFX_SPELL_CURE,"pvp ended so we cured you");
-				endif	
-				if (player.poisoned)
-				PlayObjectCenteredEffect( who, FX_BLESS_EFFECT, 10,10);
-				CurePoison(player,SFX_SPELL_CURE,"pvp ended so we cured you");
-				endif			
-		endforeach
-	endif
-	if (!wded and pded)
-		PrintTextAbove( ref, player.name + " is the winner!" );
-		score := GetObjProperty (player, "pvpwins") ;
-		if (!score)
-			score := 0;
-		endif
-		score := score + 1;
-		SetObjProperty (player, "pvpwins",score);
-		score := GetObjProperty(who,"pvplosses");
-		if (!score)
-			score := 0;
-		endif
-		score := score + 1;
-		SetObjProperty(who,"pvplosses",score);
-		foreach character in EnumerateOnlineCharacters()
-		SendSysMessage( character,player.name+" defeated "+who.name+" in the PvP arena, in "+length+" secs." );	
-		PrintTextAbove( ref , character,player.name+" defeated "+who.name+" in the PvP arena, in "+length+" secs." );
-//		wintext := character,who.name+" defeated "+player.name+" in the PvP arena, in "+length+" secs.";
-//    	Broadcast( wintext, FONT_BOLD, 33 );
-		SetHP(who, GetMaxHP(who));
-		SetMana(who, GetMaxMana(who));
-		SetStamina(who, GetMaxStamina(who));
-		SetHP(player, GetMaxHP(player));
-		SetMana(player, GetMaxMana(player));
-		SetStamina(player, GetMaxStamina(player));
-				if (who.poisoned)
-				PlayObjectCenteredEffect( who, FX_BLESS_EFFECT, 10,10);
-				CurePoison(who,SFX_SPELL_CURE,"pvp ended so we cured you");
-				endif	
-				if (player.poisoned)
-				PlayObjectCenteredEffect( who, FX_BLESS_EFFECT, 10,10);
-				CurePoison(player,SFX_SPELL_CURE,"pvp ended so we cured you");
-				endif			
-		endforeach
-	endif
-	if (booted)
-		PrintTextAbove( ref, booted + " disconnected. PvP is cancelled." );	
-	endif
-	if (leftarena)
-		PrintTextAbove( ref, leftarena + " has left the arena. PvP is cancelled." );	
-	endif
-	if (toolong > 300)
-		PrintTextAbove( ref, "5 minutes is up. PvP is cancelled." );	
-	endif
+	var who_name := who.name;
+	var player_name := player.name;
+	var who_serial := who.serial;
+	var player_serial := player.serial;
+	KeepForAfter( who );
+	KeepForAfter( player );
+	DeleteFence();		// whatever an interrupted match left
+	EmptyPit( who, player, 1 );
+	CloseArena();
 	MakeFence();
-	MoveObjectToLocation( who, 775, 1467, -28, "ilshenar");
-	MoveObjectToLocation( player, 775, 1492, -28, "ilshenar");
-	player.frozen := 0;
+	MoveObjectToLocation( who, PVP_START_WEST_X, PVP_START_Y, PVP_Z, PVP_REALM, MOVEOBJECT_FORCELOCATION );
+	MoveObjectToLocation( player, PVP_START_EAST_X, PVP_START_Y, PVP_Z, PVP_REALM, MOVEOBJECT_FORCELOCATION );
+	ArenaSay( who, player, "Get ready - PvP will start in 20 seconds." );
+	SleepMS( 10000 );
+	ArenaSay( who, player, "10 seconds..." );
+	SleepMS( 5000 );
+	ArenaSay( who, player, "5 seconds..." );
+	SleepMS( 5000 );
+	ArenaSay( who, player, "FIGHT!!!! :)" );
+	DeleteFence( 1 );
+
+	var started := ReadGameClock();
+	var seconds := 0;
+	var running := 1;
+	var gone := "";
+	var left_arena := "";
+	var time_up := 0;
+	var who_fights := 1;
+	var player_fights := 1;
+	while( running )
+		Sleep( 1 );
+		seconds := seconds + 1;
+
+		// chrdeath.src takes the mark away from a fighter who dies, logoff.src from one who leaves the game
+		if( !IsOnline( who ) )
+			gone := who_name;
+		elseif( !IsOnline( player ) )
+			gone := player_name;
+		endif
+		if( gone != "" )
+			break;
+		endif
+		who_fights := CInt( GetObjProperty( who, "pvping" ) );
+		player_fights := CInt( GetObjProperty( player, "pvping" ) );
+		if( !who_fights || !player_fights )
+			break;
+		endif
+
+		if( !PvP_InPit( who ) )
+			left_arena := who_name;
+			break;
+		elseif( !PvP_InPit( player ) )
+			left_arena := player_name;
+			break;
+		endif
+		EmptyPit( who, player );
+
+		if( seconds >= PVP_SECONDS )
+			time_up := 1;
+			running := 0;
+		elseif( seconds % 60 == 0 )
+			var minutes_left := CInt( ( PVP_SECONDS - seconds ) / 60 );
+			if( minutes_left == 1 )
+				ArenaSay( who, player, "PvP in progress, 1 minute left" );
+			else
+				ArenaSay( who, player, "PvP in progress, " + minutes_left + " minutes left" );
+			endif
+		endif
+	endwhile
+
+	who.frozen := 1;
+	player.frozen := 1;
+	var length := ReadGameClock() - started;
+	Sleep( 2 );
+	// chrdeath.src needs about two seconds to bring somebody back
+	var wait;
+	for( wait := 1; wait <= 5; wait := wait + 1 )
+		if( !who.dead && !player.dead )
+			break;
+		endif
+		Sleep( 1 );
+	endfor
+
+	if( gone != "" )
+		ArenaSay( who, player, gone + " disconnected. PvP is cancelled." );
+	elseif( left_arena != "" )
+		ArenaSay( who, player, left_arena + " has left the arena. PvP is cancelled." );
+	elseif( time_up )
+		ArenaSay( who, player, "5 minutes is up. PvP is cancelled." );
+	else
+		if( !who_fights && !player_fights )
+			ArenaSay( who, player, "It was a draw!" );
+			TellEverybody( who_name + " & " + player_name + " both died in the PvP arena, in " + length + " secs." );
+		elseif( who_fights )
+			ArenaSay( who, player, who_name + " is the winner!" );
+			CountResult( who, player );
+			TellEverybody( who_name + " defeated " + player_name + " in the PvP arena, in " + length + " secs." );
+		else
+			ArenaSay( who, player, player_name + " is the winner!" );
+			CountResult( player, who );
+			TellEverybody( player_name + " defeated " + who_name + " in the PvP arena, in " + length + " secs." );
+		endif
+		MakeWell( who );
+		MakeWell( player );
+	endif
+
+	// Back into the cages, so nobody hits anybody while they wait
+	MakeFence();
+	if( IsOnline( who ) )
+		MoveObjectToLocation( who, PVP_START_WEST_X, PVP_START_Y, PVP_Z, PVP_REALM, MOVEOBJECT_FORCELOCATION );
+	endif
+	if( IsOnline( player ) )
+		MoveObjectToLocation( player, PVP_START_EAST_X, PVP_START_Y, PVP_Z, PVP_REALM, MOVEOBJECT_FORCELOCATION );
+	endif
 	who.frozen := 0;
-	sleep (4);	
-	lkarma := GetObjProperty(player, "lkarma");
-	lfame := GetObjProperty(player, "lfame");
-	SetObjProperty(player, "Karma", lkarma);
-	SetObjProperty(player, "Fame", lfame);
-	lkarma := GetObjProperty(who, "lkarma");
-	lfame := GetObjProperty(who, "lfame");
-	SetObjProperty(who, "Karma", lkarma);
-	SetObjProperty(who, "Fame", lfame);
-	Sleep (3);
-	PrintTextAbove( ref, "Teleporting you out.." );	
-	sleep (5);
-	MoveObjectToLocation( who, 754, 1479, -28, "ilshenar");
-	MoveObjectToLocation( player, 754, 1479, -28, "ilshenar");
-	EraseObjProperty( player, "pvping" );
-	EraseObjProperty( who, "pvping" );
-	DeleteFence(ref);
-	EraseGlobalProperty("#ArenaInUse");
-	EraseObjProperty( who, "lkarma" );
-	EraseObjProperty( who, "lfame" );
-	EraseObjProperty( player, "lkarma" );
-	EraseObjProperty( player, "lfame" );
+	player.frozen := 0;
+	Sleep( 7 );
+	ArenaSay( who, player, "Teleporting you out.." );
+	Sleep( 5 );
+	LetGo( who_serial );
+	LetGo( player_serial );
+	DeleteFence();
+	EraseGlobalProperty( "#ArenaInUse" );
+
 endprogram
 
-function ReturnItems(person)
 
-var corpse := SystemFindObjectBySerial( GetObjProperty(person, "#PVPDeath") );
+// What a match must not change; PvP_ClearMatchState (include/pvpcleanup.inc) puts it back.
+function KeepForAfter( mob )
 
-if (!corpse)
-	SendSysMessage(person, "Can't find your latest corpse!");
-	return 0;
-endif
+	SetObjProperty( mob, "lkarma", CInt( GetObjProperty( mob, "Karma" ) ) );
+	SetObjProperty( mob, "lfame", CInt( GetObjProperty( mob, "Fame" ) ) );
+	SetObjProperty( mob, "pvpmurd", CInt( mob.murderer ) );
+	SetObjProperty( mob, "pvpcrim", CInt( mob.criminal ) );
+	SetObjProperty( mob, "pvping", 1 );
 
-var items := EnumerateItemsInContainer(corpse);
-var xy;
+endfunction
 
+// Out of the arena, with everything as it was, also for somebody whose connection was lost: they may be back within minutes.
+function LetGo( serial )
 
-
-foreach item in items
-
-	if (item.container == corpse)
-		xy := GetObjProperty(item, "BackPackXYZ");
-		// items dragged onto the player give a HUGE x
-		if (xy[1] < 1000 && xy[1] > 0)
-			MoveItemToContainer( item, person.backpack, xy[1], xy[2] );
-			sleepms(1);
-		else
-			MoveItemToContainer( item, person.backpack, 142, 131 );
-			sleepms(1);
-		endif
+	var mob := SystemFindObjectBySerial( serial, SYSFIND_SEARCH_OFFLINE_MOBILES );
+	if( mob != error )
+		PvP_ClearMatchState( mob );
 	endif
-endforeach
-
-SetObjProperty(corpse, "LootGumpIgnore", 1);
 
 endfunction
 
-function MakeFence ()
-	var fnc;
-	fnc := CreateItemAtLocation(776, 1493, -28, 2083, 1, "ilshenar");
-	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 3015;
-	fnc := CreateItemAtLocation(775, 1493, -28, 2083, 1, "ilshenar");
-	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 3015;
-	fnc := CreateItemAtLocation(774, 1493, -28, 2083, 1, "ilshenar");
-	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 3015;
-	fnc := CreateItemAtLocation(776, 1490, -28, 2083, 1, "ilshenar");
-	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 3015;
-	fnc := CreateItemAtLocation(775, 1490, -28, 2083, 1, "ilshenar");
-	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 3015;
-	fnc := CreateItemAtLocation(774, 1490, -28, 2083, 1, "ilshenar");
-	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 3015;
-	fnc := CreateItemAtLocation(776,1493, -28, 2081, 1, "ilshenar");
-	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 3015;
-	fnc := CreateItemAtLocation(776,1492, -28, 2081, 1, "ilshenar");
-	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 3015;
-	fnc := CreateItemAtLocation(776,1491, -28, 2081, 1, "ilshenar");
-	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 3015;
-	fnc := CreateItemAtLocation(773,1493, -28, 2081, 1, "ilshenar");
-	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 3015;
-	fnc := CreateItemAtLocation(773,1492, -28, 2081, 1, "ilshenar");
-	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 3015;
-	fnc := CreateItemAtLocation(773,1491, -28, 2081, 1, "ilshenar");
-	SetObjProperty( fnc, "pvpfence",1);
-	fnc.color := 3015;
-//lampor
- 	fnc := CreateItemAtLocation(776,1493, -28, 2848, 1, "ilshenar");
- 	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 3178;
- 	fnc := CreateItemAtLocation(773,1493, -28, 2848, 1, "ilshenar");
- 	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 3178;
- 	fnc := CreateItemAtLocation(773,1490, -28, 2848, 1, "ilshenar");
- 	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 3178;
- 	fnc := CreateItemAtLocation(776,1490, -28, 2848, 1, "ilshenar");
- 	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 3178;
+function IsOnline( mob )
 
-//andra h�lft
- 	fnc := CreateItemAtLocation(774,1465, -28, 2083, 1, "ilshenar");
- 	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 3015;
- 	fnc := CreateItemAtLocation(775,1465, -28, 2083, 1, "ilshenar");
- 	SetObjProperty( fnc, "pvpfence",1); 
- 	fnc.color := 3015;
- 	fnc := CreateItemAtLocation(776,1465, -28, 2083, 1, "ilshenar");
- 	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 3015;
- 	fnc := CreateItemAtLocation(776,1466, -28, 2081, 1, "ilshenar");
- 	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 3015;
- 	fnc := CreateItemAtLocation(776,1467, -28, 2081, 1, "ilshenar");
- 	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 3015;
- 	fnc := CreateItemAtLocation(776,1468, -28, 2081, 1, "ilshenar");
- 	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 3015;
- 	fnc := CreateItemAtLocation(773,1466, -28, 2081, 1, "ilshenar");
- 	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 3015;
- 	fnc := CreateItemAtLocation(773,1467, -28, 2081, 1, "ilshenar");
- 	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 3015;
- 	fnc := CreateItemAtLocation(773,1468, -28, 2081, 1, "ilshenar");
- 	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 3015;
- 	fnc := CreateItemAtLocation(774,1468, -28, 2083, 1, "ilshenar");
- 	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 3015;
- 	fnc := CreateItemAtLocation(775,1468, -28, 2083, 1, "ilshenar");
- 	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 3015;
- 	fnc := CreateItemAtLocation(776,1468, -28, 2083, 1, "ilshenar");
- 	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 3015;
-
-//lampor andra h�lft
-	fnc := CreateItemAtLocation(773,1465, -28, 2848, 1, "ilshenar");
- 	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 3178;
- 	fnc := CreateItemAtLocation(776,1468, -28, 2848, 1, "ilshenar");
- 	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 3178;
- 	fnc := CreateItemAtLocation(776,1465, -28, 2848, 1, "ilshenar");
- 	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 3178;
- 	fnc := CreateItemAtLocation(773,1468, -28, 2848, 1, "ilshenar");
- 	SetObjProperty( fnc, "pvpfence",1);
- 	fnc.color := 3178;
+	if( !mob )
+		return 0;
+	endif
+	return mob.connected;
 
 endfunction
 
-function DeleteFence ( lee )
-	var Near;
-	var ispvpfence;
-	Near := ListItemsNearLocation( lee.x , lee.y , lee.z , 50, "ilshenar");
-	foreach item in Near
-		ispvpfence := GetObjProperty( item, "pvpfence");
-		if (ispvpfence)
-			DestroyItem(item);
+function CountResult( winner, loser )
+
+	SetObjProperty( winner, "pvpwins", CInt( GetObjProperty( winner, "pvpwins" ) ) + 1 );
+	SetObjProperty( loser, "pvplosses", CInt( GetObjProperty( loser, "pvplosses" ) ) + 1 );
+
+endfunction
+
+function MakeWell( mob )
+
+	if( mob.poisoned )
+		PlayObjectCenteredEffect( mob, FX_BLESS_EFFECT, 10, 10 );
+		CurePoison( mob, SFX_SPELL_CURE, "pvp ended so we cured you" );
+	endif
+	SetHP( mob, GetMaxHP( mob ) );
+	SetMana( mob, GetMaxMana( mob ) );
+	SetStamina( mob, GetMaxStamina( mob ) );
+
+endfunction
+
+function TellEverybody( text )
+
+	foreach character in EnumerateOnlineCharacters()
+		SendSysMessage( character, text );
+	endforeach
+
+endfunction
+
+// 2026-12-24: the referee is gone, so both fighters see the lines above themselves
+function ArenaSay( who, player, text )
+
+	PrintTextAbove( who, text );
+	PrintTextAbove( player, text );
+
+endfunction
+
+// Everybody but the two fighters and staff out of the pit; with_animals also takes the creatures, before the match only,
+// so a fighter's own summons stay during it.
+function EmptyPit( who, player, with_animals := 0 )
+
+	var found := ListMobilesInBox( PVP_PIT_X1, PVP_PIT_Y1, PVP_Z - 10, PVP_PIT_X2, PVP_PIT_Y2, PVP_Z + 30, PVP_REALM );
+	foreach mob in found
+		if( mob.serial == who.serial || mob.serial == player.serial )
+			continue;
+		endif
+		if( mob.isA( POLCLASS_NPC ) )
+			if( with_animals )
+				PvP_SendToExit( mob );
+			endif
+		elseif( !mob.cmdlevel )
+			PvP_SendToExit( mob );
+			SendSysMessage( mob, "A match is on: the arena is closed." );
 		endif
 	endforeach
+
 endfunction
 
-		
+// "#pvpfence" 1 = the cages, 2 = the wall around the pit. Never saved, so a restart takes them away.
+function PutUp( x, y, objtype, colour, kind )
+
+	var thing := CreateItemAtLocation( x, y, PVP_Z, objtype, 1, PVP_REALM );
+	if( thing )
+		SetObjProperty( thing, "#pvpfence", kind );
+		thing.saveonexit := 0;
+		thing.movable := 0;
+		thing.color := colour;
+	endif
+
+endfunction
+
+// A 4x4 cage of iron fence around each start spot, a lamp on each corner.
+function MakeFence()
+
+	var i;
+	foreach start_x in ( { PVP_START_WEST_X, PVP_START_EAST_X } )
+		var x := start_x - 2;
+		var y := PVP_START_Y - 2;
+		for( i := 1; i <= 3; i := i + 1 )
+			PutUp( x + i, y, 2083, 3015, 1 );
+			PutUp( x + i, y + 3, 2083, 3015, 1 );
+			PutUp( x, y + i, 2081, 3015, 1 );
+			PutUp( x + 3, y + i, 2081, 3015, 1 );
+		endfor
+		PutUp( x, y, 2848, 3178, 1 );
+		PutUp( x + 3, y, 2848, 3178, 1 );
+		PutUp( x, y + 3, 2848, 3178, 1 );
+		PutUp( x + 3, y + 3, 2848, 3178, 1 );
+	endforeach
+
+endfunction
+
+// The invisible wall the arena on PVP Island has (0x21a3, 100 high): nobody walks, shoots or casts through it.
+function CloseArena()
+
+	var i;
+	for( i := PVP_PIT_X1 - 1; i <= PVP_PIT_X2 + 1; i := i + 1 )
+		PutUp( i, PVP_PIT_Y1 - 1, 0x21a3, 0, 2 );
+		PutUp( i, PVP_PIT_Y2 + 1, 0x21a3, 0, 2 );
+	endfor
+	for( i := PVP_PIT_Y1; i <= PVP_PIT_Y2; i := i + 1 )
+		PutUp( PVP_PIT_X1 - 1, i, 0x21a3, 0, 2 );
+		PutUp( PVP_PIT_X2 + 1, i, 0x21a3, 0, 2 );
+	endfor
+
+endfunction
+
+// kind 1 = only the cages, 0 = the wall as well
+function DeleteFence( kind := 0 )
+
+	var near := ListItemsNearLocation( CInt( ( PVP_PIT_X1 + PVP_PIT_X2 ) / 2 ), PVP_START_Y, PVP_Z, 25, PVP_REALM );
+	foreach item in near
+		var is_kind := GetObjProperty( item, "#pvpfence" );
+		if( is_kind )
+			if( !kind || is_kind == kind )
+				DestroyItem( item );
+			endif
+		endif
+	endforeach
+
+endfunction

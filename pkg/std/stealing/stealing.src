@@ -11,9 +11,6 @@ use cfgfile;
 use math;
 
 include "include/client";
-include "include/skillpoints";
-include "include/utility";
-include "include/eventid";
 include "include/attributes";
 include "include/random";
 include "include/canstack";
@@ -53,14 +50,13 @@ program stealing(who)
 	
 	// 2026-12-17: silver and copper coins are money too, low tiers carry those now. Coins lose every theft mark, or they would
 	// never stack with clean ones and a merchant would treat them as stolen goods
+	// 2026-12-24: everything else keeps only "stolen" (merchants pay half for it), so stolen goods stack with other stolen goods
 	if( !( itemtaken.objtype in STEAL_COINS ) )
-		setobjproperty(itemtaken,"cansteal",0);
 		setobjproperty(itemtaken,"stolen",1);
-	else
-		eraseobjproperty(itemtaken,"cansteal");
-		eraseobjproperty(itemtaken,"stealdiff");
-		eraseobjproperty(itemtaken,"victimserial");
 	endif
+	eraseobjproperty(itemtaken,"cansteal");
+	eraseobjproperty(itemtaken,"stealdiff");
+	eraseobjproperty(itemtaken,"victimserial");
 		itemtaken.movable:= 1;
 		StealIntoContainer(itemtaken, who.backpack);
 		SendSysmessage(who, "You have successfully stolen the item.");

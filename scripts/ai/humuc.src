@@ -340,7 +340,7 @@ endfunction
 
 function fight(opponent)
 
-	SetDexterityMod(me, 0);
+	// 2026-12-24: SetDexterityMod(me, 0) removed, it wiped a Dexterity spell on the totem at every attack
 	if (opponent.serial == me.serial)
 		return;
 	endif
@@ -408,34 +408,14 @@ function giveloot();
 		bag := who.backpack;
 	endif
 
-	var stackeditems := {};
-
-	foreach item in enumerateitemsincontainer(bag)
-		if (item.amount > 1)
-			stackeditems[len(stackeditems)+1]:=item.objtype;
-		endif
-	endforeach
-	foreach item in enumerateitemsincontainer(mypack)
-		if (item.amount > 1)
-			stackeditems[len(stackeditems)+1]:=item.objtype;
-		endif
-	endforeach
-
+	// 2026-12-24: the item itself is moved, onto an equal pile when there is one (last parameter 2). A new plain one was
+	// made instead, so colour, name and properties were lost.
 	foreach myitems in enumerateitemsincontainer(mypack)
 		if (myitems.container.serial == mypack.serial)
-			if ( ( myitems.objtype in stackeditems ) )
-				if (CreateItemInContainer( bag, myitems.objtype, myitems.amount ))
-					DestroyItem(myitems);
-					sleepms(100);
-				else
-					return;
-				endif
+			if ( moveitemtocontainer(myitems, bag, -1, -1, 2) )
+				sleepms(100);
 			else
-				if ( moveitemtocontainer(myitems, bag) )
-					sleepms(100);
-				else
-					return;
-				endif
+				return;
 			endif
 		endif
 	endforeach
@@ -530,6 +510,10 @@ function Release()
 		it.name := me.name;
 		PlaySoundEffect( me, SFX_SPELL_DISPEL );
 		PlayStationaryEffect( me.x, me.y, me.z, FX_SMOKE, 0xA, 0xA, 0, me.realm );
+		// 2026-12-24: it dies out of reach, so what it carries stays here
+		foreach carried in enumerateitemsincontainer(mypack, ENUMERATE_ROOT_ONLY)
+			MoveObjectToLocation(carried, me.x, me.y, me.z, me.realm, MOVEOBJECT_FORCELOCATION);
+		endforeach
 		MoveObjectToLocation(me, DEFAULT_LOCATION_NPC_RELOCATION_X, DEFAULT_LOCATION_NPC_RELOCATION_Y, DEFAULT_LOCATION_NPC_RELOCATION_Z, DEFAULT_LOCATION_NPC_RELOCATION_R, MOVEOBJECT_FORCELOCATION);
 		RevokePrivilege( me, "invul" );
 		me.kill();

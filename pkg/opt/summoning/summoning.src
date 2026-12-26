@@ -4,10 +4,10 @@ use basic;
 
 include "include/attributes";
 include "../pkg/mobiles/npcs/include/NPCBackpacks";
-include "include/spelldata";
 include "include/classes";
 include "include/client";
 include "include/constants/locations";
+include "include/housetravel";	// 2026-12-24: FindHouseAtSpot
 include ":attributes:npcvitals";	// GetNpcVitalSetting/SetNpcVitalOverride - class-level HITS/MANA/STAM (2026-09-30)
 
 program summon_creature( parms )
@@ -38,8 +38,8 @@ program summon_creature( parms )
 		return;
 	endif	
 
-	var multi := GetStandingHeight( cast_loc.x, cast_loc.y, cast_loc.z, cast_loc.realm ).multi;
-	if( multi )
+	// 2026-12-24: static houses and courtyards count too
+	if( FindHouseAtSpot( cast_loc.x, cast_loc.y, cast_loc.z, cast_loc.realm ) )
 		SendSysMessage(caster, "Can't summon creatures inside multis.");
 		return;
 	endif		

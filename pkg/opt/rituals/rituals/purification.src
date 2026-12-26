@@ -10,7 +10,7 @@ include "include/string";
 // include ":loot:identify";
 // include ":rituals:rituals";
 include "include/namingbyenchant";
-include "../pkg/opt/rituals/include/rituals";
+include ":rituals:rituals";
 
 program ritual_purification( parms )
 

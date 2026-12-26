@@ -6,7 +6,6 @@
 use uo;
 use file;
 
-include ":containers:storageAreas";
 
 program OnDelete( who, container )
 

@@ -7,10 +7,9 @@ use uo;
 use os;
 
 include "include/string";
-include ":itemutils:itemdesc";
 //include ":loot:identify";
 include "include/namingbyenchant";
-include "../pkg/opt/rituals/include/rituals";
+include ":rituals:rituals";
 
 program ritual_advancedTheurgy( parms )
 

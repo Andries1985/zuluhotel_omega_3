@@ -34,8 +34,8 @@ function CheckLootGump(who, corpse)
 	foreach item in items
 		// items container is the corpse, not an item in a bag
 		if (item.container == corpse)
-			// item is NOT a robe
-			if (item.objtype != 7939)
+			// item is NOT a robe, hair or beard
+			if (item.objtype != 7939 && !IsHairOrBeard(item))
 				yes := 1;
 				break;
 			endif
@@ -76,6 +76,13 @@ function SendLootGump(who, corpse)
 
 endfunction
 
+// 2026-12-24: hair and beard lie on the corpse too and can never be moved
+function IsHairOrBeard(item)
+
+	return (item.tile_layer == 0x0b || item.tile_layer == 0x10);
+
+endfunction
+
 function LootCorpse(who, corpse)
 
 	var items := EnumerateItemsInContainer(corpse);
@@ -87,6 +94,7 @@ function LootCorpse(who, corpse)
 	endif
 
 	SendSysMessage(who, "Now moving items into your backpack...", 3, 53);
+	var stayed := 0;	// 2026-12-24: items that could not be moved
 
 	foreach item in items
 		if (who.dead || (Distance(who, corpse) > 2) || !CheckLineOfSight( who,  corpse ))
@@ -99,14 +107,24 @@ function LootCorpse(who, corpse)
 			xy := GetObjProperty(item, "BackPackXYZ");
 			// items dragged onto the player give a HUGE x
 			if (xy[1] < 1000 && xy[1] > 0)
-				MoveItemToContainer( item, who.backpack, xy[1], xy[2] );
+				if (!MoveItemToContainer( item, who.backpack, xy[1], xy[2] ))
+					stayed := stayed + !IsHairOrBeard(item);
+				endif
 				sleepms(500);
 			else
-				MoveItemToContainer( item, who.backpack, 142, 131 );
+				if (!MoveItemToContainer( item, who.backpack, 142, 131 ))
+					stayed := stayed + !IsHairOrBeard(item);
+				endif
 				sleepms(500);
 			endif
 		endif
 	endforeach
+
+	// 2026-12-24: the loot window stays for what is left behind
+	if (stayed)
+		SendSysMessage(who, stayed+" item(s) could not be moved and are still on your corpse.", 3, 43);
+		return 0;
+	endif
 
 	SendSysMessage(who, "All items moved into your pack!", 3, 53);
 	SetObjProperty(corpse, "LootGumpIgnore", 1);

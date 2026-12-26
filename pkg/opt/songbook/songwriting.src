@@ -5,8 +5,6 @@ use cfgfile;
 use util;
 include "include/client";
 include "include/eventid";
-include "include/classes";
-include "include/random";
 include "include/managers";
 include "include/attributes";
 

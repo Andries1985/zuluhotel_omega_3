@@ -16,8 +16,7 @@ use cfgfile;
 use os;
 use uo;
 
-include "../pkg/items/sysbook/include/sysBook";
-include "../pkg/items/sysbook/include/spawnShelf";
+include ":sysbook:sysBook";
 
 program addtomasterlibrary(who)
 

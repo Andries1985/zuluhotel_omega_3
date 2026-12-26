@@ -16,7 +16,8 @@ program jail( character )
 	if( who.npctemplate )
 		return;
 	endif
-	var days := CInt( SendTextEntryGump( character, "How many days will this account remain jailed? (Max 14)", 40 ) );
+	// 2026-12-24: the prompt says character, which is what is jailed
+	var days := CInt( SendTextEntryGump( character, "How many days will this character remain jailed? (Max 14)", 40 ) );
 	if( days < 1 || days > 14 )
 		SendSysMessage( character, "Canceled." );
 		return;

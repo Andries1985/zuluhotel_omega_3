@@ -6,9 +6,6 @@ include "include/client";
 include "include/objtype";
 include "include/skillpoints";
 include "include/bard";
-include "include/eventid";
-include "include/checkcity";
-include "include/dotempmods";
 include "include/damages";
 
 const SPELL_EFFECT_TYPE_MOVING 	:= MOVING_SPELL_TOUCH_OF_GOD;

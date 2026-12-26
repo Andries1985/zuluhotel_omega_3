@@ -11,7 +11,7 @@ use os;
 
 include "include/string";
 include "include/sysevent";
-include "../pkg/opt/rituals/include/rituals";
+include ":rituals:rituals";
 
 const PRACTICE_TRINKET_GRAPHIC := 0x1F14;
 
@@ -108,8 +108,9 @@ function RunDemonstrationChant( mobile, spell_id, trinket, north_rune )
                 endif
 
                 var text := GetConfigString( ritual_cfg, "Print"+current_speech ),
-                    x_mod := GetConfigInt( ritual_cfg, "Xmod"+current_speech ),
-                    y_mod := GetConfigInt( ritual_cfg, "Ymod"+current_speech ),
+                    // 2026-12-24: CInt, see rituals.inc
+                    x_mod := CInt( GetConfigInt( ritual_cfg, "Xmod"+current_speech )),
+                    y_mod := CInt( GetConfigInt( ritual_cfg, "Ymod"+current_speech )),
                     facing := GetConfigInt( ritual_cfg, "Facing"+current_speech );
 
                 SendSysMessage( mobile, "Ritual: "+speech, 3, 553 );

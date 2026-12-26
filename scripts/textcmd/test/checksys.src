@@ -2,7 +2,6 @@
 use uo;
 
 include ":mdgumps:gumps";
-include ":mdgumps:gumps_ex";
 
 
 program view_script_profiles(who)

@@ -5,8 +5,7 @@ use basic;
 
 include "include/client";
 include "include/random";
-include "include/itemutil";
-include "../karmafame/karmafame";
+include ":karmafame:karmafame";
 
 program trashcanofwonders( who, unused can, unused movetype, unused inserttype, item)
 

@@ -15,11 +15,11 @@ use cfgfile;
 use util;          // RandomDiceRoll
 use vitals;        // RecalcVitals
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/attributes";
 
 const NPCVITALS_CACHE_CPROP := "RolledNpcVitals";
 
-var npcvitals_cfg := ReadConfigFile( "::npcdesc" );
 
 // x100 value for this instance: cached/override entry first, else the template field (a dice
 // string is rolled once and cached so it never drifts). Returns -1 when the template has no such
@@ -35,7 +35,11 @@ function GetNpcVitalSetting( who, vitalfield )
 		return Cint( cache[vitalfield] );
 	endif
 
-	var raw := GetConfigString( npcvitals_cfg[who.npctemplate], vitalfield );
+	var elem := NpcDescElem( who.npctemplate );	// 2026-12-25: a package's NPCs too
+	if( !elem )
+		return -1;
+	endif
+	var raw := GetConfigString( elem, vitalfield );
 	if( !raw )
 		return -1;
 	endif
@@ -120,7 +124,11 @@ endfunction
 // Raw template field as written in npcdesc.cfg ("300", "1d20+180"), or "" if absent.
 function GetNpcVitalTemplateValue( who, vitalfield )
 
-	var raw := GetConfigString( npcvitals_cfg[who.npctemplate], vitalfield );
+	var elem := NpcDescElem( who.npctemplate );
+	if( !elem )
+		return "";
+	endif
+	var raw := GetConfigString( elem, vitalfield );
 	if( !raw )
 		return "";
 	endif

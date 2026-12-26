@@ -19,6 +19,7 @@ use polsys;
 
 
 //include "include/client";
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/random";
 include "::include/constants/syseventids";
 include "include/classes";
@@ -1182,6 +1183,20 @@ function TruncPkgName( name )
 endfunction
 
 
+// 2026-12-24: was a player hurt since the last look? What poison took is left out (#PoisonLoss, :summoning:processpoisonmod).
+// Both byref values are brought up to date.
+function HurtWhileCasting( caster, byref last_hp, byref last_poison )
+	var now_hp := GetHP( caster );
+	var now_poison := CInt( GetObjProperty( caster, "#PoisonLoss" ) );
+	var hurt := 0;
+	if( now_hp + now_poison - last_poison < last_hp )
+		hurt := 1;
+	endif
+	last_hp := now_hp;
+	last_poison := now_poison;
+	return hurt;
+endfunction
+
 function TryToCast( caster, spell, anim := ANIM_CAST_DIR )
 	var allowed_spells := array{
 	//Magery Spells
@@ -1286,6 +1301,12 @@ function TryToCast( caster, spell, anim := ANIM_CAST_DIR )
 				return 0;
 			endif
 		endif
+		// 2026-12-24: the same for a weapon in hand that blocks casting; the scroll was used up
+		if( FindOption( options, CASTINGOPT_USE_SCROLL ) and !FindOption( options, CASTINGOPT_ANY_EQUIPMENT ) )
+			if( HandsBlockCasting( caster ) )
+				return INVALID_EQUIPMENT;
+			endif
+		endif
 		EraseObjProperty( caster, CASTINGOPT_PROP_NAME );
 	endif
 	
@@ -1301,25 +1322,8 @@ function TryToCast( caster, spell, anim := ANIM_CAST_DIR )
 	//Check for the equipment in hands
 	if( !FindOption( options, CASTINGOPT_ANY_EQUIPMENT ) )
 
-		var hand1	:= GetEquipmentByLayer( caster, LAYER_HAND1 );
-		var hand2	:= GetEquipmentByLayer( caster, LAYER_HAND2 );
-
-		if( hand1 or hand2 )
-			var weapcfg := ReadConfigFile( ":*:itemdesc" );
-
-			if( hand1 and weapcfg[hand1.objtype].BlocksCastingIfInHand != 0 )
-				SendSysmessage( caster, ERROR_MSG_WRONG_EQUIPMENT );
-				PlayObjectCenteredEffect( caster, FX_SPELL_FIZZLE, SPEED_SPELL_FIZZLE, LOOP_SPELL_FIZZLE );
-				PlaySoundEffect( caster, SFX_SPELL_FIZZLE );
-				return INVALID_EQUIPMENT;
-			endif
-
-			if( hand2 and weapcfg[hand2.objtype].BlocksCastingIfInHand != 0)
-				SendSysmessage( caster, ERROR_MSG_WRONG_EQUIPMENT );
-				PlayObjectCenteredEffect( caster, FX_SPELL_FIZZLE , SPEED_SPELL_FIZZLE , LOOP_SPELL_FIZZLE );
-				PlaySoundEffect( caster, SFX_SPELL_FIZZLE );
-				return INVALID_EQUIPMENT;
-			endif
+		if( HandsBlockCasting( caster ) )
+			return INVALID_EQUIPMENT;
 		endif
 	endif
 
@@ -1340,6 +1344,13 @@ function TryToCast( caster, spell, anim := ANIM_CAST_DIR )
 			spelldelay := 8000;
 		endif
 		var nearbyDanger;
+		// 2026-12-24: a hit interrupts every spell of a player, not only Recall and Gate (those keep their own rule below)
+		var hit_check := 0;
+		if( !caster.isA( POLCLASS_NPC ) && spell != 32 && spell != 52 )
+			hit_check := 1;
+		endif
+		var last_hp := shp;
+		var last_poison := CInt( GetObjProperty( caster, "#PoisonLoss" ) );
 
 		while( spelldelay >= 500 )
 			if (!can_cast(caster, circle))
@@ -1366,6 +1377,15 @@ function TryToCast( caster, spell, anim := ANIM_CAST_DIR )
 				return INTERRUPTED;
 			endif
 
+			if( hit_check )
+				if( HurtWhileCasting( caster, last_hp, last_poison ) )
+					SendSysmessage( caster, ERROR_MSG_INTERRUPTED );
+					PlayObjectCenteredEffect(caster, FX_SPELL_FIZZLE, SPEED_SPELL_FIZZLE, LOOP_SPELL_FIZZLE );
+					PlaySoundEffect(caster, SFX_SPELL_FIZZLE);
+					return INTERRUPTED;
+				endif
+			endif
+
 			// Using a scroll? Not allowed to move then!
 			if( FindOption( options , CASTINGOPT_USE_SCROLL ) )
 				if( caster.x != sx or caster.y != sy or caster.z != sz )
@@ -1377,7 +1397,7 @@ function TryToCast( caster, spell, anim := ANIM_CAST_DIR )
 			endif
 
 			// 2026-12-12: Earthquake (57) joins Recall and Gate: move during the cast and it is lost, before any
-			// mana or reagents are spent. Unlike those two, damage and nearby hostiles do not interrupt it.
+			// mana or reagents are spent. Unlike those two, nearby hostiles do not interrupt it.
 			if(/* circ > 8 || */ spell == 32 || spell == 52 || spell == 57)
 				if( caster.x != sx or caster.y != sy or caster.z != sz )
 					SendSysmessage( caster, ERROR_MSG_LOST_CONCENTRATION );
@@ -1390,12 +1410,13 @@ function TryToCast( caster, spell, anim := ANIM_CAST_DIR )
 
 		sleepms( spelldelay );
 
-		shp := GetHP(caster);
-		if( GetHp(caster) < shp )
-			SendSysmessage( caster , ERROR_MSG_INTERRUPTED );
-			PlayObjectCenteredEffect(caster, FX_SPELL_FIZZLE, SPEED_SPELL_FIZZLE, LOOP_SPELL_FIZZLE );
-			PlaySoundEffect(caster, SFX_SPELL_FIZZLE);
-			return INTERRUPTED;
+		if( hit_check )	// 2026-12-24: it compared the health with itself
+			if( HurtWhileCasting( caster, last_hp, last_poison ) )
+				SendSysmessage( caster , ERROR_MSG_INTERRUPTED );
+				PlayObjectCenteredEffect(caster, FX_SPELL_FIZZLE, SPEED_SPELL_FIZZLE, LOOP_SPELL_FIZZLE );
+				PlaySoundEffect(caster, SFX_SPELL_FIZZLE);
+				return INTERRUPTED;
+			endif
 		endif
 /*
 		if( caster.x != sx or caster.y != sy or caster.z != sz )
@@ -1457,9 +1478,42 @@ function TryToCast( caster, spell, anim := ANIM_CAST_DIR )
 
 endfunction
 
+// 2026-12-24: taken out of TryToCast, which asks twice. 1 (with the message and the fizzle) when something in hand blocks casting.
+function HandsBlockCasting( caster )
+
+	var hand1	:= GetEquipmentByLayer( caster, LAYER_HAND1 );
+	var hand2	:= GetEquipmentByLayer( caster, LAYER_HAND2 );
+	if( !hand1 and !hand2 )
+		return 0;
+	endif
+
+	var weapcfg := ReadConfigFile( ":*:itemdesc" );
+	var blocked := 0;
+	if( hand1 and weapcfg[hand1.objtype].BlocksCastingIfInHand != 0 )
+		blocked := 1;
+	endif
+	if( hand2 and weapcfg[hand2.objtype].BlocksCastingIfInHand != 0 )
+		blocked := 1;
+	endif
+
+	if( blocked )
+		SendSysmessage( caster, ERROR_MSG_WRONG_EQUIPMENT );
+		PlayObjectCenteredEffect( caster, FX_SPELL_FIZZLE, SPEED_SPELL_FIZZLE, LOOP_SPELL_FIZZLE );
+		PlaySoundEffect( caster, SFX_SPELL_FIZZLE );
+	endif
+	return blocked;
+
+endfunction
+
 function SendBoostMessage( mobile, targ, spell, points, delay, a )
 // 2026-10-03: the x0.8 is gone; DoTempMod stopped scaling the amount in 3.0.3, so the message showed 80% of what was applied.
 points := CInt(points);
+	// 2026-12-24: minutes with one decimal at most ("25.1", "5"); it read "25.083333333333332 minutes"
+	var tenths := CInt( delay / 6.0 + 0.5 );
+	var minutes := CStr( tenths / 10 );
+	if( tenths % 10 )
+		minutes := minutes + "." + CStr( tenths % 10 );
+	endif
 	if(!delay)
         if( mobile.serial != targ.serial )
 			SendSysMessage( mobile, "You cast "+spell+" on "+targ.name+" for "+points+" points." );
@@ -1476,16 +1530,16 @@ points := CInt(points);
 		endif
 	else
         if( mobile.serial != targ.serial )
-			SendSysMessage( mobile, "You cast "+spell+" on "+targ.name+" for "+points+" points. The effect will last for "+ delay / 60.0+" minutes." );
+			SendSysMessage( mobile, "You cast "+spell+" on "+targ.name+" for "+points+" points. The effect will last for "+minutes+" minutes." );
 		else
-			SendSysMessage( mobile, "You cast "+spell+" on yourself for "+points+" points. The effect will last for "+ delay / 60.0 +" minutes." );
+			SendSysMessage( mobile, "You cast "+spell+" on yourself for "+points+" points. The effect will last for "+minutes+" minutes." );
         endif
  
         if( mobile.serial != targ.serial )
 			if( a == 1 )
-                 SendSysMessage( targ, "You recieved an "+spell+" boost for "+points+" points. The effect will last for "+ delay / 60.0 +" minutes." );
+                 SendSysMessage( targ, "You recieved an "+spell+" boost for "+points+" points. The effect will last for "+minutes+" minutes." );
 			else
-                 SendSysMessage( targ, "You recieved a "+spell+" boost for "+points+" points. The effect will last for "+ delay / 60.0 +" minutes." );
+                 SendSysMessage( targ, "You recieved a "+spell+" boost for "+points+" points. The effect will last for "+minutes+" minutes." );
 			endif
 		endif
 	endif
@@ -1548,7 +1602,7 @@ function SmartAoE( caster, victims)
 			to_remove.append(i);
 		endif
 		if (!caster.isa(POLCLASS_NPC) && !caster.cmdlevel && !victims[i].isa(POLCLASS_NPC))
-			if((caster_noPK) || (victim_noPK) || (!same_faction) || (same_CWcolor))
+			if((caster_noPK) || (victim_noPK) || (!same_faction) || (same_CWcolor) || PvP_KeepsOut(caster, victims[i]))	// 2026-12-24: the Grand Arena
 				if (DEBUG_MODE)
 					SendSysMessage( caster, "erased", color :=34);
 				endif
@@ -1612,7 +1666,7 @@ function SmartBoost(caster, affected)
 			SendSysMessage( caster, "same_CWcolor "+same_CWcolor, color :=53);
 		endif
 		if (!caster.isa(POLCLASS_NPC) && !caster.cmdlevel && !affected[i].isa(POLCLASS_NPC))
-			if((!same_faction) || (!same_CWcolor))
+			if((!same_faction) || (!same_CWcolor) || PvP_KeepsOut(caster, affected[i]))	// 2026-12-24: the Grand Arena
 				if (DEBUG_MODE)
 					SendSysMessage( caster, "erased", color :=34);
 				endif
@@ -1649,9 +1703,8 @@ function IsBystanderNpc( mobile )
 	endif
 
 	// Townsfolk, guards, merchants, healers, shrines and player vendors are all alignment good in npcdesc.cfg
-	// (also some good creatures: pixies, wisps, unicorns, humuc). Package templates (:pkg:name) are never bystanders.
-	var npccfg := ReadConfigFile( "::npcdesc" );
-	if( npccfg[mobile.npctemplate].alignment == "good" )
+	// (also some good creatures: pixies, wisps, unicorns, humuc). 2026-12-25: and so are the ones in a package.
+	if( NpcDescElem( mobile.npctemplate ).alignment == "good" )
 		return 1;
 	endif
 
@@ -1727,7 +1780,7 @@ function HolyBoltDamages( caster, cast_on )
 	endif
 
 	// a player's bolt, or a pet's on a creature nobody owns: by the creature's alignment
-	var hb_elem := ReadConfigFile( "::npcdesc" )[TruncPkgName( CStr( cast_on.npctemplate ) )];
+	var hb_elem := NpcDescElem( cast_on.npctemplate );
 	if( !hb_elem )
 		return 0;
 	endif
@@ -1873,7 +1926,7 @@ function SmartAoEPartyAgnostic( caster, victims)
 		// elseif ((!victims[i].isa(POLCLASS_NPC)) && caster.party && (victims[i].party == caster.party))
 		// 	to_remove.append(i);
 		if (!caster.isa(POLCLASS_NPC) && !caster.cmdlevel && !victims[i].isa(POLCLASS_NPC))
-			if((caster_noPK) || (victim_noPK) || (!same_faction) || (same_CWcolor))
+			if((caster_noPK) || (victim_noPK) || (!same_faction) || (same_CWcolor) || PvP_KeepsOut(caster, victims[i]))	// 2026-12-24: the Grand Arena
 				if (DEBUG_MODE)
 					SendSysMessage( caster, "erased", color :=34);
 				endif

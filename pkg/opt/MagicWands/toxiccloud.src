@@ -1,6 +1,5 @@
 include "include/client";
 include "include/fields";
-include "include/spelldata";
 include "include/attributes";
 //const UOBJ_POISONFIELD_NS   := 0x3914;
 //const UOBJ_POISONFIELD_EW   := 0x3920;

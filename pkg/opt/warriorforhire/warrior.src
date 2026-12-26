@@ -11,13 +11,11 @@ include "include/client";
 include "include/eventid";
 include "include/randname";
 include "include/anchors";
-include "../pkg/mobiles/npcs/include/NPCBackpacks";
 include "include/dotempmods";
 include ":warriorforhire:include/wfhvitals";	// 2026-10-10: vitals follow Str/Int/Dex like a player's (vitalInit.src)
 include "include/myutil";
 include ":mdgumps:yesNo";
 include ":mdgumps:gumps";
-include ":mdgumps:gumps_ex";
 include "include/wfhcommon";
 include "include/random";
 include "ai/setup/modsetup";
@@ -285,11 +283,16 @@ function ChangeWeapons()
 	foreach item in ListRootItemsInContainer(me.backpack)
 		EquipItem(me,item);
 	endforeach
+	// 2026-12-24: what the pack won't take is put back on
 	if (weapon)
-		MoveItemToContainer(weapon, me.backpack);
+		if (!MoveItemToContainer(weapon, me.backpack))
+			EquipItem(me, weapon);
+		endif
 	endif
 	if (shield)
-		MoveItemToContainer(shield, me.backpack);
+		if (!MoveItemToContainer(shield, me.backpack))
+			EquipItem(me, shield);
+		endif
 	endif
 
 endfunction
@@ -315,7 +318,7 @@ function SetMeUp()
 
 	var parms := {};
 	parms[1]:= me;
-	parms[2]:= "weakwarrior";
+	parms[2]:= "hireling";	// 2026-12-24: plain shirt, pants and boots; was random leather and a weapon
 	start_script("::/misc/dressme", parms);
 
 	if (!me.backpack)
@@ -678,6 +681,10 @@ function WarriorMovement()
 	else
 		//I'm not following or guarding, and I'm bored:
 		me.warmode := 0;
+		// 2026-12-24: after "stop" he looks every 5 seconds whether the master beside him needs healing (was every 4 minutes)
+		if (passive and master)
+			return (wait_for_event(5));
+		endif
 		return (wait_for_event(240));
 	endif
 
@@ -1362,7 +1369,7 @@ function runrandom(opponent, numruns := 2)
 	var toy := me.y;
 	var highx := tox - opponent.x;
 	if ( highx < 0 ) highx := 0 - highx; endif
-	var highy := tox - opponent.y;
+	var highy := toy - opponent.y;	// 2026-12-24: was the x position
 	if ( highy < 0 ) highy := 0 - highy; endif
 
 	case ( highy > highx )

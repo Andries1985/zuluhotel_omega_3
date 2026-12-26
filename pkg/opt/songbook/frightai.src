@@ -3,8 +3,6 @@ use npc;
 include "include/client";
 include "include/objtype";
 include "include/skillpoints";
-include "include/bard";
-include "include/eventid";
 
 var npc := Self();
 

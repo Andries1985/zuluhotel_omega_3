@@ -20,7 +20,8 @@ program manadrainonhit( parms )
 	
 	ApplyTheDamage( defender , attacker , rawdamage );
 	
-	if( !absorbed )
+	// 2026-12-24: drain only when the armour really absorbed something
+	if( absorbed <= 0 )
 		return;
 	endif
 	

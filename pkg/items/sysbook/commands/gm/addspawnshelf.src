@@ -18,9 +18,8 @@ use uo;
 use datafile;
 
 include ":mdgumps:requestGump";
-include "../pkg/items/sysbook/include/settings";
-include "../pkg/items/sysbook/include/spawnShelf";
-include "../pkg/items/sysbook/include/sysBook";
+include ":sysbook:settings";
+include ":sysbook:spawnShelf";
 
 var sysbook_settings := SB_GetSettingsCfgElem( "settings" );
 var DefaultMaxBooks := sysbook_settings.DefaultMaxBooks;

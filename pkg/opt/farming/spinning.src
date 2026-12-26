@@ -2,7 +2,6 @@ use uo;
 use cfgfile;
 use os;
 
-include "include/client";
 include "include/objtype";
 include "include/myutil";
 

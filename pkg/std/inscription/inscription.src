@@ -18,7 +18,6 @@ include ":mdgumps:yesNo";
 include "include/bitwise";
 include "include/client";
 include "include/objtype";
-include "include/skillpoints";
 include "include/itemutil";
 include "include/classes";
 include "include/string";
@@ -1318,8 +1317,8 @@ function CreateScroll( character , skill , points , blankscroll , scrollobjtype 
 		manacost   := Cint( manacost / ClasseBonus( character , CLASSEID_MAGE ) );
 	endif
 
-	var blankRequest := MakeBackpackRequest( character, blankscroll );
-	LeaseResource( character, blankRequest, 1 );
+	// 2026-12-24: what the blank is like is noted now; the request is made after the loop box
+	var blank_like := struct{ objtype := blankscroll.objtype, color := blankscroll.color, quality := blankscroll.quality };
 	
 	if( magery < difficulty - 20 )
 		SendSysMessage( character , "You aren't skilled enough in the way of magic to make this scroll." );
@@ -1328,6 +1327,10 @@ function CreateScroll( character , skill , points , blankscroll , scrollobjtype 
 	
       /*** Autolooping now starts ***/	
       Autoloop_init (character);
+
+	// 2026-12-24: the cache is looked up here, where the scribe stands once the box is answered
+	var blankRequest := MakeBackpackRequest( character, blank_like );
+	LeaseResource( character, blankRequest, 1 );
 
       while (Autoloop_more ()) 		
 

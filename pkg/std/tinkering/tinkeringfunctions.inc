@@ -16,7 +16,6 @@ use cfgfile;
 use os;
 use math;
 
-include "util/repair";
 include ":mdgumps:yesNo";
 include "include/client";
 include "include/objtype";
@@ -25,7 +24,6 @@ include "include/drinkpotion";
 include "include/itemutil";
 include "include/classes";
 include "include/random";
-include ":keys:key";
 include "include/autoloop";
 include "include/attributes";
 include "include/difficulty";
@@ -127,7 +125,10 @@ exported function RunTinkeringGump( character )
 		endif
 
 		TryToMakeItem( character, detail.slot1, choice, detail.slot2 );
-		return;
+		// 2026-12-24: the menu opens again when the crafting is done
+		if( !CraftMenu_StayOpen( character ) )
+			return;
+		endif
 	endwhile
 
 endfunction
@@ -403,7 +404,8 @@ function TryToMakeItem( character , resourceRequest , item , slot2Request := 0 )
 	// 2026-09-21: /2.0, not /2 -- int/int is whole-number division in the engine,
 	// so Ceil had nothing left to round: 1 became 0 (lockpicks, cutlery and mugs
 	// were free in a Power Hour) and 25 became 12.
-	if(GetGlobalProperty("PHC") || GetObjProperty(character, "#PPHC"))
+	craft_half_cost := CraftHalfCostNow( character );	// 2026-12-24
+	if( craft_half_cost )
 		material := CInt(Ceil(material/2.0));
 	endif
 
@@ -712,7 +714,7 @@ function SetTrap( character , chest )
 		endif
 
 		// 2026-12-21 (review): the trap item was taken a second time here.
-		SetObjProperty( chest , "Trap_Type" , cstr( trap_type ) );
+		SetObjProperty( chest , "Trap_Type" , trap_type );	// 2026-12-24: a number, was text and the trap never fired
 		SetObjProperty( chest , "Trap_Strength" , strength );
 		SetObjProperty( chest , "Trapped_By" , character.serial );
 		//if( permanent )

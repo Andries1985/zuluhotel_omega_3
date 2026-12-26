@@ -19,7 +19,9 @@ program drink_blue( character, potion )
 		var itemcfg  := ReadConfigFile( ":alchemy:itemdesc" );
 		var base_str := Cint( itemcfg[potion.objtype].Strength );
 		var btm      := Cint( GetObjProperty( potion, "ByTrueMage" ) );
-		EmptyBottle( character , potion );
+		if( !EmptyBottle( character , potion ) )	// 2026-12-24: no potion taken, no effect
+			return;
+		endif
 
 		SetObjProperty( character , "#potion" , ReadGameClock() + 2 );
 

@@ -1,7 +1,7 @@
 // Synopsis: Set the karma and fame values for a targeted mobile
 use uo;
 
-include "../../karmafame";
+include ":karmafame:karmafame";
 include ":staff:include/staff";
 include ":adminpanel:include/panelpick";
 program textcmd_setkf( who, parm )
@@ -15,13 +15,15 @@ program textcmd_setkf( who, parm )
 		var p:=SplitWords(parm);
 
 		var karma:=CInt(p[1]);
-		if(!karma)
+		if( karma == 0 && p[1] != "0" )	// 2026-12-24: a missing value stops here; a typed 0 is a value
 			SendSysMessage( who , "Usage: .setkf karmavalue famevalue");
+			return;
 		endif
 
 		var fame:=CInt(p[2]);
-		if(!fame)
+		if( fame == 0 && p[2] != "0" )	// 2026-12-24: as above
 			SendSysMessage( who , "Usage: .setkf karmavalue famevalue");
+			return;
 		endif
 
 		SetKarma(mob, karma);

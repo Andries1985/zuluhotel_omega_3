@@ -7,12 +7,12 @@ use cliloc;
 include ":keys:key";
 include ":containers:storageAreas";
 include "include/objtype";
-include "include/findcity";
 include "include/canAccess";
 include "include/omegacache_utils";
 include ":house:footagearrays";
 include ":house:placement";
 include ":house:multihouse_settings";
+include ":house:househeight";
 
 const UOBJECT_TENT_CHEST:=0xe43;
 const HOUSE_PLACEMENT_SEARCH_RADIUS := 10;
@@ -134,6 +134,7 @@ function Buildhouse(who, deed)
         SetObjProperty(item,		"maxnumteleporters", tele_slots);
       endif
 			SetObjProperty(item,			"footage", created.footage);
+			SetObjProperty(item,			"AreaRaised", 1);
 			SetObjProperty(item,			"ownerserial", who.serial);
 			SetObjProperty(item,			"owneracct", who.acctname);
 			RegisterAccountHouseSign(item, who.acctname);
@@ -213,7 +214,8 @@ function CreatehouseKeysAndBuiltDeed2(character, housetype, where, deed)
   z := where.z;
   map := where.realm;
   SetName(builtdeed, deed.desc + " at " + x + ", " + y + ", " + z + "(built)");
-  var ftage := FindBoxArray(housetype, house);
+  // 2026-12-24: with room above the highest floor; some areas ended at the roof deck, or below it.
+  var ftage := HouseHeight_RaiseBoxes(house, FindBoxArray(housetype, house));
   var cache_slots := GetObjProperty(deed, "numomegacache");
   if(cache_slots == error)
     cache_slots := GetMaxOmegaCacheForHouse(housetype);

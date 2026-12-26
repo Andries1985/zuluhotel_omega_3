@@ -327,10 +327,11 @@ endfunction
 
 // The same rule each package's own secure-open script applies: staff always;
 // a static house (per-container "SecuredLevel" letter) by its owner/co-owner/
-// friend ladder; a classic or custom house by the sign's "secure" permission.
+// friend ladder; a classic or custom house by the sign's secure permissions.
+// 2026-12-24: perm_key is "secure_view", "secure_add" or "secure_remove".
 // A ban refuses everything. A secure whose house cannot be found refuses
 // everyone but staff, as the open scripts do.
-function HouseSecureAccessAllowed( mobile, secure_cont )
+function HouseSecureAccessAllowed( mobile, secure_cont, perm_key )
 	if( mobile.cmdlevel >= 3 )
 		return 1;
 	endif
@@ -376,7 +377,7 @@ function HouseSecureAccessAllowed( mobile, secure_cont )
 			mine := 2;
 		elseif( hsign.IsAFriend( mobile ) )
 			// 2026-12-15: needs the secure permission too, as in the other houses.
-			if( hsign.HasHousePermission( mobile, "secure" ) )
+			if( hsign.HasHousePermission( mobile, perm_key ) )
 				mine := 3;
 			endif
 		endif
@@ -386,7 +387,7 @@ function HouseSecureAccessAllowed( mobile, secure_cont )
 		return ( mine <= needed );
 	endif
 
-	return hsign.HasHousePermission( mobile, "secure" );
+	return hsign.HasHousePermission( mobile, perm_key );
 endfunction
 
 // 2026-12-14: the object that counts a house's lockdowns. Classic and static signs

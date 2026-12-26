@@ -6,6 +6,7 @@ include "include/classes";
 include "include/client";
 include "include/attributes";
 include "include/constants/locations";
+include "include/housetravel";	// 2026-12-24: FindHouseAtSpot
 
 program cast_summon( parms, spell_id )
 
@@ -52,7 +53,8 @@ program cast_summon( parms, spell_id )
 			return 0;
 		endif
 		// 2026-12-21 (review): not into a house, a boat or any other multi, as for the other summons (summoning.src)
-		if (GetStandingHeight( cast_loc.x, cast_loc.y, cast_loc.z, cast_loc.realm ).multi)
+		// 2026-12-24: static houses and courtyards count too
+		if( FindHouseAtSpot( cast_loc.x, cast_loc.y, cast_loc.z, cast_loc.realm ) )
 			SendSysMessage( caster, "Can't summon creatures inside multis." );
 			return 0;
 		endif

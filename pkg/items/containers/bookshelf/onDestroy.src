@@ -12,7 +12,7 @@
 use uo;
 use datafile;
 
-include "../pkg/items/sysbook/include/spawnShelf";
+include ":sysbook:spawnShelf";
 
 
 program onBookshelfDestroy( bookshelf)

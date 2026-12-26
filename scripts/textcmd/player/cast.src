@@ -10,7 +10,6 @@ include "include/objtype";
 include "include/itemutil";
 include "include/skillpoints";
 include "include/classes";
-include "include/string";
 include "include/random";
 include ":mdgumps:yesNo";
 include ":versebook:include/verseinfo";

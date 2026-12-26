@@ -163,7 +163,7 @@ function CreateItemForDecoration( file_name, key, cfg_elem )
 		item := CreateItemAtLocation( cfg_elem.X,  cfg_elem.Y, cfg_elem.Z, desc, cfg_elem.Amount, cfg_elem.Realm );
 	endif
 
-	if( cfg_elem.Name != "" )
+	if( cfg_elem.Name )	// 2026-12-25: was != "", which is also true without a Name line
 		SetName( item, cfg_elem.Name );
 	endif
 

@@ -7,6 +7,7 @@ use npc;
 
 include "include/eventid";
 include "include/randname";
+include "include/fixedsuit";
 include "include/client";
 include "ai/setup/modsetup";
 
@@ -17,8 +18,8 @@ const HALT_THRESHOLD := 5;
 
 if( me.name["<random>"] )
 	SetName ( me , RandomName( me ) );
-	EquipFromTemplate( me , "19" );
 endif
+WearFixedSuit( me, "titlevanity" );	// 2026-12-24: always the same suit
 
 EnableMainEvents();
 

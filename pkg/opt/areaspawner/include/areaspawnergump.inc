@@ -4,6 +4,7 @@ use cfgfile;
 use datafile;
 use basic;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/constants/gumpids";
 include "include/client";
 
@@ -451,8 +452,12 @@ function ShowCustomNpcEntryEditor(who, realm, name, entry_id, prefix := "areaspa
 			return;
 		endif
 
-		if( !FindConfigElem(ReadConfigFile(CFGFILE_NPCS), template) )
+		if( !NpcDescElem( template ) )
 			SendSysMessage(who, "'"+template+"' is not a valid npc template.");
+			continue;
+		endif
+		if( SpawnerBarred(template) )	// 2026-12-24
+			SendSysMessage(who, "'"+template+"' can't be used in a spawner.");
 			continue;
 		endif
 

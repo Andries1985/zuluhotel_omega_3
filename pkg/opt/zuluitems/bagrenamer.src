@@ -6,13 +6,10 @@ use os;
 use math;
 use basicio;
 
-include "util/repair";
 include "include/client";
 include "include/objtype";
-include "include/classes";
 include "include/random";
 include "include/itemutil";
-include "include/autoloop";
 include "include/attributes";
 
 Program bagrename (who)

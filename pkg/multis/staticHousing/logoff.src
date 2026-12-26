@@ -5,9 +5,7 @@ use file;
 use os;
 
 include "include/math";
-include "include/eventid";
 include "include/attributes";
-include "include/clock";
 include ":timeutils:gameTime";
 
 const EVID_UNEQUIP   := 0x123456;
@@ -31,25 +29,23 @@ program onlogoff(who)
     var time_logged_in, real_life_time, time_online, dmy, month, timestring;
 	var acct := FindAccount(who.acctname);
 	acct.setprop("LastLogin", readGameclock());
-	var sessiontime := ReadGameClock() - CInt(GetObjProperty(who,"logontime"));
-	var timer := CInt(GetObjProperty(who,"onlinetimer"));
-	if(!timer)
-		timer := 0;
-	endif
-	SetObjProperty(who,"onlinetimer",timer+sessiontime);
+	// 2026-12-23: onlinetimer is counted in scripts/misc/logoff.src only. This read "logontime" (the property is
+	// #logontime) and added the whole game clock at every logout.
 	EraseObjProperty(who,"LoggedIn");
 	RemoveMods(who);
 
 	staffnotify(who);
 
 	month := TIME_GetCurrentMonth();
-    time_logged_in := GetObjProperty(who, "logontime");
-    real_life_time := CStr(GetObjProperty(who, "Real_Life_login_Time"));
-    time_online := ReadGameClock() - CInt(time_logged_in);
+    time_logged_in := CInt(GetObjProperty(who, "#logontime"));
+    real_life_time := CStr(acct.getprop("Login"));	// 2026-12-23: set by playermanager.src; nothing ever set Real_Life_login_Time
+    time_online := 0;
+    if(time_logged_in)
+        time_online := ReadGameClock() - time_logged_in;
+    endif
 	timestring := TIME_GetTimeDesc(time_online, 1);
     LogToFile("::log/activity_" + month + ".log", who.name +" on account " + who.acctname + " logged on at " + real_life_time +
     " and was online for " + timestring);
-    EraseObjProperty(who, "Real_Life_login_Time");
     EraseObjproperty(who, "bloodoath");
     EraseObjproperty(who, "evilomen");
     EraseObjproperty(who, "mindrot");

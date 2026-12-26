@@ -11,7 +11,6 @@ use uo;
 use os;
 
 include ":mdgumps:gumps";
-include ":mdgumps:gumps_ex";
 include ":staff:include/staff";
 include ":adminpanel:include/panelpick";
 

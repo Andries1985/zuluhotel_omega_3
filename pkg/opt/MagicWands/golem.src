@@ -3,7 +3,6 @@
 // updated by zuu@zuluhotel.com
 // April 13, 2000
 
-include "include/spelldata";
 include "include/client";
 include "include/attributes";
 

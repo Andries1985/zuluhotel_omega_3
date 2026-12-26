@@ -8,6 +8,7 @@ function main_AI_loop()
     var ev;
     var wanders := 60;
     var mynoise := bark();
+    var next_noise := 0;	// 2026-12-24: on a moving ship somebody at the edge of its range "comes near" again at every step
 
     EnableMainEvents();
 
@@ -44,7 +45,10 @@ function main_AI_loop()
 	    case (ev.type)
 		    SYSEVENT_ENTEREDAREA:
 		        if (!ev.source.npctemplate)
-		    	    PlaySoundEffect(me, mynoise);
+		            if (ReadGameClock() >= next_noise)
+		                next_noise := ReadGameClock() + 10;
+		    	        PlaySoundEffect(me, mynoise);
+		            endif
 		        endif
                 SYSEVENT_DAMAGED:
                     if(!IsInSafeArea(me))

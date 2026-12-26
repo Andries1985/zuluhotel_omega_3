@@ -12,7 +12,6 @@ use os;
 use math;
 
 include "include/constants";
-include "include/client";
 include ":staff:include/staff";
 include ":adminpanel:include/panelpick";
 
@@ -82,6 +81,7 @@ program textcmd_forcespawnarea(who, params)
         
         // Clear the next spawning timer to force immediate spawn
         EraseObjProperty(sp, PROPID_SPAWNPOINT_NEXT_SPAWNING);
+        SetObjProperty(sp, "Triggered", 1); // 2026-12-24: a point with a trigger area needs it, as in .forcespawn
         
         // Start the checkpoint script directly
         Start_Script( ":spawnpoint:checkpoint", sp );

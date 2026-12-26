@@ -44,22 +44,24 @@ endfunction
 // Everything about one set. Built on each call (no file-scope tables).
 //   objtypes  piece n's objtype at index n
 //   hue       pentagram colour (shells use shellhues, one per shell)
-//   prize     the old prize window text and items, unchanged
+//   prizes    2026-12-24: the four single prizes in window order: regular weapon, ranged weapon, shield, cloak.
+//             Each is { label, objtype, tile, hue, line1, line2 }; tile and hue are only its picture in the window
+//   leather, plate, desc   the two armour sets and their old text (desc[1..3] leather, [4..6] plate)
 function ShrineSetData( setkey )
-	var leather_tile := 5073;
-	var plate_tile := 5142;
-
 	case( setkey )
 		"water":
 			return struct{ key := "water", title := "Water Pentagram", noun := "piece", shells := 0, hue := 3024,
 				objtypes := array{ 0x7587, 0x7588, 0x7589, 0x758a, 0x758b, 0x758c, 0x758d, 0x758e, 0x758f },
-				prizetitle := "Welcome to the Water Element Prize Choosing", weaponlabel := "Weapon",
-				weapontile := 5125, leathertile := leather_tile, platetile := plate_tile,
-				desc := array{ "The Water Element War Fork is an ancient Weapon", "used by only the Kings finest Worriors",
-					"The Magic Leather Armor was created in an alchemic disaster", "the armor was peeled of the corps of an alchemist thousands", "of years ago",
+				prizetitle := "Welcome to the Water Element Prize Choosing",
+				desc := array{ "The Magic Leather Armor was created in an alchemic disaster", "the armor was peeled of the corps of an alchemist thousands", "of years ago",
 					"The Platemail was created when the Water Lord attacked", "a royal guard the plate was like no other, it seemed", "to have been blessed by this vicious attack" },
-				weapon := 0x759c, leather := array{ 0x7595, 0x7596, 0x7597, 0x7598, 0x7599, 0x75a0 },
-				plate := array{ 0x7591, 0x7592, 0x7594, 0x759a, 0x759b, 0x7593 },
+				prizes := array{
+					struct{ label := "War Fork", objtype := 0x759c, tile := 0xb941, hue := 4123, line1 := "One hand. 29 to 49 water damage.", line2 := "" },
+					struct{ label := "Harpoon", objtype := 0x303db, tile := 0x1402, hue := 4123, line1 := "Thrown, one hand. 29 to 49 water damage. Uses Archery.", line2 := "" },
+					struct{ label := "Shield", objtype := 0x303e5, tile := 0xb93f, hue := 4123, line1 := "Armour 40 and 65% water protection.", line2 := "For Crafters, Paladins, Warriors, Powerplayers and the classless." },
+					struct{ label := "Cloak", objtype := 0x303eb, tile := 0xb942, hue := 4123, line1 := "+4 dexterity.", line2 := "Mages and Paladins can't wear it." } },
+				leather := array{ 0x7595, 0x7596, 0x7597, 0x7598, 0x7599, 0x75a0 },
+				platetile := 0xb93a, plate := array{ 0x7591, 0x7592, 0x7594, 0x759a, 0x759b, 0x7593 },
 				chant := "Vas An Water Do Air Vas Water Mani Corp Water An Vas Water", prizehue := 0, stygian := 0 };
 
 		"shell":
@@ -78,83 +80,102 @@ function ShrineSetData( setkey )
 		"earth":
 			return struct{ key := "earth", title := "Earth Pentagram", noun := "piece", shells := 0, hue := 1134,
 				objtypes := array{ 0xf056, 0xf057, 0xf058, 0xf059, 0xf060, 0xf061, 0xf062, 0xf063, 0xf064 },
-				prizetitle := "Welcome to the Earth Element Prize Choosing", weaponlabel := "Weapon",
-				weapontile := 5176, leathertile := leather_tile, platetile := plate_tile,
-				desc := array{ "The Earth Element War Hammer is an ancient Weapon", "used by only the strongest Worriors chosen by their Kings",
-					"The Magic Leather Armor was create by an ancient alchemist", "trying to overcome his Lord", " ",
+				prizetitle := "Welcome to the Earth Element Prize Choosing",
+				desc := array{ "The Magic Leather Armor was create by an ancient alchemist", "trying to overcome his Lord", " ",
 					"The Platemail was forged by an ancient Earth Lord to be wear", "by the knights protector", " " },
-				weapon := 0xf055, leather := array{ 0xf049, 0xf050, 0xf051, 0xf052, 0xf053, 0xf054 },
-				plate := array{ 0xf042, 0xf043, 0xf044, 0xf045, 0xf046, 0xf047 },
+				prizes := array{
+					struct{ label := "War Hammer", objtype := 0xf055, tile := 0xb935, hue := 4183, line1 := "One hand. 39 to 59 earth damage.", line2 := "" },
+					struct{ label := "Halberd", objtype := 0x303da, tile := 0x143e, hue := 4183, line1 := "Two hands, reaches 2 tiles. 30 to 65 earth damage.", line2 := "" },
+					struct{ label := "Shield", objtype := 0x303e4, tile := 0xb934, hue := 4183, line1 := "Armour 40 and 65% earth protection.", line2 := "For Crafters, Paladins, Warriors, Powerplayers and the classless." },
+					struct{ label := "Cloak", objtype := 0x303ea, tile := 0xb937, hue := 4183, line1 := "+4 strength.", line2 := "Mages, Mystic Archers and Rangers can't wear it." } },
+				leather := array{ 0xf049, 0xf050, 0xf051, 0xf052, 0xf053, 0xf054 },
+				platetile := 0xb92f, plate := array{ 0xf042, 0xf043, 0xf044, 0xf045, 0xf046, 0xf047 },
 				chant := "Vas An Earth Do Air Vas Earth Mani Corp Earth An Vas Earth", prizehue := 0, stygian := 0 };
 
 		"air":
 			return struct{ key := "air", title := "Air Pentagram", noun := "piece", shells := 0, hue := 1346,
 				objtypes := array{ 0xf065, 0xf066, 0xf067, 0xf068, 0xf069, 0xf070, 0xf071, 0xf072, 0xf073 },
-				prizetitle := "Welcome to the Air Element Prize Choosing", weaponlabel := "Weapon",
-				weapontile := 5042, leathertile := leather_tile, platetile := plate_tile,
-				desc := array{ "The Air Element Bow is the finest Weapon", "made with the help of the Water Elemental Lord",
-					"The Magic Leather Armor was created to improve the aim", "of anyone who wears it", " ",
+				prizetitle := "Welcome to the Air Element Prize Choosing",
+				desc := array{ "The Magic Leather Armor was created to improve the aim", "of anyone who wears it", " ",
 					"The Platemail was created when knights", "noticed the great ability of the Leather Magic Armor", "but its lack of protection didnt please them" },
-				weapon := 0xf074, leather := array{ 0xf081, 0xf082, 0xf083, 0xf084, 0xf085, 0xf086 },
-				plate := array{ 0xf075, 0xf076, 0xf077, 0xf078, 0xf079, 0xf080 },
+				prizes := array{
+					struct{ label := "Radiant Scimitar", objtype := 0x303d9, tile := 0x2d33, hue := 5681, line1 := "One hand. 29 to 49 air damage.", line2 := "" },
+					struct{ label := "Bow", objtype := 0xf074, tile := 0x13b2, hue := 5681, line1 := "Two hands. 39 to 59 air damage, +5 dexterity. Shoots ice arrows.", line2 := "" },
+					struct{ label := "Shield", objtype := 0x303e3, tile := 0xb929, hue := 5681, line1 := "Armour 40 and 65% air protection.", line2 := "For Crafters, Paladins, Warriors, Powerplayers and the classless." },
+					struct{ label := "Cloak", objtype := 0x303e9, tile := 0xb92d, hue := 5681, line1 := "+4 dexterity.", line2 := "Mages and Paladins can't wear it." } },
+				leather := array{ 0xf081, 0xf082, 0xf083, 0xf084, 0xf085, 0xf086 },
+				platetile := 0xb924, plate := array{ 0xf075, 0xf076, 0xf077, 0xf078, 0xf079, 0xf080 },
 				chant := "Vas An Air Do Air Vas Air Mani Corp Air An Vas Air", prizehue := 0, stygian := 0 };
 
 		"fire":
 			return struct{ key := "fire", title := "Fire Pentagram", noun := "piece", shells := 0, hue := 3015,
 				objtypes := array{ 0xf087, 0xf088, 0xf089, 0xf090, 0xf091, 0xf092, 0xf093, 0xf094, 0xf095 },
-				prizetitle := "Welcome to the Fire Element Prize Choosing", weaponlabel := "Weapon",
-				weapontile := 5118, leathertile := leather_tile, platetile := plate_tile,
-				desc := array{ "The Fire Element Katana was enchanted by the Great Fire Lord", "to inflict even more damage to his foes",
-					"The Magic Leather Armor was made so humans could fight", "in the hazardous fire Lands", "many years ago",
+				prizetitle := "Welcome to the Fire Element Prize Choosing",
+				desc := array{ "The Magic Leather Armor was made so humans could fight", "in the hazardous fire Lands", "many years ago",
 					"Even though the leather armor protect the soldiers from the fire", "Strong Knights also needed protection against the enemys strikes", " " },
-				weapon := 0xf096, leather := array{ 0xf103, 0xf104, 0xf105, 0xf106, 0xf107, 0xf108 },
-				plate := array{ 0xf097, 0xf098, 0xf099, 0xf100, 0xf101, 0xf102 },
+				prizes := array{
+					struct{ label := "War Cleaver", objtype := 0x303dc, tile := 0x2d2f, hue := 5636, line1 := "One hand. 26 to 45 fire damage.", line2 := "" },
+					struct{ label := "Composite Bow", objtype := 0x303dd, tile := 0x26c2, hue := 5636, line1 := "Two hands. 39 to 59 fire damage. Shoots arrows.", line2 := "" },
+					struct{ label := "Shield", objtype := 0x303e6, tile := 0xb94a, hue := 5636, line1 := "Armour 40 and 65% fire protection.", line2 := "For Crafters, Paladins, Warriors, Powerplayers and the classless." },
+					struct{ label := "Cloak", objtype := 0x303ec, tile := 0xb94d, hue := 5636, line1 := "+4 strength.", line2 := "Mages, Mystic Archers and Rangers can't wear it." } },
+				leather := array{ 0xf103, 0xf104, 0xf105, 0xf106, 0xf107, 0xf108 },
+				platetile := 0xb945, plate := array{ 0xf097, 0xf098, 0xf099, 0xf100, 0xf101, 0xf102 },
 				chant := "Vas An Fire Do Air Vas Fire Mani Corp Fire An Vas Fire", prizehue := 0, stygian := 0 };
 
 		"shadow":
 			return struct{ key := "shadow", title := "Shadow Pentagram", noun := "piece", shells := 0, hue := 3021,
 				objtypes := array{ 0xf109, 0xf110, 0xf111, 0xf112, 0xf113, 0xf114, 0xf115, 0xf116, 0xf117 },
-				prizetitle := "Welcome to the Shadow Element Prize Choosing", weaponlabel := "Weapon",
-				weapontile := 3719, leathertile := leather_tile, platetile := plate_tile,
-				desc := array{ "The Shadow Element Pitchfork is a Weapon", "created by the Evil Shadow Lord, to corrupt the souls",
-					"The Magic Leather Armor was created by the Evil shadow Lord", "to protect his army from the Humans", " ",
+				prizetitle := "Welcome to the Shadow Element Prize Choosing",
+				desc := array{ "The Magic Leather Armor was created by the Evil shadow Lord", "to protect his army from the Humans", " ",
 					"The Platemail was created to protect the bests and strong", "warriors from Sahdow Lord Army", " " },
-				weapon := 0xf118, leather := array{ 0xf125, 0xf126, 0xf127, 0xf128, 0xf129, 0xf130 },
-				plate := array{ 0xf119, 0xf120, 0xf121, 0xf122, 0xf123, 0xf124 },
+				prizes := array{
+					struct{ label := "Skull Axe", objtype := 0x303de, tile := 0xb4de, hue := 5998, line1 := "One hand. 34 to 54 necro damage.", line2 := "" },
+					struct{ label := "Skull Crossbow", objtype := 0x303df, tile := 0xb4dc, hue := 5998, line1 := "Two hands. 39 to 59 necro damage. Shoots bolts.", line2 := "" },
+					struct{ label := "Shield", objtype := 0x303e7, tile := 0xb93f, hue := 5998, line1 := "Armour 40 and 65% necro protection.", line2 := "For Crafters, Paladins, Warriors, Powerplayers and the classless." },
+					struct{ label := "Cloak", objtype := 0x303ed, tile := 0xb943, hue := 5998, line1 := "+4 intelligence.", line2 := "Bladesingers, Thieves and Warriors can't wear it." } },
+				leather := array{ 0xf125, 0xf126, 0xf127, 0xf128, 0xf129, 0xf130 },
+				platetile := 0xb93a, plate := array{ 0xf119, 0xf120, 0xf121, 0xf122, 0xf123, 0xf124 },
 				chant := "Vas An Shadow Do Air Vas Shadow Mani Corp Shadow An Vas Shadow", prizehue := 0, stygian := 0 };
 
 		"poison":
 			return struct{ key := "poison", title := "Poison Pentagram", noun := "piece", shells := 0, hue := 264,
 				objtypes := array{ 0xf131, 0xf132, 0xf133, 0xf134, 0xf135, 0xf136, 0xf137, 0xf138, 0xf139 },
-				prizetitle := "Welcome to the Poison Element Prize Choosing", weaponlabel := "Weapon",
-				weapontile := 5121, leathertile := leather_tile, platetile := plate_tile,
-				desc := array{ "The Poison Element Kryss is an Weapon", "created to be the best assassin wepon of ever",
-					"The Magic Leather Armor was created to protect", "the Lords from the assassins with poison strikes", " ",
+				prizetitle := "Welcome to the Poison Element Prize Choosing",
+				desc := array{ "The Magic Leather Armor was created to protect", "the Lords from the assassins with poison strikes", " ",
 					"The Platemail was created when the Warriors find out", "the power of the Leather, and wanted the protection", "without loosing their physical protection" },
-				weapon := 0xf140, leather := array{ 0xf147, 0xf148, 0xf149, 0xf150, 0xf151, 0xf152 },
-				plate := array{ 0xf141, 0xf142, 0xf143, 0xf144, 0xf145, 0xf146 },
+				prizes := array{
+					struct{ label := "Kryss", objtype := 0xf140, tile := 0x1401, hue := 4716, line1 := "One hand. 20 to 30 damage and level 4 poison.", line2 := "" },
+					struct{ label := "Throwing Dagger", objtype := 0x303e0, tile := 0xf51, hue := 4716, line1 := "Thrown, one hand. 26 to 36 damage and level 4 poison.", line2 := "" },
+					struct{ label := "Shield", objtype := 0x303e8, tile := 0xb934, hue := 4716, line1 := "Armour 40 and poison immunity level 4.", line2 := "For Crafters, Paladins, Warriors, Powerplayers and the classless." },
+					struct{ label := "Cloak", objtype := 0x303ee, tile := 0xb938, hue := 4716, line1 := "+4 intelligence.", line2 := "Bladesingers, Thieves and Warriors can't wear it." } },
+				leather := array{ 0xf147, 0xf148, 0xf149, 0xf150, 0xf151, 0xf152 },
+				platetile := 0xb92f, plate := array{ 0xf141, 0xf142, 0xf143, 0xf144, 0xf145, 0xf146 },
 				chant := "Vas An Poison Do Air Vas Poison Mani Corp Poison An Vas Poison", prizehue := 0, stygian := 0 };
 
 		"holy":
 			return struct{ key := "holy", title := "Holy Pentagram", noun := "piece", shells := 0, hue := 1153,
 				objtypes := array{ 0x357, 0x359, 0x35b, 0x35d, 0x35f, 0x361, 0x363, 0x364, 0x365 },
-				prizetitle := "Welcome to the Holy Element Prize Choosing", weaponlabel := "Shield",
-				weapontile := 7028, leathertile := leather_tile, platetile := plate_tile,
-				desc := array{ "The Holy Element Shield is an ancient Guard", "used by only the purest Paladins chosen by the Gods",
-					"The Magic Leather Armor was created by the Gods", "trying to vanquish underworld", " ",
+				prizetitle := "Welcome to the Holy Element Prize Choosing",
+				desc := array{ "The Magic Leather Armor was created by the Gods", "trying to vanquish underworld", " ",
 					"The Platemail was forged by the Gods to be worn", "by those mortals deemed worthy of acting for them", " " },
-				weapon := 0x33d, leather := array{ 0x34b, 0x34d, 0x34f, 0x351, 0x353, 0x355 },
-				plate := array{ 0x33f, 0x341, 0x343, 0x345, 0x347, 0x349 },
+				prizes := array{
+					struct{ label := "Paladin Sword", objtype := 0x303e1, tile := 0x26ce, hue := 4054, line1 := "One hand. 34 to 54 holy damage.", line2 := "" },
+					struct{ label := "Heavy Crossbow", objtype := 0x303e2, tile := 0x13fd, hue := 4054, line1 := "Two hands. 39 to 59 holy damage. Shoots bolts.", line2 := "" },
+					struct{ label := "Shield", objtype := 0x33d, tile := 0xb94a, hue := 4054, line1 := "Armour 40 and 65% holy protection.", line2 := "For Crafters, Paladins, Warriors, Powerplayers and the classless." },
+					struct{ label := "Cloak", objtype := 0x303ef, tile := 0xb94d, hue := 4054, line1 := "+4 intelligence.", line2 := "Bladesingers, Thieves and Warriors can't wear it." } },
+				leather := array{ 0x34b, 0x34d, 0x34f, 0x351, 0x353, 0x355 },
+				platetile := 0xb945, plate := array{ 0x33f, 0x341, 0x343, 0x345, 0x347, 0x349 },
 				chant := "Vas An Santo Do Air Vas Santo Mani Corp Santo An Vas Santo", prizehue := 0, stygian := 0 };
 
 		"stygian":
 			// One prize: a reward bag of random loot (stygianshrine.src MakeWeapon, unchanged).
 			return struct{ key := "stygian", title := "Stygian Pentagram", noun := "piece", shells := 0, hue := 3025,
 				objtypes := array{ 0x366, 0x367, 0x368, 0x369, 0x36a, 0x36b, 0x36c, 0x36d, 0x36e },
-				prizetitle := "Welcome to the Stygian Prize Choosing", weaponlabel := "Random Stygian Item",
-				weapontile := 5121, leathertile := 0, platetile := 0,
-				desc := array{ "The shrine will grant a Stygian Weapon", "or Robe, if the gods so choose.", " ", " ", " ", " ", " ", " " },
-				weapon := 0, leather := array{}, plate := array{},
+				prizetitle := "Welcome to the Stygian Prize Choosing",
+				desc := array{},
+				prizes := array{
+					struct{ label := "Stygian Bag", objtype := 0, tile := 0xe76, hue := 3025, line1 := "The shrine will grant a Stygian Weapon", line2 := "or Robe, if the gods so choose." } },
+				leather := array{}, plate := array{},
 				chant := "Vas An Santo Do Air Vas Santo Mani Corp Santo An Vas Santo", prizehue := 0, stygian := 1 };
 	endcase
 

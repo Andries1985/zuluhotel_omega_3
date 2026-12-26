@@ -7,7 +7,6 @@ use uo;
 use os;
 
 include "include/random";
-include "include/eventid";
 
 // A boss is held for hm_boss_seconds. Returns 1 when it is held, 0 when it ignores it.
 function HoldMonster( hm_npc, hm_who, hm_seconds, hm_boss_seconds )

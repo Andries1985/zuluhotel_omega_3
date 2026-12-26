@@ -33,10 +33,14 @@ endfunction
 function EmptyBottle( character, potion )
 
 	ReserveItem( potion );
+	// 2026-12-24: 0 when the potion can't be taken, and the drinking stops there
+	if( !SubtractAmount(potion, 1) )
+		return 0;
+	endif
 	PlaySoundEffect( character , DRINK_SOUND );
 	CreateItemInBackpack( character , UOBJ_EMPTY_BOTTLE , 1 );
-	SubtractAmount(potion, 1); 
 	ReleaseItem( potion );
+	return 1;
 	
 endfunction
 
@@ -81,7 +85,9 @@ function DoPoison( character , potion )
 		return;
 	endif
 
-	EmptyBottle( character , potion );
+	if( !EmptyBottle( character , potion ) )	// 2026-12-24: no potion taken, no effect
+		return;
+	endif
 
 	SetPoison( character , plvl , "You've been poisoned!" );
 

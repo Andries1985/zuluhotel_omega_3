@@ -1,7 +1,6 @@
 // Synopsis: Move every item from one of your bags into another, consolidating stacks
 use uo;
 
-include "include/client";
 include "include/canstack";
 include ":mdgumps:yesNo";
 

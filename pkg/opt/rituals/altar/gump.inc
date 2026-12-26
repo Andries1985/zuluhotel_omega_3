@@ -16,7 +16,7 @@ include ":quests:questpkg_gumpstyle";
 include ":quests:questdeath";
 include "include/objtype";
 include "include/constants/locations";
-include "../pkg/opt/rituals/include/chantbook";
+include ":rituals:chantbook";
 
 const RA_GUMP_WRAP_WIDTH := 312;
 const RA_BTN_CLOSE := 0;

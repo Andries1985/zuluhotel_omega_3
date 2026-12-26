@@ -10,11 +10,11 @@ use attributes;
 //include ":lootlottery:storedamage";
 
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/client";
 include "include/dotempmods";
 include "include/classes";
 include "include/damages";
-include "include/bitwise";
 include "include/attributes";
 include "include/skillpoints";
 
@@ -439,12 +439,12 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 			endif
 		endif
 	// Throwing -- built pure-DEX by design, no STR term (unlike Archery's
-	// universal STR+DEX bonus above). Poison payoff is strictly gated on this
-	// being an actual Throwing-attribute weapon; a Fencing weapon (Lance of
-	// Lothian, anything picked up off a corpse) never reaches this branch.
+	// universal STR+DEX bonus above).
+	// 2026-12-23: poison no longer multiplies the hit; it only ticks afterwards.
 	elseif( weapon.attribute == ATTRIBUTEID_THROWING )
 		if(!attacker.isA(POLCLASS_NPC))
 			basedamage *= 1 + GetDexterity(attacker) * 0.0007;
+			basedamage *= 1.10;	// 2026-12-23: +10% on every throwing weapon (players only)
 		else
 			basedamage *= NpcStatDamageMultiplier( attacker, "ranged" );	// 2026-12-05: opt-in NPC DEX damage (CProp StatDamage)
 			basedamage *= ParagonDamageMultiplier( attacker, "ranged" );	// 2026-12-11: a paragon's extra weapon multiplier (1.0 for anything else)
@@ -468,13 +468,13 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 			SendSysMessage( attacker, "Skill Bonus: "+basedamage, FONT_NORMAL, 394 );
 		endif
 
-		if( (GetObjProperty( attacker, CLASSEID_THIEF ) && defender.poisoned ) )
-			//Poison bonus damage adjustable variable
-			var poisondamage := 1;
-			basedamage *= 1 + (PoisonLevel( defender ) * poisondamage);
+		// 2026-12-23: Thief class bonus from level 4, like the other weapon classes (was a poisoned-target multiplier)
+		if( !attacker.isA(POLCLASS_NPC) && GetObjProperty( attacker, CLASSEID_THIEF ) )
+			level := max(0, level-3);
+			basedamage *= ClasseSmallBonusByLevel( level );
 		endif
 		if(DEBUG_MODE)
-			SendSysMessage( attacker, "Poison Bonus: "+basedamage, FONT_NORMAL, 394 );
+			SendSysMessage( attacker, "Class Bonus: "+basedamage, FONT_NORMAL, 394 );
 		endif
 	// Melee
 	else
@@ -606,11 +606,7 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 	endif
 	//================================= Global changes ===================================\\
 	// Physical PvP slowdown.
-	// if(DEBUG_MODE)
-	// 	if( !defender.isA(POLCLASS_NPC) && GetGlobalProperty("ReducePhysical"))
-	// 		basedamage *= GetGlobalProperty("ReducePhysical");
-	// 	endif
-	// else
+	// 2026-12-24: the number set with .reducephysical counts, else 0.5
 		// 2026-10-29: a pet, summon or Warrior for Hire hitting a player counts as its master, as in ApplyTheDamage():
 		// a player's pet takes the same PvP melee cut as the player. .master member first, FindMaster CProp as fallback (ZH2.5 1.1.5 port)
 		var pvp_attacker := attacker;
@@ -626,11 +622,14 @@ function CalcPhysicalDamage( attacker, defender, weapon, basedamage )
 		if( !pvp_attacker.isA(POLCLASS_NPC) && !defender.isA(POLCLASS_NPC))
 			//if( !defender.isA(POLCLASS_NPC))
 				//Print("Applying PvP Physical reduction. Basedamage is: " + basedamage);
-				basedamage := CInt( basedamage * 0.5 );	// 2026-10-31: kept at 0.5 by the owner's call (ZH2.5 uses 0.4 for all PvP melee)
+				var phys_pvp_mult := GetGlobalProperty("ReducePhysical");
+				if( !phys_pvp_mult )
+					phys_pvp_mult := 0.5;	// 2026-10-31: kept at 0.5 by the owner's call (ZH2.5 uses 0.4 for all PvP melee)
+				endif
+				basedamage := CInt( basedamage * phys_pvp_mult );
 				//Print("Basedamage after PvP Physical reduction is: " + basedamage);
 			//endif
 		endif
-	// endif
 	
 	// Ranged distance calculations for players only.
 	if(!attacker.isA(POLCLASS_NPC))
@@ -1047,7 +1046,7 @@ function NpcTemplateArMod( who )
 	if( !ta_mod )
 		return 0;
 	endif
-	var ta_elem := FindConfigElem( ReadConfigFile( "::npcdesc" ), who.npctemplate );
+	var ta_elem := NpcDescElem( who.npctemplate );
 	if( !ta_elem )
 		return 0;
 	endif

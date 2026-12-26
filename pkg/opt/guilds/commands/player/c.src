@@ -4,7 +4,6 @@ use os;
 use guilds;
 
 include ":mdgumps:include/gumps";
-include ":mdgumps:include/gumps_ex";
 include ":guilds:include/guildconstants";
 include ":guilds:include/guildchat";
 

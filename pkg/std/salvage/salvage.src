@@ -316,6 +316,9 @@ function DoSalvageOne( character, item, cfg, skillid )
 		endif
 
 		giveback := Cint( giveback * element.Material / 100 );
+		if( GetObjProperty( item, "HalfCost" ) )	// 2026-12-24: made at half cost, so half comes back
+			giveback := CInt( giveback / 2 );
+		endif
 		if( giveback < 1 )
 			giveback := 1;
 		endif

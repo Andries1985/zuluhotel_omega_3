@@ -13,6 +13,7 @@ include ":mdgumps:gumps";
 include ":mdgumps:autoClose";
 include ":multiCommands:multicommands";
 include ":keys:key";
+include ":house:multihouse_settings";
 
 // Global Variables
 var g_cmd_cfg;
@@ -105,6 +106,8 @@ function Initialize( boat )
 		endwhile
 		EraseObjProperty( controller, "NameSpec" );
 	endif
+
+	MoveMisplacedHold( boat ); // 2026-12-24: cargo holds that were created beside the ship
 
 	RegisterForSpeechEvents( boat, 12 );
 
@@ -281,17 +284,23 @@ function CheckWorldWrap( boat )
 		return 0;
 	endif
 
+	// 2026-12-24: a boat in the Lost Lands is far past the east edge, but not at it.
+	if( boat.x > realm_elem.MaxX + 24 )
+		return 0;
+	endif
+
 	var new_x := boat.x;
 	var new_y := boat.y;
 
+	// 2026-12-24: lands one tile inside the other edge. On the edge itself the next tile sent the boat straight back.
 	if( boat.x >= realm_elem.MaxX )
-		new_x := realm_elem.MinX;
+		new_x := realm_elem.MinX + 1;
 	elseif( boat.x <= realm_elem.MinX )
-		new_x := realm_elem.MaxX;
+		new_x := realm_elem.MaxX - 1;
 	elseif( boat.y >= realm_elem.MaxY )
-		new_y := realm_elem.MinY;
+		new_y := realm_elem.MinY + 1;
 	elseif( boat.y <= realm_elem.MinY )
-		new_y := realm_elem.MaxY;
+		new_y := realm_elem.MaxY - 1;
 	else
 		return 0;
 	endif
@@ -382,11 +391,26 @@ function DryDock( byref mobile, boat )
 		endif
 	endif
 	var destroyed_keys := KP_DestroyOwnedKeysForLockIDs(mobile, CP_DEFAULT_AREA, lock_ids);
+	// 2026-12-24: and in any container in the owner's houses.
+	destroyed_keys := destroyed_keys + DestroyKeysInOwnedHouses(mobile, lock_ids);
+	// 2026-12-24: a spare key left in the hold went onto the ground with the cargo.
+	foreach hold in ( holds )
+		destroyed_keys := destroyed_keys + KP_DestroyKeysForLockIDsInContainer(hold, lock_ids);
+	endforeach
 	if(!destroyed_keys)
 		SysLog("Error --> :boat/multi/listener.src - Could not find key for boat ser# " + Cstr(boat.serial));
 	endif
 	foreach item in ( boat.items )
 		SleepMS( 5 );
+		// 2026-12-24: no key to this boat survives on deck either
+		if( item.IsA( POLCLASS_CONTAINER ) )
+			KP_DestroyKeysForLockIDsInContainer( item, lock_ids );
+		elseif( item.IsKey() )
+			if( CInt( GetObjProperty( item, "LockID" ) ) in lock_ids )
+				DestroyItem( item );
+				continue;
+			endif
+		endif
 		MoveObjectToLocation( item, mobile.x, mobile.y, mobile.z, mobile.realm, MOVEOBJECT_FORCELOCATION+MOVEITEM_IGNOREMOVABLE );
 	endforeach
 
@@ -412,6 +436,27 @@ function DryDock( byref mobile, boat )
 	ReleaseItem( new_boat );
 
 	return 1;
+endfunction
+
+// 2026-12-24: every key to the boat in the owner's houses, in secures and in any other container. Returns how many.
+function DestroyKeysInOwnedHouses( mobile, byref lock_ids )
+	var destroyed := 0;
+	foreach house_sign in ( GetAccountHouseSigns( mobile.acctname ) )
+		foreach thing in ( house_sign.GetItemsInHouse() )
+			if( thing.IsA( POLCLASS_CONTAINER ) )
+				destroyed := destroyed + KP_DestroyKeysForLockIDsInContainer( thing, lock_ids );
+			elseif( thing.IsKey() )
+				if( CInt( GetObjProperty( thing, "LockID" ) ) in lock_ids )
+					if( DestroyItem( thing ) )
+						destroyed := destroyed + 1;
+					endif
+				endif
+			endif
+		endforeach
+		SleepMS( 5 );
+	endforeach
+
+	return destroyed;
 endfunction
 
 function ConfirmDryDock( mobile )
@@ -513,15 +558,14 @@ function GetMobileBoat( boat )
 		return 0;
 	endif
 
-	foreach mobile in ( ListMobilesNearLocation( boat.x, boat.y, boat.z, 12, boat.realm ) )
-		SleepMS( 5 );
-		if( !controller.IsOnBoat( mobile ))
-			continue;
-		elseif( mobile.dead )
-			continue;
+	// 2026-12-24: asks the ship who is aboard. The search near the ship missed anybody 19 or more above the water
+	// (beside the wheel and on the raised decks of the Britannian ship), more than 12 tiles from the middle, or
+	// hidden, so the ship stopped after every tile.
+	foreach mobile in ( boat.mobiles )
+		if( !mobile.dead )
+			return 1;
 		endif
-
-		return 1;
+		SleepMS( 5 );
 	endforeach
 
 	return 0;

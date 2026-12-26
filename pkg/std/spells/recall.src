@@ -4,11 +4,10 @@ include "include/objtype";
 include "include/spelldata";
 include "include/areas";
 include "include/client";
-include "include/recalling";
 include "include/traveldebug";	// 2026-10-01 TEMP debug: console tracing for the recall-into-house report
 include "include/housetravel";	// 2026-10-02: FindHouseAtSpot / CanTravelIntoHouse / DestroyRefusedRune
 //include ":housing:utility";
-include "../pkg/multis/house/include/utility";
+include ":house:utility";
 
 program cast_recall( caster, spell_id )
 

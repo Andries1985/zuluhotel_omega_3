@@ -4,7 +4,6 @@ use cliloc;
 include ":houseExtras:settings";
 include ":mdgumps:selectionGump";
 include ":mdgumps:confirmationSizable";
-include "include/canAccess";
 include "include/housing";
 include ":mdgumps:requestGump";
 

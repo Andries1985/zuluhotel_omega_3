@@ -4,7 +4,6 @@ use attributes;
 use vitals;
 
 include "../pkg/mobiles/npcs/include/NPCBackpacks";
-include "include/spelldata";
 include "include/eventid";
 include "include/client";
 include "include/random";

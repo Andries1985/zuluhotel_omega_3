@@ -6,7 +6,6 @@ include "include/client";
 include "include/classes";
 include "include/spelldata";
 include "include/attributes";
-include "include/dotempmods";
 
 const SPELL_EFFECT_TYPE_MOVING 	:= MOVING_SPELL_WRAITH_BREATH;
 const SPELL_EFFECT_ID		:= FX_SPELL_WRAITH_BREATH;
