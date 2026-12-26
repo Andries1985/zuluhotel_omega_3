@@ -646,6 +646,11 @@ endfunction
 
 function MaceHit( attacker, defender, armor)
 
+	// 2026-12-26: a target that died and vanished in the middle of the blow has no stamina to lose
+	if( !defender )
+		return;
+	endif
+
 	var loss := Random(2) + 1;
 	if(!attacker.isA(POLCLASS_NPC))
 		if(loss > GetStamina(defender) )

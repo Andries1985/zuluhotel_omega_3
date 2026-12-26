@@ -20,6 +20,8 @@ function TS_Wear( ts_who )
 		return 0;
 	endif
 
+	// 2026-12-26: in one go, two dressings of the same new townsperson got in each other's way
+	set_critical( 1 );
 	foreach ts_worn in ListEquippedItems( ts_who )
 		if( !( ts_worn.layer in { LAYER_HAIR, LAYER_BEARD } ) && ts_worn.objtype != 0x0E75 )
 			DestroyItem( ts_worn );
@@ -45,6 +47,7 @@ function TS_Wear( ts_who )
 	endfor
 
 	SetObjProperty( ts_who, "TownSuit", 1 );
+	set_critical( 0 );
 	return 1;
 
 endfunction
@@ -53,8 +56,8 @@ endfunction
 function TS_Fitting( ts_who )
 
 	var ts_fits := array{};
-	var ts_lines := TS_Lines( ts_who );
-	if( !ts_lines )
+	var ts_found := TS_Lines( ts_who );
+	if( !ts_found )
 		return ts_fits;
 	endif
 
@@ -64,7 +67,7 @@ function TS_Fitting( ts_who )
 		ts_sex := "woman";
 	endif
 
-	foreach ts_line in ts_lines
+	foreach ts_line in ts_found
 		var ts_words := SplitWords( ts_line );
 		if( ts_gargoyle )
 			if( ts_words[1] == "gargoyle" )
@@ -124,20 +127,20 @@ function TS_Objtype( ts_who, ts_text )
 
 endfunction
 
-function TS_PutOn( ts_who, ts_objtype, ts_colour )
+function TS_PutOn( ts_who, ts_type, ts_colour )
 
-	var ts_item := CreateItemAtLocation( ts_who.x, ts_who.y, ts_who.z, ts_objtype, 1, ts_who.realm );
+	var ts_item := CreateItemAtLocation( ts_who.x, ts_who.y, ts_who.z, ts_type, 1, ts_who.realm );
 	if( !ts_item )
-		SysLog( "townsuits.cfg: cannot make " + Hex( ts_objtype ) + " for " + ts_who.npctemplate );
+		SysLog( "townsuits.cfg: cannot make " + Hex( ts_type ) + " for " + ts_who.npctemplate );
 		return;
 	endif
 	SetObjProperty( ts_item, "noloot", 1 );
 	ts_item.color := ts_colour;
-	if( ts_objtype in { 0x0A0F, 0x0A12, 0x0A15 } )
+	if( ts_type in { 0x0A0F, 0x0A12, 0x0A15 } )
 		ts_item.facing := 1;	// lit candle, torch and lantern
 	endif
 	if( !EquipItem( ts_who, ts_item ) )
-		SysLog( "townsuits.cfg: " + ts_who.npctemplate + " cannot wear " + Hex( ts_objtype ) );
+		SysLog( "townsuits.cfg: " + ts_who.npctemplate + " cannot wear " + Hex( ts_type ) );
 		DestroyItem( ts_item );
 	endif
 
