@@ -8,8 +8,8 @@ Date: 2026-12-26
 
 ## Scope Summary
 
-- Total files changed: 881 (77 added, 694 modified, 110 deleted, 0 renamed). One binary, `pkg/opt/townstones/upgrades.xlsx`. Compiled script output (`.ecl`, `.lst`, `.dbg`, `.dep`) is not counted.
-- Net textual delta without these documents: +24466 / -39321 lines in 801 text files, plus 19356 lines in the new files and 7977 in the generated `previewpieces.cfg` (the fix logs in `ainotes` left out)
+- Total files changed: 883 (77 added, 696 modified, 110 deleted, 0 renamed). One binary, `pkg/opt/townstones/upgrades.xlsx`. Compiled script output (`.ecl`, `.lst`, `.dbg`, `.dep`) is not counted.
+- Net textual delta without these documents: +26262 / -39525 lines in 803 text files, plus 19356 lines in the new files and 7977 in the generated `previewpieces.cfg` (the fix logs in `ainotes` left out)
 - Largest shifts:
   - The include cleanup (section 8): almost all of the deleted lines, and most of the files below
   - `pkg/systems/combat/config/itemdesc.cfg` (+4351 / -89): 124 new weapons, 23 new element prizes, 28 metal armor pieces, Speed of 20 throwing weapons
@@ -25,8 +25,9 @@ Date: 2026-12-26
   - `fightcore.inc`, `killpcsloopcore.inc` (new): one copy of the monster fight and main loop in place of two
   - Prices and coins (section 39): one line in 1,007 item blocks, 3,273 coin lines in `config/nlootgroup.cfg`, 3,476 in `pkg/std/snooping/stealme.cfg`
   - `config/townsuits.cfg` (new, 1,289 lines), and the four files of the old clothes lists removed (section 46)
+  - The mines (section 47): 70 region and area blocks for the 27 rooms of the big mine, eight working mines out of the spawn plans
   - The live review round (sections 33 to 38): 120 small changes in about 160 files
-- Non-merge commits in range: one with the code and config, one with the notes and fix logs.
+- Non-merge commits in range: one with the code and config, one with the notes and fix logs (both merged with PR #142), and one with sections 47 to 49, the fixes to section 46 and these notes.
 
 ---
 
@@ -229,6 +230,8 @@ Legend: A = added, M = modified, D = deleted, R = renamed.
 | M | `pkg/opt/alryc/textcmd/test/testarena.src` |
 | M | `pkg/opt/alryc/textcmd/test/testprotroll.src` |
 | M | `pkg/opt/arcomage/ai/arcomagenpc.src` |
+| M | `pkg/opt/areas/EnterArea.src` |
+| M | `pkg/opt/areas/EnterAreaDelay.src` |
 | M | `pkg/opt/areas/areas.cfg` |
 | M | `pkg/opt/areas/callguards.src` |
 | M | `pkg/opt/areas/LeaveArea.src` |
@@ -1805,9 +1808,53 @@ Notable functional changes:
 - The animal trainer, banker, gambler, noble and performer had one fixed outfit each; they use the suits now.
 - 11 pieces only NPCs carry (0x39184 to 0x3918E: staffs, books, a garland, a bottle, gargoyle tools), all marked noloot.
 - `vetement.inc` and its three config files were not used by anything any more.
+- The first version (PR #142) did not compile: a variable and a parameter in `townsuits.inc` had the names of its functions `TS_Lines` and `TS_Objtype`. They are `ts_found` and `ts_type` now.
+- `TS_Wear()` runs in one go (`set_critical`). A new actor or artist starts two dressings, its own and the check, and on a busy server start both worked on the same person: 14 pieces were refused because the other suit was already on that layer.
 
 Expected impact:
 - A baker looks like a baker and a smith like a smith, in different clothes from one shop to the next. The six NPCs with a fixed suit (section 42) do not change.
+
+### 47. The mines of Sosaria
+
+Files involved:
+- `regions/regions.cfg`, `pkg/opt/areas/areas.cfg`, `config/golocs_by_id.cfg`
+- `pkg/opt/areaspawner/config/spawnplans.cfg`
+- `pkg/opt/townstones/tstone.inc`
+
+Notable functional changes:
+- Eight working mines have no monsters any more: Khaz Darak, Winterwyn, Dracham, Fangwood (`needsaname5`), Shandalaar, Faymoor, Stonemoor and Icewind Ridge. Their PlanArea blocks are gone from the plan `sosaria_dungeons`. The mine behind Rime (`needsaname47`) keeps its monsters.
+- The big mine (`needsaname48`, 5728 1912 to 6127 2247) was one region over 27 rooms with no way between them on foot. Each room is a place of its own now, 70 boxes in all: 15 rooms open into Tartarus, 2 into the Underworld, 8 onto Rime, and 2 belong to Nexus. A room of several boxes has the same name and texts in each, with the ids x, x2, x3.
+- Nexus Mine and Outpost Passage are Type City, the other 25 rooms are Type Dungeon. The old region `needsaname48` is gone, and with it its `.go` entry; there are 70 new ones.
+- The spawn plan area `sosaria_endgame_needsaname48` uses a Box in place of the old Area, skips the two Nexus rooms, and has about 12% fewer monsters (170 to 185, it was 193 to 210), so the other rooms are as full as before.
+- `TownCanBeRun()`: Outpost Passage counts as a city for the guards, but is not a town players can run.
+
+Expected impact:
+- Miners are left alone in the working mines and in the mine of Nexus.
+- `.go`, `.areas` and the entry message name the room. Rules ticked in `.areas` for the old Mine do not carry over to the rooms.
+- On a running shard: a restart for the regions, then in `.spawnplans` "Reload the file" and Rebuild for "Sosaria: dungeons and mines" and "Sosaria: the Underworld and Tartarus".
+
+### 48. The guard message inside one place
+
+Files involved:
+- `pkg/opt/areas/EnterArea.src`, `EnterAreaDelay.src`
+
+Notable functional changes:
+- A place made of several boxes ran the enter script again at every border between its own boxes, so "This is NOT a guarded area." (or the SAFE or NO-PK line) came again and again. 94 places in the region file are made that way, before the rooms of section 47.
+- `EnterArea` hands the name of the region left to `EnterAreaDelay`. When name and rules are the same, no message is sent; the SAFE and NO-PK marks are still set. The last rules are kept in the CProp `#AreaRules`, which is not saved.
+
+Expected impact:
+- The message comes when a player enters another place, logs in, or crosses into a part with other rules.
+
+### 49. A mace blow on a target that is gone
+
+Files involved:
+- `pkg/systems/combat/include/hitscriptinc.inc`
+
+Notable functional changes:
+- `MaceHit()` stops when the target died and vanished in the middle of the blow. It wrote "Operator / not supported for Error and Integer" to the console.
+
+Expected impact:
+- No direct gameplay change expected.
 
 ---
 
@@ -1852,4 +1899,7 @@ Expected impact:
 - Section 43: all 43 trades were spawned and bought from on a test shard. Malas, Tokuno and Ter Mur were decorated there: all 209 points have the right NPC with its script running, and the merchants have stock. A healer in the open country brought a dead player back.
 - Section 44: all 1,592 scripts compiled in a copy on 2026-12-25; the one mistake found was fixed and compiled again. All 4,000 templates were spawned there: hits, mana and stamina as in the file (only `animationtest` asks for more than the limit of 100,000). Provoking, tracking, karma and fame with a town adventurer, `.npclist`, `.npcpanel` and the search of the area spawner were tried. The other changed scripts were compiled only.
 - Section 45: played on a test shard with a dead and a living target: no console errors, and a living target still loses its mana. The go spot and the names of decorations were tried there too. The name of the map was only compiled.
-- Section 46: not compiled and not tested in game.
+- Section 46, 2026-12-26: all 1,576 scripts compiled in a copy, 0 errors. On two server starts there 816 townsfolk wore a whole suit and no piece was refused (14 before the fix). Nothing was looked at in the real client.
+- Section 47: played on a copy with the world of the local server. Both plans were rebuilt through the window: the eight mines and the two Nexus rooms were empty, every other room had monsters, and it stayed so after a restart. The server was asked for the region and the area of every tile a player can reach in the 27 rooms and 11 other mines: one place each, the same in both files. The copy held only the two dungeon plans.
+- Section 48: a scripted player entered all 42 places and crossed 46 inner borders back and forth: 184 extra lines before the change, none after. New place, login, guarded and unguarded places and a box with other rules still give the message.
+- Section 49: compiled only.

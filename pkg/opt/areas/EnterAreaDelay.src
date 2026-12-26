@@ -8,11 +8,15 @@
 use os;
 use uo;
 use datafile;
+use basic;
 
 include "include/areas";
 include ":areas:include/areafunctions";
 
-program EnterAreaDelay(who)
+program EnterAreaDelay(params)
+
+	var who := params[1];
+	var left_name := params[2];
 
 	set_critical(1);
 
@@ -43,17 +47,34 @@ program EnterAreaDelay(who)
 		mask := CInt(match.mask);
 	endif
 
+	// 2026-12-26: a step from one box of a place into the next (same name, same rules) says nothing again
+	var quiet := 0;
+	if (left_name == CStr(regionname))
+		if (GetObjProperty(who, "#AreaRules") == mask)
+			quiet := 1;
+		endif
+	endif
+	SetObjProperty(who, "#AreaRules", mask);
+
 	// Safe area, no more messages atm
 	if (HasPolicy(mask, AREA_POLICY_SAFE_AREA))
-		SendSysMessage(who, "This is a SAFE area.", 3, 1001);
+		if (!quiet)
+			SendSysMessage(who, "This is a SAFE area.", 3, 1001);
+		endif
 		SetSafeAreaProperties(who);
 		return 1;
 	endif
 
 	// Safe area, no more messages atm
 	if (HasPolicy(mask, AREA_POLICY_NO_PK))
-		SendSysMessage(who, "This is a NO-PK area.", 3, 1001);
+		if (!quiet)
+			SendSysMessage(who, "This is a NO-PK area.", 3, 1001);
+		endif
 		SetNOPK(who);
+	endif
+
+	if (quiet)
+		return 1;
 	endif
 
 	// Yes or no to guards

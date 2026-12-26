@@ -33,7 +33,10 @@ Always check Discord announcements for all the patch notes.
 - **Shopkeepers:** Royal City and Holy City in Ter Mur have them now, and those of Luna, Umbra and Zento City can be of any race.
 - **Healers:** 47 more in the wild of Malas, Tokuno and Ter Mur.
 - **Shady Vendor:** there is only one in the whole world now. He wanders far from any city, and you have to find him.
-- **Townsfolk clothes:** no more black or dotted colours.
+- **Townsfolk clothes:** everybody wears the clothes of their job now, and no more black or dotted colours.
+- **Town adventurers:** 20 towns have adventurers who walk around, greet you and talk with each other.
+- **Mines:** eight mines in Sosaria and the mine of Nexus have no monsters any more, and the 27 caves between Rime, the Underworld and Tartarus have names of their own.
+- **Guard message:** it no longer repeats while you walk around inside one place.
 - **Rituals:** they can be finished again.
 - **Mending oil:** its quality follows the material you use, and so does that of alloys, varnishes and compounds.
 - **Doors:** monsters and townsfolk open doors now, except locked ones and those of houses.

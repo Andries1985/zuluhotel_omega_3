@@ -145,7 +145,17 @@ PvP matches are held in the Grand Arena south of Luna now. In the old arena ever
 - **Healers:** 47 more wait out in the wild, 25 in Malas, 14 in Tokuno and 8 in Ter Mur. They bring you back to life like the healers in town.
 - **Shady Vendor:** there is only one in the whole world now, and he is no longer in any city. He wanders through the wild and the dungeons, never stays long in one place, and moves on to another map after a while. He sells the same Ancient Tomes and Transcendence Scrolls.
 - The Shady Merchant and the Minstrel are no longer town upgrades, and the wandering minstrels are gone.
-- **Clothes:** townsfolk no longer come in black or in colours that look dotted.
+- **Clothes:** shopkeepers and other townsfolk wear the clothes of their job now, so a baker looks like a baker and a smith like a smith. Every job has several outfits. They no longer come in black or in colours that look dotted.
+- **Town adventurers:** 20 towns have adventurers walking between the bank, the tavern and the shops. They greet you, answer simple questions and talk with each other. Attack one, and it calls the guards.
+
+---
+
+## The Mines of Sosaria
+
+### Player Impact
+
+- **No more monsters** in the mines of Khaz Darak, Winterwyn, Dracham, Fangwood, Shandalaar, Faymoor, Stonemoor and Icewind Ridge, nor in the mine of Nexus and the passage to its outpost. You can mine there in peace.
+- **The caves between Rime, the Underworld and Tartarus:** each of the 27 caves has its own name now, such as Frostring Cave, The Ember Vault or Yomi's Threshold, and you see it when you walk in. The monsters there are the same as before.
 
 ---
 
@@ -313,6 +323,7 @@ Static houses are the ones already standing on the map that you buy at their sig
 - **Reward bags:** a random bag from an event, a champion or a shrine is no longer black about one time in five, and can have any of the newer colours too. Colours that look black or dotted are left out.
 - **Rituals:** the chant broke off partway, so no ritual could be finished, not even the practice one. They all work again, and the game sees the young oak staff in your hand.
 - **Mending oil:** oils, alloys, varnishes and compounds from the Refinement Generator get the quality of the ingot, log or hide you use. They were always the lowest quality. Oils you already made do not change.
+- **Guard message:** "This is NOT a guarded area." no longer comes again and again while you walk around inside one place.
 - **Doors:** monsters and townsfolk can open doors now, so a closed door no longer stops them. Locked doors and the doors of houses stay shut.
 - **Townsfolk:** those who wandered off or were led away find their way home again.
 - **Hired warriors:** a new warrior comes in a plain shirt, pants and boots, without a weapon. What it wears and fights with is up to you. After "stop", it still heals you when you are hurt.
@@ -363,7 +374,10 @@ Static houses are the ones already standing on the map that you buy at their sig
 - **Shopkeepers:** Royal City and Holy City in Ter Mur have them now, and those of Luna, Umbra and Zento City can be of any race.
 - **Healers:** 47 more in the wild of Malas, Tokuno and Ter Mur.
 - **Shady Vendor:** there is only one in the whole world now. He wanders far from any city, and you have to find him.
-- **Townsfolk clothes:** no more black or dotted colours.
+- **Townsfolk clothes:** everybody wears the clothes of their job now, and no more black or dotted colours.
+- **Town adventurers:** 20 towns have adventurers who walk around, greet you and talk with each other.
+- **Mines:** eight mines in Sosaria and the mine of Nexus have no monsters any more, and the 27 caves between Rime, the Underworld and Tartarus have names of their own.
+- **Guard message:** it no longer repeats while you walk around inside one place.
 - **Rituals:** they can be finished again.
 - **Mending oil:** its quality follows the material you use, and so does that of alloys, varnishes and compounds.
 - **Doors:** monsters and townsfolk open doors now, except locked ones and those of houses.

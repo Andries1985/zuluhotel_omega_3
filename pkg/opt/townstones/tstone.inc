@@ -1008,7 +1008,7 @@ endfunction
 // 2026-12-24: 0 for mines, test beds and other places that only count as a city for the guards.
 // city_key: the region name in small letters.
 function TownCanBeRun(city_key)
-	var not_run := {"mine", "mining", "test bed", "race plaza", "prison of alcatraz", "shandalaar bank", "the dark brotherhood"};
+	var not_run := {"mine", "mining", "outpost passage", "test bed", "race plaza", "prison of alcatraz", "shandalaar bank", "the dark brotherhood"};
 	foreach word in not_run
 		if(Find(city_key, word, 1))
 			return 0;
