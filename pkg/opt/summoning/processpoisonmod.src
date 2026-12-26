@@ -261,6 +261,9 @@ function PoisonTick( who, dmg, tick_type )
 
 	var hp_before := GetHP( who );
 	var res := PoisonTickDamage( who, dmg, tick_type );
+	if( !who )
+		return res;	// 2026-12-26: the tick killed a monster and it is gone, so there is no health left to read
+	endif
 	if( !who.IsA(POLCLASS_NPC) )
 		var hp_lost := hp_before - GetHP( who );
 		if( hp_lost > 0 )
