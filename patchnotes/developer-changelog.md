@@ -8,7 +8,7 @@ Date: 2026-12-28
 
 ## Scope Summary
 
-- Files changed: 471 (196 added, 221 modified, 54 deleted), these documents included. The folders with working notes are left out.
+- Files changed: 472 (196 added, 222 modified, 54 deleted), these documents included. The folders with working notes are left out.
 - Net textual delta without these documents: +10,003 / -9,049 lines in the files that were there before, most of it moved coordinates, plus about 27,300 lines in new files.
 - Largest shifts:
   - `pkg/opt/townlife`: the war bands, seven new files, about 3,340 lines, 1,130 of them the roads in `bandplaces.cfg`
@@ -431,6 +431,7 @@ Legend: A = added, M = modified, D = deleted, R = renamed.
 | M | `scripts/items/dungtele.src` |
 | M | `scripts/misc/chrdeath.src` |
 | M | `scripts/misc/death.src` |
+| M | `scripts/misc/oncreate.src` |
 | M | `scripts/modules/uo.em` |
 | M | `scripts/runecl.exe` |
 | M | `scripts/textcmd/admin/mkaccount.src` |
@@ -1020,13 +1021,14 @@ Notable functional changes:
 - `LandAt( realm, x, y )` says which land a spot is on: `malas`, `tokuno`, `termur` or `newland`. Scripts that looked at the realm for the name of the land, the rune colour or the kind of fish ask it now. `tokuno` and `termur` stay as names of lands in the fish tables, `shady.cfg` and the spawn plans.
 - `OldMarksToNew` changes old runes and runebooks on first use, `OldSpotToNew` old treasure maps. A spot in a part that did not come along becomes the moongate of Royal City.
 - Not taken over: a few empty dungeon parts of Ter Mur, so 9 areas without a name and 16 teleporter lines (encounter rooms 2 and 3 of the Stygian Dragon) are gone.
+- `scripts/misc/oncreate.src`: the message of the old race room no longer speaks of a boost stone.
 - The new land has daylight, mining, wood, sand, clay and fish with the numbers of Malas, the areas `newland` and `newlandislands`, a row in `.go` and moongate 19 at 2600 3096.
 - `.clearoldmaps` (admin) counts what the old maps hold. `.clearoldmaps yes` moves characters, pets and hirelings to the same spot on Malas, copies the area rules, and deletes area spawners, houses, boats, items and NPCs there, and teleporters elsewhere that lead there.
 
 Steps for staff, once on every server:
 1. With the old files still running: undecorate Tokuno and Ter Mur.
 2. Stop the server. Put the three new files of map 3 into `mul`, run the three malas lines of `uoconvert.txt`, compile everything, start.
-3. `.raceplaza build`, then `.clearoldmaps`, then `.clearoldmaps yes`.
+3. `.raceplaza build`, then `.clearoldmaps`, then `.clearoldmaps yes`. Whatever still stands on the old maps is deleted. On beta the houses, vendors and characters of Tokuno were moved in the save before the start, and all 1,727 system teleporters were taken out.
 4. `.createdungteles`, `.decoratefacets` for Tokuno and Ter Mur, the Tokuno plans in `.spawnplans`, `.townboards place`, and the townstone of Zento City again.
 
 Expected impact:
@@ -1069,4 +1071,5 @@ Expected impact:
 - Section 30: compiled in a copy on 2026-12-28 with the whole tree, 1,667 scripts, 0 errors. The judging of hands was compared with a separate program on 20,000 random hands, and the betting with side pots on 5,614 random hands: no difference. Played there with scripted players, all passed: 12 people at ten seats for 7 minutes without one gold too much or too little, both misses and the warning, sitting out and back, more gold, standing up in a hand, walking off, logging out, dying, a full bank box, a second character of the same person, the limit of watchers, the dealer by word and by double-click, every button of the staff window, a restart in the middle of a hand, the record and the counting of the goal. The windows were looked at in the real client. Found and fixed there: a player whose connection was lost was never paid out. Not tested: the stop when a hand does not add up, which never happened, the titles at 10 and more hands won, the high table, and real people.
 - The town invasion families added on 2026-12-28 (section 26): compiled in the same copy, 0 errors, not played.
 - The sections were tested at different moments of the same day. The whole tree together was compiled once more after section 27, 0 errors; the few files changed after that were compiled one by one.
-- Sections 31 to 33: the whole tree compiled in a copy on 2026-12-28 with the new `ecompile.exe`, 1,658 scripts, 0 errors. Section 31 was played on an earlier copy with the new map: the plaza was built and a new character started there. Section 32 was only compared by script: 2,905 moved spots have the same ground tile and height as on the old maps. Not tested: `.clearoldmaps` on a real world, walking through the moved teleporters and moongates, old runes, and the new core with this tree.
+- Sections 31 to 33, played on a copy with the beta save, its moved houses and the new core on 2026-12-28, without the monsters of Sosaria, all passed: 8 houses with their signs and contents, vendors, `.raceplaza build` and a new character, `.clearoldmaps yes`, 1,711 teleporters made again, the decorations of Malas, Tokuno and Ter Mur, a save and a restart.
+- Sections 31 to 33: the whole tree compiled in a copy on 2026-12-28 with the new `ecompile.exe`, 1,658 scripts, 0 errors. Section 31 was played on an earlier copy with the new map: the plaza was built and a new character started there. Section 32 was only compared by script: 2,905 moved spots have the same ground tile and height as on the old maps. Not tested: `.clearoldmaps` with houses still on the old maps, walking through the moved teleporters and moongates, recalling with an old runebook, and the spawn plans of Tokuno.
