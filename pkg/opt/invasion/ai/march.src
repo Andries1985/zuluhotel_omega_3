@@ -1,0 +1,121 @@
+// march.src -- an invader on the road (2026-12-27). It walks from point to point ("#InvRoute", from "#InvAt" on). As soon as it meets
+// somebody, is hit or arrives, its own AI ("#InvAI") goes on; the director sends it off again when it has nothing to do.
+use npc;
+use os;
+use uo;
+use math;
+
+include "include/eventid";
+include ":townlife:walking";
+
+const INVM_SEES := 8;		// tiles, as the monsters' own AI
+
+var me := Self();
+var tla_hold := 0;		// walking.inc wants it; nobody makes an invader wait
+var invm_alarm := 0;
+
+program inv_march()
+
+	var invm_points := GetObjProperty( me, "#InvRoute" );
+	if( TypeOf( invm_points ) != "Array" )
+		return INVM_OwnMind();
+	endif
+
+	SetAnchor( me.x, me.y, 5000, 0 );	// the leash of its template would hold it back
+	SetWarMode( 0 );
+	me.hidden := 0;
+	EnableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED + SYSEVENT_ENTEREDAREA, INVM_SEES );
+
+	var invm_at;
+	for( invm_at := Max( CInt( GetObjProperty( me, "#InvAt" ) ), 1 ); invm_at <= invm_points.size(); invm_at := invm_at + 1 )
+		SetObjProperty( me, "#InvAt", invm_at );
+		var invm_point := invm_points[invm_at];
+		var invm_tries := 0;
+		while( !INVM_Close( invm_point ) )
+			if( INVM_FoeNear() )
+				return INVM_OwnMind();
+			endif
+			TLA_WalkLeg( invm_point.x, invm_point.y, invm_point.z );
+			if( invm_alarm )
+				return INVM_OwnMind();
+			endif
+			if( !INVM_Close( invm_point ) )
+				SleepMS( 700 );
+				if( !me.frozen and !me.paralyzed )
+					invm_tries := invm_tries + 1;
+				endif
+				if( invm_tries >= 3 )
+					MoveObjectToLocation( me, invm_point.x, invm_point.y, invm_point.z, me.realm, MOVEOBJECT_FORCELOCATION );	// stuck
+					break;
+				endif
+			endif
+		endwhile
+	endfor
+	return INVM_OwnMind();
+
+endprogram
+
+// The others stand there too, so three tiles are near enough.
+function INVM_Close( invm_point )
+
+	if( Abs( me.z - invm_point.z ) >= 10 )
+		return 0;
+	endif
+	return ( CoordinateDistance( me.x, me.y, invm_point.x, invm_point.y ) <= 3 );
+
+endfunction
+
+function INVM_OwnMind()
+
+	SetAnchor( me.x, me.y, 10, 10 );
+	SetObjProperty( me, "#QuickStart", ReadGameClock() );	// name and gear are done already (scripts/ai/setup/modsetup.inc)
+	me.script := GetObjProperty( me, "#InvAI" );
+	RestartScript( me );
+	return 1;
+
+endfunction
+
+function INVM_IsFoe( invm_who )
+
+	if( !invm_who )
+		return 0;
+	endif
+	if( invm_who.dead or invm_who.hidden or invm_who.concealed or invm_who.cmdlevel or GetObjProperty( invm_who, "#Invader" ) )
+		return 0;
+	endif
+	if( !invm_who.npctemplate or invm_who.script == "tamed" or GetObjProperty( invm_who, "NPCAttack" ) )
+		return 1;
+	endif
+	return 0;
+
+endfunction
+
+function INVM_FoeNear()
+
+	var invm_seen := ListMobilesInLineOfSight( me, INVM_SEES );
+	foreach invm_who in invm_seen
+		if( INVM_IsFoe( invm_who ) )
+			return 1;
+		endif
+	endforeach
+	return 0;
+
+endfunction
+
+// walking.inc: an event on the way; 1 = stop walking.
+function TLA_Handle( tla_ev )
+
+	case( tla_ev.type )
+		SYSEVENT_ENGAGED:
+		SYSEVENT_DAMAGED:
+			invm_alarm := 1;
+			return 1;
+		SYSEVENT_ENTEREDAREA:
+			if( INVM_IsFoe( tla_ev.source ) )
+				invm_alarm := 1;
+				return 1;
+			endif
+	endcase
+	return 0;
+
+endfunction

@@ -10,6 +10,7 @@ use polsys;
 use os;
 
 include "include/article";
+include ":house:signtooltip";	// 2026-12-27
 
 const OFFSET_OBJECT_SERIAL   := 0x05;
 const OFFSET_CLILOC_ID       := 0x0F;
@@ -68,6 +69,10 @@ exported function MegaCliloc( who, byref packet )
 			Object_Name := xObject.desc;
 		endif
 		Object_Name := FixDescArticle( Object_Name ); // 2026-12-11: a/an from the name, not the tiledata flag
+		// 2026-12-27: only the house's own name; the sign's name also carries the decay text
+		if ( HouseTip_IsHouseSign( xObject ) )
+			Object_Name := HouseTip_Title( xObject );
+		endif
 
 		var Object_Color := GetObjectColor( xObject );
 		if(Object_Color)

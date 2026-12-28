@@ -1,0 +1,35 @@
+// Synopsis: Show the seasons (Halloween ...) or force one: .season halloween on|off|auto
+// 2026-12-27: new. The override is kept over restarts.
+use uo;
+use os;
+use basic;
+use cfgfile;
+
+include "include/season";
+
+program textcmd_season( who, text )
+
+	var sn_words := SplitWords( Lower( CStr( text ) ) );
+	if( sn_words.size() >= 2 )
+		var sn_name := sn_words[1], sn_mode_v := sn_words[2];
+		if( !SN_Elem( sn_name ) )
+			SendSysMessage( who, "There is no season called " + sn_name + "." );
+			return 0;
+		endif
+		if( sn_mode_v != "on" and sn_mode_v != "off" and sn_mode_v != "auto" )
+			SendSysMessage( who, "Use: .season " + sn_name + " on, off or auto" );
+			return 0;
+		endif
+		SN_SetForce( sn_name, sn_mode_v );
+	endif
+
+	var sn_cfg := ReadConfigFile( "::seasons" );
+	foreach sn_elem_v in sn_cfg
+		var sn_name := CStr( _sn_elem_v_iter );
+		var sn_state := SN_IsOn( sn_name ) ? "ON" : "off";
+		SendSysMessage( who, sn_name + ": " + sn_state + " now, set to " + SN_Mode( sn_name ) + ", dates " + CStr( GetConfigString( sn_elem_v, "From" ) ) + " to " + CStr( GetConfigString( sn_elem_v, "To" ) ) + " (month day)." );
+	endforeach
+	SendSysMessage( who, "Change with: .season halloween on, off or auto" );
+	return 1;
+
+endprogram

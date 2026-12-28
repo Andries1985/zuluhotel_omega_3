@@ -6,6 +6,7 @@ use cfgfile;
 
 include ":staff:staff";
 include ":mdgumps:gumps";
+include "include/lands";	// 2026-12-28: Tokuno is on the Malas map
 
 program goto_treasuremap( who )
 
@@ -49,7 +50,7 @@ program goto_treasuremap( who )
 		if( moved.errortext )
 			SendSysMessage( who, "Unable to teleport: " + moved.errortext );
 		else
-			SendSysMessage( who, "Teleported to the " + RealmDisplayName( picked.r ) + " treasure spot at (" + picked.x + ", " + picked.y + ", " + picked.z + ")." );
+			SendSysMessage( who, "Teleported to the " + RealmDisplayName( LandAt( picked.r, picked.x, picked.y ) ) + " treasure spot at (" + picked.x + ", " + picked.y + ", " + picked.z + ")." );
 			LogCommand( who, GetProcess(GetPid()).name, "Went to treasure spot: " + picked.x + "," + picked.y + "," + picked.z + "," + picked.r, "" );
 		endif
 	endif
@@ -120,7 +121,7 @@ function MakeAndProcessGump( who, locations )
 		endif
 
 		GFTextLine(gump, 55, y, 0, "" + i);
-		GFTextLine(gump, 90, y, 0, RealmDisplayName( locations[i].r ) );
+		GFTextLine(gump, 90, y, 0, RealmDisplayName( LandAt( locations[i].r, locations[i].x, locations[i].y ) ) );
 		GFTextLine(gump, 250, y, 0, locations[i].x + ", " + locations[i].y + ", " + locations[i].z );
 		GFAddButton(gump, 450, y, 5540, 5541, GF_CLOSE_BTN, i);
 

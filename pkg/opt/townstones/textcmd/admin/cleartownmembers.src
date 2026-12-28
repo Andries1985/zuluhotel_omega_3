@@ -43,8 +43,8 @@ program textcmd_cleartownmembers(who)
 			continue;
 		endif
 
-		var slot := 0;
-		while(slot <= 6)
+		var slot := 1;
+		while(slot <= 7)	// 2026-12-27: was 0 to 6; slots run from 1 to 7, so a 7th character was missed
 			var character := account.GetCharacter(slot);
 			if(character)
 				scanned_characters := scanned_characters + 1;

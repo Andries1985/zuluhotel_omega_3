@@ -7,6 +7,7 @@ include "include/client";
 //include ":housing:utility";
 include ":house:utility";
 include "include/attributes";
+include "include/lands";	// 2026-12-28: OldMarksToNew
 include "include/housetravel";	// 2026-10-02: FindHouseAtSpot / CanTravelIntoHouse / DestroyRefusedRune
 
 program cast_earth_portal( caster )
@@ -65,6 +66,7 @@ program cast_earth_portal( caster )
 		return 0;
 	endif
 
+	OldMarksToNew( cast_on );	// 2026-12-28: a rune or book of the old Tokuno and Ter Mur maps
 	var tox := Cint(GetObjProperty( cast_on, "x" ));
 	var toy := Cint(GetObjProperty( cast_on, "y" ));
 	var toz := Cint(GetObjProperty( cast_on, "z" ));

@@ -1,0 +1,284 @@
+// telescope.src -- looking through a telescope (2026-12-28). It works locked down in a house, or in the public observatory. Two dials
+// point it; the button between them looks. Which constellations can be seen changes with the part of the night (include/astro.inc).
+use uo;
+use os;
+
+include ":astronomy:include/skywindow";
+
+const SCOPE_RANGE     := 2;
+const SCOPE_RANGE_BIG := 5;	// the big one of the observatory: from its rim to any of its pieces
+const SCOPE_BTN_LOOK  := 21;
+const SCOPE_BTN_DRAW  := 22;
+const SCOPE_CLICK_SFX := 0x4A;
+const SCOPE_DRAW_SFX  := 0x249;
+
+program astronomy_telescope( who, ast_scope )
+
+	if( !SCOPE_InReach( who, ast_scope ) )
+		SendSysMessage( who, "You are too far away from the telescope." );
+		return 0;
+	endif
+	if( !GetObjProperty( ast_scope, "lockeddown" ) and !GetObjProperty( ast_scope, "Observatory" ) and !who.cmdlevel )
+		SendSysMessage( who, "The telescope must be locked down in a house before you can use it." );
+		return 0;
+	endif
+	Detach();
+
+	// one telescope at a time: the window of an earlier one closes
+	var ast_old := CInt( GetObjProperty( who, "#AstScope" ) );
+	if( ast_old and ast_old != GetPid() )
+		var ast_old_script := GetProcess( ast_old );
+		if( !ast_old_script.errortext )
+			CloseGump( who, ast_old );
+		endif
+	endif
+	SetObjProperty( who, "#AstScope", GetPid() );
+
+	var ast_first := 0, ast_second := 0;
+	var ast_dials := GetObjProperty( who, "#AstDials" );	// where they left them
+	if( TypeOf( ast_dials ) == "Array" )
+		ast_first := CInt( ast_dials[1] );
+		ast_second := CInt( ast_dials[2] );
+	endif
+
+	var ast_seen := 0, ast_extra := array{}, ast_note := "";
+	while( who )
+		var ast_answer := GFSendGump( who, SCOPE_Window( ast_first, ast_second, ast_seen, ast_extra, ast_note ) );
+		var ast_button := CInt( ast_answer[0] );
+		if( !ast_button )
+			break;
+		endif
+		if( !SCOPE_InReach( who, ast_scope ) )
+			SendSysMessage( who, "You have walked away from the telescope." );
+			break;
+		endif
+		ast_note := "";
+
+		if( ast_button == SCOPE_BTN_LOOK )
+			ast_seen := 0;
+			ast_extra := array{};
+			PlaySoundEffectPrivate( who, SCOPE_CLICK_SFX, who );
+			var ast_part := AST_NightPart();
+			if( ast_part )
+				SleepMS( 600 );
+				ast_seen := AST_Get( AST_KeyOf( ast_part, ast_first, ast_second ) );
+				if( ast_seen )
+					SCOPE_Wow( who );
+				else
+					ast_note := SCOPE_NothingThere( ast_part, ast_first, ast_second, ast_extra );
+				endif
+			endif
+		elseif( ast_button == SCOPE_BTN_DRAW )
+			if( ast_seen )
+				ast_note := SCOPE_DrawChart( who, ast_seen );
+			endif
+		else
+			ast_seen := 0;
+			ast_extra := array{};
+			SCOPE_Turn( ast_button, ast_first, ast_second );
+			SetObjProperty( who, "#AstDials", array{ ast_first, ast_second } );
+			PlaySoundEffectPrivate( who, SCOPE_CLICK_SFX, who );
+		endif
+	endwhile
+
+	if( who )
+		if( CInt( GetObjProperty( who, "#AstScope" ) ) == GetPid() )
+			EraseObjProperty( who, "#AstScope" );
+		endif
+	endif
+	return 1;
+
+endprogram
+
+function SCOPE_InReach( who, ast_scope )
+
+	if( !who or !ast_scope )
+		return 0;
+	endif
+	if( who.dead or who.realm != ast_scope.realm )
+		return 0;
+	endif
+	if( ast_scope.container )
+		return 0;
+	endif
+	var ast_range := SCOPE_RANGE;
+	if( GetObjProperty( ast_scope, "Observatory" ) )
+		ast_range := SCOPE_RANGE_BIG;
+	endif
+	if( Distance( who, ast_scope ) > ast_range )
+		return 0;
+	endif
+	return Abs( who.z - ast_scope.z ) <= 15;
+
+endfunction
+
+function SCOPE_Wow( who )
+
+	var ast_sound := 0x43D;
+	if( who.gender )
+		ast_sound := 0x32B;
+	endif
+	PlaySoundEffectPrivate( who, ast_sound, who );
+
+endfunction
+
+// The buttons 11 to 20: up and down for each of the five digits. The dials stop at their ends.
+function SCOPE_Turn( ast_button, byref ast_first, byref ast_second )
+
+	case( ast_button )
+		11:	ast_first := ast_first + 10;
+		12:	ast_first := ast_first - 10;
+		13:	ast_first := ast_first + 1;
+		14:	ast_first := ast_first - 1;
+		15:	ast_second := ast_second + 50;
+		16:	ast_second := ast_second - 50;
+		17:	ast_second := ast_second + 5;
+		18:	ast_second := ast_second - 5;
+		19:	ast_second := ast_second + 1;
+		20:	ast_second := ast_second - 1;
+	endcase
+	if( ast_first < 0 )
+		ast_first := 0;
+	elseif( ast_first > AST_FIRST_MAX )
+		ast_first := AST_FIRST_MAX;
+	endif
+	if( ast_second < 0 )
+		ast_second := 0;
+	elseif( ast_second > AST_SECOND_MAX )
+		ast_second := AST_SECOND_MAX;
+	endif
+	return 1;
+
+endfunction
+
+// No constellation there: a glimmer, now and then something else, or nothing. Fills ast_extra with the pictures to show.
+function SCOPE_NothingThere( ast_part, ast_first, ast_second, byref ast_extra )
+
+	var ast_i;
+	var ast_steps := AST_Setting( "GlimmerSteps", 3 );
+	if( ast_steps > 0 )
+		if( AST_IsNear( ast_part, ast_first, ast_second, ast_steps ) )
+			for( ast_i := 1; ast_i <= 3; ast_i := ast_i + 1 )
+				ast_extra.append( array{ 0x674 + RandomInt( 10 ), 200 + RandomInt( 240 ), 170 + RandomInt( 210 ) } );
+			endfor
+			return "A faint glimmer. Something is very close on the second dial.";
+		endif
+	endif
+
+	var ast_odds := AST_Setting( "OddSights", 5 );
+	if( ast_odds > 0 )
+		if( !RandomInt( ast_odds ) )
+			case( RandomInt( 4 ) )
+				0:
+					ast_extra.append( array{ 0x68D + RandomInt( 7 ), 180, 150 } );
+					return "A comet!";
+				1:
+					ast_extra.append( array{ 0x69F + RandomInt( 16 ), 180, 150 } );
+					return "A moon, but no constellation.";
+				2:
+					ast_extra.append( array{ 0x6AF + RandomInt( 14 ), 180, 150 } );
+					return "A galaxy, far away.";
+				default:
+					ast_extra.append( array{ 0x6BD + RandomInt( 17 ), 180, 150 } );
+					return "A planet, but no constellation.";
+			endcase
+		endif
+	endif
+	return "Nothing but empty sky.";
+
+endfunction
+
+// Uses up a blank scroll and gives a chart of what is in view.
+function SCOPE_DrawChart( who, ast_seen )
+
+	if( !who.backpack )
+		return "";
+	endif
+	if( !ConsumeSubstance( who.backpack, UOBJ_BLANK_SCROLL, 1 ) )
+		return "You need a blank scroll to draw it on.";
+	endif
+	var ast_chart := AST_Hand( who, AST_OT_CHART );
+	if( !ast_chart )
+		return "The chart is spoiled.";
+	endif
+	SetObjProperty( ast_chart, "StarKey", ast_seen.key );
+	SetObjProperty( ast_chart, "DrawnBy", who.name );
+	SetName( ast_chart, "star chart" );
+	PlaySoundEffectPrivate( who, SCOPE_DRAW_SFX, who );
+	if( ast_seen.num )
+		SetName( ast_chart, "star chart of " + ast_seen.name );
+		return "You draw it on a star chart.";
+	endif
+	return "You draw it. Open the chart to give it a name.";
+
+endfunction
+
+function SCOPE_Digit( byref ast_gump, ast_x, ast_digit, ast_value )
+
+	GFGumpPic( ast_gump, ast_x, 597, 0x694 );
+	GFGumpPic( ast_gump, ast_x + 7, 600, 0x58F + ast_digit );
+	GFAddButton( ast_gump, ast_x, 584, 0x697, 0x698, GF_CLOSE_BTN, ast_value );
+	GFAddButton( ast_gump, ast_x, 631, 0x699, 0x69A, GF_CLOSE_BTN, ast_value + 1 );
+
+endfunction
+
+function SCOPE_Window( ast_first, ast_second, ast_seen, ast_extra, ast_note )
+
+	var ast_part := AST_NightPart();
+	if( ast_seen )
+		ast_part := ast_seen.part;		// the part it was found in, even when the night has gone on
+	endif
+	var ast_colour := ASTW_GOLD;
+	if( !ast_part )
+		ast_colour := ASTW_DARK;
+	endif
+
+	var ast_gump := GFCreateGump( 60, 20 );
+	GFPage( ast_gump, 0 );
+	GFGumpPic( ast_gump, 0, 0, AST_SkyPicture( ast_part ) );
+
+	SCOPE_Digit( ast_gump, 222, CInt( ast_first / 10 ), 11 );
+	SCOPE_Digit( ast_gump, 256, ast_first % 10, 13 );
+	SCOPE_Digit( ast_gump, 332, CInt( ast_second / 50 ), 15 );
+	SCOPE_Digit( ast_gump, 366, CInt( ( ast_second % 50 ) / 5 ), 17 );
+	SCOPE_Digit( ast_gump, 400, ( ast_second % 5 ) * 2, 19 );
+	GFGumpPic( ast_gump, 397, 623, 0x696 );
+	GFAddButton( ast_gump, 291, 597, 0x69B, 0x69C, GF_CLOSE_BTN, SCOPE_BTN_LOOK );
+
+	if( ast_part )
+		if( ast_seen )
+			AST_Centered( ast_gump, 205, 92, 250, 20, ast_colour, AST_PartName( ast_part ) );
+			AST_DrawStars( ast_gump, ast_seen.stars );
+		else
+			AST_Centered( ast_gump, 205, 92, 250, 20, ast_colour, AST_PartName( ast_part ) + ", " + AST_MinutesText() + " left" );
+			AST_DrawStars( ast_gump, ast_extra );
+		endif
+	else
+		ast_note := "The sky is too bright to see any stars.<BR>The night begins in " + AST_MinutesText() + ".";
+	endif
+
+	if( ast_seen )
+		if( ast_seen.num )
+			AST_Centered( ast_gump, 150, 455, 360, 40, ast_colour, ast_seen.name + "<BR>found by " + ast_seen.finder );
+		else
+			AST_Centered( ast_gump, 150, 455, 360, 40, ast_colour, "A constellation without a name!" );
+		endif
+		GFAddButton( ast_gump, 240, 520, 4005, 4007, GF_CLOSE_BTN, SCOPE_BTN_DRAW );
+		GFHTMLArea( ast_gump, 276, 522, 180, 20, "<BASEFONT COLOR=" + ASTW_WHITE + ">Draw it on a star chart</BASEFONT>" );
+	endif
+	if( ast_note != "" )
+		AST_Centered( ast_gump, 150, 494, 360, 40, ast_colour, ast_note );
+	endif
+	return ast_gump;
+
+endfunction
+
+function AST_MinutesText()
+
+	var ast_minutes := AST_MinutesLeft();
+	if( ast_minutes == 1 )
+		return "1 minute";
+	endif
+	return ast_minutes + " minutes";
+
+endfunction

@@ -1,0 +1,10 @@
+// carve.src -- a blade was used on a picked pumpkin (2026-12-27, started by scripts/items/bladed.src).
+use uo;
+
+include ":halloween:include/hwcarve";
+
+program hw_carvefrom( hw_parms )
+
+	return HW_Carve( hw_parms[1], hw_parms[2] );
+
+endprogram

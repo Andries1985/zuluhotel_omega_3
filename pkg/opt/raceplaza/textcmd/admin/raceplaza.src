@@ -1,6 +1,6 @@
 // Synopsis: Go to the race plaza where new characters start. .raceplaza build places its doors, guides and gates, .raceplaza remove takes them away, .raceplaza reset makes you raceless again for a test, .raceplaza send takes a player without a race there
 //
-// 2026-12-16. The scenery is part of the britannia map; this command is for everything else in it.
+// 2026-12-16. The scenery is part of the malas map; this command is for everything else in it.
 
 use uo;
 use os;
@@ -13,7 +13,7 @@ include ":zuluitems:raceset";	// 2026-12-17: RemoveRace
 program textcmd_raceplaza( who, text )
 
 	if( !PLAZA_IsInstalled() )
-		SendSysMessage( who, "The race plaza is not on this server's britannia map." );
+		SendSysMessage( who, "The race plaza is not on this server's malas map." );
 		return 0;
 	endif
 

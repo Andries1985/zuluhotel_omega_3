@@ -45,6 +45,12 @@ program cast_earth_blessing( parms )
 		EraseObjProperty( caster , "#Casting" );
 		return;
 	endif
+	// 2026-12-27: only what is in reach: your own things, something on the ground beside you, or worn by somebody beside you
+	if( !CurseInReach( caster , item ) )
+		SendSysMessage( caster , "That is out of your reach." );
+		EraseObjProperty( caster , "#Casting" );
+		return;
+	endif
 	PlayLightningBoltEffect( caster );
 	PlaySoundEffect( caster , SFX_SPELL_HOLY_BOLT );
 	var null := 0;
@@ -80,5 +86,24 @@ program cast_earth_blessing( parms )
 	endif
 	EraseObjProperty( caster , "#Casting" );
 endprogram
+
+function CurseInReach( caster , item )
+
+	var holder := item;
+	while( holder.container )
+		holder := holder.container;
+	endwhile
+	if( holder.serial == caster.serial )
+		return 1;
+	endif
+	if( Distance( caster , holder ) > 2 )
+		return 0;
+	endif
+	if( holder.IsA( POLCLASS_MOBILE ) )
+		return ( item.container.serial == holder.serial );	// worn, not in the pack
+	endif
+	return 1;
+
+endfunction
 
                                                 

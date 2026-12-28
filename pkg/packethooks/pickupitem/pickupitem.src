@@ -8,6 +8,7 @@ use unicode;
 use util;
 
 include ":staff:include/staff";
+include ":goldsplit:include/goldsplit";	// 2026-12-27: coins shared with the party (.split)
 
 Const BLOCK_ENABLED := 0;
 Const COUNSELOUR    := 1;
@@ -31,6 +32,7 @@ if (who.cmdlevel < 1)
 		newpacket.SendPacket(who);
 		return 1;
 	endif
+	GS_Lifted(who, item);	// 2026-12-27
 	return 0;
 endif
 

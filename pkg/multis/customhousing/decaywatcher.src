@@ -38,6 +38,7 @@ program p_customhouse_decaywatcher()
 					DemolishAbandonedCustomHouse (sign);
 				else
 					UpdateCustomHouseSignName (sign);
+					HouseTip_Refresh (sign);	// 2026-12-27
 				endif
 			endforeach
 		endif

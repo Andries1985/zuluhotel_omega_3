@@ -13,6 +13,8 @@
 
 // PropIDs for accounts
 const PROPID_ACCOUNT_RELEASE_TIME			:= "Release";
+// 2026-12-27: when a ban with a number of days ends, in real time (jail above uses the game clock)
+const PROPID_ACCOUNT_BAN_RELEASE_TIME		:= "BanRelease";
 
 
 // PropIDs for auction (those are item cprops, but only used by auction)

@@ -58,6 +58,16 @@ function IsForbiddenAreaToRecallFrom( byref who )
 	if( ReadGameClock() < CInt( GetObjProperty( who, "#NoTravelUntil" ) ) )
 		return 1;
 	endif
+	// 2026-12-27: nobody recalls, gates or portals away with the stolen goods of a thief job (:quests:thiefjobs). The thief not even without
+	// them, or the goods would go through a bank box: QJobCarry is on them from the theft until the job is over
+	if( GetObjProperty( who, "QJobCarry" ) )
+		SendSysMessage( who, "Not before you have sold the stolen goods. Giving up the job sets you free too." );
+		return 1;
+	endif
+	if( FindObjtypeInContainer( who.backpack, 0x305C2 ) )
+		SendSysMessage( who, "Not with stolen goods in your pack." );
+		return 1;
+	endif
 	return HasPolicy(GetAreaPolicyMaskForWho(who), AREA_POLICY_NO_RECALL_FROM);
 	
 endfunction

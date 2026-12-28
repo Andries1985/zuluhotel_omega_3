@@ -12,6 +12,7 @@ include ":combat:hitscriptinc";
 include ":armor:armorZones";
 include "include/random";
 include "include/racepowers";	// 2026-12-17: RaceSlips
+include ":quivers:include/quiver";	// 2026-12-27: ammunition out of a worn quiver
 
 // 2026-12-06: graphic -> array of attack actions it can play, built on the first swing (OmegaSwingAction). Literal here
 // on purpose: this include is also pulled in by warrior.src, spellonhit.src and spellstrikescript.src.
@@ -334,6 +335,13 @@ function checkForAndDecrementAmmunition( who, weaponType )
 	// potion shooter (type 1, any potion of the list below) and a pile another script holds still need the list.
 	var ammo_type := weaponType.ProjectileType;
 	if( ammo_type != 1 )
+		// 2026-12-27: the worn quiver first, then the backpack
+		var quivered := QV_FindAmmo( who, ammo_type );
+		if( quivered )
+			if( SubtractAmount( quivered, weaponType.Projectile ) )
+				return 1;
+			endif
+		endif
 		var ammo := FindObjtypeInContainer( who.backpack, ammo_type );
 		if( !ammo )
 			return 0;

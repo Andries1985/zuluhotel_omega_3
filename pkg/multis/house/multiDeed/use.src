@@ -146,6 +146,7 @@ function Buildhouse(who, deed)
 		endif
     endforeach
 	SetObjProperty( created.house, "signserial", GetObjProperty(created.builtdeed, "signserial") );
+	Start_Script( ":records:event", array{ "house", who.serial, housetype } );	// 2026-12-26: .records, the first house and castle
   else
     DestroyItem(created.builtdeed);
     DestroyItem(created.packkey);

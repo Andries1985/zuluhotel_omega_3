@@ -1,0 +1,32 @@
+// killcount.src -- counts one kill for every player on the list; a pet, summon or hireling stands for its master (2026-12-27).
+// Started by include/achkill.inc with { word, serials }.
+use uo;
+use os;
+
+include ":achievements:include/achcount";
+
+program achievements_kill( ach_params )
+
+	if( TypeOf( ach_params ) != "Array" )
+		return 0;
+	endif
+	var ach_word := ach_params[1];
+	var ach_serials := ach_params[2];
+	var ach_seen := dictionary;
+	foreach ach_serial in ach_serials
+		var ach_who := SystemFindObjectBySerial( ach_serial );
+		if( ach_who )
+			if( ach_who.IsA( POLCLASS_NPC ) )
+				ach_who := SystemFindObjectBySerial( CInt( GetObjProperty( ach_who, "master" ) ) );
+			endif
+		endif
+		if( ach_who )
+			if( !ach_seen.exists( ach_who.serial ) )
+				ach_seen[ach_who.serial] := 1;
+				ACH_Count( ach_who, ach_word );
+			endif
+		endif
+	endforeach
+	return 1;
+
+endprogram

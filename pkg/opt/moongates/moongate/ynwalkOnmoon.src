@@ -53,6 +53,10 @@ program walk_on_moongate( mobile , gate )
 		return;
 	endif
 
+	if( CarriesStolenGoods( mobile ) )	// 2026-12-27
+		return;
+	endif
+
 	if( IsForbiddenAreaToRecallTo( mobile , x , y, realm )  )
 		if (!Getobjproperty(gate, "IgnoreCheck"))
 			return;
@@ -84,9 +88,29 @@ program walk_on_moongate( mobile , gate )
 			return;
 	endif
 
+	if( CarriesStolenGoods( mobile ) )	// 2026-12-27: again, the question may have been open during the theft
+		return;
+	endif
+
 	set_critical(1);
 	if( MoveObjectToLocation( mobile , x , y , z, realm ) )
 		SetObjProperty( mobile, "JustGated", 1 );
 	endif
 	
 endprogram
+
+// 2026-12-27: the gates of the Gate spell and the runebook don't take the stolen goods of a thief job (:quests:thiefjobs), nor the thief
+// before the job is over. The fixed moongates do.
+function CarriesStolenGoods( mobile )
+
+	if( GetObjProperty( mobile, "QJobCarry" ) )
+		SendSysMessage( mobile, "The gate won't take you before you have sold the stolen goods." );
+		return 1;
+	endif
+	if( FindObjtypeInContainer( mobile.backpack, 0x305C2 ) )
+		SendSysMessage( mobile, "The gate won't take you with stolen goods in your pack." );
+		return 1;
+	endif
+	return 0;
+
+endfunction

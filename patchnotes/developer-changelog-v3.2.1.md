@@ -32,8 +32,8 @@ Legend: A = added, M = modified, D = deleted, R = renamed.
 
 | Status | File |
 |---|---|
-| A | `ainotes/code-review-fixlog-20261217.diff` |
-| A | `ainotes/code-review-fixlog-20261217.md` |
+| A | `code-review-fixlog-20261217.diff` |
+| A | `code-review-fixlog-20261217.md` |
 | A | `patchnotes/developer-changelog-v3.2.1.md` |
 | A | `patchnotes/patch-v3.2.1.md` |
 | A | `pkg/items/containers/commands/admin/storagesweep.src` |
@@ -101,8 +101,8 @@ Legend: A = added, M = modified, D = deleted, R = renamed.
 | A | `scripts/include/orchurt.inc` |
 | A | `scripts/include/racepowers.inc` |
 | A | `scripts/misc/virtuebutton.src` |
-| M | `.claude/skills/escript-gotchas/SKILL.md` |
-| M | `.claude/subagent-briefing.md` |
+| M | EScript developer notes |
+| M | developer briefing |
 | M | `config/animxlate.cfg` |
 | M | `config/command_synopses.cfg` |
 | M | `config/corpses.cfg` |
@@ -628,12 +628,12 @@ Expected impact:
 
 Files involved:
 - `pkg/opt/testbed/include/testbedmenu.inc` (new), `pkg/opt/testbed/textcmd/player/testbed.src`, `pkg/opt/testbed/gatelist.src`, `pkg/opt/testbed/include/testbed.inc`, `pkg/opt/testbed/include/testbedbuild.inc`, `pkg/opt/testbed/keeper.src`, `pkg/opt/testbed/pkg.cfg`, `config/command_synopses.cfg`
-- `.claude/skills/escript-gotchas/SKILL.md`, `.claude/subagent-briefing.md`
+- EScript developer notes, developer briefing
 
 Notable functional changes:
 - `.testbed` without words, and a double click on any test bed moongate, open the test bed window (`testbedmenu.inc`): one row per slay type, reworked ones first; Go, a list of pens with Go and Respawn, the main center. A player may respawn only a pen whose monster is dead and waiting; staff always. Administrators and developers also get Build, Rebuild and Remove per type, Build all and Remove all. The travel, build and remove code moved there from `testbed.src`.
 - `TBM_RemoveType()` returns -1 when another build or remove is running; Remove and Rebuild then say so instead of "Removed".
-- The escript gotchas skill and the subagent briefing gained notes on reserved words as member names, arrays without `.join()`, and a missing cfg property being an error.
+- The EScript developer notes and the developer briefing gained notes on reserved words as member names, arrays without `.join()`, and a missing cfg property being an error.
 
 Expected impact:
 - BETA: the window and player respawn are open to every player on purpose (see the release checklist).

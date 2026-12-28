@@ -1,0 +1,11 @@
+// logon.src -- hair turned orange by a Halloween trick gets its own colour back (2026-12-27).
+use uo;
+
+include ":halloween:include/hwcore";
+
+program hw_logon( hw_who )
+
+	HW_RestoreHair( hw_who );
+	return 1;
+
+endprogram

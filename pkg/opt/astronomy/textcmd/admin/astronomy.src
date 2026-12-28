@@ -1,0 +1,123 @@
+// Synopsis: The public observatory and the book of stars: .astronomy place [here]|remove|go|book|rename <number> <new name>
+// 2026-12-28: new. "place" uses the spots in config/observatory.cfg and builds the house too, "place here" asks for the spots and has no house.
+use uo;
+use os;
+use basic;
+
+include ":astronomy:include/skywindow";
+include ":astronomy:include/observatory";
+
+program textcmd_astronomy( who, ast_text )
+
+	var ast_said := SplitWords( CStr( ast_text ) );
+	var ast_doing := "", ast_second_word := "";
+	if( ast_said.size() >= 1 )
+		ast_doing := Lower( CStr( ast_said[1] ) );
+	endif
+	if( ast_said.size() >= 2 )
+		ast_second_word := Lower( CStr( ast_said[2] ) );
+	endif
+
+	case( ast_doing )
+		"place":	OBS_Place( who, ast_second_word == "here" );
+		"remove":	SendSysMessage( who, AST_RemoveObservatory() + " things of the observatory taken away." );
+		"go":		OBS_Go( who );
+		"book":		AST_ShowBook( who );
+		"rename":	OBS_Rename( who, ast_said );
+		default:	OBS_Status( who );
+	endcase
+	return 1;
+
+endprogram
+
+function OBS_Status( who )
+
+	var ast_parts := AST_ObservatoryParts();
+	SendSysMessage( who, "Constellations with a name: " + AST_NamedCount() + ". Waiting for one: " + AST_WaitingCount() + ". It is " + Lower( AST_PartName( AST_NightPart() ) ) + "." );
+	SendSysMessage( who, "Observatory: " + ( ast_parts.size() ? ( ast_parts.size() + " things are in place." ) : "not placed yet." ) );
+	SendSysMessage( who, "Use .astronomy place, place here, remove, go, book, or rename <number> <new name>." );
+	return 1;
+
+endfunction
+
+function OBS_Ask( who, ast_words )
+
+	SendSysMessage( who, ast_words );
+	var ast_spot := TargetCoordinates( who );
+	if( !ast_spot )
+		SendSysMessage( who, "Cancelled. Nothing was changed." );
+	endif
+	return ast_spot;
+
+endfunction
+
+function OBS_Place( who, ast_ask )
+
+	var ast_plan := AST_ObservatoryPlan();
+	if( ast_ask )
+		var ast_scope_spot := OBS_Ask( who, "Where should the middle of the telescope be? It needs 11 by 11 free tiles." );
+		if( !ast_scope_spot )
+			return 0;
+		endif
+		var ast_book_spot := OBS_Ask( who, "Where should the book of stars stand?" );
+		if( !ast_book_spot )
+			return 0;
+		endif
+		var ast_npc_spot := OBS_Ask( who, "Where should the astronomer stand?" );
+		if( !ast_npc_spot )
+			return 0;
+		endif
+		ast_plan := struct{ house := 0, scope := struct{ x := ast_scope_spot.x - 5, y := ast_scope_spot.y - 5, z := ast_scope_spot.z, realm := who.realm },
+			book := struct{ x := ast_book_spot.x, y := ast_book_spot.y, z := ast_book_spot.z, realm := who.realm },
+			npc := struct{ x := ast_npc_spot.x, y := ast_npc_spot.y, z := ast_npc_spot.z, realm := who.realm }, lamps := array{} };
+	endif
+	if( !ast_plan )
+		SendSysMessage( who, "config/observatory.cfg could not be read." );
+		return 0;
+	endif
+	var ast_done := AST_PlaceObservatory( ast_plan );
+	SendSysMessage( who, ast_done.done + " of " + ast_done.wanted + " things of the observatory are in place." );
+	return 1;
+
+endfunction
+
+function OBS_Go( who )
+
+	var ast_parts := AST_ObservatoryParts();
+	foreach ast_thing in ast_parts
+		if( ast_thing.isa( POLCLASS_NPC ) )
+			MoveObjectToLocation( who, ast_thing.x, ast_thing.y, ast_thing.z, ast_thing.realm, MOVEOBJECT_FORCELOCATION );
+			return 1;
+		endif
+	endforeach
+	SendSysMessage( who, "The astronomer is not there. Use .astronomy place." );
+	return 0;
+
+endfunction
+
+function OBS_Rename( who, ast_said )
+
+	if( ast_said.size() < 3 )
+		SendSysMessage( who, "Use .astronomy rename <number> <new name>. The numbers are in .astronomy book." );
+		return 0;
+	endif
+	var ast_no := CInt( ast_said[2] ), ast_raw := "", ast_i;
+	for( ast_i := 3; ast_i <= ast_said.size(); ast_i := ast_i + 1 )
+		ast_raw := ast_raw + CStr( ast_said[ast_i] ) + " ";
+	endfor
+	var ast_entry := AST_EntryOf( ast_no );
+	if( !ast_entry )
+		SendSysMessage( who, "There is no number " + ast_no + " in the book of stars." );
+		return 0;
+	endif
+	var ast_name := AST_CleanName( ast_raw );
+	var ast_refused := AST_NameRefusal( ast_name, ast_no );
+	if( ast_refused != "" )
+		SendSysMessage( who, ast_refused );
+		return 0;
+	endif
+	AST_Rename( ast_no, ast_name );
+	SendSysMessage( who, "Number " + ast_no + ", \"" + ast_entry.name + "\", is now \"" + ast_name + "\"." );
+	return 1;
+
+endfunction

@@ -5,6 +5,7 @@ include "include/spelldata";
 include "include/areas";
 include "include/client";
 include "include/traveldebug";	// 2026-10-01 TEMP debug: console tracing for the recall-into-house report
+include "include/lands";	// 2026-12-28: OldMarksToNew
 include "include/housetravel";	// 2026-10-02: FindHouseAtSpot / CanTravelIntoHouse / DestroyRefusedRune
 //include ":housing:utility";
 include ":house:utility";
@@ -56,6 +57,7 @@ program cast_recall( caster, spell_id )
 		return 0;
 	endif
 
+	OldMarksToNew( cast_on );	// 2026-12-28: a rune or book of the old Tokuno and Ter Mur maps
 	var tox := CInt( GetObjProperty( cast_on, "x" ) );
 	var toy := CInt( GetObjProperty( cast_on, "y" ) );
 	var toz := CInt( GetObjProperty( cast_on, "z" ) );

@@ -25,6 +25,7 @@ include "include/random";
 include "include/autoloop";
 include "include/difficulty";
 include "include/resourcemanager";
+include ":achievements:include/achcount";	// 2026-12-27: achievements
 
 
 const SOUND_EFFECT_INSCRIPTION 	:= 0x50;
@@ -1157,6 +1158,7 @@ function CreateBulkOrderBook( character )
 	endif
 
 	SendSysmessage( character , "You create a bulk order book and put it in your backpack." );
+	ACH_Count( character, "craft.inscription" );	// 2026-12-27: achievements
 
 endfunction
 
@@ -1259,6 +1261,7 @@ function CreateRunebook( character , item )
 		SendSysMessage( character , "Your backpack is full!" );
 		return;
 	endif
+	ACH_Count( character, "craft.inscription" );	// 2026-12-27: achievements
 	
 	var maxcharges := 5 + Random(4);
 	var excep_ch	 := 10;
@@ -1368,6 +1371,7 @@ function CreateScroll( character , skill , points , blankscroll , scrollobjtype 
 		if( CreateItemInBackpack( character , scrollobjtype ) )
 			PlaySoundEffect( character , SOUND_EFFECT_INSCRIPTION );
 			SendSysmessage( character , "You create the scroll and put it in your backpack" );
+			ACH_Count( character, "craft.inscription" );	// 2026-12-27: achievements
 		else
 			SendSysmessage( character , "Your backpack is full." );
 			break;

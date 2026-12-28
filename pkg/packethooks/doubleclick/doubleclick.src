@@ -4,6 +4,7 @@ use os;
 include ":staff:include/staff";
 include "include/itemutil";
 include "include/housing";
+include ":boat:include/boatClick";
 
 program DoubleClick()
 	Print("Hooking Double Click Packet 0x06");
@@ -33,6 +34,22 @@ exported function DoubleClickPacket(who, byref packet)
 			endif
 			return 1;
 		endif
+		// 2026-12-28: the dealer of a poker table
+		if(GetObjProperty(guide, "PokerDealer"))
+			Start_Script(":poker:use", array{who, guide});
+			return 1;
+		endif
+		// 2026-12-28: the astronomer of the observatory
+		if(GetObjProperty(guide, "Astronomer"))
+			if(guide.realm == who.realm)
+				if(Distance(who, guide) <= 6)
+					Start_Script(":astronomy:talk", array{who, guide});
+				else
+					SendSysMessage(who, "Come a little closer.");
+				endif
+			endif
+			return 1;
+		endif
 	endif
 
 	if(who.cmdlevel && who.cmdlevel < 3)
@@ -47,6 +64,11 @@ exported function DoubleClickPacket(who, byref packet)
 
 	var item := SystemFindObjectBySerial(packet.GetInt32(1));
 	var wfh := item.container;
+
+	// 2026-12-27: gangplanks and ropes work from 20 tiles, but the server drops some clicks from more than 8
+	if(BoatClickOutOfReach(who, item))
+		return 1;
+	endif
 
 	// 2026-12-21 (review): GlobalNoLoot holds the end time, so only a time still to come counts
 	if(!who.cmdlevel && wfh.isa(POLCLASS_CORPSE) && CInt(GetGlobalProperty("GlobalNoLoot")) > ReadGameClock())

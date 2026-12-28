@@ -1,0 +1,13 @@
+// ranks.src -- the window with the hands, next to the open table window (2026-12-28).
+use uo;
+use os;
+
+include ":poker:include/pokerwindow";
+
+program poker_ranks( parms )
+
+	Detach();
+	Poker_ShowRanks( parms[1] );
+	return 1;
+
+endprogram

@@ -19,6 +19,7 @@ include "botanik";
 include "include/random";
 include ":mdgumps:yesNo";
 include "include/autoloop";
+include ":achievements:include/achcount";	// 2026-12-27: achievements
 
 const UACTION_CHOP:=0x0D;
 const Finish_SfX:=0x5a;
@@ -106,6 +107,7 @@ program grab_fruit(user,item)
 				break;
 			endif
 			sendsysmessage(user,"You put "+harvestAmount+" "+fruit+"(s) in your pack.");
+			ACH_Count( user, "gather.crop", harvestAmount );	// 2026-12-27: achievements
 			setobjproperty(use_on,"amt",currentAmount-harvestAmount);
 		endif
 	endwhile

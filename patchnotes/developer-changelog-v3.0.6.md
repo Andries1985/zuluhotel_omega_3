@@ -10,8 +10,8 @@ Date: 2026-08-11
 
 - Total files changed: 100
 - Status breakdown: 87 modified, 10 added, 2 deleted, 1 renamed
-- Net textual delta: 12855 insertions, 8348 deletions (text files only, excluding the `ainotes/multis-cfg-backup-20260811.txt` snapshot noted below; 6 binaries were also rebuilt: `pol.exe`, `poltool.exe`, `scripts/ecompile.exe`, `scripts/runecl.exe`, `uoconvert.exe`, `uotool.exe`)
-- Also added: `ainotes/multis-cfg-backup-20260811.txt` (+269335 / -0) - a plain pre-`uoconvert` snapshot of `config/multis.cfg`, kept as a diff source for handing the graphics team an exact list of what to re-add via UOFiddler (see Theme 24); not application/source content.
+- Net textual delta: 12855 insertions, 8348 deletions (text files only, excluding the `multis-cfg-backup-20260811.txt` snapshot noted below; 6 binaries were also rebuilt: `pol.exe`, `poltool.exe`, `scripts/ecompile.exe`, `scripts/runecl.exe`, `uoconvert.exe`, `uotool.exe`)
+- Also added: `multis-cfg-backup-20260811.txt` (+269335 / -0) - a plain pre-`uoconvert` snapshot of `config/multis.cfg`, kept as a diff source for handing the graphics team an exact list of what to re-add via UOFiddler (see Theme 24); not application/source content.
 - Largest shifts (full branch range):
   - `pkg/opt/decoratefacets/decorations/britannia_alt/doors.cfg` (+3093 / -3489) - bulk regeneration, renumbered/deduplicated door decor entries
   - `pkg/multis/house/include/footagearrays.inc` (+4202 / -4, new file) - auto-generated lockdown/ban-tile arrays for newly named legacy multis, later reworked with 30 real in-game-verified ban-tile placements superseding the original heuristic guesses (Theme 24)
@@ -40,8 +40,8 @@ Date: 2026-08-11
 
 Legend: `Status | File`
 
-- A | ainotes/multis-cfg-backup-20260811.txt
-- A | ainotes/vendor-buy-list-count-bug.md
+- A | multis-cfg-backup-20260811.txt
+- A | vendor-buy-list-count-bug.md
 - M | config/boats.cfg
 - M | config/command_synopses.cfg
 - M | config/mrcspawn.cfg
@@ -382,7 +382,7 @@ Expected impact:
 ### 14) Open Investigation: Vendor Buy-List Stack Count Display Bug (Unresolved)
 
 Files involved:
-- `ainotes/vendor-buy-list-count-bug.md` (new)
+- `vendor-buy-list-count-bug.md` (new)
 
 Notable functional changes:
 - Documents an open, **unresolved** investigation: NPC vendor buy windows show stacked items (e.g. house deeds with `Amount=10`) with the stack count baked into the display name plus a blind `+s` pluralization (e.g. "10 Deed To ... Easts at 1000gp"), duplicating the separate "Avail." column. Traced into upstream `polserver/polserver` engine source (`item.cpp`'s `merchant_description()`, `uomod2.cpp`'s `send_vendorwindow_contents`, `ufunc.cpp`'s `format_description()`); `merchant_description()` is expected to hardcode `amount=1` for vendor windows, but the real stack size still leaks into the display text. Ruled out as causes: cliloc text, `itemdesc.cfg` `Desc` field, and escript (`mrcspawn.inc`/`merchant.src`/`playermerchant.src` don't touch the display text). Ends with an open question to upstream about the leak; this is an engine-level bug, not fixable from this repo's scripts, and remains unresolved as of this patch.
@@ -536,12 +536,12 @@ Files involved:
 - `pkg/multis/house/config/itemdesc.cfg`
 - `config/mrcspawn.cfg`
 - `config/multis.cfg` (not tracked in git, see below)
-- `ainotes/multis-cfg-backup-20260811.txt` (new)
+- `multis-cfg-backup-20260811.txt` (new)
 
 Notable functional changes:
 - 30 of the ~35 auto-generated (heuristic, unverified) `footagearrays.inc` ban-tile functions from Theme 7/3.0.5 were replaced with real, in-game-verified ban-tile coordinates: the shard owner placed physical blocker items at the correct ban-tile locations (and an `0x12EE` marker on multis with no sign at all) on a live test build, and those exact relative coordinates (deduped where multiple blockers landed on the same tile) were transcribed into each `multi<hex>housearray` function, replacing the old door-cluster-guessing heuristic. The 5 remaining unfixed auto-generated functions were confirmed to be dead code (their house types are already commented out of `itemdesc.cfg` from the original legacy-86 triage), so no multi was left with unverified ban tiles.
 - One multi (`largeplasterandtilehousewithoutbuildingsdeed`, MultiID `0x124`, house objtype `0x160be`) was confirmed broken via an in-world `0x1797` marker and pulled from circulation: its `itemdesc.cfg` `Item` block was moved to the end of the file and commented out (kept, not deleted, so a player who already owns the deed isn't broken), and its `config/mrcspawn.cfg` vendor stock line was commented out so it's no longer sold.
-- Sign+signpost pairs (`dynamic 0x0bd2` brass sign / `dynamic 0x0b9c` metal signpost, both at the multi's south-west footprint corner, z=7) were added directly to `config/multis.cfg` for the same 30 multis, and confirmed working live in-game. This is **not a durable fix**: `config/multis.cfg` is generated wholesale by `uoconvert multis` from the binary `multi.mul`/`multi.idx`/`MultiCollection.uop` client data every time it's run, and hand edits to it do not survive a reconversion (confirmed: after the shard owner ran `uoconvert multis` to pick up other client-data changes, all 30 sign/signpost additions were gone, byte-for-byte reverted). `config/multis.cfg` was therefore kept out of git (`.gitignore`) as before. A plain-text pre-reconversion backup (`ainotes/multis-cfg-backup-20260811.txt`) was diffed against the freshly regenerated file to produce an exact list of the 30 multis' missing sign/signpost tile data, handed off for the actual durable fix to be made in the binary mul data via UOFiddler.
+- Sign+signpost pairs (`dynamic 0x0bd2` brass sign / `dynamic 0x0b9c` metal signpost, both at the multi's south-west footprint corner, z=7) were added directly to `config/multis.cfg` for the same 30 multis, and confirmed working live in-game. This is **not a durable fix**: `config/multis.cfg` is generated wholesale by `uoconvert multis` from the binary `multi.mul`/`multi.idx`/`MultiCollection.uop` client data every time it's run, and hand edits to it do not survive a reconversion (confirmed: after the shard owner ran `uoconvert multis` to pick up other client-data changes, all 30 sign/signpost additions were gone, byte-for-byte reverted). `config/multis.cfg` was therefore kept out of git (`.gitignore`) as before. A plain-text pre-reconversion backup (`multis-cfg-backup-20260811.txt`) was diffed against the freshly regenerated file to produce an exact list of the 30 multis' missing sign/signpost tile data, handed off for the actual durable fix to be made in the binary mul data via UOFiddler.
 
 Expected impact:
 - 30 previously wrong/missing ban-tile setups (and matching missing signs, see Theme 25 for the related drop-location fix) are corrected for the affected Fiddler-imported houses; one confirmed-broken house type is no longer sold. The sign/signpost visual fix from this batch is **local/session-only** in `config/multis.cfg` and will need to be re-applied via the binary mul data (UOFiddler) to survive the next `uoconvert multis` run -- flagging this so it isn't mistaken for a shipped fix.

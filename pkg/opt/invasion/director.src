@@ -1,0 +1,530 @@
+// director.src -- one invasion from the warning to the pot (2026-12-27), started by INV_Begin (include/invstart.inc).
+// Scouts, then waves of the main force, then the leader. The leader dead = the town is saved; still alive after MaxMinutes = it falls.
+use uo;
+use os;
+use util;
+use basic;
+
+include "include/attributes";
+include ":attributes:npcvitals";
+include ":containers:storageAreas";
+include ":invasion:include/invcore";
+
+const INVD_ROUND := 5;		// seconds between two looks at the invaders
+const INVD_STRAY := 160;	// tiles from the square: further out it is brought back
+const INVD_FAR   := 20;		// tiles from the square: an invader with nothing to do walks on until it is this close
+const INVD_RED   := 33;
+const INVD_GREEN := 68;
+
+var inv_town := 0;
+var inv_family := 0;
+var inv_strength := 1;
+var inv_now := 0;		// the struct in the global property INVC_NOW
+var inv_mobs := dictionary;	// serial -> struct{ road, idle }
+var inv_watch := array{};	// serials of the town watch
+var inv_made := array{};	// serials of all of them, for INV_ClearUp
+var inv_boss := 0;		// the serial of the leader
+var inv_ends := 0;
+
+program inv_director( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	inv_town := INV_LoadTown( parms[1] );
+	inv_family := INV_LoadFamily( parms[2], parms[3] );
+	inv_strength := CInt( parms[3] );
+	inv_now := GetGlobalProperty( INVC_NOW );
+	if( !inv_town or !inv_family or !inv_now )
+		INV_ClearUp( parms[1] );
+		return 0;
+	endif
+
+	INVD_Tell( "The lookouts of " + inv_town.name + " sound the alarm: " + inv_family.name + " are marching on the town! Everybody who can fight is needed.", INVD_RED );
+	TL_SetInside( inv_town.people, 1 );
+	INVD_CallWatch();
+
+	var inv_end := INVD_Wait( INV_Setting( "WarnSeconds", 120 ) );
+	if( inv_end == "" )
+		inv_end := INVD_Battle();
+	endif
+	INVD_Finish( inv_end );
+	return 1;
+
+endprogram
+
+function INVD_Tell( inv_text, inv_hue )
+
+	return Broadcast( inv_text, 0, inv_hue );
+
+endfunction
+
+// "the orc clans" at the start of a sentence.
+function INVD_Capital( inv_text )
+
+	return Upper( inv_text[1] ) + SubStr( inv_text, 2, Len( inv_text ) - 1 );
+
+endfunction
+
+function INVD_Stage( inv_stage, inv_wave := 0, inv_waves := 0 )
+
+	inv_now.stage := inv_stage;
+	inv_now.wave := inv_wave;
+	inv_now.waves := inv_waves;
+	inv_now.alive := inv_mobs.size();
+	inv_now.ends := inv_ends;
+	return SetGlobalProperty( INVC_NOW, inv_now );
+
+endfunction
+
+// "" when the time is up, "stopped" when staff ended it.
+function INVD_Wait( inv_seconds )
+
+	var inv_until := ReadGameClock() + inv_seconds;
+	while( ReadGameClock() < inv_until )
+		Sleep( 2 );
+		if( GetGlobalProperty( INVC_HALT ) )
+			return "stopped";
+		endif
+	endwhile
+	return "";
+
+endfunction
+
+
+// ---- the battle -----------------------------------------------------------------------------------------------------------------
+
+// Returns "won", "fallen" or "stopped".
+function INVD_Battle()
+
+	inv_ends := ReadGameClock() + INV_Setting( "MaxMinutes", 60 ) * 60;
+	INVD_Tell( "The first scouts of " + inv_family.name + " have reached " + inv_town.name + ".", INVD_RED );
+	var inv_size := INVD_Send( inv_family.scouts, INV_Setting( "Scouts", 4 ) + inv_strength, 2 );
+	INVD_Stage( "scouts" );
+	var inv_end := INVD_Until( inv_size, 0 );
+	if( inv_end != "" )
+		return inv_end;
+	endif
+
+	var inv_waves := 2 + CInt( ( inv_strength + 1 ) / 2 );
+	var inv_wave;
+	for( inv_wave := 1; inv_wave <= inv_waves; inv_wave := inv_wave + 1 )
+		INVD_CallWatch();
+		INVD_Tell( "Wave " + inv_wave + " of " + inv_waves + " is marching on " + inv_town.name + "!", INVD_RED );
+		inv_size := INVD_Send( inv_family.troops, INVD_WaveSize(), inv_wave );
+		INVD_Stage( "wave", inv_wave, inv_waves );
+		inv_end := INVD_Until( inv_size, 0 );
+		if( inv_end != "" )
+			return inv_end;
+		endif
+	endfor
+
+	INVD_CallWatch();
+	if( !INVD_SendLeader() )
+		SysLog( "invasion: no leader could be made, the invasion of " + inv_town.name + " ends here" );
+		return "stopped";
+	endif
+	INVD_Stage( "leader" );
+	return INVD_Until( 0, 1 );
+
+endfunction
+
+function INVD_WaveSize()
+
+	var inv_players := INV_PlayersIn( inv_town );
+	var inv_more := inv_players.size() - 1;
+	if( inv_more < 0 )
+		inv_more := 0;
+	endif
+	return Min( INV_Setting( "WaveSize", 8 ) + 2 * inv_strength + inv_more * INV_Setting( "PerPlayer", 3 ), INV_Setting( "WaveMost", 30 ) );
+
+endfunction
+
+// Waits for the end of a wave, or with inv_to_end of the leader. "" = the next wave may come.
+function INVD_Until( inv_size, inv_to_end )
+
+	var inv_left := CInt( inv_size * INV_Setting( "NextWavePercent", 20 ) / 100 );
+	var inv_next := ReadGameClock() + INV_Setting( "WaveSeconds", 300 );
+	while( 1 )
+		Sleep( INVD_ROUND );
+		INVD_Look();
+		if( GetGlobalProperty( INVC_HALT ) )
+			return "stopped";
+		endif
+		if( inv_to_end )
+			if( !inv_mobs.exists( inv_boss ) )
+				return "won";
+			endif
+		elseif( inv_mobs.size() <= inv_left or ReadGameClock() >= inv_next )
+			return "";
+		endif
+		if( ReadGameClock() >= inv_ends )
+			return "fallen";
+		endif
+	endwhile
+
+endfunction
+
+// Strikes off the dead, brings strays back and sends those on who have nothing to do.
+function INVD_Look()
+
+	var inv_serials := inv_mobs.keys();
+	foreach inv_serial in inv_serials
+		var inv_mob := SystemFindObjectBySerial( inv_serial );
+		if( !INVD_Fights( inv_mob ) )
+			inv_mobs.erase( inv_serial );
+			continue;
+		endif
+		var inv_info := inv_mobs[inv_serial];
+		var inv_far := 9999;
+		if( inv_mob.realm == inv_town.realm )
+			inv_far := CoordinateDistance( inv_mob.x, inv_mob.y, inv_town.square.x, inv_town.square.y );
+		endif
+		if( inv_far > INVD_STRAY )
+			var inv_road := inv_town.entries[inv_info.road];
+			var inv_spot := INVD_SpotNear( inv_road.points[1] );
+			MoveObjectToLocation( inv_mob, inv_spot.x, inv_spot.y, inv_spot.z, inv_town.realm, MOVEOBJECT_FORCELOCATION );
+			INVD_March( inv_mob, inv_info.road, 1 );
+			inv_info.idle := 0;
+		elseif( Lower( inv_mob.script ) == INVC_MARCH or inv_mob.opponent or inv_far <= INVD_FAR )
+			inv_info.idle := 0;
+		else
+			inv_info.idle := inv_info.idle + 1;
+			if( inv_info.idle >= 3 )
+				INVD_March( inv_mob, inv_info.road, INVD_NearestPoint( inv_mob, inv_info.road ) );
+				inv_info.idle := 0;
+			endif
+		endif
+		inv_mobs[inv_serial] := inv_info;
+	endforeach
+	inv_now.alive := inv_mobs.size();
+	return SetGlobalProperty( INVC_NOW, inv_now );
+
+endfunction
+
+// Alive, and still on their side: a necromancer may have bound it.
+function INVD_Fights( inv_mob )
+
+	if( !inv_mob )
+		return 0;
+	endif
+	if( inv_mob.dead or GetObjProperty( inv_mob, "master" ) )
+		return 0;
+	endif
+	return 1;
+
+endfunction
+
+
+// ---- the invaders ---------------------------------------------------------------------------------------------------------------
+
+// Makes a group at up to inv_most_roads roads and sends it off. Returns how many came.
+function INVD_Send( inv_templates, inv_count, inv_most_roads )
+
+	inv_count := Min( inv_count, INV_Setting( "MostAlive", 40 ) - inv_mobs.size() );
+	var inv_roads := INVD_Roads( inv_most_roads );
+	var inv_new := array{};
+	var inv_i;
+	for( inv_i := 1; inv_i <= inv_count; inv_i := inv_i + 1 )
+		var inv_mob := INVD_Make( INV_Pick( inv_templates ), inv_roads[inv_i % inv_roads.size() + 1] );
+		if( inv_mob )
+			inv_new.append( inv_mob );
+		endif
+		SleepMS( 150 );
+	endfor
+	INVD_SetOff( inv_new );
+	return inv_new.size();
+
+endfunction
+
+// Their own AI has to run first: it gives them name, clothes and weapons.
+function INVD_SetOff( inv_new )
+
+	Sleep( 2 );
+	SetGlobalProperty( INVC_MOBS, inv_made );
+	foreach inv_mob in inv_new
+		if( INVD_Fights( inv_mob ) )
+			if( !inv_mob.opponent )
+				INVD_March( inv_mob, inv_mobs[inv_mob.serial].road, 1 );
+			endif
+			if( RandomInt( 4 ) == 0 )
+				PrintTextAbove( inv_mob, INV_Pick( inv_family.cries ) );
+			endif
+		endif
+	endforeach
+	return 1;
+
+endfunction
+
+// The numbers of some roads, in any order.
+function INVD_Roads( inv_most )
+
+	var inv_all := array{};
+	var inv_entries := inv_town.entries;
+	var inv_i;
+	for( inv_i := 1; inv_i <= inv_entries.size(); inv_i := inv_i + 1 )
+		inv_all.append( inv_i );
+	endfor
+	while( inv_all.size() > Max( inv_most, 1 ) )
+		inv_all.erase( RandomInt( inv_all.size() ) + 1 );
+	endwhile
+	return inv_all;
+
+endfunction
+
+function INVD_SpotNear( inv_point )
+
+	var inv_nodes := dictionary;
+	inv_nodes["here"] := inv_point;
+	var inv_place := struct{ nodes := inv_nodes, realm := inv_town.realm };
+	return TL_SpotNear( inv_place, "here" );
+
+endfunction
+
+function INVD_Make( inv_template, inv_road )
+
+	var inv_roads := inv_town.entries;
+	var inv_points := inv_roads[inv_road].points;
+	var inv_spot := INVD_SpotNear( inv_points[1] );
+	var inv_mob := CreateNpcFromTemplate( inv_template, inv_spot.x, inv_spot.y, inv_spot.z, 0, inv_town.realm, 1 );
+	if( !inv_mob )
+		SysLog( "invasion: no " + inv_template + " at the " + inv_roads[inv_road].name + " road of " + inv_town.name + ": " + inv_mob.errortext );
+		return 0;
+	endif
+	inv_mob.saveonexit := 0;
+	SetObjProperty( inv_mob, "#Invader", inv_strength );
+	SetObjProperty( inv_mob, "noloot", 1 );		// the reward is the pot; a few coins come from invdeath.inc
+	SetObjProperty( inv_mob, "nocut", 1 );
+	SetObjProperty( inv_mob, "event", 1 );
+	SetObjProperty( inv_mob, "notame", 1 );
+	SetObjProperty( inv_mob, "noprovo", 1 );
+	SetObjProperty( inv_mob, "guardignore", 1 );	// ".guards" would kill one a call
+	inv_mobs[inv_mob.serial] := struct{ road := inv_road, idle := 0 };
+	inv_made.append( inv_mob.serial );
+	return inv_mob;
+
+endfunction
+
+function INVD_March( inv_mob, inv_road, inv_from )
+
+	var inv_roads := inv_town.entries;
+	if( Lower( inv_mob.script ) != INVC_MARCH )
+		SetObjProperty( inv_mob, "#InvAI", inv_mob.script );
+	endif
+	SetObjProperty( inv_mob, "#InvRoute", inv_roads[inv_road].points );
+	SetObjProperty( inv_mob, "#InvAt", inv_from );
+	inv_mob.script := INVC_MARCH;
+	return RestartScript( inv_mob );
+
+endfunction
+
+function INVD_NearestPoint( inv_mob, inv_road )
+
+	var inv_roads := inv_town.entries;
+	var inv_points := inv_roads[inv_road].points;
+	var inv_best := 1;
+	var inv_best_far := 9999;
+	foreach inv_point in inv_points
+		var inv_far := CoordinateDistance( inv_mob.x, inv_mob.y, inv_point.x, inv_point.y );
+		if( inv_far <= inv_best_far )
+			inv_best_far := inv_far;
+			inv_best := _inv_point_iter;
+		endif
+	endforeach
+	return inv_best;
+
+endfunction
+
+function INVD_SendLeader()
+
+	var inv_roads := INVD_Roads( 1 );
+	var inv_leader := INVD_Make( inv_family.boss, inv_roads[1] );
+	if( !inv_leader )
+		return 0;
+	endif
+	inv_boss := inv_leader.serial;
+	var inv_new := array{ inv_leader };
+	var inv_i;
+	for( inv_i := 1; inv_i <= 3 + inv_strength; inv_i := inv_i + 1 )
+		var inv_mob := INVD_Make( INV_Pick( inv_family.troops ), inv_roads[1] );
+		if( inv_mob )
+			inv_new.append( inv_mob );
+		endif
+	endfor
+
+	var inv_players := INV_PlayersIn( inv_town );
+	var inv_percent := INV_Setting( "LeaderPercent", 300 );
+	if( inv_players.size() > 1 )
+		inv_percent := inv_percent + ( inv_players.size() - 1 ) * INV_Setting( "LeaderPerPlayer", 25 );
+	endif
+	inv_percent := Min( inv_percent, INV_Setting( "LeaderMost", 600 ) );
+	var inv_hits := GetNpcVitalSetting( inv_leader, "HITS" );
+	if( inv_hits > 0 )
+		SetNpcVitalOverride( inv_leader, "HITS", CInt( CDbl( inv_hits ) / 100 * inv_percent / 100 ) );
+	endif
+	SetHP( inv_leader, GetMaxHP( inv_leader ) );
+	INVD_SetOff( inv_new );
+	INVD_Tell( INVD_Capital( inv_leader.name ) + " leads the last attack on " + inv_town.name + "! Without a leader " + inv_family.name + " will run.", INVD_RED );
+	return 1;
+
+endfunction
+
+
+// ---- the town watch -------------------------------------------------------------------------------------------------------------
+
+function INVD_CallWatch()
+
+	var inv_alive := array{};
+	foreach inv_serial in inv_watch
+		var inv_guard := SystemFindObjectBySerial( inv_serial );
+		if( INVD_Fights( inv_guard ) )
+			inv_alive.append( inv_serial );
+		endif
+	endforeach
+	inv_watch := inv_alive;
+
+	var inv_posts := inv_town.posts;
+	var inv_wanted := INV_Setting( "Watch", 3 ) + inv_strength;
+	var inv_i;
+	for( inv_i := inv_watch.size() + 1; inv_i <= inv_wanted; inv_i := inv_i + 1 )
+		var inv_post := inv_posts[inv_i % inv_posts.size() + 1];
+		var inv_spot := INVD_SpotNear( inv_post );
+		var inv_guard := CreateNpcFromTemplate( INVC_WATCH, inv_spot.x, inv_spot.y, inv_spot.z, 0, inv_town.realm, 1 );
+		if( !inv_guard )
+			SysLog( "invasion: no town watch in " + inv_town.name + ": " + inv_guard.errortext );
+			break;
+		endif
+		inv_guard.saveonexit := 0;
+		SetObjProperty( inv_guard, "#InvPost", inv_post );
+		SetBaseSkill( inv_guard, SKILLID_SWORDSMANSHIP, 70 + 12 * inv_strength );
+		SetBaseSkill( inv_guard, SKILLID_TACTICS, 70 + 12 * inv_strength );
+		SetNpcVitalOverride( inv_guard, "HITS", 200 + 200 * inv_strength );
+		SetHP( inv_guard, GetMaxHP( inv_guard ) );
+		inv_watch.append( inv_guard.serial );
+		inv_made.append( inv_guard.serial );
+	endfor
+	return SetGlobalProperty( INVC_MOBS, inv_made );
+
+endfunction
+
+
+// ---- the end --------------------------------------------------------------------------------------------------------------------
+
+function INVD_Finish( inv_end )
+
+	case( inv_end )
+		"won":
+			INVD_Tell( inv_town.name + " is saved! " + INVD_Capital( inv_family.name ) + " run for their lives.", INVD_GREEN );
+			INVD_Pay();
+		"fallen":
+			INV_ShutShops( inv_town, INV_Setting( "ShutMinutes", 60 ) );
+			INVD_Tell( inv_town.name + " has fallen. " + INVD_Capital( inv_family.name ) + " take what they can carry and leave; the shops stay closed for a while.", INVD_RED );
+		default:
+			INVD_Tell( "The attack on " + inv_town.name + " is over.", INVD_GREEN );
+	endcase
+	SysLog( "invasion: the invasion of " + inv_town.name + " ended: " + inv_end );
+	return INV_ClearUp( inv_town.id );
+
+endfunction
+
+// The pot, into the bank boxes. A defender who logged out gets a share too.
+function INVD_Pay()
+
+	var inv_damage := INVD_Points( INVC_DAMAGE );
+	var inv_mended := INVD_Points( INVC_HEALED );
+	var inv_most := 0;
+	foreach inv_value in inv_damage
+		inv_most := Max( inv_most, inv_value );
+	endforeach
+	var inv_stayed := dictionary;
+	var inv_players := INV_PlayersIn( inv_town );
+	foreach inv_who in inv_players
+		inv_stayed[inv_who.serial] := 1;
+	endforeach
+
+	// half of the healing counts, never more than the most damage somebody did
+	var inv_points := dictionary;
+	var inv_serials := inv_damage.keys();
+	foreach inv_serial in inv_serials
+		inv_points[inv_serial] := inv_damage[inv_serial];
+	endforeach
+	inv_serials := inv_mended.keys();
+	foreach inv_serial in inv_serials
+		inv_points[inv_serial] := CInt( inv_points[inv_serial] ) + Min( CInt( inv_mended[inv_serial] / 2 ), inv_most );
+	endforeach
+
+	var inv_least := INV_Setting( "MinPoints", 100 );
+	var inv_total := 0.0;
+	var inv_best := 0, inv_best_points := 0;
+	var inv_defenders := array{};
+	inv_serials := inv_points.keys();
+	foreach inv_serial in inv_serials
+		var inv_mine := inv_points[inv_serial];
+		if( inv_mine < inv_least )
+			continue;
+		endif
+		if( inv_stayed.exists( inv_serial ) )
+			inv_mine := inv_mine + CInt( inv_mine * INV_Setting( "StayPercent", 20 ) / 100 );
+		endif
+		inv_points[inv_serial] := inv_mine;
+		inv_defenders.append( inv_serial );
+		inv_total := inv_total + inv_mine;
+		if( inv_mine > inv_best_points )
+			inv_best_points := inv_mine;
+			inv_best := inv_serial;
+		endif
+	endforeach
+	if( !inv_defenders.size() )
+		return 0;
+	endif
+
+	var inv_counted := Min( inv_defenders.size(), INV_Setting( "MostDefenders", 10 ) );
+	var inv_pot := inv_strength * ( INV_Setting( "PotStrength", 2000 ) + inv_counted * INV_Setting( "PotDefender", 500 ) );
+	var inv_even := CInt( inv_pot * INV_Setting( "EvenPercent", 20 ) / 100 );
+	foreach inv_serial in inv_defenders
+		var inv_gold := CInt( inv_even / inv_defenders.size() ) + CInt( CDbl( inv_pot - inv_even ) * inv_points[inv_serial] / inv_total );
+		INVD_PayOne( inv_serial, inv_gold );
+	endforeach
+
+	var inv_hero := SystemFindObjectBySerial( inv_best, SYSFIND_SEARCH_OFFLINE_MOBILES );
+	if( inv_hero.serial )
+		INVD_Tell( inv_town.name + " thanks " + inv_defenders.size() + ( ( inv_defenders.size() == 1 ) ? " defender" : " defenders" ) + ", above all " + inv_hero.name + ".", INVD_GREEN );
+	endif
+	return 1;
+
+endfunction
+
+// serial -> points of one kind.
+function INVD_Points( inv_front )
+
+	var inv_found := dictionary;
+	var inv_names := GetGlobalPropertyNames();
+	foreach inv_name in inv_names
+		if( SubStr( inv_name, 1, Len( inv_front ) ) == inv_front )
+			inv_found[CInt( SubStr( inv_name, Len( inv_front ) + 1, Len( inv_name ) - Len( inv_front ) ) )] := CInt( GetGlobalProperty( inv_name ) );
+		endif
+	endforeach
+	return inv_found;
+
+endfunction
+
+function INVD_PayOne( inv_serial, inv_gold )
+
+	var inv_who := SystemFindObjectBySerial( inv_serial, SYSFIND_SEARCH_OFFLINE_MOBILES );
+	if( !inv_who.serial or inv_gold < 1 )
+		return 0;
+	endif
+	var inv_bank := CP_GetStorageContainerForMobile( inv_who, CP_BANK_AREA, CP_CREATE );
+	var inv_coins := CreateItemInInventory( inv_bank, 0x0EED, inv_gold );
+	if( inv_coins )
+		SendSysMessage( inv_who, inv_town.name + " pays you " + inv_gold + " gold for your help. It is in your bank box.", 3, INVD_GREEN );
+		return 1;
+	endif
+	inv_coins := CreateItemInInventory( inv_who.backpack, 0x0EED, inv_gold );
+	if( inv_coins )
+		SendSysMessage( inv_who, inv_town.name + " pays you " + inv_gold + " gold for your help. Your bank box is full, so it is in your pack.", 3, INVD_GREEN );
+		return 1;
+	endif
+	SendSysMessage( inv_who, inv_town.name + " owes you " + inv_gold + " gold, but your bank box and your pack are full. Please tell the staff.", 3, INVD_RED );
+	SysLog( "invasion: could not pay " + inv_gold + " gold to " + inv_who.name + " (" + inv_serial + "): bank box and pack are full" );
+	return 0;
+
+endfunction

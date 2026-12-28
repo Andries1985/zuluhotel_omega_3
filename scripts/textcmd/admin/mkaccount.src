@@ -5,6 +5,7 @@ use os;
 include "include/time";
 include ":accounts:accounts";
 include ":accounts:settings";
+include ":staff:include/staff";
 
 program mkaccount(who, text)
 
@@ -37,13 +38,9 @@ program mkaccount(who, text)
 		SendSysMessage( who, "Error: " + ret.errortext );
 		return;
 	else
-		//account := FindAccount(UserName);
-		//account.setprop("Email", UserEmail);
-		//account.setprop("IP", who.ip);
-		//account.setprop("Login ", NowString());
-		//account.setprop("Notes", "<none>");
-		//account.setprop("Release", 0);
 		SendSysMessage( who, "The account has been created." );
+		// 2026-12-27: staff log line (without the password)
+		LogCommand( who, GetProcess(GetPid()).name, "account " + UserName, "Account created, DiscordID " + DiscordID );
 	endif
 
 endprogram

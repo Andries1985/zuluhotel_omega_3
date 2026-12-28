@@ -1,6 +1,8 @@
 // Synopsis: Unban a player account by account name
 use uo;
 
+include ":adminpanel:include/adminactions";
+
 program unbanacc( who, text )
 
 	if( !text )
@@ -9,12 +11,12 @@ program unbanacc( who, text )
 	endif
 
 	var acc := FindAccount(text);
-	var unban := acc.unban();
-	if(!unban)
-		SendSysMessage( who , "Error something went wrong..." );
+	if( !acc )
+		SendSysMessage( who , "There is no account named "+text+"." );
 		return;
 	endif
-	
-	SendSysMessage( who , "Account "+text+" is unbanned." );
+
+	// 2026-12-27: the panel's unban: staff log line, account note, and the end date of the ban goes too
+	AP_DoUnban( who, acc );
 
 endprogram

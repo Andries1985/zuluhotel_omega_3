@@ -36,7 +36,7 @@ program help( who2 )
 	var layout := array(
 		"page 0",
 		"nodispose",
-		"resizepic " + (X+0) + " " + (Y+0) + " " + GUMPID_BKGND_FANCY + " 350 275",
+		"resizepic " + (X+0) + " " + (Y+0) + " " + GUMPID_BKGND_FANCY + " 350 300",
 		"text " + (X+115) + " " + (Y+20)  + " 683 0",
 		"text " + (X+55)  + " " + (Y+55)  + " 995 1",
 		"text " + (X+55)  + " " + (Y+80)  + " 995 2",
@@ -44,14 +44,17 @@ program help( who2 )
 		"text " + (X+55)  + " " + (Y+130) + " 995 4",
 		"text " + (X+55)  + " " + (Y+155) + " 995 5",
 		"text " + (X+55)  + " " + (Y+180) + " 995 6",
-		"text " + (X+50)  + " " + (Y+210) + " 683 7",
-		"text " + (X+75)  + " " + (Y+240) + " 683 8",
+		// 2026-12-27: "Report a bug" row; the website lines moved down
+		"text " + (X+55)  + " " + (Y+205) + " 995 9",
+		"text " + (X+50)  + " " + (Y+235) + " 683 7",
+		"text " + (X+75)  + " " + (Y+265) + " 683 8",
 		"button " + (X+30) + " " + (Y+57)  + " "  + GUMPID_CHECKBOX_GRAY_0 + " " + GUMPID_CHECKBOX_GRAY_1 + " 1 0 1",
 		"button " + (X+30) + " " + (Y+82)  + " "  + GUMPID_CHECKBOX_GRAY_0 + " " + GUMPID_CHECKBOX_GRAY_1 + " 1 0 2",
 		"button " + (X+30) + " " + (Y+107) + " "  + GUMPID_CHECKBOX_GRAY_0 + " " + GUMPID_CHECKBOX_GRAY_1 + " 1 0 3",
 		"button " + (X+30) + " " + (Y+132)  + " "  + GUMPID_CHECKBOX_GRAY_0 + " " + GUMPID_CHECKBOX_GRAY_1 + " 1 0 4",
 		"button " + (X+30) + " " + (Y+157) + " "  + GUMPID_CHECKBOX_GRAY_0 + " " + GUMPID_CHECKBOX_GRAY_1 + " 1 0 5",
-		"button " + (X+30) + " " + (Y+182) + " "  + GUMPID_CHECKBOX_GRAY_0 + " " + GUMPID_CHECKBOX_GRAY_1 + " 1 0 0"
+		"button " + (X+30) + " " + (Y+182) + " "  + GUMPID_CHECKBOX_GRAY_0 + " " + GUMPID_CHECKBOX_GRAY_1 + " 1 0 0",
+		"button " + (X+30) + " " + (Y+207) + " "  + GUMPID_CHECKBOX_GRAY_0 + " " + GUMPID_CHECKBOX_GRAY_1 + " 1 0 6"
 		);
 		
 	var data := array(
@@ -63,7 +66,8 @@ program help( who2 )
 		"My character has bugged frozen.",
 		"Return to the game.",
 		"For more info, visit our website at",
-		"http://ZuluhotelOmega.com/"
+		"http://ZuluhotelOmega.com/",
+		"Report a bug"
 		);
 	
 	var res := SendDialogGump( who, layout, data );
@@ -72,6 +76,13 @@ program help( who2 )
 		return 0;
 	else
 		res := res[0];
+	endif
+	
+	// 2026-12-27: the bug report window (pkg/opt/bugreports)
+	if( res == 6 )
+		Start_Script( ":bugreports:report", who );
+		EraseObjProperty( who, PROPID_MOBILE_PAGING );
+		return 0;
 	endif
 	
 	var min_level;

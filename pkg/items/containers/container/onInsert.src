@@ -6,7 +6,18 @@
 use uo;
 use os;
 
-program onInsert( unused mobile, container, unused move_type, unused insert_type, adding_item, unused existing_stack, unused amount_to_add )
+include ":goldsplit:include/goldsplit";
+
+program onInsert( mobile, container, move_type, unused insert_type, adding_item, existing_stack, amount_to_add )
+
+	// 2026-12-27: coins out of a corpse or chest are shared with the party when the player wants that (.split)
+	if( mobile and move_type == MOVETYPE_PLAYER )
+		if( adding_item )
+			GS_Dropped( mobile, container, adding_item, amount_to_add );
+		elseif( existing_stack )
+			GS_Dropped( mobile, container, existing_stack, amount_to_add );
+		endif
+	endif
 
 	// This still needs fine tuned for more items but it is a start.
 	var ContainerMaterial := container.GetBaseMaterial();

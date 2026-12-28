@@ -24,6 +24,9 @@ endfunction
 
 exported function GetCoinType ( item )
 
+	if( item.objtype == 0x305D0 )	// has the silver coin's picture
+		return "Platinum";
+	endif
 	var CoinType := "";
 	case(item.graphic)
 		0xEEA:	CoinType := "Copper";

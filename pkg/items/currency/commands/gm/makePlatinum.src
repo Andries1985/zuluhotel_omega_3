@@ -1,0 +1,56 @@
+// Synopsis: Make platinum coins in a container you target
+use uo;
+use polsys;
+
+program makeplatinum(mobile, amount)
+
+	if(!amount)
+		SendSysMessage(mobile, "Usage: .makeplatinum [amount]");
+		return;
+	endif
+
+	amount := CInt(amount);
+	if(amount < 1)
+		SendSysMessage(mobile, "Usage: .makeplatinum [amount]");
+		return;
+	endif
+
+	SendSysMessage(mobile, "Target the container to hold the platinum");
+	var cont := Target(mobile);
+
+	if(!cont)
+		SendSysMessage(mobile, "Cancelled");
+		return;
+	endif
+
+	if (!cont.isa(POLCLASS_CONTAINER))
+		SendSysMessage(mobile, "That is not a container");
+		return;
+	endif
+
+	var orgamount := amount;
+	var created := 0;
+	while(amount > 60000)
+		if(CreateItemInContainer(cont, "platinumcoin", 60000))
+			amount := amount - 60000;
+			created := created + 60000;
+		else
+			SendSysMessage(mobile, "The container is full!");
+			SendSysMessage(mobile, "Created "+CStr(created)+", remaining: "+CStr(orgamount-created));
+			return;
+		endif
+	endwhile
+
+	if(amount > 0)
+		if(CreateItemInContainer(cont, "platinumcoin", amount))
+			created := created + amount;
+		else
+			SendSysMessage(mobile, "The container is full!");
+			SendSysMessage(mobile, "Created "+CStr(created)+", remaining: "+CStr(orgamount-created));
+			return;
+		endif
+	endif
+
+	SendSysMessage(mobile, "Done. Made "+CStr(created)+" platinum.");
+
+endprogram

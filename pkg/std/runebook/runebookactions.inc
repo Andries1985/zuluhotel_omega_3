@@ -318,7 +318,7 @@ function DropRune( who, runebook, byref runes_def, index )
 	SendSysMessage( who, "Rune " + name + " was successfuly dropped in your backpack." );
 
 	rune.name := name;
-	rune.color := GetRealmRuneColor( torealm );
+	rune.color := GetRealmRuneColor( torealm, tox, toy );
 
 	set_critical(0);
 	return 1;

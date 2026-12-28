@@ -5,15 +5,19 @@
 // realm. Hue values aren't from a verified chart -- tweak here if any of them
 // don't render as expected in-game; this is the one place they're defined.
 
-function GetRealmRuneColor( realm )
+// 2026-12-28: by spot, because Tokuno, Ter Mur and the new land are on the Malas map now.
+include "include/lands";
 
-	var r := Lower( CStr(realm) );
+function GetRealmRuneColor( realm, x, y )
+
+	var r := LandAt( Lower( CStr(realm) ), CInt( x ), CInt( y ) );
 
 	case( r )
 		"britannia":		return 0x51;
 		"britannia_alt":	return 0xA;
 		"ilshenar":			return 0xbbd;
 		"malas":			return 0x44E;
+		"newland":			return 0x44E;
 		"tokuno":			return 52;
 		"termur":			return 0x66D;
 		default:			return 0x2C;

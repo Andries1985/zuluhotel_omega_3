@@ -1,0 +1,30 @@
+// Synopsis: Switch item insurance on or off, or show its state (on|off|status)
+// 2026-12-27: new, pkg/opt/insurance. The switch is kept in the world save and wins over config/settings.cfg.
+use uo;
+use os;
+use basic;
+
+include ":insurance:include/insurance";
+
+program textcmd_insurance( who, insa_text )
+
+	var insa_word := Lower( CStr( insa_text ) );
+	if( insa_word == "on" or insa_word == "off" )
+		var insa_value := 0;
+		if( insa_word == "on" )
+			insa_value := 1;
+		endif
+		SetGlobalProperty( INS_GLOBAL_ON, insa_value );
+		SysLog( "Insurance switched " + insa_word + " by " + who.name );
+	elseif( insa_word != "status" and insa_word != "" )
+		SendSysMessage( who, "Use .insurance on, off or status." );
+		return;
+	endif
+
+	var insa_state := "OFF";
+	if( INS_IsOn() )
+		insa_state := "ON";
+	endif
+	SendSysMessage( who, "Item insurance is " + insa_state + ". Pieces per character " + INS_Number( "MaxPieces", 3 ) + ", " + INS_Number( "MinCost", 200 ) + " to " + INS_Number( "MaxCost", 2000 ) + " gold, killer share " + INS_Number( "KillerShare", 50 ) + "%." );
+
+endprogram

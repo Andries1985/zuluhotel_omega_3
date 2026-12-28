@@ -14,6 +14,7 @@ include ":itemid:itemid";
 include "include/attributes";
 include ":armor:armorZones";
 include ":bulkorders:bulkorder";
+include ":house:signtooltip";	// 2026-12-27
 
 /*todo
 add magic/bardic efficiency
@@ -31,6 +32,21 @@ program itemdata(parms)
 	// if( IsLockedSpawnPointChest(xObject) )
 	// 	return allprops;
 	// endif
+
+	// 2026-12-27: house signs have lines of their own, none of the item lines below. The title is set in toolTips.src.
+	if(HouseTip_IsHouseSign(xObject))
+		var house_lines := HouseTip_Lines(xObject);
+		var viewer_line := HouseTip_ViewerLine(xObject, who);
+		if(viewer_line)
+			house_lines.append(viewer_line);
+		endif
+		foreach house_line in house_lines
+			prop.clilocid := 1070722; // Nothing - raw text
+			prop.values := array {house_line};
+			allprops.append(prop);
+		endforeach
+		return allprops;
+	endif
 
 	var owner := GetObjProperty(xObject, "Owner");
 	if(owner)

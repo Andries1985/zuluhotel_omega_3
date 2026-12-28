@@ -2,6 +2,7 @@ use uo;
 use os;
 
 include "include/nohealing";	// 2026-12-17: HealBlocked (the Weeping Bull's wail)
+include ":invasion:include/invheal";	// 2026-12-27: INV_Healed (town invasions)
 include "include/spelldata";
 include "include/classes";
 include "include/client";
@@ -65,6 +66,7 @@ program cast_natures_touch( parms )
 	if( HealBlocked( caster , cast_on ) )	// 2026-12-17
 		healed := 0;
 	endif
+	INV_Healed( caster, cast_on, healed );	// 2026-12-27
 	HealDamage( cast_on , healed );
 	SendSysmessage(caster , "Nature's touch has restored " + healed + " damage." );
 	SendSysmessage(cast_on , "Nature's touch has restored " + healed + " damage." );

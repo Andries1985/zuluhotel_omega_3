@@ -4,15 +4,15 @@
 use uo;
 use os;
 
-const PLAZA_REALM := "britannia";
-const PLAZA_X1 := 25;
-const PLAZA_Y1 := 3600;
-const PLAZA_X2 := 250;
-const PLAZA_Y2 := 3825;
-const PLAZA_START_X := 137;		// the stone circle in the meadow
-const PLAZA_START_Y := 3712;
-const PLAZA_VOID := 0x1FA;		// landtile around the plaza; plain grass means the plaza map is not installed
-const PLAZA_BUILT_PROP := "RacePlazaBuilt";	// global property, set while the guides and gates are placed
+const PLAZA_REALM := "malas";	// 2026-12-28: was britannia; x +112, y -2400
+const PLAZA_X1 := 137;
+const PLAZA_Y1 := 1200;
+const PLAZA_X2 := 362;
+const PLAZA_Y2 := 1425;
+const PLAZA_START_X := 249;		// the stone circle in the meadow
+const PLAZA_START_Y := 1312;
+const PLAZA_VOID := 0x1FA;		// landtile around the plaza; anything else means the plaza map is not installed
+const PLAZA_BUILT_PROP := "RacePlazaBuiltMalas";	// global property, set while the guides and gates are placed
 
 function PLAZA_IsInstalled()
 

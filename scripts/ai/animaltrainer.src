@@ -55,6 +55,7 @@ include "include/managers";
 include "include/all";
 include "ai/main/vendortraining";
 include "ai/main/walkhome";
+include ":invasion:include/invshops";	// 2026-12-27: the shops of a town that fell
 
 const RESPAWN_MINUTES := 30;              // In how many minutes will the NPC respawn if killed.
 const RESTOCK_INVENTORY_MINUTES := 10;    // In how many minutes will the NPC restock its inventory.
@@ -146,7 +147,10 @@ program animaltrainerai()
 				TurnToward (ev.source);
 				stable(ev.source);
 			elseif (Distance(me, ev.source) <= 1)	// 2026-12-24: buying, selling and training still need the player next to the trainer
-        if(text["buy"] )
+        if( INV_IsBusiness( text ) and INV_ShutMinutes( me ) )	// 2026-12-27: the stable stays open
+          TurnToward( ev.source );
+          PrintTextAbovePrivate( me, INV_ShutText( me ), ev.source );
+        elseif(text["buy"] )
           //PrintTextAbove(me, "" + ev.source.name + " one moment please.");
           //Sleep(2);
           TurnToward( ev.source );

@@ -19,7 +19,11 @@ program townlife_keeper()
 		Sleep( TLK_ROUND_SECONDS );
 		var tlk_ids := TL_TownIds();
 		foreach tlk_id in tlk_ids
-			if( TL_IsOn( tlk_id ) )
+			if( TL_IsInside( tlk_id ) )	// 2026-12-27: the town is under attack
+				TLK_GoInside( tlk_id );
+				tlk_full[tlk_id] := 0;
+				tlk_due[tlk_id] := 0;
+			elseif( TL_IsOn( tlk_id ) )
 				TLK_Look( tlk_id, tlk_full, tlk_due );
 			else
 				tlk_full[tlk_id] := 0;
@@ -30,6 +34,27 @@ program townlife_keeper()
 	endwhile
 
 endprogram
+
+function TLK_GoInside( tlk_id )
+
+	var tlk_town := TL_LoadTown( tlk_id );
+	if( !tlk_town )
+		return 0;
+	endif
+	var tlk_people := TL_Adventurers( tlk_town );
+	if( !tlk_people.size() )
+		return 1;
+	endif
+	var tlk_lines := TL_TalkLines( "invasion" );
+	if( tlk_lines.size() )
+		foreach tlk_one in tlk_people
+			PrintTextAbove( tlk_one, tlk_lines[RandomInt( tlk_lines.size() ) + 1] );
+		endforeach
+		Sleep( 4 );
+	endif
+	return TL_RemoveAll( tlk_town );
+
+endfunction
 
 function TLK_Look( tlk_id, byref tlk_full, byref tlk_due )
 

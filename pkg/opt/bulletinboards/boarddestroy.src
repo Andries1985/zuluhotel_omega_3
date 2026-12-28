@@ -1,0 +1,18 @@
+// boarddestroy.src -- a house board is gone (redeeded, collapsed house): its posts go with it (2026-12-27).
+// Town boards share their posts by town and don't run this.
+use uo;
+use os;
+
+include ":bulletinboards:include/boards";
+
+program BB_DestroyBoard( bb_board )
+
+	var bb_key := GetObjProperty( bb_board, "BB_Key" );
+	if( bb_key )
+		if( CStr( bb_key ) == "house_" + bb_board.serial )
+			BB_Delete( CStr( bb_key ) );
+		endif
+	endif
+	return 1;
+
+endprogram

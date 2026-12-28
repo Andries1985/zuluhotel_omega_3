@@ -24,15 +24,49 @@ include "include/client";
 include "include/skillpoints";
 include "include/attributes";
 include ":traps:traps";
+include ":hazards:include/hzthief";	// 2026-12-27: a Thief switches off dungeon hazards
 
 program remove_trap( character )
 var thepoints := get_default_points(SKILLID_REMOVETRAP);
-     SendSysmessage( character , "Select Target." );
-     // 2026-09-21: TGTOPT_CHECK_LOS plus the range and reach checks below. There
-     // were none, so a trapped chest could be disarmed from across the screen,
-     // including one inside a house the player couldn't enter.
-     var item := Target( character , TGTOPT_CHECK_LOS );
+     // 2026-12-27: next to a dungeon hazard the ground can be clicked too. A trapped thing that is clicked is
+     // still handled as below.
+     var item := 0;
    var trap_type;
+     if( HZ_IsNear( character ) )
+        SendSysmessage( character , "Select the trap, or the ground near it." );
+        var clicked := TargetCoordinates( character );
+        if( !clicked )
+           SendSysmessage( character , "canceled." );
+           return;
+        endif
+        item := clicked.item;
+        var trapped := 0;
+        if( item )
+           var found_list := GetTrapList( item );
+           if( GetObjProperty( item, "trap_type" ) or GetObjProperty( item, "Trap_Type" ) or found_list.Size() )
+              trapped := 1;
+           endif
+        endif
+        if( !trapped )
+           if( HZ_ThiefAt( character, clicked, thepoints ) )
+              return;
+           endif
+        endif
+        if( !item )
+           SendSysmessage( character , "That may not be trapped" );
+           return;
+        endif
+        if( !CheckLineOfSight( character, item ) )
+           SendSysmessage( character , "You can't see that." );
+           return;
+        endif
+     else
+        SendSysmessage( character , "Select Target." );
+        // 2026-09-21: TGTOPT_CHECK_LOS plus the range and reach checks below. There
+        // were none, so a trapped chest could be disarmed from across the screen,
+        // including one inside a house the player couldn't enter.
+        item := Target( character , TGTOPT_CHECK_LOS );
+     endif
 
      if( !item )
         SendSysmessage( character , "canceled." );

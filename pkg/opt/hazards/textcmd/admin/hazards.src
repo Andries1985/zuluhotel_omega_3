@@ -1,0 +1,139 @@
+// Synopsis: All hazard spots: list, go to one, place the ones of spots.cfg, remove all, switch the system on or off
+// 2026-12-27: new.
+use uo;
+use os;
+use basic;
+use cfgfile;
+
+include ":mdgumps:yesNo";
+include ":hazards:include/hzwindow";
+
+const HZL_ROWS    := 14;
+const HZLB_PLACE  := 2;
+const HZLB_REMOVE := 3;
+const HZLB_SWITCH := 4;
+const HZLB_PREV   := 5;
+const HZLB_NEXT   := 6;
+const HZLB_GO     := 1000;	// + the number of the spot
+const HZLB_EDIT   := 5000;
+
+program textcmd_hazards( who, unused text )
+
+	var hz_page := 1, hz_note := "";
+	while( who )
+		var hz_spots := HZ_All();
+		var hz_pages := CInt( ( hz_spots.size() + HZL_ROWS - 1 ) / HZL_ROWS );
+		hz_page := HZ_Clamp( hz_page, 1, HZ_Clamp( hz_pages, 1, 1000 ) );
+
+		var hz_gump := GFCreateGump( 60, 40, 620, 450 );
+		GFPage( hz_gump, 0 );
+		GFResizePic( hz_gump, 0, 0, 9270, 620, 450 );
+		var hz_state := HZ_SystemOn() ? "on" : "OFF";
+		GFTextLine( hz_gump, 24, 18, 53, "Hazards: " + hz_spots.size() + " spots, the system is " + hz_state );
+
+		var hz_y := 48;
+		var hz_first := ( hz_page - 1 ) * HZL_ROWS;
+		for hz_no := hz_first + 1 to hz_first + HZL_ROWS
+			if( hz_no <= hz_spots.size() )
+				var hz_item := hz_spots[hz_no];
+				var hz_name := GetObjProperty( hz_item, "HZ_Name" );
+				if( hz_name == error )
+					hz_name := "";
+				endif
+				var hz_line := HZ_Kind( hz_item ) + " " + HZ_Percent( hz_item ) + "%  " + hz_item.realm + " " + hz_item.x + " " + hz_item.y + " " + hz_item.z + "  " + hz_name;
+				HZ_Button( hz_gump, 24, hz_y, HZLB_GO + hz_no, "Go", 1152 );
+				HZ_Button( hz_gump, 74, hz_y, HZLB_EDIT + hz_no, "Set", 1152 );
+				GFTextCrop( hz_gump, 134, hz_y, 460, 20, 1152, hz_line );
+				hz_y := hz_y + 22;
+			endif
+		endfor
+
+		HZ_Button( hz_gump, 24, 368, HZLB_PREV, "Back", 1152 );
+		GFTextLine( hz_gump, 100, 368, 2101, "page " + hz_page + " of " + HZ_Clamp( hz_pages, 1, 1000 ) );
+		HZ_Button( hz_gump, 220, 368, HZLB_NEXT, "Next", 1152 );
+		HZ_Button( hz_gump, 24, 394, HZLB_PLACE, "Place missing", 1152 );
+		HZ_Button( hz_gump, 170, 394, HZLB_REMOVE, "Remove all", 33 );
+		HZ_Button( hz_gump, 300, 394, HZLB_SWITCH, HZ_SystemOn() ? "Switch all off" : "Switch all on", 1152 );
+		if( hz_note != "" )
+			GFTextCrop( hz_gump, 24, 420, 570, 20, 68, hz_note );
+		endif
+
+		var hz_answer := GFSendGump( who, hz_gump );
+		var hz_button_v := CInt( hz_answer[0] );
+		hz_note := "";
+		if( !hz_button_v )
+			return 0;
+		endif
+
+		if( hz_button_v > HZLB_EDIT )
+			var hz_no := hz_button_v - HZLB_EDIT;
+			if( hz_no <= hz_spots.size() )
+				HZ_Window( who, hz_spots[hz_no] );
+			endif
+		elseif( hz_button_v > HZLB_GO )
+			var hz_no := hz_button_v - HZLB_GO;
+			if( hz_no <= hz_spots.size() )
+				var hz_item := hz_spots[hz_no];
+				if( hz_item )
+					MoveObjectToLocation( who, hz_item.x, hz_item.y, hz_item.z, hz_item.realm, MOVEOBJECT_FORCELOCATION );
+				endif
+			endif
+		elseif( hz_button_v == HZLB_PREV )
+			hz_page := hz_page - 1;
+		elseif( hz_button_v == HZLB_NEXT )
+			hz_page := hz_page + 1;
+		elseif( hz_button_v == HZLB_PLACE )
+			hz_note := HZ_PlaceMissing( hz_spots );
+		elseif( hz_button_v == HZLB_REMOVE )
+			if( YesNo( who, "Remove all " + hz_spots.size() + " hazard spots?" ) )
+				foreach hz_item in hz_spots
+					DestroyItem( hz_item );
+				endforeach
+				hz_note := "All spots are gone.";
+			endif
+		elseif( hz_button_v == HZLB_SWITCH )
+			if( HZ_SystemOn() )
+				SetGlobalProperty( HZ_PROP_OFF, 1 );
+			else
+				EraseGlobalProperty( HZ_PROP_OFF );
+			endif
+		endif
+	endwhile
+	return 1;
+
+endprogram
+
+// The spots of spots.cfg whose name no placed spot has.
+function HZ_PlaceMissing( hz_spots )
+
+	var hz_have := dictionary;
+	foreach hz_item in hz_spots
+		var hz_name := GetObjProperty( hz_item, "HZ_Name" );
+		if( hz_name != error )
+			hz_have[Lower( CStr( hz_name ) )] := 1;
+		endif
+	endforeach
+
+	var hz_elem := FindConfigElem( ReadConfigFile( ":hazards:spots" ), "Spots" );
+	var hz_lines := GetConfigStringArray( hz_elem, "Spot" );
+	var hz_placed := 0, hz_bad := 0;
+	foreach hz_line in hz_lines
+		var hz_words := SplitWords( CStr( hz_line ) );
+		if( hz_words.size() < 9 )
+			hz_bad := hz_bad + 1;
+			continue;
+		endif
+		var hz_name := Lower( CStr( hz_words[1] ) );
+		if( hz_have.exists( hz_name ) )
+			continue;
+		endif
+		if( HZ_Place( CInt( hz_words[3] ), CInt( hz_words[4] ), CInt( hz_words[5] ), CStr( hz_words[2] ), Lower( CStr( hz_words[6] ) ), CInt( hz_words[7] ), CInt( hz_words[8] ), CInt( hz_words[9] ), CStr( hz_words[1] ) ) )
+			hz_have[hz_name] := 1;
+			hz_placed := hz_placed + 1;
+		else
+			hz_bad := hz_bad + 1;
+		endif
+	endforeach
+	return hz_placed + " spots placed, " + hz_bad + " lines could not be used.";
+
+endfunction

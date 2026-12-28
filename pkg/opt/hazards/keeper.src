@@ -1,0 +1,69 @@
+// keeper.src -- the one script behind all hazard spots (2026-12-27). Once a second it looks only around the players
+// who are online, so spots with nobody near cost nothing.
+use uo;
+use os;
+use util;
+use polsys;
+
+include ":hazards:include/hzstrike";
+
+const HZ_WAKE := 18;	// tiles: a spot this close to somebody is awake
+
+program hz_keeper()
+
+	var hz_next := dictionary;	// serial -> game clock of the next warning
+	var hz_hits := dictionary;	// serial -> millisecond clock of the hit after a warning
+
+	while( 1 )
+		sleep( 1 );
+		if( !HZ_SystemOn() )
+			hz_hits := dictionary;
+			continue;
+		endif
+
+		var hz_awake := dictionary;
+		var hz_online := EnumerateOnlineCharacters();
+		foreach hz_who in hz_online
+			var hz_near := ListItemsNearLocationOfType( hz_who.x, hz_who.y, LIST_IGNORE_Z, HZ_WAKE, HZ_OBJ, hz_who.realm );
+			foreach hz_item in hz_near
+				hz_awake[hz_item.serial] := hz_item;
+			endforeach
+		endforeach
+
+		var hz_now := ReadGameClock();
+		var hz_serials := hz_awake.keys();
+		foreach hz_serial in hz_serials
+			var hz_item := hz_awake[hz_serial];
+			if( !hz_item or hz_item.container or HZ_IsOff( hz_item ) or hz_hits.exists( hz_serial ) )
+				continue;
+			endif
+			if( !hz_next.exists( hz_serial ) )
+				// a first wait of its own for each spot, so that they don't all go off together
+				hz_next[hz_serial] := hz_now + 2 + RandomInt( HZ_Seconds( hz_item ) );
+			elseif( hz_now >= hz_next[hz_serial] )
+				HZ_Warn( hz_item );
+				hz_hits[hz_serial] := ReadMillisecondClock() + 2000;
+			endif
+		endforeach
+
+		var hz_due := hz_hits.keys();
+		foreach hz_serial in hz_due
+			if( ReadMillisecondClock() < hz_hits[hz_serial] )
+				continue;
+			endif
+			hz_hits.erase( hz_serial );
+			var hz_item := SystemFindObjectBySerial( hz_serial );
+			if( !hz_item )
+				hz_next.erase( hz_serial );
+				continue;
+			endif
+			if( !HZ_IsOff( hz_item ) )
+				HZ_Strike( hz_item );
+			endif
+			var hz_seconds_v := HZ_Seconds( hz_item );
+			var hz_jitter := CInt( hz_seconds_v * HZ_Setting( "Jitter", 30 ) / 100 );
+			hz_next[hz_serial] := ReadGameClock() + hz_seconds_v - hz_jitter + RandomInt( hz_jitter * 2 + 1 );
+		endforeach
+	endwhile
+
+endprogram

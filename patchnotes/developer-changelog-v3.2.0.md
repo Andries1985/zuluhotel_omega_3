@@ -261,10 +261,10 @@ Legend: A = added, M = modified, D = deleted, R = renamed.
 | M | `scripts/ai/combat/spellcombatevent.inc` |
 | A | `scripts/include/furnituredeed.inc` |
 | M | `scripts/misc/customhousecommit.src` |
-| A | `ainotes/code-review-fixlog-20261215.md` |
-| A | `ainotes/code-review-fixlog-20261215.diff` |
-| M | `.claude/skills/escript-gotchas/SKILL.md` |
-| M | `.claude/subagent-briefing.md` |
+| A | `code-review-fixlog-20261215.md` |
+| A | `code-review-fixlog-20261215.diff` |
+| M | EScript developer notes |
+| M | developer briefing |
 | M | `config/golocs_by_id.cfg` |
 | M | `pkg/items/deed/carpetDeed/use.src` |
 | M | `pkg/items/doors/config/itemdesc.cfg` |
@@ -789,7 +789,7 @@ Files involved:
 - `scripts/misc/death.src`
 
 Notable functional changes:
-- The whole patch was reviewed. Every fix, with what it did before and why, is in `ainotes/code-review-fixlog-20261215.md`; the exact changes are in the `.diff` next to it.
+- The whole patch was reviewed. Every fix, with what it did before and why, is in `code-review-fixlog-20261215.md`; the exact changes are in the `.diff` next to it.
 - `include/furnituredeed` `FurnitureToDeed( who, item, empty_it )` replaces six copies of "furniture back into its deed". Use it for any new release path.
 - `:house:transferconsent` `NewOwnerAccepts( oldowner, newowner, sign )`: the sign transfer of classic and custom houses asks the new owner first, for 60 seconds. A house deed in a trade is not asked about.
 - `:house:multihouse_settings` `IsActiveGuildHouseMulti( house )`: refuses a transfer of a guild house.

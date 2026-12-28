@@ -427,15 +427,26 @@ function AP_DoKill(staff, mob, leave_corpse := 0)
 endfunction
 
 // account.Ban() also disconnects every character of the account that is online.
-function AP_DoBan(staff, mob, reason := "")
+// 2026-12-27: `days` 0 = for good; otherwise :accounts:acctWatcher lifts the ban when the days are over.
+function AP_DoBan(staff, mob, reason := "", days := 0)
 	var account := AP_AccountOf(mob);
 	if(!account)
 		SendSysMessage(staff, "That character has no account.");
 		return 0;
 	endif
-	AP_Record(staff, mob, "Account banned", reason, "account " + account.name);
+	var how_long := "";
+	if(days > 0)
+		how_long := " for " + days + " day";
+		if(days > 1)
+			how_long := how_long + "s";
+		endif
+		account.SetProp(PROPID_ACCOUNT_BAN_RELEASE_TIME, POLCore().systime + days * 86400);
+	else
+		account.EraseProp(PROPID_ACCOUNT_BAN_RELEASE_TIME);
+	endif
+	AP_Record(staff, mob, "Account banned" + how_long, reason, "account " + account.name);
 	account.Ban();
-	SendSysMessage(staff, "Account " + account.name + " is banned.");
+	SendSysMessage(staff, "Account " + account.name + " is banned" + how_long + ".");
 	return 1;
 endfunction
 
@@ -445,6 +456,7 @@ function AP_DoUnban(staff, account, reason := "")
 		SendSysMessage(staff, "Could not unban " + account.name + ": " + res.errortext);
 		return 0;
 	endif
+	account.EraseProp(PROPID_ACCOUNT_BAN_RELEASE_TIME);
 	AP_RecordAccount(staff, account, "Account unbanned", reason);
 	SendSysMessage(staff, "Account " + account.name + " is unbanned.");
 	return 1;

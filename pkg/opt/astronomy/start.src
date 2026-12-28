@@ -1,0 +1,9 @@
+// start.src -- the server runs this to its end before it lets anybody in, so the work is done by a script of its own (2026-12-28).
+use os;
+
+program ast_start()
+
+	Start_Script( ":astronomy:makesky" );
+	return 1;
+
+endprogram

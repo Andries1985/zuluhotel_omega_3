@@ -1,0 +1,122 @@
+// Synopsis: Removes the 54 loose doors that .decoratefacets put on the Britannia map: .removeloosedoors. Once per server.
+// 2026-12-28: new. The doors stood where there is no building: in the void, on bare rock, in a graveyard with no fence, on the pier of
+// Arcanus, and one twice in the same doorway. They are gone from decorations/britannia_alt/doors.cfg; this takes away the ones that
+// are in the world already. Only doors placed by .decoratefacets are touched, and a second run finds nothing.
+use uo;
+
+const LDOOR_REALM := "britannia_alt";
+
+program textcmd_removeloosedoors( who )
+
+	var ldoor_gone := 0, ldoor_missing := 0;
+	var ldoor_list := LDOOR_Spots();
+	foreach ldoor_line in ldoor_list
+		var ldoor_found := LDOOR_At( ldoor_line );
+		if( ldoor_found.size() == 0 )
+			ldoor_missing := ldoor_missing + 1;
+		endif
+		foreach ldoor in ldoor_found
+			if( DestroyItem( ldoor ) )
+				ldoor_gone := ldoor_gone + 1;
+			endif
+		endforeach
+	endforeach
+
+	// The doorway with two doors in it keeps one.
+	var ldoor_twice := LDOOR_At( struct{ objtype := 0x675, x := 6113, y := 3794 } ), ldoor_i;
+	if( ldoor_twice.size() < 2 )
+		ldoor_missing := ldoor_missing + 1;
+	endif
+	for( ldoor_i := 2; ldoor_i <= ldoor_twice.size(); ldoor_i := ldoor_i + 1 )
+		if( DestroyItem( ldoor_twice[ldoor_i] ) )
+			ldoor_gone := ldoor_gone + 1;
+		endif
+	endfor
+
+	SendSysMessage( who, ldoor_gone + " loose doors removed." );
+	if( ldoor_missing )
+		SendSysMessage( who, ldoor_missing + " of the " + ( ldoor_list.size() + 1 ) + " were not there." );
+	endif
+	return 1;
+
+endprogram
+
+// The doors of that kind from .decoratefacets on the spot, or one tile beside it: an open door stands beside its place.
+function LDOOR_At( ldoor_line )
+
+	var ldoor_hits := array{};
+	var ldoor_near := ListItemsNearLocation( ldoor_line.x, ldoor_line.y, LIST_IGNORE_Z, 1, LDOOR_REALM );
+	foreach ldoor_thing in ldoor_near
+		if( ldoor_thing.objtype == ldoor_line.objtype )
+			if( GetObjProperty( ldoor_thing, "DecorateFacetsStatic" ) )
+				ldoor_hits.append( ldoor_thing );
+			endif
+		endif
+	endforeach
+	return ldoor_hits;
+
+endfunction
+
+function LDOOR_Spots()
+
+	return array{
+	// the pier of Arcanus
+	struct{ objtype := 0x675, x := 1883, y := 574 },
+	// gates in a graveyard with no fence
+	struct{ objtype := 0x6C5, x := 5686, y := 2453 },
+	struct{ objtype := 0x6C5, x := 5686, y := 2441 },
+	struct{ objtype := 0x6C7, x := 5687, y := 2441 },
+	struct{ objtype := 0x6C7, x := 5687, y := 2453 },
+	struct{ objtype := 0x6C7, x := 5691, y := 2453 },
+	struct{ objtype := 0x6C7, x := 5691, y := 2441 },
+	struct{ objtype := 0x6C5, x := 5690, y := 2441 },
+	struct{ objtype := 0x6C5, x := 5690, y := 2453 },
+	// on bare rock
+	struct{ objtype := 0x67F, x := 6248, y := 1832 },
+	struct{ objtype := 0x67F, x := 6265, y := 1840 },
+	struct{ objtype := 0x67D, x := 6265, y := 1841 },
+	// in the black void, outside every dungeon
+	struct{ objtype := 0x685, x := 5153, y := 152 },
+	struct{ objtype := 0x685, x := 5162, y := 152 },
+	struct{ objtype := 0x687, x := 5163, y := 152 },
+	struct{ objtype := 0x687, x := 5154, y := 152 },
+	struct{ objtype := 0x1FED, x := 5950, y := 929 },
+	struct{ objtype := 0x1FED, x := 6332, y := 1442 },
+	struct{ objtype := 0x1FF7, x := 6329, y := 1444 },
+	struct{ objtype := 0x1FF7, x := 6329, y := 1450 },
+	struct{ objtype := 0x1FF7, x := 6359, y := 1470 },
+	struct{ objtype := 0x1FED, x := 6356, y := 1467 },
+	struct{ objtype := 0x1FED, x := 6360, y := 1464 },
+	struct{ objtype := 0x1FED, x := 6364, y := 1464 },
+	struct{ objtype := 0x1FED, x := 6364, y := 1460 },
+	struct{ objtype := 0x1FF7, x := 6362, y := 1458 },
+	struct{ objtype := 0x1FF7, x := 6354, y := 1458 },
+	struct{ objtype := 0x1FED, x := 6352, y := 1456 },
+	struct{ objtype := 0x1FED, x := 6358, y := 1456 },
+	struct{ objtype := 0x1FED, x := 6368, y := 1456 },
+	struct{ objtype := 0x1FED, x := 6370, y := 1460 },
+	struct{ objtype := 0x1FED, x := 6369, y := 1464 },
+	struct{ objtype := 0x1FED, x := 6343, y := 1442 },
+	struct{ objtype := 0x1FED, x := 6417, y := 1439 },
+	struct{ objtype := 0x675, x := 7100, y := 1466 },
+	struct{ objtype := 0x675, x := 7097, y := 1509 },
+	struct{ objtype := 0x677, x := 7103, y := 1509 },
+	struct{ objtype := 0x675, x := 7096, y := 1522 },
+	struct{ objtype := 0x67F, x := 7092, y := 1518 },
+	struct{ objtype := 0x675, x := 7084, y := 1491 },
+	struct{ objtype := 0x67F, x := 7078, y := 1494 },
+	struct{ objtype := 0x67D, x := 7078, y := 1500 },
+	struct{ objtype := 0x675, x := 7073, y := 1507 },
+	struct{ objtype := 0x67F, x := 7071, y := 1521 },
+	struct{ objtype := 0x67F, x := 7063, y := 1521 },
+	struct{ objtype := 0x675, x := 7057, y := 1508 },
+	struct{ objtype := 0x675, x := 7057, y := 1494 },
+	struct{ objtype := 0x67F, x := 7065, y := 1490 },
+	struct{ objtype := 0x677, x := 7104, y := 1522 },
+	struct{ objtype := 0x67F, x := 7107, y := 1518 },
+	struct{ objtype := 0x675, x := 7126, y := 1497 },
+	struct{ objtype := 0x675, x := 7135, y := 1512 },
+	struct{ objtype := 0x1FED, x := 5974, y := 1703 }
+	};
+
+endfunction

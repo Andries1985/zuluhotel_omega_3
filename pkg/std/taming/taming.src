@@ -13,6 +13,7 @@ include "include/random";
 include "include/managers";
 include "include/attributes";
 include "include/difficulty";
+include ":achievements:include/achcount";	// 2026-12-27: achievements
 
 const MAX_DISTANCE	:= 20;
 const POINT_MULTIPLIER	:= 15;
@@ -204,6 +205,10 @@ program tame( character )
 			endif
 
 			SetObjProperty( the_creature , "PreviouslyTamed" , prev_tame + 1 );
+			ACH_Count( character, "tame.any" );	// 2026-12-27: achievements
+			if( GetObjProperty( the_creature , "Boss" ) )	// 2026-12-26: .records, the first tamed boss
+				Start_Script( ":records:event" , array{ "tame" , character.serial , CStr( the_creature.name ) } );
+			endif
 			Detach();
 			
 		else

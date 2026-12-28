@@ -1,0 +1,72 @@
+// share.src -- shares coins that were just dropped into the pack with the party members near by (2026-12-27).
+// Every share is taken out of the pack first and only then made in the other pack, so no coin can come out of nothing.
+use uo;
+use os;
+
+const GS_REACH := 12;
+
+program goldsplit_share( gs_parms )
+
+	var who := gs_parms[1], gs_objtype := gs_parms[2], gs_amount := gs_parms[3];
+	SleepMS( 100 );
+	if( !who )
+		return 0;
+	endif
+	if( who.dead or !who.party )
+		return 0;
+	endif
+
+	var gs_near := array{};
+	var gs_party := who.party;
+	var gs_members := gs_party.members;
+	foreach gs_one in gs_members
+		var gs_mate := SystemFindObjectBySerial( gs_one.serial );	// finds only who is in the world
+		if( !gs_mate )
+			continue;
+		endif
+		if( gs_mate.serial == who.serial or gs_mate.dead or !gs_mate.connected or gs_mate.realm != who.realm )
+			continue;
+		endif
+		if( Distance( who, gs_mate ) <= GS_REACH )
+			gs_near.append( gs_mate );
+		endif
+	endforeach
+	if( !gs_near.size() )
+		return 0;
+	endif
+
+	var gs_each := CInt( gs_amount / ( gs_near.size() + 1 ) );
+	if( gs_each < 1 )
+		return 0;
+	endif
+	var gs_name := GS_CoinName( gs_objtype ), gs_shared := 0;
+	foreach gs_mate in gs_near
+		if( !ConsumeSubstance( who.backpack, gs_objtype, gs_each ) )
+			break;		// spent or moved in the meantime
+		endif
+		if( CreateItemInBackpack( gs_mate, gs_objtype, gs_each ) )
+			gs_shared := gs_shared + 1;
+			SendSysMessage( gs_mate, who.name + " shares " + gs_each + " " + gs_name + " with you." );
+		else
+			if( !CreateItemInBackpack( who, gs_objtype, gs_each ) )
+				CreateItemAtLocation( who.x, who.y, who.z, gs_objtype, gs_each, who.realm );
+			endif
+			SendSysMessage( gs_mate, "Your pack is too full for your share of the " + gs_name + "." );
+		endif
+	endforeach
+	if( gs_shared )
+		SendSysMessage( who, "You share the " + gs_name + ": " + gs_each + " for each of " + gs_shared + "." );
+	endif
+	return 1;
+
+endprogram
+
+function GS_CoinName( gs_objtype )
+
+	case( gs_objtype )
+		0x0EED:	return "gold";
+		0x0EF0:	return "silver";
+	endcase
+	return "copper";
+
+endfunction

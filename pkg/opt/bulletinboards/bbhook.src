@@ -1,0 +1,67 @@
+// bbhook.src -- the client's bulletin board packet (2026-12-27). Every answer is 1: the server itself has no boards.
+use uo;
+use os;
+use basicio;
+
+include ":bulletinboards:include/boards";
+
+program BB_Install()
+
+	Print( "Installing the bulletin board packet hook (0x71)" );
+	return 1;
+
+endprogram
+
+exported function BB_HookRead( who, byref packet )
+
+	var bb_board := BB_Reach( who, packet.GetInt32( 4 ) );
+	if( !bb_board )
+		return 1;
+	endif
+	var bb_serial := CInt( packet.GetInt32( 8 ) );
+	var bb_post := BB_FindPost( BB_Load( BB_BoardKey( bb_board ) ), bb_serial - BB_SERIAL_BASE );
+	if( !bb_post )
+		BB_SendGone( who, bb_serial );
+		return 1;
+	endif
+	BB_SendPost( who, bb_board, bb_post );
+	// The window only has a remove button on your own posts, so staff and house owners get a small one of their own.
+	if( bb_post.serial != who.serial )
+		if( BB_Moderates( who, bb_board ) )
+			Start_Script( ":bulletinboards:moderate", array{ who, bb_board, bb_post.id } );
+		endif
+	endif
+	return 1;
+
+endfunction
+
+exported function BB_HookHeadline( who, byref packet )
+
+	var bb_board := BB_Reach( who, packet.GetInt32( 4 ) );
+	if( !bb_board )
+		return 1;
+	endif
+	var bb_serial := CInt( packet.GetInt32( 8 ) );
+	var bb_post := BB_FindPost( BB_Load( BB_BoardKey( bb_board ) ), bb_serial - BB_SERIAL_BASE );
+	if( bb_post )
+		BB_SendHeadline( who, bb_board, bb_post );
+	else
+		BB_SendGone( who, bb_serial );
+	endif
+	return 1;
+
+endfunction
+
+exported function BB_HookPost( who, byref packet )
+
+	BB_AddPost( who, packet );
+	return 1;
+
+endfunction
+
+exported function BB_HookRemove( who, byref packet )
+
+	BB_Remove( who, packet.GetInt32( 4 ), CInt( packet.GetInt32( 8 ) ) - BB_SERIAL_BASE );
+	return 1;
+
+endfunction

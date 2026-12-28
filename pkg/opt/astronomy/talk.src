@@ -1,0 +1,132 @@
+// talk.src -- the window of the astronomer (2026-12-28), opened by a double-click (the double-click packet hook) or by talking to them.
+use uo;
+use os;
+
+include ":astronomy:include/skywindow";
+
+const TALK_RANGE      := 6;
+const TALK_BTN_HANDIN := 12;
+const TALK_BTN_BOOK   := 13;
+const TALK_BTN_HOW    := 14;
+
+program astronomy_talk( ast_params )
+
+	var who := ast_params[1], ast_npc := ast_params[2];
+	if( !TALK_InReach( who, ast_npc ) )
+		return 0;
+	endif
+	var ast_old := CInt( GetObjProperty( who, "#AstTalk" ) );
+	if( ast_old )
+		var ast_old_script := GetProcess( ast_old );
+		if( !ast_old_script.errortext )
+			return 0;	// the window is open
+		endif
+	endif
+	SetObjProperty( who, "#AstTalk", GetPid() );
+
+	var ast_words := TALK_Greeting( who );
+	while( TALK_InReach( who, ast_npc ) )
+		var ast_answer := GFSendGump( who, TALK_Window( ast_npc, ast_words ) );
+		var ast_button := CInt( ast_answer[0] );
+		if( !ast_button or !TALK_InReach( who, ast_npc ) )
+			break;
+		endif
+		if( ast_button == TALK_BTN_HANDIN )
+			ast_words := TALK_TakeCharts( who );
+		elseif( ast_button == TALK_BTN_BOOK )
+			AST_ShowBook( who );
+			ast_words := TALK_Greeting( who );
+		elseif( ast_button == TALK_BTN_HOW )
+			ast_words := TALK_HowTo();
+		else
+			break;
+		endif
+	endwhile
+
+	if( who )
+		EraseObjProperty( who, "#AstTalk" );
+	endif
+	return 1;
+
+endprogram
+
+function TALK_InReach( who, ast_npc )
+
+	if( !who or !ast_npc )
+		return 0;
+	endif
+	if( who.dead or who.realm != ast_npc.realm )
+		return 0;
+	endif
+	return Distance( who, ast_npc ) <= TALK_RANGE;
+
+endfunction
+
+function TALK_Greeting( who )
+
+	var ast_words := "Welcome, " + who.name + ". Constellations with a name: " + AST_NamedCount() + ". Still waiting for one: " + AST_WaitingCount() + ".<BR><BR>";
+	var ast_finds := CInt( GetObjProperty( who, "AstroFinds" ) );
+	if( ast_finds )
+		ast_words := ast_words + "You found " + ast_finds + " of those with a name.";
+	else
+		ast_words := ast_words + "None of the names is yours yet. Bring me a star chart with a name on it, and I will write it in the book.";
+	endif
+	if( AST_NightPart() )
+		ast_words := ast_words + "<BR><BR>The stars are out now, so don't let me keep you.";
+	else
+		ast_words := ast_words + "<BR><BR>The next night begins in about " + AST_MinutesLeft() + " minutes.";
+	endif
+	return ast_words;
+
+endfunction
+
+function TALK_HowTo()
+
+	return "Look through a telescope at night, from 22:00 to 6:00. Turn the two dials and press the button between them. "
+		+ "The big one on the top floor is for everybody.<BR><BR>"
+		+ "A faint glimmer means that one without a name is very close on the second dial.<BR><BR>"
+		+ "When you see a constellation, draw it. That takes a blank scroll. Open the chart, write a name on it and bring it to me.<BR><BR>"
+		+ "The night has four parts of two hours, and each part has its own constellations. Whenever one gets a name, a new one appears in the sky.";
+
+endfunction
+
+// Every chart in the pack that has a name and is not in the book yet.
+function TALK_TakeCharts( who )
+
+	var ast_charts := array{};
+	var ast_pack := EnumerateItemsInContainer( who.backpack );
+	foreach ast_item in ast_pack
+		if( ast_item.objtype == AST_OT_CHART )
+			ast_charts.append( ast_item );
+		endif
+	endforeach
+	if( !ast_charts.size() )
+		return "You have no star charts with you.";
+	endif
+	var ast_words := "", ast_lines := 0;
+	foreach ast_chart in ast_charts
+		var ast_result := AST_HandIn( who, ast_chart );
+		ast_lines := ast_lines + 1;
+		if( ast_lines <= 20 )
+			ast_words := ast_words + ast_result.words + "<BR><BR>";
+		endif
+	endforeach
+	return ast_words;
+
+endfunction
+
+function TALK_Window( ast_npc, ast_words )
+
+	var ast_gump := GFCreateGump( 80, 60 );
+	GFPage( ast_gump, 0 );
+	GFResizePic( ast_gump, 0, 0, 9270, 680, 420 );
+	GFResizePic( ast_gump, 18, 20, 3000, 300, 288 );	// the portrait is an ink drawing: it needs light paper behind it
+	GFGumpPic( ast_gump, 22, 30, 0x69D );
+	GFTextLine( ast_gump, 330, 20, ASTW_HUE_GOLD, ast_npc.name );
+	GFHTMLArea( ast_gump, 330, 46, 326, 262, "<BASEFONT COLOR=" + ASTW_WHITE + ">" + ast_words + "</BASEFONT>", 0, 1 );
+	AST_AddButton( ast_gump, 330, 322, TALK_BTN_HANDIN, "Hand in my star charts" );
+	AST_AddButton( ast_gump, 330, 350, TALK_BTN_BOOK, "Show me the book of stars" );
+	AST_AddButton( ast_gump, 330, 378, TALK_BTN_HOW, "How do I find a constellation?" );
+	return ast_gump;
+
+endfunction

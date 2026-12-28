@@ -11,13 +11,13 @@ Date: 2026-09-19
 - Total files changed: 558 (293 added, 242 modified, 8 deleted, 15 renamed)
 - Net textual delta: 68,497 insertions, 9,527 deletions
 - Largest shifts:
-  - `ainotes/missing-equipment-static-overlap-20260831.json` (+34,850/-1,659) — re-run output of a dev audit tool, not game content
+  - `missing-equipment-static-overlap-20260831.json` (+34,850/-1,659) — re-run output of a dev audit tool, not game content
   - `pkg/opt/alryc/textcmd/test/alryciteminfo.src` (+3,588, new file) — full rebuild of the enchant/property item-info editor tool
   - `pkg/items/deed/config/itemdesc.cfg` (+2,565 net) — the carpentry deed backfill's item-side registration
   - `pkg/systems/combat/config/itemdesc.cfg` (+1,811 net) — new home for weapon itemdesc data after the shilhook split, plus 36 new enchanted throwing-weapon variants
   - `pkg/opt/alryc/textcmd/test/testadminpanel.src` (+1,685, new file) and `pkg/opt/admin/include/adminpanel.inc` (+841, new file) — POL2.5 admin panel port
   - `scripts/include/sounds.inc` (+1,669 net) — full mechanical port of every client sound-effect id from `soundLegacyMUL.uop`, replacing a ~120-entry curated subset
-  - `pkg/opt/alryc/config/missingequipment.cfg` (+959, new file) and `ainotes/user-sort-layer1-20260904.json` (+627, new file) — dev audit tool data, not game content
+  - `pkg/opt/alryc/config/missingequipment.cfg` (+959, new file) and `user-sort-layer1-20260904.json` (+627, new file) — dev audit tool data, not game content
   - `config/npcdesc.cfg` (+781 net) — new boss/quest-giver NPC templates for the ritual and fishing quest lines, plus spawn-pool touch-ups
   - `pkg/opt/omegacache/categories.cfg` (+265 net) — category/item ordering rework
   - `pkg/std/tinkering/tinkeringfunctions.inc` (+784, new), `pkg/std/blacksmithy/blacksmithgump.inc` (+343, new), `pkg/std/alchemy/alchemyfunctions.inc` (+507, new) — shared per-skill logic extracted for the crafting-station rollout
@@ -46,11 +46,11 @@ Date: 2026-09-19
 
 Legend: `Status | File` (A=added, M=modified, D=deleted, R=renamed as `old -> new`)
 
-- A | .claude/skills/escript-gotchas/SKILL.md
-- A | .claude/subagent-briefing.md
-- A | ainotes/crafting-station-audit-20260909.md
-- M | ainotes/missing-equipment-static-overlap-20260831.json
-- A | ainotes/user-sort-layer1-20260904.json
+- A | EScript developer notes
+- A | developer briefing
+- A | crafting-station-audit-20260909.md
+- M | missing-equipment-static-overlap-20260831.json
+- A | user-sort-layer1-20260904.json
 - M | breaking-changes.txt
 - M | config/cmds.cfg
 - M | config/command_synopses.cfg
@@ -840,8 +840,8 @@ Legend: `Status | File` (A=added, M=modified, D=deleted, R=renamed as `old -> ne
 - `scripts/modules/{cliloc.em,os.em,unicode.em,uo.em}`: builtin declarations updated to match the new engine binary (Theme 1); no script-visible API change beyond what's already covered there.
 - `config/command_synopses.cfg`: regenerated to reflect every new/changed textcmd script's `// Synopsis:` header across this release (mechanical, via the repo's synopsis generator).
 - `regions/regions.cfg`: minor touch-ups (20 lines) alongside the ritual/quest content additions.
-- `ainotes/crafting-station-audit-20260909.md`, `ainotes/missing-equipment-static-overlap-20260831.json`, `ainotes/user-sort-layer1-20260904.json`, `pkg/opt/alryc/config/missingequipment.cfg`, `scratch_itemdesc_list.txt`: dev audit tool output/config, not game content.
-- `.claude/skills/escript-gotchas/SKILL.md`, `.claude/subagent-briefing.md`: repo tooling documentation, not game content.
+- `crafting-station-audit-20260909.md`, `missing-equipment-static-overlap-20260831.json`, `user-sort-layer1-20260904.json`, `pkg/opt/alryc/config/missingequipment.cfg`, `scratch_itemdesc_list.txt`: dev audit tool output/config, not game content.
+- EScript developer notes, developer briefing: repo tooling documentation, not game content.
 
 **Expected impact:** No direct player-visible effect for this section as a whole, beyond what's already covered in the themes each item is tied to.
 

@@ -1,0 +1,19 @@
+// setoff.src -- a Thief fumbled: the spot goes off, with its usual two seconds of warning (2026-12-27).
+use uo;
+use os;
+
+include ":hazards:include/hzstrike";
+
+program hz_setoff( hz_item )
+
+	if( !hz_item )
+		return 0;
+	endif
+	HZ_Warn( hz_item );
+	sleep( 2 );
+	if( hz_item )
+		HZ_Strike( hz_item );
+	endif
+	return 1;
+
+endprogram

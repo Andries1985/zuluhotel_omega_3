@@ -142,7 +142,7 @@ function SetTreasureCoords( map, maplevel );
 	SetObjProperty( map , "chestz" , z );
 	SetObjProperty( map , "chestr" , r );
 
-	SetName( map , "a " + r + " treasure map lvl" + maplevel );
+	SetName( map , "a " + LandAt( r, x, y ) + " treasure map lvl" + maplevel );	// 2026-12-28: the land, not the map it is on
 	map.facetid := MapFacetId( r );
 
 	if( x < 265 )

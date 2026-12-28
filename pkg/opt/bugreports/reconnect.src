@@ -1,0 +1,12 @@
+// reconnect.src -- the same as logon.src for somebody who comes back before their character left (2026-12-27).
+use uo;
+use os;
+
+include ":bugreports:include/bugstore";
+
+program BR_Reconnect( who )
+
+	BR_SayWaiting( who );
+	return 1;
+
+endprogram

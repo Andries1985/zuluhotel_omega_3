@@ -549,29 +549,25 @@ function QP_CompleteQuest(who, questid, byref elem_in := 0)
 			SendSysMessage(who, "Make room in your pack first.", 3, 73);
 			return 0;
 		endif
-		rewards.append(gold);
+		rewards.append(array{gold, reward_gold});
 	endif
 
 	var reward_item := CInt(GetConfigString(elem, "RewardItem"));
 	if(reward_item)
 		var reward := QP_CreateReward(who, reward_item, 1);
 		if(!reward)
-			foreach made in rewards
-				DestroyItem(made);
-			endforeach
+			QP_TakeBackRewards(rewards);
 			SendSysMessage(who, "Make room in your pack first.", 3, 73);
 			return 0;
 		endif
-		rewards.append(reward);
+		rewards.append(array{reward, 1});
 	endif
 
 	// 2026-12-15: take the plain items; if the stacks changed since the check, nothing is handed out
 	var bring_objtype := CInt(GetConfigString(elem, "BringItem"));
 	if(bring_objtype)
 		if(!ConsumeSubstance(who.backpack, bring_objtype, CInt(GetConfigString(elem, "BringAmount"))))
-			foreach made in rewards
-				DestroyItem(made);
-			endforeach
+			QP_TakeBackRewards(rewards);
 			SendSysMessage(who, "You don't have everything that was asked for.", 3, 73);
 			return 0;
 		endif
@@ -600,6 +596,16 @@ function QP_CompleteQuest(who, questid, byref elem_in := 0)
 		FeudQuestStanding(who, standing_side, CInt(GetConfigString(elem, "StandingReward")));
 	endif
 
+	return 1;
+endfunction
+
+// 2026-12-27: takes rewards back, each { item, amount }. A reward joins a stack the player already has, so only
+// the amount that was added may go: destroying the item took the player's own coins with it.
+function QP_TakeBackRewards(rewards)
+
+	foreach made in rewards
+		SubtractAmount(made[1], made[2]);
+	endforeach
 	return 1;
 endfunction
 

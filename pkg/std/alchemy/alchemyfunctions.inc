@@ -23,6 +23,7 @@ include "include/autoloop";
 include "include/resourcemanager";
 include "include/difficulty";
 include ":crafting:craftmenu";
+include ":achievements:include/achcount";	// 2026-12-27: achievements
 
 
 const ALCH_SFX_GRIND        := 0x0243;
@@ -224,6 +225,7 @@ function Alchemy_Brew( user, mortar, via_station, product, element, detail )
 				break;
 			endif
 			made := made + 1;
+			ACH_Count( user, "craft.alchemy" );	// 2026-12-27: achievements
 			PlaySoundEffect( user, ALCH_SFX_POUR );
 		else
 			PlaySoundEffect( user, ALCH_SFX_POUR );
@@ -308,6 +310,7 @@ function TryToMakePotion( user, mortar, potion := 0, reg := 0, mage := 0, regReq
 							break;
 						endif
 						PlaySoundEffect( user, ALCH_SFX_POUR );
+						ACH_Count( user, "craft.alchemy" );	// 2026-12-27: achievements
 					else
 						SendSysMessage( user, "With no bottles, you are forced to store the mixture in your mortar" );
 						SetObjProperty( mortar, "contents", product );
@@ -358,6 +361,7 @@ function TryToMakePotion( user, mortar, potion := 0, reg := 0, mage := 0, regReq
 				return;
 			endif
 			PlaySoundEffect( user, ALCH_SFX_POUR );
+			ACH_Count( user, "craft.alchemy" );	// 2026-12-27: achievements
 			SendSysMessage( user, "You pour the content of your mortar in a bottle." );
 			EraseObjProperty( mortar, "contents" );
 		else

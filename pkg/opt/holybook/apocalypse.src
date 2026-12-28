@@ -125,7 +125,7 @@ program cast_rising_fire( parms )
 				if( immunity == CURSED )
 					circ := circ * 2;
 				endif
-				dmg := CalcSpellDamage( caster , mobile , circ );
+				dmg := CalcSpellDamage( caster , mobile , circ , AREA_EFFECT_SPELL );	// 2026-12-27: counts as an area spell, like the other hits
 				send_attack(mobile,caster, SPELLID_METEOR_SWARM);
 				PlaySoundEffect( mobile , SFX_SPELL_METEOR_SWARM);
 				PlayMovingEffect( caster, mobile, FX_SPELL_METEOR_SWARM , SPEED_SPELL_METEOR_SWARM , LOOP_SPELL_METEOR_SWARM );
@@ -166,7 +166,7 @@ program cast_rising_fire( parms )
 				if( immunity == CURSED )
 					circ := circ * 2;
 				endif
-				dmg := CalcSpellDamage( caster , mobile , circ );
+				dmg := CalcSpellDamage( caster , mobile , circ , AREA_EFFECT_SPELL );	// 2026-12-27: counts as an area spell, like the other hits
 				send_attack(mobile,caster, SPELLID_METEOR_SWARM);
 				PlaySoundEffect( mobile , SFX_SPELL_METEOR_SWARM);
 				PlayMovingEffect( caster, mobile, FX_SPELL_METEOR_SWARM , SPEED_SPELL_METEOR_SWARM , LOOP_SPELL_METEOR_SWARM );

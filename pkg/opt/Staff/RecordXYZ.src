@@ -49,7 +49,7 @@ if (!currentelement)
 	currentelement := file.CreateElement(date);
 endif
 
-var settingprop := "["+time+" - "+who.x+","+who.y+","+who.z+"]"; // set log with time date, 
+var settingprop := "["+time+"-"+who.x+","+who.y+","+who.z+"]"; // set log with time date, 
 
 currentelement.SetProp(settingprop, "");
 

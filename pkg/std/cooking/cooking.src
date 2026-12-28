@@ -18,6 +18,7 @@ include "cookspots";
 include "include/autoloop";
 include "include/difficulty";
 include "include/resourcemanager";
+include ":achievements:include/achcount";	// 2026-12-27: achievements
 
 //load the food dictionary.  This makes the recipe definitions in cooking.cfg much more understandable
 var food_dictionary := define_food_dictionary();
@@ -97,6 +98,7 @@ program cook ( character, ingredient )
 				endif
 			endif
 			create_product(character, current_recipe);
+			ACH_Count( character, "craft.cooking" );	// 2026-12-27: achievements
 
 			//check to see if the recipe returns an item other than the product, and if so, create it
 			if (current_recipe.extra_returns and !free_craft)

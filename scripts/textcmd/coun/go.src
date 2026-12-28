@@ -12,6 +12,7 @@ use cfgfile;
 include ":mdgumps:gumps";
 include ":mdgumps:gumps_ex";
 include ":staff:include/staff";
+include "include/lands";	// 2026-12-28: LandAt
 
 const GO_DEBUG_VERBOSE := 0;
 
@@ -67,12 +68,13 @@ program textcmd_go( who )
 
 endprogram
 
+// 2026-12-28: lands (include/lands): Tokuno, Ter Mur and the new land are on the Malas map
 function FacetRealms()
-  return array{ "britannia", "britannia_alt", "malas", "ilshenar", "tokuno", "termur" };
+  return array{ "britannia", "britannia_alt", "malas", "ilshenar", "tokuno", "termur", "newland" };
 endfunction
 
 function FacetNames()
-  return array{ "Felucca", "Sosaria", "Malas", "Ilshenar", "Tokuno", "Ter Mur" };
+  return array{ "Felucca", "Sosaria", "Malas", "Ilshenar", "Tokuno", "Ter Mur", "New Land" };
 endfunction
 
 function KindNames()
@@ -297,15 +299,6 @@ function BuildLocations()
     endif
 
     var region_realm := Lower(GetConfigString(region, "Realm"));
-    var facet := 0;
-    foreach known in facet_realms
-      if(known == region_realm)
-        facet := _known_iter;
-      endif
-    endforeach
-    if(!facet)
-      continue;
-    endif
     var realm := region_realm;
 
     var x;
@@ -369,6 +362,11 @@ function BuildLocations()
     // don't send staff to origin (0,0,0).
     if(!used_explicit_goloc && x == 0 && y == 0 && z == 0)
       DebugGoVerbose("Skipping region with invalid derived coordinates: " + region_name + " <" + region_id + "> realm=" + realm);
+      continue;
+    endif
+
+    var facet := LandAt(realm, x, y) in facet_realms;
+    if(!facet)
       continue;
     endif
 

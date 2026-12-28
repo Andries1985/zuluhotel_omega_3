@@ -13,6 +13,7 @@ use datafile;
 use basic;
 
 include "include/time";
+include ":staff:include/staff";
 
 program ReceiveSpeechHook()
 	Print("Hooking Speech Packet 0xAD");
@@ -83,8 +84,9 @@ if (!currentelement)
 	currentelement := file.CreateElement(date);
 endif
 
-var settingprop := "["+time+" - "+who.x+","+who.y+","+who.z+"]"; // set log with time date, 
+var settingprop := "["+time+"-"+who.x+","+who.y+","+who.z+"]"; // set log with time date, 
 
+settingprop := StaffLogFreeKey(currentelement, settingprop);	// 2026-12-27: two lines in one second no longer overwrite each other
 currentelement.SetProp(settingprop, speech);
 
 UnloadDataFile(":staff:"+filename);

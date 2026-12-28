@@ -45,6 +45,7 @@ include ":karmafame:karmafame";
 include ":crafting:craftingfunctions";
 include "include/resourcemanager";
 include ":crafting:craftmenu";
+include ":achievements:include/achcount";	// 2026-12-27: achievements
 
 //const GOLD_COLOR	:= 0x0033;
 const CARPENTER_SOUND	:= 0x23e;
@@ -244,6 +245,7 @@ function TryToCreateKeg( character , use_on )
 			SendSysMessage( character , "Your backpack is full." );
 			return;
 		endif
+		ACH_Count( character, "craft.carpentry" );	// 2026-12-27: achievements
 
 		theitem.movable := 1;
 		if( result_color )
@@ -616,6 +618,7 @@ function TryToCreateItem( character , primaryRequest , secondaryRequest , item )
 			SendSysmessage( character, "Your backpack is full." );
 			break;
 		endif
+		ACH_Count( character, "craft.carpentry" );	// 2026-12-27: achievements
 
 		theitem.hp := theitem.maxhp;
 		// 2026-12-10: colour is set by ApplyMaterialProperties(Deed) from the

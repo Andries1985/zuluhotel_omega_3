@@ -55,6 +55,7 @@ include ":bulkorders:bulkorder_generation";
 include ":currency:cheque";
 include "ai/main/vendortraining";
 include "ai/main/walkhome";
+include ":invasion:include/invshops";	// 2026-12-27: the shops of a town that fell
 
 //const RESPAWN_MINUTES := 30;              // In how many minutes will the NPC respawn if killed.
 const RESTOCK_INVENTORY_MINUTES := 3600; 
@@ -201,10 +202,18 @@ program merchantai()
 
 				var txt := lower(ev.text);
 
-				if((ev.source.cmdlevel > 2) && (txt["showinventory"]))
+				// 2026-12-27: Halloween's "trick or treat" is heard up to 3 tiles away, everything else only next to the vendor as before
+				if( Find( txt, "trick or treat", 1 ) )
+					Start_Script( ":halloween:trick", array{ me, ev.source } );
+				elseif( Distance( me, ev.source ) > 1 )
+					// too far for anything else
+				elseif((ev.source.cmdlevel > 2) && (txt["showinventory"]))
 					SendOpenSpecialContainer(ev.source, shop_sell);
 				elseif((ev.source.cmdlevel > 2) && (txt["showrestock"]))
 					SendOpenSpecialContainer(ev.source, shop_resale);
+				elseif( INV_IsBusiness( txt ) and INV_ShutMinutes( me ) )	// 2026-12-27
+					TurnToward( ev.source );
+					PrintTextAbovePrivate( me, INV_ShutText( me ), ev.source );
 				else
 					if(Find(txt, "buy", 1))
 						TurnToward(ev.source);
@@ -437,7 +446,7 @@ function EnableMainEvents()
 	EnableEvents( SYSEVENT_DAMAGED );
 	EnableEvents( SYSEVENT_ENTEREDAREA, 6 );
 	EnableEvents( SYSEVENT_LEFTAREA, 40);
-	EnableEvents( SYSEVENT_SPEECH, 1 );
+	EnableEvents( SYSEVENT_SPEECH, 3 );	// 2026-12-27: was 1, for Halloween (see SYSEVENT_SPEECH above)
 
 endfunction
 

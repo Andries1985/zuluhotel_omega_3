@@ -1,0 +1,36 @@
+// chips.src -- bringing more gold to the table, next to the open table window (2026-12-28). Started by seat.src with array{ who, pid of the
+// table script, number of the table }. The table takes the gold.
+use uo;
+use os;
+
+include ":poker:include/pokerwindow";
+include ":poker:include/pokertable";
+
+program poker_chips( parms )
+
+	Detach();
+	var who := parms[1];
+	var pk_table := Poker_TableByNo( parms[3] );
+	if( !pk_table )
+		return 0;
+	endif
+	var pk_kind := Poker_Kind( pk_table.kind ), pk_held := Poker_Held( who.serial ), pk_have := 0;
+	if( pk_held )
+		pk_have := pk_held.amount;
+	endif
+	var pk_most := pk_kind.most - pk_have, pk_least := pk_kind.least - pk_have;
+	if( pk_most <= 0 )
+		SendSysMessage( who, "You have " + Poker_Commas( pk_kind.most ) + " or more in front of you; that is the limit for bringing gold." );
+		return 0;
+	elseif( pk_least < 1 )
+		pk_least := 1;
+	endif
+	var pk_amount := Poker_AskMore( who, pk_least, pk_most );
+	var pk_proc := GetProcess( parms[2] );
+	if( !who or !pk_amount or !pk_proc or pk_proc.errortext )
+		return 0;
+	endif
+	pk_proc.SendEvent( struct{ type := "chips", serial := who.serial, amount := pk_amount } );
+	return 1;
+
+endprogram

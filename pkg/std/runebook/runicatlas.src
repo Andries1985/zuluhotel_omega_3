@@ -55,6 +55,7 @@ program open_runicatlas( who, book )
 		return;
 	endif
 
+	OldMarksToNew( book );	// 2026-12-28: runes of the old Tokuno and Ter Mur maps (include/lands)
 	DisplayRunicAtlasGump( who, book );
 
 endprogram
@@ -299,7 +300,7 @@ function CreateRunicAtlasGump( who, book, focus_index )
 			// GetRealmRuneColor (scripts/include/realmcolors.inc) is the single
 			// source of truth for realm->hue, shared with DropRune/mark.src so a
 			// physical rune matches the color it showed as in the book.
-			mapcolor := GetRealmRuneColor( runes_def[rune_i].torealm );
+			mapcolor := GetRealmRuneColor( runes_def[rune_i].torealm, runes_def[rune_i].tox, runes_def[rune_i].toy );
 
 			name := runes_def[rune_i].name;
 			if( name["A recall rune for "] )

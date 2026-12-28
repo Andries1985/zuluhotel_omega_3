@@ -1,0 +1,9 @@
+// start.src -- the server runs this to its end before it lets anybody in, so the watcher gets a script of its own (2026-12-27).
+use os;
+
+program accounts_start()
+
+	Start_Script( ":accounts:acctWatcher/acctWatcher" );
+	return 1;
+
+endprogram

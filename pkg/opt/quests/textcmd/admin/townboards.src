@@ -1,0 +1,84 @@
+// Synopsis: Hang the news, job and vendor search boards of all towns: .townboards place|remove|list [town]
+// 2026-12-27: new. The spots are in config/townboards.cfg. "place" leaves a board that already hangs there alone.
+use uo;
+use os;
+use basic;
+use cfgfile;
+
+program textcmd_townboards( who, text )
+
+	var tb_words := SplitWords( Lower( CStr( text ) ) );
+	var tb_doing := CStr( tb_words[1] ), tb_only := "";
+	if( tb_words.size() > 1 )
+		tb_only := CStr( tb_words[2] );
+	endif
+	if( tb_doing != "place" and tb_doing != "remove" and tb_doing != "list" )
+		SendSysMessage( who, "Use .townboards place, .townboards remove or .townboards list, with a town id behind it for one town (khazdarak, luna, ...)." );
+		return 0;
+	endif
+
+	var tb_cfg := ReadConfigFile( ":quests:townboards" );
+	if( !tb_cfg )
+		SendSysMessage( who, "config/townboards.cfg could not be read." );
+		return 0;
+	endif
+	var tb_done := 0, tb_there := 0, tb_failed := 0;
+	var tb_towns := GetConfigStringKeys( tb_cfg );
+	foreach tb_town in tb_towns
+		if( tb_only != "" and Lower( tb_town ) != tb_only )
+			continue;
+		endif
+		var tb_elem := FindConfigElem( tb_cfg, tb_town );
+		var tb_lines := GetConfigStringArray( tb_elem, "Board" );
+		foreach tb_line in tb_lines
+			var tb_part := SplitWords( tb_line );
+			var tb_objtype := CInt( tb_part[2] ), tb_realm := tb_part[3], tb_x := CInt( tb_part[4] ), tb_y := CInt( tb_part[5] ), tb_z := CInt( tb_part[6] );
+			var tb_board := TB_BoardAt( tb_objtype, tb_realm, tb_x, tb_y, tb_z );
+			case( tb_doing )
+				"list":
+					SendSysMessage( who, GetConfigString( tb_elem, "Name" ) + ", " + tb_part[1] + ": " + tb_x + " " + tb_y + " " + tb_z + " " + tb_realm + ( tb_board ? "" : " (missing)" ) );
+				"remove":
+					if( tb_board )
+						if( DestroyItem( tb_board ) )
+							tb_done := tb_done + 1;
+						else
+							tb_failed := tb_failed + 1;
+						endif
+					endif
+				"place":
+					if( tb_board )
+						tb_there := tb_there + 1;
+					else
+						tb_board := CreateItemAtLocation( tb_x, tb_y, tb_z, tb_objtype, 1, tb_realm );
+						if( tb_board )
+							tb_board.movable := 0;
+							tb_board.decayat := 0;
+							tb_done := tb_done + 1;
+						else
+							tb_failed := tb_failed + 1;
+							SendSysMessage( who, tb_town + ", " + tb_part[1] + ": " + tb_board.errortext );
+						endif
+					endif
+			endcase
+			SleepMS( 5 );
+		endforeach
+	endforeach
+
+	if( tb_doing == "place" )
+		SendSysMessage( who, tb_done + " boards hung, " + tb_there + " were there already, " + tb_failed + " failed." );
+	elseif( tb_doing == "remove" )
+		SendSysMessage( who, tb_done + " boards taken down, " + tb_failed + " failed." );
+	endif
+	return 1;
+
+endprogram
+
+function TB_BoardAt( tb_objtype, tb_realm, tb_x, tb_y, tb_z )
+
+	var tb_items := ListItemsNearLocationOfType( tb_x, tb_y, tb_z, 0, tb_objtype, tb_realm );
+	foreach tb_item in tb_items
+		return tb_item;
+	endforeach
+	return 0;
+
+endfunction

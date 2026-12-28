@@ -1,0 +1,166 @@
+// bossfight.src -- the Pumpkin King's own trick (2026-12-27): it throws burning pumpkins that burst three seconds
+// after they land, so there is time to step away. Below half health it throws two. It also walks back to the fields
+// when it strays, and when it dies each player who fought it may get a decoration. Its own script, because the
+// AI scripts have no room.
+use uo;
+use os;
+use util;
+use polsys;
+
+include "include/spelldata";
+include "include/attributes";
+include ":halloween:include/hwcore";
+
+program hw_bossfight( hw_parms )
+
+	var hw_boss := hw_parms[1];
+	var hw_fighters := dictionary;
+	var hw_bombs := array{};	// { item, when it bursts (milliseconds) }
+	var hw_throw_in := HW_Setting( "BombSeconds", 14 ) * 2;	// counted in half seconds
+	var hw_count := 0;
+
+	while( 1 )
+		if( !hw_boss )
+			break;
+		endif
+		if( hw_boss.dead )
+			break;
+		endif
+
+		var hw_hits := GetObjProperty( hw_boss, "Hitlist" );
+		if( hw_hits )
+			foreach hw_entry in hw_hits
+				hw_fighters[CInt( hw_entry[1] )] := 1;
+			endforeach
+		endif
+
+		hw_bombs := HW_Burst( hw_boss, hw_bombs );
+
+		hw_count := hw_count + 1;
+		if( hw_count % 10 == 0 )
+			HW_StayInFields( hw_boss );
+		endif
+
+		hw_throw_in := hw_throw_in - 1;
+		if( hw_throw_in <= 0 )
+			hw_throw_in := HW_Setting( "BombSeconds", 14 ) * 2;
+			hw_bombs := HW_Throw( hw_boss, hw_bombs );
+		endif
+		sleepms( 500 );
+	endwhile
+
+	foreach hw_bomb_v in hw_bombs
+		if( hw_bomb_v[1] )
+			DestroyItem( hw_bomb_v[1] );
+		endif
+	endforeach
+
+	// taken away at the end of the season: no rewards
+	if( !HW_IsOn() )
+		return 0;
+	endif
+	var hw_chance := HW_Setting( "DropPercent", 25 );
+	var hw_serials := hw_fighters.keys();
+	foreach hw_serial in hw_serials
+		var hw_player := SystemFindObjectBySerial( hw_serial );
+		if( hw_player )
+			if( !hw_player.isa( POLCLASS_NPC ) and RandomInt( 100 ) < hw_chance )
+				HW_GiveDecoration( hw_player );
+			endif
+		endif
+	endforeach
+	return 1;
+
+endprogram
+
+function HW_Targets( hw_boss )
+
+	var hw_list := array{};
+	var hw_near := ListMobilesNearLocation( hw_boss.x, hw_boss.y, hw_boss.z, 10, hw_boss.realm );
+	foreach hw_mob in hw_near
+		if( !hw_mob.isa( POLCLASS_NPC ) )
+			if( !hw_mob.dead and !hw_mob.cmdlevel and !hw_mob.hidden )
+				if( CheckLineOfSight( hw_boss, hw_mob ) )
+					hw_list.append( hw_mob );
+				endif
+			endif
+		endif
+	endforeach
+	return hw_list;
+
+endfunction
+
+function HW_Throw( hw_boss, hw_bombs )
+
+	var hw_targets_v := HW_Targets( hw_boss );
+	var hw_many := ( GetHP( hw_boss ) * 2 < GetMaxHP( hw_boss ) ) ? 2 : 1;
+	while( hw_many > 0 and hw_targets_v.size() )
+		hw_many := hw_many - 1;
+		var hw_pick := RandomInt( hw_targets_v.size() ) + 1;
+		var hw_mob := hw_targets_v[hw_pick];
+		hw_targets_v.erase( hw_pick );
+		PlayMovingEffectXYZ( hw_boss.x, hw_boss.y, hw_boss.z + 10, hw_mob.x, hw_mob.y, hw_mob.z, 0x0C6A, 6, 0, 0, hw_boss.realm );
+		var hw_bomb_v := CreateItemAtLocation( hw_mob.x, hw_mob.y, hw_mob.z, HW_BOMB, 1, hw_boss.realm );
+		if( hw_bomb_v )
+			hw_bomb_v.movable := 0;
+			PrintTextAbove( hw_bomb_v, "*hisses*" );
+			PlaySoundEffect( hw_bomb_v, 0x1DF );
+			hw_bombs.append( array{ hw_bomb_v, ReadMillisecondClock() + 3000 } );
+		endif
+	endwhile
+	return hw_bombs;
+
+endfunction
+
+// Bursts the pumpkins whose time is up and hands back the rest.
+function HW_Burst( hw_boss, hw_bombs )
+
+	var hw_left := array{};
+	foreach hw_entry in hw_bombs
+		var hw_bomb_v := hw_entry[1];
+		if( !hw_bomb_v )
+			continue;
+		endif
+		if( ReadMillisecondClock() < hw_entry[2] )
+			hw_left.append( hw_entry );
+			continue;
+		endif
+		PlayStationaryEffect( hw_bomb_v.x, hw_bomb_v.y, hw_bomb_v.z, 0x36BD, 10, 10, 0, hw_bomb_v.realm );
+		PlaySoundEffect( hw_bomb_v, 0x208 );
+		var hw_near := ListMobilesNearLocation( hw_bomb_v.x, hw_bomb_v.y, hw_bomb_v.z, 2, hw_bomb_v.realm );
+		foreach hw_mob in hw_near
+			if( !hw_boss )
+				break;
+			endif
+			if( hw_mob.isa( POLCLASS_NPC ) )
+				if( !PetOwnerPlayer( hw_mob ) )
+					continue;
+				endif
+			elseif( hw_mob.cmdlevel )
+				continue;
+			endif
+			if( !hw_mob.dead )
+				var hw_dmg := CInt( GetMaxHP( hw_mob ) * HW_Setting( "BombPercent", 20 ) / 100 );
+				ApplyElementalDamageNoResist( hw_mob, hw_boss, hw_dmg, FIRE );
+			endif
+		endforeach
+		DestroyItem( hw_bomb_v );
+	endforeach
+	return hw_left;
+
+endfunction
+
+function HW_StayInFields( hw_boss )
+
+	var hw_home := GetObjProperty( hw_boss, "HW_Home" );
+	if( !hw_home )
+		return 0;
+	endif
+	// y 2030 is the river bank: north of it is the town
+	if( hw_boss.y < 2030 or CoordinateDistance( hw_boss.x, hw_boss.y, hw_home[1], hw_home[2] ) > 50 )
+		PlayStationaryEffect( hw_boss.x, hw_boss.y, hw_boss.z, 0x3728, 10, 10, 0, hw_boss.realm );
+		MoveObjectToLocation( hw_boss, hw_home[1], hw_home[2], hw_home[3], hw_boss.realm, MOVEOBJECT_FORCELOCATION );
+	endif
+	return 1;
+
+endfunction

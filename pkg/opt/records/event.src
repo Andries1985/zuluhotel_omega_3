@@ -1,0 +1,162 @@
+// event.src -- something happened that belongs in the record book (2026-12-26). Started with Start_Script from the spot in the game where it
+// happens, always with one array: { what, serial of the character, ... }. The caller never waits for it.
+//
+//   { "check", serial }                              read the character now (login, .showclasse)
+//   { "kill", serial, template, { serials } }        a monster died; the array holds everybody on its hit list
+//   { "death", serial }                              a player died outside the arenas
+//   { "champ", { serials } }                         a champion fell; everybody who got a reward bag
+//   { "paragon", serial, name }                      a Gold Paragon died
+//   { "tame", serial, name }                         a boss was tamed
+//   { "chest", serial, level }                       a treasure chest was won
+//   { "fish", serial, item type, tier, weight }      a rare or legendary catch that was kept
+//   { "house", serial, house type }                  a house was placed
+//   { "pot", serial, gold }                          a poker pot was won by one player
+use uo;
+use os;
+use basic;
+
+include ":records:include/recstore";
+include ":records:include/reccatalog";
+include ":records:include/recgather";
+
+program records_event( rc_params )
+
+	set_script_option( SCRIPTOPT_CAN_ACCESS_OFFLINE_MOBILES, 1 );
+	if( TypeOf( rc_params ) != "Array" )
+		return 0;
+	endif
+	if( !Rec_IsOpen() )
+		return 0;
+	endif
+	var rc_what := rc_params[1];
+
+	if( rc_what == "kill" )
+		return Event_Kill( rc_params );
+	elseif( rc_what == "champ" )
+		Rec_AddTogether( Event_Players( rc_params[2] ), "champ", " beaten a champion spawn before anybody else", " beaten a champion spawn for the first time" );
+		return 1;
+	endif
+
+	var who := Rec_Player( rc_params[2] );
+	if( !who )
+		return 0;
+	endif
+	if( rc_what != "check" and who.realm == "britannia" )
+		return 0;	// the old map: the test pens and the race plaza
+	endif
+	case( rc_what )
+		"check":	Rec_CheckPerson( who );
+		"death":	Rec_CountOne( who, "Deaths" );
+		"paragon":	Rec_First( who, "first.paragon", " is the first to bring down a Gold Paragon" );
+		"tame":		Rec_First( who, "first.tame", " is the first to tame a boss: " + rc_params[3] );
+		"chest":	Rec_First( who, "first.chest." + CInt( rc_params[3] ), " is the first to win a level " + CInt( rc_params[3] ) + " treasure" );
+		"fish":		Event_Fish( who, CInt( rc_params[3] ), rc_params[4], CInt( rc_params[5] ) );
+		"house":	Event_House( who, CInt( rc_params[3] ) );
+		"pot":		Event_Pot( who, CInt( rc_params[3] ) );
+	endcase
+	return 1;
+
+endprogram
+
+// The players behind a list of serials, each once.
+function Event_Players( rc_serials )
+
+	var rc_players := array{}, rc_seen := dictionary;
+	if( TypeOf( rc_serials ) != "Array" )
+		return rc_players;
+	endif
+	foreach rc_serial in rc_serials
+		var rc_player := Rec_Player( rc_serial );
+		if( rc_player )
+			if( !rc_seen.exists( rc_player.serial ) )
+				rc_seen[rc_player.serial] := 1;
+				rc_players.append( rc_player );
+			endif
+		endif
+	endforeach
+	return rc_players;
+
+endfunction
+
+function Event_Kill( rc_params )
+
+	var rc_killer := Rec_Player( rc_params[2] );
+	if( rc_killer )
+		Rec_CountOne( rc_killer, "Kills" );
+	endif
+	var rc_boss := Rec_BossName( rc_params[3] );
+	if( !rc_boss )
+		return 1;
+	endif
+	var rc_serials := rc_params[4];
+	rc_serials.append( rc_params[2] );
+	Rec_AddTogether( Event_Players( rc_serials ), "boss." + Lower( rc_params[3] ), " slain " + rc_boss + " before anybody else", " slain " + rc_boss + " for the first time" );
+	return 1;
+
+endfunction
+
+function Event_Fish( who, rc_objtype, rc_tier, rc_weight )
+
+	var rc_kind := Rec_FishKind( rc_objtype );
+	if( !rc_kind )
+		return 0;
+	endif
+	var rc_side := Rec_SideWords( Rec_SideOf( who ) );
+	var rc_name := Rec_NameOf( who );
+	var rc_first := 0;
+	if( rc_tier == "Legendary" )
+		rc_first := Rec_Add( who, "first.legend." + rc_kind.key, 1 );
+	endif
+	if( rc_weight < 1 )
+		return 0;
+	endif
+	var rc_of_kind := Rec_Best( who, "best.kind." + rc_kind.key, rc_weight );
+	var rc_biggest := 0;
+	if( !rc_kind.crab )	// crabs and lobsters have their own records, but aren't the biggest fish
+		var rc_of_all := Rec_Best( who, "best.fish", rc_weight );
+		rc_biggest := ( rc_of_all.place == 1 );
+	endif
+
+	if( Rec_Hidden( who ) )
+		return 1;
+	endif
+
+	// one message, about the best of it
+	if( rc_biggest )
+		var rc_text := rc_name + " has caught the biggest fish yet" + rc_side + ": " + rc_kind.title + ", " + rc_weight + " stones!";
+		if( rc_first )
+			rc_text := rc_text + " It is also the first of its kind.";
+		endif
+		Rec_Tell( rc_text );
+	elseif( rc_first )
+		Rec_Tell( rc_name + " has caught the first " + rc_kind.title + rc_side + ": " + rc_weight + " stones!" );
+	elseif( rc_of_kind.place == 1 )
+		Rec_Tell( rc_name + " has caught the heaviest " + rc_kind.title + " yet" + rc_side + ": " + rc_weight + " stones!" );
+	endif
+	return 1;
+
+endfunction
+
+// 2026-12-28: the biggest poker pot (:poker:table)
+function Event_Pot( who, rc_gold )
+
+	if( rc_gold < 1 )
+		return 0;
+	endif
+	var rc_done := Rec_Best( who, "best.pot", rc_gold );
+	if( rc_done.place == 1 and rc_gold >= 10000 and !Rec_Hidden( who ) )	// the small ones at the beginning aren't news
+		Rec_Tell( Rec_NameOf( who ) + " has won the biggest poker pot yet" + Rec_SideWords( Rec_SideOf( who ) ) + ": " + Rec_Commas( rc_gold ) + " gold!" );
+	endif
+	return 1;
+
+endfunction
+
+function Event_House( who, rc_housetype )
+
+	Rec_First( who, "first.house", " has built the first house" );
+	if( rc_housetype in Rec_SettingList( "CastleTypes" ) )
+		Rec_First( who, "first.castle", " has built the first castle" );
+	endif
+	return 1;
+
+endfunction

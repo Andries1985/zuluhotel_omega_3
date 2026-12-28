@@ -10,9 +10,7 @@ program spells_start()
 	ClearStuckWalls( "britannia", 7167, 4095 );
 	ClearStuckWalls( "britannia_alt", 7167, 4095 );
 	ClearStuckWalls( "ilshenar", 2303, 1599 );
-	ClearStuckWalls( "malas", 2559, 2047 );
-	ClearStuckWalls( "tokuno", 1447, 1447 );
-	ClearStuckWalls( "termur", 1279, 4095 );
+	ClearStuckWalls( "malas", 7167, 4095 );	// 2026-12-28: the big map, with Tokuno and Ter Mur on it
 
 endprogram
 

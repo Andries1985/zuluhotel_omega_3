@@ -1,0 +1,411 @@
+// bandkeeper.src -- runs the war bands that are on (2026-12-27), started by start.src. Once a second it looks at each band: fills it up,
+// calls it together, moves it along the road, and decides when a fight is over. The members (ai/bandmember) do the walking and the fighting.
+
+use uo;
+use os;
+use basic;
+use math;
+
+include ":townlife:townlife";
+include ":townlife:bands";
+
+const TLD_SEND_SECONDS := 20;		// the call before a trip that staff ordered
+const TLD_LEG_SECONDS := 6;		// from one road point to the next when nobody sees it: walking pace
+const TLD_STRAGGLER_SECONDS := 25;	// who is not at the road point by then is put there
+const TLD_CLEAR_SECONDS := 60;		// the camp must be empty for so long
+const TLD_STUCK_SECONDS := 90;		// nobody of them hurt a monster for so long: who is left is behind a wall
+const TLD_CALM_SECONDS := 30;		// after turning back they don't let monsters stop them for so long
+const TLD_HALT_SECONDS := 240;		// a fight on the road takes no longer than this
+
+var tld_places := dictionary;		// band -> the place it goes to, read once per trip
+
+program townlife_bandkeeper()
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	while( 1 )
+		Sleep( 1 );
+		var tld_ids := TLB_Ids();
+		foreach tld_id in tld_ids
+			TLD_Look( tld_id );
+		endforeach
+	endwhile
+
+endprogram
+
+function TLD_Look( tld_id )
+
+	var tld_info := TLB_State( tld_id );
+	var tld_order := TLB_TakeOrder( tld_id );
+	if( !TLB_IsOn( tld_id ) )
+		if( tld_info.phase != "off" )
+			TLD_RemoveBand( tld_id, tld_info );
+			TLB_SaveState( tld_id, TLB_NewState() );
+		endif
+		return 0;
+	endif
+	var tld_band := TLB_Load( tld_id );
+	if( !tld_band )
+		return 0;
+	endif
+
+	if( tld_order == "refresh" )
+		TLD_RemoveBand( tld_id, tld_info );
+		tld_info := TLB_NewState();
+	endif
+	if( tld_info.phase == "off" )
+		tld_info.phase := "home";
+		tld_info.next_at := TLB_NextTrip( tld_band );
+	endif
+
+	var tld_living := TLB_Living( tld_id, tld_info );
+	if( tld_order == "send" and tld_info.phase == "home" )
+		tld_info.next_at := ReadGameClock() + TLD_SEND_SECONDS;
+	elseif( tld_order == "home" )
+		if( tld_info.phase == "call" )
+			TLD_AtHome( tld_info, tld_band, tld_living, "band_recalled" );
+		elseif( tld_info.phase == "out" or tld_info.phase == "fight" )
+			TLD_TurnBack( tld_info, tld_band, tld_living, "band_recalled" );
+		endif
+	endif
+
+	case( tld_info.phase )
+		"home":
+			TLD_Home( tld_info, tld_band );
+		"call":
+			TLD_Call( tld_info, tld_band, tld_living );
+		"out":
+			TLD_Out( tld_info, tld_band, tld_living );
+		"fight":
+			TLD_Fight( tld_info, tld_band, tld_living );
+		"back":
+			TLD_Back( tld_info, tld_band, tld_living );
+	endcase
+	TLB_SaveState( tld_id, tld_info );
+	return 1;
+
+endfunction
+
+function TLD_RemoveBand( tld_id, byref tld_info )
+
+	var tld_living := TLB_Living( tld_id, tld_info );
+	foreach tld_mob in tld_living
+		TL_Remove( tld_mob );
+	endforeach
+	return tld_living.size();
+
+endfunction
+
+// The leader says a line of this block.
+function TLD_Shout( byref tld_living, tld_block, tld_place_id )
+
+	if( !tld_living.size() )
+		return 0;
+	endif
+	return SendEvent( tld_living[1], struct{ type := TLB_EV_SAY, source := tld_living[1], block := tld_block, place := TLB_PlaceName( tld_place_id ) } );
+
+endfunction
+
+
+// ---- at home --------------------------------------------------------------------------------------------------------------------
+
+function TLD_Home( byref tld_info, byref tld_band )
+
+	var tld_now := ReadGameClock();
+	if( tld_now >= tld_info.retry )
+		TLD_Fill( tld_info, tld_band );
+	endif
+	if( tld_now < tld_info.next_at - TLB_CALL )
+		return 0;
+	endif
+
+	var tld_living := TLB_Living( tld_band.id, tld_info );
+	var tld_pick := "";
+	tld_info.stayed := 0;
+	if( tld_living.size() > 2 )
+		tld_pick := TLB_PickPlace( tld_band );
+		tld_info.stayed := ( tld_pick == "" );
+	endif
+	var tld_place := TLB_LoadPlace( tld_pick );
+	if( !tld_place )
+		if( !tld_info.stayed )	// a camp without monsters is no fault, their spawn areas may be off
+			SysLog( "townlife: the " + tld_band.name + " stays at home: too few members or no such place (" + tld_pick + ")" );
+		endif
+		tld_info.next_at := TLB_NextTrip( tld_band );
+		return 0;
+	endif
+	tld_places[tld_band.id] := tld_place;
+	tld_info.place := tld_pick;
+	tld_info.phase := "call";
+	TLD_Shout( tld_living, "band_call", tld_pick );
+	return 1;
+
+endfunction
+
+// Everybody at once when the band is new and just before a trip, else one after the other.
+function TLD_Fill( byref tld_info, byref tld_band )
+
+	var tld_now := ReadGameClock();
+	var tld_all := tld_info.filling;
+	if( tld_now >= tld_info.next_at - TLB_CALL - 10 )
+		tld_all := 1;
+	endif
+	var tld_members := tld_info.members;
+	var tld_missing := 0;
+	var tld_slot;
+	for( tld_slot := 1; tld_slot <= TLB_MOST; tld_slot := tld_slot + 1 )
+		if( !TLB_Member( tld_band.id, tld_members[tld_slot] ) )
+			tld_missing := tld_missing + 1;
+			if( tld_all or ( tld_info.due and tld_now >= tld_info.due ) )
+				tld_members[tld_slot] := TLB_Spawn( tld_band, tld_info, tld_slot );
+				tld_info.members := tld_members;
+				if( !tld_members[tld_slot] )
+					tld_info.retry := tld_now + 60;		// why is in the log
+					return 0;
+				endif
+				tld_missing := tld_missing - 1;
+				tld_info.due := 0;
+			endif
+		endif
+	endfor
+	tld_info.filling := 0;
+	if( !tld_missing )
+		tld_info.due := 0;
+	elseif( !tld_info.due )
+		tld_info.due := tld_now + tld_band.respawn;
+	endif
+	return 1;
+
+endfunction
+
+function TLD_Call( byref tld_info, byref tld_band, byref tld_living )
+
+	if( ReadGameClock() < tld_info.next_at )
+		return 0;
+	endif
+	if( tld_living.size() <= 2 )
+		return TLD_AtHome( tld_info, tld_band, tld_living, "" );
+	endif
+	TLD_Shout( tld_living, "band_leave", tld_info.place );
+	tld_info.phase := "out";
+	tld_info.leg := 2;		// 1 is where they stand
+	tld_info.leg_at := ReadGameClock();
+	tld_info.halt := 0;
+	return 1;
+
+endfunction
+
+function TLD_AtHome( byref tld_info, byref tld_band, byref tld_living, tld_block )
+
+	if( tld_block != "" )
+		TLD_Shout( tld_living, tld_block, tld_info.place );
+	endif
+	tld_info.phase := "home";
+	tld_info.place := "";
+	tld_info.watched := 0;
+	tld_info.halt := 0;
+	tld_info.due := 0;
+	tld_info.next_at := TLB_NextTrip( tld_band );
+	return 1;
+
+endfunction
+
+
+// ---- on the road ----------------------------------------------------------------------------------------------------------------
+
+// tld_way 1: to the camp, -1: home. Returns 1 when the band is at the end of the road.
+function TLD_March( byref tld_info, byref tld_band, byref tld_living, tld_way )
+
+	var tld_now := ReadGameClock();
+	var tld_place := tld_places[tld_band.id];
+	var tld_road := tld_place.road;
+	if( tld_living.size() and TLD_IsJump( tld_road, tld_info.leg, tld_way, tld_living ) )
+		foreach tld_mob in tld_living
+			TLD_Put( tld_mob, tld_road[tld_info.leg], tld_band.realm );
+		endforeach
+		return TLD_NextLeg( tld_info, tld_road, tld_way );
+	endif
+	var tld_goal := tld_road[tld_info.leg];
+	var tld_watched := TLB_Watched( tld_goal.x, tld_goal.y, tld_band.realm );
+	var tld_near := 0;
+	var tld_busy := 0;
+	foreach tld_mob in tld_living
+		if( !tld_watched )
+			tld_watched := TLB_Watched( tld_mob.x, tld_mob.y, tld_band.realm );
+		endif
+		if( CoordinateDistance( tld_mob.x, tld_mob.y, tld_goal.x, tld_goal.y ) <= 6 )
+			tld_near := tld_near + 1;
+		endif
+		if( CInt( GetObjProperty( tld_mob, "#TLWBusy" ) ) > tld_now )
+			tld_busy := 1;
+		endif
+	endforeach
+	tld_info.watched := tld_watched;
+
+	if( tld_busy )
+		if( !tld_info.halt )
+			tld_info.halt := tld_now;
+		elseif( tld_now > tld_info.halt + TLD_HALT_SECONDS )
+			tld_info.calm := tld_now + TLD_CALM_SECONDS;
+			tld_info.halt := 0;
+		endif
+		tld_info.leg_at := tld_now;
+		return 0;
+	endif
+	tld_info.halt := 0;
+
+	if( tld_watched )
+		if( tld_near < tld_living.size() )
+			if( tld_now < tld_info.leg_at + TLD_STRAGGLER_SECONDS )
+				return 0;
+			endif
+			foreach tld_mob in tld_living
+				if( CoordinateDistance( tld_mob.x, tld_mob.y, tld_goal.x, tld_goal.y ) > 6 )
+					TLD_Put( tld_mob, tld_goal, tld_band.realm );
+				endif
+			endforeach
+		endif
+	else
+		if( tld_now < tld_info.leg_at + TLD_LEG_SECONDS )
+			return 0;
+		endif
+		foreach tld_mob in tld_living
+			TLD_Put( tld_mob, tld_goal, tld_band.realm );
+		endforeach
+	endif
+
+	return TLD_NextLeg( tld_info, tld_road, tld_way );
+
+endfunction
+
+// Returns 1 when there is no next one: the end of the road, or home.
+function TLD_NextLeg( byref tld_info, byref tld_road, tld_way )
+
+	if( ( tld_way > 0 and tld_info.leg >= tld_road.size() ) or ( tld_way < 0 and tld_info.leg <= 1 ) )
+		return 1;
+	endif
+	tld_info.leg := tld_info.leg + tld_way;
+	tld_info.leg_at := ReadGameClock();
+	return 0;
+
+endfunction
+
+// 2026-12-27: a teleporter or a moongate lies between this road point and the one before it (behind it on the way home). They don't work
+// for NPCs, so the keeper puts the whole band through. Not when they turned back in front of it: then they are on the right side already.
+function TLD_IsJump( byref tld_road, tld_leg, tld_way, byref tld_living )
+
+	var tld_mark := tld_leg;
+	if( tld_way < 0 )
+		tld_mark := tld_leg + 1;
+	endif
+	if( tld_mark > tld_road.size() )
+		return 0;
+	elseif( !tld_road[tld_mark].jump )
+		return 0;
+	endif
+	return ( CoordinateDistance( tld_living[1].x, tld_living[1].y, tld_road[tld_leg].x, tld_road[tld_leg].y ) > 20 );
+
+endfunction
+
+function TLD_Put( byref tld_mob, tld_goal, tld_realm )
+
+	var tld_spot := TLB_SpotNear( tld_goal.x, tld_goal.y, tld_goal.z, tld_realm );
+	return MoveObjectToLocation( tld_mob, tld_spot.x, tld_spot.y, tld_spot.z, tld_realm, MOVEOBJECT_FORCELOCATION );
+
+endfunction
+
+function TLD_Out( byref tld_info, byref tld_band, byref tld_living )
+
+	if( tld_living.size() <= 2 )
+		return TLD_TurnBack( tld_info, tld_band, tld_living, "band_lost" );
+	endif
+	var tld_there := TLD_March( tld_info, tld_band, tld_living, 1 );
+	if( !tld_there )
+		// the first foe in sight of the camp starts the fight, else they walk on to the middle of it
+		var tld_place := tld_places[tld_band.id];
+		if( CoordinateDistance( tld_living[1].x, tld_living[1].y, tld_place.x, tld_place.y ) > tld_place.reach )
+			return 0;
+		endif
+		var tld_foes := TLB_Foes( tld_place, tld_band.realm );
+		if( !tld_foes.size() )
+			return 0;
+		endif
+	endif
+	tld_info.phase := "fight";
+	tld_info.ends_at := ReadGameClock() + tld_band.fight;
+	tld_info.clear_at := 0;
+	tld_info.calm := 0;		// a long fight on the road may just have made them ignore monsters
+	TLD_Shout( tld_living, "band_fight", tld_info.place );
+	return 1;
+
+endfunction
+
+function TLD_Back( byref tld_info, byref tld_band, byref tld_living )
+
+	if( !tld_living.size() )
+		return TLD_AtHome( tld_info, tld_band, tld_living, "" );
+	endif
+	if( TLD_March( tld_info, tld_band, tld_living, 0 - 1 ) )
+		return TLD_AtHome( tld_info, tld_band, tld_living, "band_home" );
+	endif
+	return 0;
+
+endfunction
+
+// From wherever they are to the road point nearest to the leader, and home from there.
+function TLD_TurnBack( byref tld_info, byref tld_band, byref tld_living, tld_block )
+
+	if( !tld_living.size() )
+		return TLD_AtHome( tld_info, tld_band, tld_living, "" );
+	endif
+	TLD_Shout( tld_living, tld_block, tld_info.place );
+	var tld_place := tld_places[tld_band.id];
+	var tld_road := tld_place.road;
+	var tld_best := 9999;
+	var tld_no;
+	for( tld_no := 1; tld_no <= tld_road.size(); tld_no := tld_no + 1 )
+		var tld_far := CoordinateDistance( tld_living[1].x, tld_living[1].y, tld_road[tld_no].x, tld_road[tld_no].y );
+		if( tld_far < tld_best )
+			tld_best := tld_far;
+			tld_info.leg := tld_no;
+		endif
+	endfor
+	tld_info.phase := "back";
+	tld_info.leg_at := ReadGameClock();
+	tld_info.calm := ReadGameClock() + TLD_CALM_SECONDS;
+	tld_info.halt := 0;
+	return 1;
+
+endfunction
+
+
+// ---- at the camp ----------------------------------------------------------------------------------------------------------------
+
+function TLD_Fight( byref tld_info, byref tld_band, byref tld_living )
+
+	var tld_now := ReadGameClock();
+	if( tld_living.size() <= 2 )
+		return TLD_TurnBack( tld_info, tld_band, tld_living, "band_lost" );
+	endif
+	if( tld_now >= tld_info.ends_at )
+		return TLD_TurnBack( tld_info, tld_band, tld_living, "band_time" );
+	endif
+	var tld_place := tld_places[tld_band.id];
+	var tld_foes := TLB_Foes( tld_place, tld_band.realm );
+	if( tld_foes.size() )
+		tld_info.clear_at := 0;
+	elseif( !tld_info.clear_at )
+		tld_info.clear_at := tld_now + TLD_CLEAR_SECONDS;
+	elseif( tld_now >= tld_info.clear_at )
+		return TLD_TurnBack( tld_info, tld_band, tld_living, "band_won" );
+	endif
+	// 2026-12-27: they stood at the camp for the whole time when the last monster was out of their reach
+	var tld_hurt_at := tld_info.ends_at - tld_band.fight;
+	foreach tld_mob in tld_living
+		tld_hurt_at := Max( tld_hurt_at, CInt( GetObjProperty( tld_mob, "#TLWHurt" ) ) );
+	endforeach
+	if( tld_now > tld_hurt_at + TLD_STUCK_SECONDS )
+		return TLD_TurnBack( tld_info, tld_band, tld_living, "band_won" );
+	endif
+	return 0;
+
+endfunction

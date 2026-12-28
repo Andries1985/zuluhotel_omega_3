@@ -1,10 +1,11 @@
-// Synopsis: Move gold, silver, or copper coins to a container in your bank box or vault, consolidating stacks
+// Synopsis: Move platinum, gold, silver, or copper coins to a container in your bank box or vault, consolidating stacks
 use uo;
 
 include "include/canstack";
 include "include/objtype";
 include ":containers:storageAreas";
 include ":mdgumps:yesNo";
+include ":currency:platinum";
 
 const STACK_CAP := 60000;
 
@@ -17,14 +18,14 @@ program movebankcoin(who)
 		return 0;
 	endif
 
-	SendSysMessage(who, "Target a stack of gold, silver, or copper in your bank box or vault to move.");
+	SendSysMessage(who, "Target a stack of platinum, gold, silver, or copper in your bank box or vault to move.");
 	var what := Target(who);
 
 	if (!what.isa(POLCLASS_ITEM))
 		SendSysMessage(who, "You must target a stack of currency.");
 		return 0;
-	elseif (what.objtype != UOBJ_GOLD_COIN && what.objtype != UOBJ_SILVER_COIN && what.objtype != UOBJ_COPPER_COIN)
-		SendSysMessage(who, "You must target gold, silver, or copper coins.");
+	elseif (what.objtype != UOBJ_GOLD_COIN && what.objtype != UOBJ_SILVER_COIN && what.objtype != UOBJ_COPPER_COIN && what.objtype != PLATINUM_OBJTYPE)
+		SendSysMessage(who, "You must target platinum, gold, silver, or copper coins.");
 		return 0;
 	endif
 

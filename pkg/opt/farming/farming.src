@@ -7,6 +7,7 @@ include "include/client";
 include "include/objtype";
 include ":mdgumps:yesNo";
 include "include/random";
+include ":achievements:include/achcount";	// 2026-12-27: achievements
 
 Const UACTION_CHOP := 0x0D;
 
@@ -85,6 +86,11 @@ program use_plant( me , plant)
 			ValRandom:=Random(3)+1; //Fix
 			//for (i:=1;i<=ValRandom;i:=i+1) //Fix
 			CreateItemInBackpack(me,Cint(cfg[plant.objtype].product), 1); //Fix
+			if( Cint(cfg[plant.objtype].product) in array{ 0x18DE, 0x18E3, 0x18E7, 0x18EB } )	// 2026-12-27: achievements
+				ACH_Count( me, "gather.reagent" );
+			else
+				ACH_Count( me, "gather.crop" );
+			endif
 			//endfor //Fix
 			SendSysmessage(me, "You put the crops in your pack");
 			if (curamount < maxamount)

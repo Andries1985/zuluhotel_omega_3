@@ -8,6 +8,7 @@ use guilds;
 
 include "include/housesigngump";
 include "include/omegacache_utils";
+include ":house:signtooltip";
 include ":mdgumps:gumps";
 include ":mdgumps:gumps_ex";
 
@@ -311,29 +312,6 @@ function DeleteCoowner(hsign,who)
 		endif
 	endif
 	SendSysMessageCL(who, 501299, color := 66); // Co-owner removed from list.
-endfunction
-
-function GetGuildHouseName(house)
-	if(!house)
-		return "";
-	endif
-
-	var guild_house_id := GetObjProperty(house, "GuildHouse");
-	if(!guild_house_id || guild_house_id.errortext)
-		return "";
-	endif
-
-	foreach guild in ListGuilds()
-		if(CInt(guild.guildid) == CInt(guild_house_id) && CInt(guild.getprop("GuildHouse")) == CInt(house.serial))
-			var guild_name := guild.getprop("GuildName");
-			if(guild_name && !guild_name.errortext)
-				return guild_name;
-			endif
-			return "Unknown Guild";
-		endif
-	endforeach
-
-	return "";
 endfunction
 
 // Removes a character from one or both lists.

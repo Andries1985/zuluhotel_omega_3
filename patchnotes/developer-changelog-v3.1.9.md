@@ -60,8 +60,8 @@ Legend: `A` added, `M` modified, `D` deleted, `R` renamed (old -> new).
 
 | Status | File |
 |---|---|
-| M | `.claude/skills/escript-gotchas/SKILL.md` |
-| M | `.claude/subagent-briefing.md` |
+| M | EScript developer notes |
+| M | developer briefing |
 | M | `config/animxlate.cfg` |
 | M | `config/command_synopses.cfg` |
 | M | `config/corpses.cfg` |
@@ -443,7 +443,7 @@ Files involved:
 - `pythonscripts/_gen_craft_preview_art_cfg.py`
 - `pkg/systems/crafting/previewart.cfg` (regenerated)
 - `pkg/systems/crafting/include/craftmenu.inc` (comment only)
-- `.claude/skills/escript-gotchas/SKILL.md`, `.claude/subagent-briefing.md` (regen rule)
+- EScript developer notes, developer briefing (regen rule)
 
 Notable functional changes:
 - `customitemdye.src` no longer calls the shared `:mdgumps:yesNo` (about 247 users, untouched). New `DyeConfirmGump(who, item, old_color, new_color)` keeps the old look (mdgumps `Defaults` BackGround/ForeGround, 4005/4007 buttons, return values 0xA1/0xA2) at 400x300: prompt, `item.desc`, two 130x130 boxes (resize gump 9350) with arrow 5601 between, "Now: hue N" / "After: hue N" labels. Right-click close counts as No.
@@ -907,7 +907,7 @@ Expected impact:
 - Not tested in game. Checks owed (puzzle): `.testplaguepuzzle` on a Lord (gump layout, every organ, a wrong vein, a wound left to bleed, the gland, the core); the real route (paralyse under 25% health, blade, 90 seconds); letting the 2 minutes run out (it attacks again); a gland carved from a `plaguebeast` corpse.
 - Not tested in game. Checks owed (parallel sessions): craft a statue and a necklace through the crafting window, Make Max on jewelry; "Leather Gloves" from regular hides; tooltips of a jar, an empty flask and an Elven Forge; "forward one", "left one", "turn around" on a boat; a newly placed boat's hold has no key inside.
 - Open, not in this patch: containers open silently in TazUO with "Use large container gumps" on (client `containers.txt` gives the large gumps sound 0); kept as a reminder.
-- Sections 25-33 (2026-12-12): one session's work on top of the 13-24 batch, committed with it as `1a8c65c` (everything in the working tree except a 24 MB screen recording in `ainotes/`). Inventory rows added from `git diff --name-status b993d0c 1a8c65c`.
+- Sections 25-33 (2026-12-12): one session's work on top of the 13-24 batch, committed with it as `1a8c65c` (everything in the working tree except a 24 MB screen recording in the developer notes). Inventory rows added from `git diff --name-status b993d0c 1a8c65c`.
 - Full compile after the last edit (2026-12-12, `scripts\ecompile.exe -A`): 1,420 scripts, 0 errors, 4 warnings, all `townsfolk.inc:65` `HALT_THRESHOLD`. Two variable/function name collisions (`magicbind_until`, `form_start`) were renamed before it.
 - The Holy, Earth, Magery and Necro changes follow picks the user made on review pages; ZH2.5 shares the Revive stuck-casting flag, the Revive hundredths-of-HP damage, the monster Holy Bolt healing pets, the monster skill-check rule, both Magery scroll bugs and the Poison cap.
 - Not tested in game. Checks owed (sections 25-27): a crafted banner's name; Decorative Armor South 1 / 2; a sconce dropped on a wall (hint); engrave a chest and read the tooltip; craft bottles and shafts into an existing stack; craft from materials in a sub-bag; smith at Zento's map anvil (the west smithy near x 638 has no anvil at all: world data, not code); a guard against a Gold paragon above 65k HP; `.kill` / `.akill` / `.info` kill on a paragon (no credit); split a paragon slime; entice an NPC with entice 0.

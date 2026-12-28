@@ -1,0 +1,119 @@
+// thiefkeeper.src -- keeps the money boxes and treasures of the Shady Vendor's jobs in their places, and lets a buyer appear when somebody with
+// stolen goods comes near (2026-12-27). Started by start.src. Boxes, buyers and stolen goods are not saved: they are made again after a restart.
+use uo;
+use os;
+use npc;
+
+include ":quests:thiefjobs";
+
+const TJK_BUYER := ":quests:thiefbuyer";
+const TJK_NEAR := 22;		// a buyer appears when the thief is this near
+
+var tjk_boxes := dictionary;	// spot -> serial
+var tjk_buyers := dictionary;	// town -> serial
+var tjk_started := ReadGameClock();
+var tjk_checked := dictionary;	// job ids whose goods were looked at since the start
+
+program quests_thiefkeeper()
+
+	var tjk_look_at := 0;
+	while( 1 )
+		if( ReadGameClock() >= tjk_look_at )
+			TJK_PlaceBoxes();
+			tjk_look_at := ReadGameClock() + 600;
+		endif
+		var tjk_people := EnumerateOnlineCharacters();
+		foreach tjk_who in tjk_people
+			var tjk_town := GetObjProperty( tjk_who, "QJobCarry" );
+			if( tjk_town )
+				TJK_Carrier( tjk_who, CStr( tjk_town ) );
+			endif
+		endforeach
+		Sleep( 5 );
+	endwhile
+
+endprogram
+
+function TJK_PlaceBoxes()
+
+	var tjk_spots := TJ_Blocks( "Difficulty" );
+	foreach tjk_spot in tjk_spots
+		if( tjk_boxes.exists( tjk_spot ) )
+			if( SystemFindObjectBySerial( tjk_boxes[tjk_spot] ) )
+				continue;
+			endif
+		endif
+		var tjk_elem := TJ_Cfg( tjk_spot );
+		var tjk_at := TJ_At( tjk_elem ), tjk_objtype := TJ_SHOPBOX;
+		if( GetConfigString( tjk_elem, "Sort" ) == "dungeon" )
+			tjk_objtype := TJ_PEDESTAL;
+		endif
+		var tjk_box := CreateItemAtLocation( tjk_at[1], tjk_at[2], tjk_at[3], tjk_objtype, 1, GetConfigString( tjk_elem, "Realm" ) );
+		if( tjk_box )
+			SetObjProperty( tjk_box, "TJSpot", tjk_spot );
+			tjk_box.decayat := 0;
+			tjk_boxes[tjk_spot] := tjk_box.serial;
+		else
+			SysLog( "quests: no box for the thief spot " + tjk_spot + ": " + tjk_box.errortext );
+		endif
+		SleepMS( 20 );
+	endforeach
+
+endfunction
+
+// The goods of a theft from before the last restart are gone with it, wherever they were: the thief gets them back once.
+function TJK_GoodsBack( tjk_who, tjk_job )
+
+	if( !tjk_job.have or tjk_who.dead or tjk_checked.exists( tjk_job.id ) )
+		return 0;
+	endif
+	if( tjk_job.ends_at - TJ_Setting( "CarryMinutes", 30 ) * 60 <= tjk_started and !TJ_GoodsOf( tjk_who, tjk_job.id ) )
+		if( !TJ_MakeGoods( tjk_who, tjk_job ) )
+			if( CInt( GetObjProperty( tjk_who, "#TJFull" ) ) <= ReadGameClock() )
+				SetObjProperty( tjk_who, "#TJFull", ReadGameClock() + 60 );
+				SendSysMessage( tjk_who, "Make room in your pack for the stolen goods." );
+			endif
+			return 0;	// again in a few seconds
+		endif
+		QJB_Tell( tjk_who, "You still have the stolen goods. Look in your pack." );
+	endif
+	tjk_checked[tjk_job.id] := 1;
+	return 1;
+
+endfunction
+
+function TJK_Carrier( tjk_who, tjk_town )
+
+	var tjk_person := QJB_Load( tjk_who );
+	var tjk_no := TJ_JobAt( tjk_person );
+	if( !tjk_no )
+		return 0;	// the time ran out: QJB_Load has told them and taken the goods
+	endif
+	TJK_GoodsBack( tjk_who, tjk_person.jobs[tjk_no] );
+	var tjk_elem := TJ_Cfg( tjk_town );
+	if( !tjk_elem )
+		return 0;
+	endif
+	var tjk_at := TJ_At( tjk_elem );
+	if( tjk_who.realm != GetConfigString( tjk_elem, "Realm" ) or tjk_who.dead )
+		return 0;
+	endif
+	if( CoordinateDistance( tjk_who.x, tjk_who.y, tjk_at[1], tjk_at[2] ) > TJK_NEAR )
+		return 0;
+	endif
+	if( tjk_buyers.exists( tjk_town ) )
+		if( SystemFindObjectBySerial( tjk_buyers[tjk_town] ) )
+			return 0;
+		endif
+	endif
+	var tjk_npc := CreateNpcFromTemplate( TJK_BUYER, tjk_at[1], tjk_at[2], tjk_at[3], 0, tjk_who.realm );
+	if( !tjk_npc )
+		SysLog( "quests: no buyer in " + tjk_town + ": " + tjk_npc.errortext );
+		return 0;
+	endif
+	tjk_npc.saveonexit := 0;
+	SetObjProperty( tjk_npc, "TJTown", tjk_town );
+	tjk_buyers[tjk_town] := tjk_npc.serial;
+	return 1;
+
+endfunction

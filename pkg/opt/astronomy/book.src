@@ -1,0 +1,13 @@
+// book.src -- opening the book of stars (2026-12-28).
+use uo;
+use os;
+
+include ":astronomy:include/skywindow";
+
+program astronomy_book( who, unused ast_item )
+
+	Detach();
+	AST_ShowBook( who );
+	return 1;
+
+endprogram

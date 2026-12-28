@@ -1,0 +1,121 @@
+// militia.src -- the town watch during an invasion (2026-12-27). It holds its post ("#InvPost") and fights invaders, nobody else.
+// The fight is the one of scripts/ai/townguard.src. The director makes them and takes them away.
+use npc;
+use os;
+use uo;
+use cfgfile;
+
+include "include/npcdesc";
+include "include/myutil";
+include "include/client";
+include "include/eventid";
+include "include/randname";
+include "ai/combat/fight";
+include "ai/combat/defaultcombatevent";
+include "ai/main/npcinfo";
+include "include/attributes";
+include "ai/setup/modsetup";
+include "include/random";
+include "ai/combat/close_run_nodelay";
+
+const INVG_SEES := 14;
+
+var flee_point := 0;
+var me := Self();
+
+program inv_militia()
+
+	if( me.name["<random>"] )
+		INVG_Dress();
+	endif
+	EnableMainEvents();
+	SetWarMode( 0 );
+
+	while( 1 )
+		look_around();
+		var invg_ev := os::wait_for_event( 3 );
+		if( invg_ev )
+			if( invg_ev.type == SYSEVENT_ENGAGED or invg_ev.type == SYSEVENT_DAMAGED )
+				if( INVG_IsFoe( invg_ev.source ) )
+					Fight( invg_ev.source );
+				endif
+			endif
+		else
+			INVG_BackToPost();
+		endif
+	endwhile
+
+endprogram
+
+function INVG_IsFoe( invg_who )
+
+	if( !invg_who )
+		return 0;
+	endif
+	if( invg_who.dead or invg_who.hidden or !GetObjProperty( invg_who, "#Invader" ) )
+		return 0;
+	endif
+	return 1;
+
+endfunction
+
+// The nearest invader in sight. The name is the one ai/combat/defaultcombatevent.inc calls after a fight.
+function look_around()
+
+	var invg_best := 0;
+	var invg_best_far := 99;
+	var invg_seen := ListMobilesInLineOfSight( me, INVG_SEES );
+	foreach invg_who in invg_seen
+		if( INVG_IsFoe( invg_who ) )
+			if( Distance( me, invg_who ) < invg_best_far )
+				invg_best_far := Distance( me, invg_who );
+				invg_best := invg_who;
+			endif
+		endif
+	endforeach
+	if( invg_best )
+		Fight( invg_best );
+	endif
+	return 1;
+
+endfunction
+
+// A few steps at a time, so it sees who comes meanwhile.
+function INVG_BackToPost()
+
+	var invg_post := GetObjProperty( me, "#InvPost" );
+	if( !invg_post )
+		return 0;
+	endif
+	var invg_steps := 0;
+	while( invg_steps < 6 and CoordinateDistance( me.x, me.y, invg_post.x, invg_post.y ) > 4 )
+		WalkTowardLocation( invg_post.x, invg_post.y );
+		invg_steps := invg_steps + 1;
+	endwhile
+	return 1;
+
+endfunction
+
+function EnableMainEvents()
+
+	EnableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED );
+
+endfunction
+
+function DisableMainEvents()
+
+	DisableEvents( SYSEVENT_ENGAGED + SYSEVENT_DAMAGED );
+
+endfunction
+
+function INVG_Dress()
+
+	me.name := "<random>";
+	me.gender := Random( 2 );
+	me.graphic := 400 + me.gender;
+	me.name := RandomName( me );
+	me.title_suffix := " of the Town Watch";
+	EquipFromTemplate( me, "FullPlate" );
+	return 1;
+
+endfunction

@@ -37,7 +37,7 @@ SetObjProperty(what, "x", x);
 SetObjProperty(what, "y", y);
 SetObjProperty(what, "z", z);
 SetObjProperty(what, "realm", realm);
-what.color := GetRealmRuneColor( realm );
+what.color := GetRealmRuneColor( realm, x, y );
 
 SendSysMessage(who, "Rune marked at your coordinates.");
 PlaySoundEffect(who, 0x1FB);

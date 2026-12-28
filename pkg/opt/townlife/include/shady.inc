@@ -20,14 +20,17 @@ const TLS_SMOKE_FX := 0x3728;
 
 // What is known about him:
 //   active 1 or 0, serial of the NPC, first (name), gender
-//   realm, x, y, z, place   the middle of the place he is at
+//   land, realm, x, y, z, place   the middle of the place he is at; land is the block of config/shady.cfg (2026-12-28: several lands share the Malas map)
 //   move_at, map_end        when he goes to another place, and to another map
 //   stock_at                when the shop is filled up again
 function TLS_State()
 
 	var tls_info := GetGlobalProperty( TLS_PROP );
 	if( TypeOf( tls_info ) != "Struct" )
-		return struct{ active := 0, serial := 0, first := "", gender := 0, realm := "", x := 0, y := 0, z := 0, place := "", move_at := 0, map_end := 0, stock_at := 0 };
+		return struct{ active := 0, serial := 0, first := "", gender := 0, land := "", realm := "", x := 0, y := 0, z := 0, place := "", move_at := 0, map_end := 0, stock_at := 0 };
+	endif
+	if( !tls_info.exists( "land" ) )	// 2026-12-28: saved before Tokuno and Ter Mur moved: he picks a new place
+		return struct{ active := tls_info.active, serial := tls_info.serial, first := tls_info.first, gender := tls_info.gender, land := "", realm := "", x := 0, y := 0, z := 0, place := "", move_at := 0, map_end := 0, stock_at := tls_info.stock_at };
 	endif
 	return tls_info;
 
@@ -56,8 +59,8 @@ function TLS_Setting( tls_key, tls_least )
 
 endfunction
 
-// The realms in config/shady.cfg.
-function TLS_Realms()
+// The lands in config/shady.cfg.
+function TLS_Lands()
 
 	var tls_all := array{};
 	var tls_blocks := GetConfigStringKeys( ReadConfigFile( ":townlife:shady" ) );
@@ -70,9 +73,20 @@ function TLS_Realms()
 
 endfunction
 
-function TLS_RealmName( tls_realm )
+function TLS_LandName( tls_land )
 
-	return CStr( GetConfigString( TLS_Elem( tls_realm ), "Name" ) );
+	return CStr( GetConfigString( TLS_Elem( tls_land ), "Name" ) );
+
+endfunction
+
+// The realm a land is on: its Realm line, or the land's own name.
+function TLS_LandRealm( tls_land )
+
+	var tls_realm := GetConfigString( TLS_Elem( tls_land ), "Realm" );
+	if( !tls_realm )
+		return tls_land;
+	endif
+	return CStr( tls_realm );
 
 endfunction
 
@@ -124,10 +138,11 @@ function TLS_NearCity( tls_x, tls_y, tls_realm )
 
 endfunction
 
-// A place of a realm that is not tls_not: struct{ x, y, z, name }, 0 when none will do. Not in a city, and no house on it.
-function TLS_PickPlace( tls_realm, tls_not )
+// A place of a land that is not tls_not: struct{ x, y, z, name }, 0 when none will do. Not in a city, and no house on it.
+function TLS_PickPlace( tls_land, tls_not )
 
-	var tls_lines := GetConfigStringArray( TLS_Elem( tls_realm ), "Place" );
+	var tls_realm := TLS_LandRealm( tls_land );
+	var tls_lines := GetConfigStringArray( TLS_Elem( tls_land ), "Place" );
 	if( TypeOf( tls_lines ) != "Array" )
 		return 0;
 	endif
@@ -154,30 +169,31 @@ endfunction
 function TLS_NextPlace( byref tls_info, tls_new_map )
 
 	var tls_now := ReadGameClock();
-	var tls_realm := tls_info.realm;
-	if( tls_new_map or tls_realm == "" or tls_now >= tls_info.map_end )
+	var tls_land := tls_info.land;
+	if( tls_new_map or tls_land == "" or tls_now >= tls_info.map_end )
 		var tls_others := array{};
-		var tls_all := TLS_Realms();
+		var tls_all := TLS_Lands();
 		foreach tls_one in tls_all
-			if( tls_one != tls_info.realm )
+			if( tls_one != tls_info.land )
 				tls_others.append( tls_one );
 			endif
 		endforeach
 		if( !tls_others.size() )
 			return 0;
 		endif
-		tls_realm := TL_AnyOf( tls_others );
+		tls_land := TL_AnyOf( tls_others );
 	endif
 
-	var tls_place := TLS_PickPlace( tls_realm, tls_info.place );
+	var tls_place := TLS_PickPlace( tls_land, tls_info.place );
 	if( !tls_place )
-		SysLog( "townlife: no place for the Shady Vendor in " + tls_realm );
+		SysLog( "townlife: no place for the Shady Vendor in " + tls_land );
 		return 0;
 	endif
-	if( tls_realm != tls_info.realm )
+	if( tls_land != tls_info.land )
 		tls_info.map_end := tls_now + TLS_Setting( "MapHours", 1 ) * 3600;
 	endif
-	tls_info.realm := tls_realm;
+	tls_info.land := tls_land;
+	tls_info.realm := TLS_LandRealm( tls_land );
 	tls_info.x := tls_place.x;
 	tls_info.y := tls_place.y;
 	tls_info.z := tls_place.z;

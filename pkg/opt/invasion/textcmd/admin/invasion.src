@@ -1,0 +1,213 @@
+// Synopsis: Town invasions: choose town, attackers and strength and start one, stop it, or switch the weekly timer on or off
+// 2026-12-27: new. 2026-12-28: a family for each slay type, in columns of eight.
+use uo;
+use os;
+use basic;
+
+include ":mdgumps:gumps";
+include ":mdgumps:gumps_ex";
+include ":mdgumps:yesNo";
+include "include/npcdesc";
+include ":invasion:include/invstart";
+
+const INVB_REFRESH := 2;
+const INVB_START   := 3;
+const INVB_STOP    := 4;
+const INVB_GO      := 5;
+const INVB_TIMER   := 6;
+const INVB_OPEN    := 7;
+const INVB_POWER   := 10;	// + the strength
+const INVB_TOWN    := 100;	// + the number of the town
+const INVB_FAMILY  := 200;	// + the number of the family
+
+program textcmd_invasion( who, unused text )
+
+	var inv_towns := INV_TownList();
+	var inv_families := INV_FamilyList();
+	if( !inv_towns.size() or !inv_families.size() )
+		SendSysMessage( who, "towns.cfg or families.cfg of the invasion package is empty." );
+		return 0;
+	endif
+
+	var inv_town_no := 1, inv_family_no := 1, inv_power := 1, inv_note := "";
+	while( who )
+		var inv_run := INV_Running();
+		var inv_gump := GFCreateGump( 60, 40, 540, 470 );
+		GFPage( inv_gump, 0 );
+		GFResizePic( inv_gump, 0, 0, 9270, 540, 470 );
+		GFTextLine( inv_gump, 24, 18, 53, "Town invasions" );
+		if( inv_run )
+			INVW_ShowRunning( inv_gump, inv_run );
+		else
+			INVW_ShowChoice( inv_gump, inv_towns, inv_families, inv_town_no, inv_family_no, inv_power );
+		endif
+		INVW_ShowRest( inv_gump );
+		if( inv_note != "" )
+			GFTextCrop( inv_gump, 24, 434, 490, 20, 68, inv_note );
+		endif
+
+		var inv_answer := GFSendGump( who, inv_gump );
+		var inv_button := CInt( inv_answer[0] );
+		inv_note := "";
+		if( !inv_button )
+			return 0;
+		endif
+
+		if( inv_button > INVB_FAMILY )
+			if( inv_button - INVB_FAMILY <= inv_families.size() )
+				inv_family_no := inv_button - INVB_FAMILY;
+			endif
+		elseif( inv_button > INVB_TOWN )
+			if( inv_button - INVB_TOWN <= inv_towns.size() )
+				inv_town_no := inv_button - INVB_TOWN;
+			endif
+		elseif( inv_button > INVB_POWER and inv_button <= INVB_POWER + 5 )
+			inv_power := inv_button - INVB_POWER;
+		elseif( inv_button == INVB_START )
+			inv_note := INV_Begin( inv_towns[inv_town_no], inv_families[inv_family_no], inv_power, who.name );
+			if( inv_note == "" )
+				inv_note := "The lookouts have seen them. Everybody online was told.";
+			endif
+		elseif( inv_button == INVB_STOP )
+			if( YesNo( who, "Stop the invasion? Nobody is paid." ) )
+				if( INV_Running() )
+					SetGlobalProperty( INVC_HALT, 1 );
+					inv_note := "It ends within a few seconds.";
+				endif
+			endif
+		elseif( inv_button == INVB_GO )
+			var inv_place := INV_LoadTown( inv_towns[inv_town_no] );
+			if( inv_run )
+				inv_place := INV_LoadTown( inv_run.town );
+			endif
+			if( inv_place )
+				MoveObjectToLocation( who, inv_place.square.x, inv_place.square.y, inv_place.square.z, inv_place.realm, MOVEOBJECT_FORCELOCATION );
+			endif
+		elseif( inv_button == INVB_TIMER )
+			if( GetGlobalProperty( INVC_TIMER ) )
+				EraseGlobalProperty( INVC_TIMER );
+				EraseGlobalProperty( INVC_NEXT );
+			else
+				SetGlobalProperty( INVC_TIMER, 1 );
+				INV_SetNext();
+			endif
+		elseif( inv_button == INVB_OPEN )
+			EraseGlobalProperty( INVC_SHUT );
+			inv_note := "All shops are open again.";
+		endif
+	endwhile
+	return 1;
+
+endprogram
+
+function INVW_Button( byref inv_gump, inv_x, inv_y, inv_value, inv_label, inv_hue )
+
+	GFAddButton( inv_gump, inv_x, inv_y + 3, 2117, 2118, GF_CLOSE_BTN, inv_value );
+	GFTextLine( inv_gump, inv_x + 18, inv_y, inv_hue, inv_label );
+
+endfunction
+
+function INVW_ShowRunning( byref inv_gump, byref inv_run )
+
+	GFTextCrop( inv_gump, 24, 52, 430, 20, 1152, inv_run.name + " is under attack by " + inv_run.foes + ", strength " + inv_run.strength + "." );
+	var inv_line := "";
+	case( inv_run.stage )
+		"warning":	inv_line := "Everybody was warned, the scouts are on their way.";
+		"scouts":	inv_line := "The scouts are here.";
+		"wave":		inv_line := "Wave " + inv_run.wave + " of " + inv_run.waves + ".";
+		"leader":	inv_line := "The leader is here.";
+	endcase
+	GFTextLine( inv_gump, 24, 76, 1152, inv_line );
+	GFTextLine( inv_gump, 24, 100, 1152, "Invaders alive: " + inv_run.alive );
+	if( inv_run.ends )
+		GFTextLine( inv_gump, 24, 124, 1152, "The town falls in " + INVW_Time( inv_run.ends - ReadGameClock() ) + "." );
+	endif
+	INVW_Button( inv_gump, 24, 160, INVB_REFRESH, "Look again", 1152 );
+	INVW_Button( inv_gump, 150, 160, INVB_GO, "Go there", 1152 );
+	INVW_Button( inv_gump, 280, 160, INVB_STOP, "Stop it", 33 );
+
+endfunction
+
+function INVW_ShowChoice( byref inv_gump, inv_towns, inv_families, inv_town_no, inv_family_no, inv_power )
+
+	GFTextLine( inv_gump, 24, 48, 2101, "Town" );
+	var inv_y := 70;
+	foreach inv_id in inv_towns
+		if( _inv_id_iter <= 8 )
+			var inv_place := INV_LoadTown( inv_id );
+			INVW_Button( inv_gump, 24, inv_y, INVB_TOWN + _inv_id_iter, inv_place ? inv_place.name : inv_id + " (broken)", ( _inv_id_iter == inv_town_no ) ? 68 : 1152 );
+			inv_y := inv_y + 22;
+		endif
+	endforeach
+
+	GFTextLine( inv_gump, 180, 48, 2101, "Attackers" );
+	var inv_chosen := 0;
+	foreach inv_id in inv_families
+		if( _inv_id_iter <= 16 )	// two columns of eight
+			var inv_family_v := INV_LoadFamily( inv_id, inv_power );
+			var inv_place_no := _inv_id_iter - 1;
+			INVW_Button( inv_gump, 180 + 120 * CInt( inv_place_no / 8 ), 70 + 22 * ( inv_place_no % 8 ), INVB_FAMILY + _inv_id_iter, inv_family_v ? inv_family_v.kind : inv_id + " (broken)", ( _inv_id_iter == inv_family_no ) ? 68 : 1152 );
+			if( _inv_id_iter == inv_family_no )
+				inv_chosen := inv_family_v;
+			endif
+		endif
+	endforeach
+	if( inv_chosen )
+		var inv_boss_elem := NpcDescElem( inv_chosen.boss );
+		var inv_boss_name := inv_boss_elem ? inv_boss_elem.Name : inv_chosen.boss;
+		var inv_cut := Find( inv_boss_name, "<random>", 1 );	// "<random> the Orc Captain" gets its own name when it comes
+		if( inv_cut )
+			inv_boss_name := Trim( SubStr( inv_boss_name, inv_cut + 8, Len( inv_boss_name ) ) );
+		endif
+		GFTextCrop( inv_gump, 24, 250, 490, 20, 1152, "Here come " + inv_chosen.name + ", led by " + inv_boss_name + "." );
+	endif
+
+	GFTextLine( inv_gump, 430, 48, 2101, "Strength" );
+	var inv_i;
+	for( inv_i := 1; inv_i <= 5; inv_i := inv_i + 1 )
+		INVW_Button( inv_gump, 430, 48 + 22 * inv_i, INVB_POWER + inv_i, CStr( inv_i ), ( inv_i == inv_power ) ? 68 : 1152 );
+	endfor
+
+	INVW_Button( inv_gump, 24, 282, INVB_START, "Start the invasion", 33 );
+	INVW_Button( inv_gump, 220, 282, INVB_GO, "Go to the town", 1152 );
+
+endfunction
+
+function INVW_ShowRest( byref inv_gump )
+
+	if( GetGlobalProperty( INVC_TIMER ) )
+		INVW_Button( inv_gump, 24, 326, INVB_TIMER, "Switch the weekly timer off", 1152 );
+		GFTextCrop( inv_gump, 24, 348, 490, 20, 1152, "The next one in " + INVW_Time( CInt( GetGlobalProperty( INVC_NEXT ) ) - ReadGameClock() ) + ", when at least " + INV_Setting( "TimerPlayers", 5 ) + " players are online." );
+	else
+		INVW_Button( inv_gump, 24, 326, INVB_TIMER, "Switch the weekly timer on", 1152 );
+		GFTextLine( inv_gump, 24, 348, 1152, "The timer is off: only staff start invasions." );
+	endif
+
+	var inv_closed := "";
+	var inv_shut := GetGlobalProperty( INVC_SHUT );
+	if( TypeOf( inv_shut ) == "Dictionary" )
+		foreach inv_one in inv_shut
+			if( inv_one.ends > ReadGameClock() )
+				inv_closed := inv_closed + inv_one.name + " (" + INVW_Time( inv_one.ends - ReadGameClock() ) + ") ";
+			endif
+		endforeach
+	endif
+	if( inv_closed != "" )
+		GFTextCrop( inv_gump, 24, 378, 490, 20, 1152, "Shops closed: " + inv_closed );
+		INVW_Button( inv_gump, 24, 400, INVB_OPEN, "Open them again", 1152 );
+	endif
+
+endfunction
+
+function INVW_Time( inv_seconds )
+
+	if( inv_seconds < 0 )
+		inv_seconds := 0;
+	endif
+	var inv_minutes := CInt( inv_seconds / 60 );
+	if( inv_minutes < 60 )
+		return ( inv_minutes + 1 ) + " min";
+	endif
+	return CInt( inv_minutes / 60 ) + " h " + ( inv_minutes % 60 ) + " min";
+
+endfunction

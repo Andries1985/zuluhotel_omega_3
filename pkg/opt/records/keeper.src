@@ -1,0 +1,64 @@
+// keeper.src -- keeps the record book up to date (2026-12-26): karma and fame of everybody online every half minute; class levels, skills
+// and gold every five minutes, then the "right now" lists and the public file. The times are in config/settings.cfg.
+use uo;
+use os;
+
+include ":records:include/recstore";
+include ":records:include/recgather";
+include ":records:include/recpublic";
+
+program records_keeper()
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	set_script_option( SCRIPTOPT_CAN_ACCESS_OFFLINE_MOBILES, 1 );
+	Sleep( 5 );
+
+	var rc_walked := 0, rc_written := "", rc_next_check := 0;
+	while( 1 )
+		if( !Rec_Meta( "Paused" ) )
+			if( !Rec_Meta( "Filled" ) )
+				// a new book: everything that exists already goes in quietly, without a date
+				Print( "[Records] A new record book: reading every character once." );
+				if( !Rec_Meta( "OldFirsts" ) )	// once ever: after the beta they are beta legends, not the first of the launch
+					Rec_OldFirsts();
+					Rec_SetMeta( "OldFirsts", 1 );
+				endif
+				Rec_WalkEverybody( 0 );
+				if( !Rec_Meta( "Paused" ) )	// staff may have closed it again meanwhile
+					Rec_SetMeta( "Filled", 1 );
+				endif
+				rc_walked := 1;
+				rc_next_check := 0;
+			elseif( !rc_walked )
+				Rec_WalkEverybody( 1 );
+				rc_walked := 1;
+			endif
+
+			foreach rc_who in ( EnumerateOnlineCharacters() )
+				if( rc_who )
+					Rec_CheckKarmaFame( rc_who );
+				endif
+				SleepMS( 5 );
+			endforeach
+
+			if( Rec_Now() >= rc_next_check )
+				foreach rc_who in ( EnumerateOnlineCharacters() )
+					if( rc_who )
+						if( Rec_IsOpen() )
+							Rec_CheckPerson( rc_who );
+						endif
+					endif
+					SleepMS( 50 );
+				endforeach
+				Rec_BuildBoards();
+				Rec_WriteFile( rc_written );
+				rc_next_check := Rec_Now() + Rec_Setting( "CheckSeconds", 300 );
+			endif
+		elseif( Rec_Now() >= rc_next_check )
+			Rec_WriteFile( rc_written );	// closed: the beta legends still show
+			rc_next_check := Rec_Now() + Rec_Setting( "CheckSeconds", 300 );
+		endif
+		Sleep( Rec_Setting( "KarmaSeconds", 30 ) );
+	endwhile
+
+endprogram

@@ -563,7 +563,7 @@ program textcmd_info( character , whom )
   var acc := who.acct;
   var release := 0;
   if( acc )   // 2026-09-26: NPCs have no account; this used to call a method on an error value
-    release := acc.getprop("Release");
+    release := CInt(acc.getprop("Release"));	// 2026-12-27: CInt, an account that was never jailed may not have it
   endif
 
   tempitem := who.title_race;
@@ -1031,10 +1031,14 @@ program textcmd_info( character , whom )
     return;
   endif
 
-  LogCommand(character, GetProcess(GetPid()).name, who.name+"/"+who.serial, "Ban Account");
+  // 2026-12-27: the highest level on the account counts, as in the admin panel; AP_DoBan also leaves an account note
+  if( AP_AccountLevel(who.acct) >= character.cmdlevel and character.cmdlevel < 5 )
+    SendSysMessage(character, "That account belongs to staff of your own level or higher.");
+    return;
+  endif
+
   sendsysmessage(who, "Your account has been banned by " + character.name + ".");
-  var acc := who.acct;
-  acc.ban();
+  AP_DoBan(character, who);
 
   return;
   endif

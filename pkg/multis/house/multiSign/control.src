@@ -16,6 +16,7 @@ include ":guilds:items/guildstone/companions";
 include ":houseExtras:settings";
 include ":house:househeight";
 include ":house:recount";	// 2026-12-24
+include ":house:signtooltip";	// 2026-12-27
 
 program SignListener(sign)
 	var house := GetObjProperty(sign, "houseserial");
@@ -92,6 +93,7 @@ program SignListener(sign)
 				SetName(sign, tname);
 			endif
 		endif
+		HouseTip_Refresh(sign); // 2026-12-27
 		cleareventque();
 	endwhile
 endprogram

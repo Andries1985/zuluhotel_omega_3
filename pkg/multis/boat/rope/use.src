@@ -3,8 +3,15 @@ use os;
 use math;
 
 include ":keys:key";
+include ":boat:include/boatSight";
 
 program Userope( mobile, rope )
+
+	// 2026-12-27: the double-click hook hands both over as one array (:boat:include/boatClick)
+	if( TypeOf( mobile ) == "Array" )
+		rope := mobile[2];
+		mobile := mobile[1];
+	endif
 
 	Detach();
 	var LockId := GetObjProperty(rope, "LockID");
@@ -15,32 +22,28 @@ program Userope( mobile, rope )
 		endif
 	endif
 
-	var ldist, rdist := 0;
+	var ldist;
 	var shiptype := GetObjProperty( rope, "ShipType" );
 
 	if (shiptype == "0x16058") //Orc Ship
 		ldist := 7;
-		rdist := 5;
 	elseif (shiptype == "0x16059") //Gargoyle Ship
 		ldist := 8;
-		rdist := 6;
 	elseif (shiptype == "0x1605A") //Tokuno Ship
 		ldist := 5;
-		rdist := 4;
 	elseif (shiptype == "0x1605B") //Row Boat
 		ldist := 3;
-		rdist := 3;
 	elseif (shiptype == "0x1605C") //Britannia Ship
 		ldist := 9;
-		rdist := 6;
 	else
 		ldist := 2;
-		rdist := 2;
 	endif
 
 	if( mobile.multi != rope.multi )
-		var dist := Distance( mobile, rope );
-		if( dist <= rdist )
+		// 2026-12-27: boards from as far as the rope can be clicked, 3 to 6 tiles before. Never through a wall.
+		if( BoatWayBlocked( mobile.x, mobile.y, mobile.z, rope.x, rope.y, rope.z, rope.realm ) )
+			SendSysMessage( mobile, "There is a wall in the way." );
+		else
 			MoveObjectToLocation( mobile, rope.x, rope.y, rope.z+1, rope.realm, MOVEOBJECT_FORCELOCATION );
 		endif
 	else
@@ -149,8 +152,9 @@ endfunction
 // that case.
 function FindDisembarkSpot( rope, dist )
 
+	// 2026-12-27: no upper limit, it was rope.z + 10 and left out shores with a cliff
 	var minz := rope.z - 25;
-	var maxz := rope.z + 10;
+	var maxz := 127;
 	var raw := GetStandingCoordinates( rope.x, rope.y, dist, minz, maxz, rope.realm );
 	if( raw.errortext )
 		return 0;
@@ -165,8 +169,17 @@ function FindDisembarkSpot( rope, dist )
 	var dx, dy, d;
 	var best := 0;
 	var best_dist := 0;
+	var last_x := -1;
+	var last_y := -1;
 
 	foreach c in ( raw )
+		// Only the lowest place to stand on each tile, or a roof could be picked.
+		if( c.x == last_x && c.y == last_y )
+			continue;
+		endif
+		last_x := c.x;
+		last_y := c.y;
+
 		dx := c.x - rope.x;
 		dy := c.y - rope.y;
 
@@ -223,8 +236,10 @@ function FindDisembarkSpot( rope, dist )
 			d := Abs(dy);
 		endif
 		if( !best || d < best_dist )
-			best := c;
-			best_dist := d;
+			if( !BoatWayBlocked( rope.x, rope.y, rope.z, c.x, c.y, c.z, rope.realm ) )
+				best := c;
+				best_dist := d;
+			endif
 		endif
 
 		SleepMS(1);

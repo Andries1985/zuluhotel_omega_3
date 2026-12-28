@@ -1,0 +1,18 @@
+// makesky.src -- runs at every start of the server (2026-12-28): lights the lamps of the observatory, then makes the constellations
+// that are still missing. That is all of them the first time, and usually none after that.
+use os;
+
+include ":astronomy:include/astro";
+include ":astronomy:include/observatory";
+
+program astronomy_makesky()
+
+	Sleep( 5 );
+	AST_RelightLamps();
+	var ast_made := AST_MakeSky();
+	if( ast_made )
+		Print( "astronomy: " + ast_made + " constellations made." );
+	endif
+	return 1;
+
+endprogram

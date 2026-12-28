@@ -226,6 +226,11 @@ program chrdeath(corpse,ghost)
 		return;
 	endif
 
+	// 2026-12-27: item insurance; does nothing while it is switched off (.insurance)
+	Run_Script_To_Completion( ":insurance:death", array{ ghost, corpse, killer_serial } );
+
+	Start_Script( ":records:event", array{ "death", ghost.serial } );	// 2026-12-26: .records; the arena deaths returned above
+
 	AwardFame( ghost, FAME_LOST_ON_DEATH );
 	if( !GetObjProperty( corpse, PROPID_MOBILE_GUARD_KILLED ) )
 		AdviseAttackers(ghost);

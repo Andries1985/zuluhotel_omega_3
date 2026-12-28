@@ -1,0 +1,19 @@
+// jobboard.src -- double-click on a town job board (2026-12-27). RequiresAttention is off, so a reader can still fight, drink and cast.
+use uo;
+use os;
+
+include ":quests:jobboardgump";
+
+program quests_jobboard( who, board )
+
+	if( GetObjProperty( who, "#QJobReading" ) and GetProcess( CInt( GetObjProperty( who, "#QJobReading" ) ) ) )
+		CloseGump( who, CInt( GetObjProperty( who, "#QJobReading" ) ) );	// one board window at a time
+	endif
+	SetObjProperty( who, "#QJobReading", GetPid() );
+	QJB_ShowBoard( who, board );
+	if( CInt( GetObjProperty( who, "#QJobReading" ) ) == GetPid() )
+		EraseObjProperty( who, "#QJobReading" );
+	endif
+	return 1;
+
+endprogram

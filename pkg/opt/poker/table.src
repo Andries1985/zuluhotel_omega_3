@@ -1,0 +1,1046 @@
+// table.src -- the game at one poker table (2026-12-28). Started by Poker_StartGame with array{ number of the table }; it ends by itself
+// when nobody sits there any more. It never waits for a window: everybody has a seat.src of their own that shows what this script
+// sends and answers with events. This script alone knows the deck and the cards; a seat only gets the cards its player may see.
+//
+// Events:  join { who, seat, amount }   watch { who }   show { who }   chips { serial, amount }   click { serial, seq, what, amount }
+//          stand { serial }   sitout { serial }   unwatch { serial }   close
+use uo;
+use os;
+use basic;
+use util;
+use math;
+
+include ":poker:include/engine";
+include ":poker:include/pokermoney";
+include ":poker:include/pokertable";
+include ":poker:include/pokerwindow";
+include ":achievements:include/achcount";
+
+const TBL_SFX_CARD := 0x55;
+const TBL_SFX_CHIP := 0x37;
+const TBL_SFX_TURN := 0x5B5;
+
+var tb_spot := 0;		// the table: its place and its things (pokertable.inc)
+var tb_kind := 0;		// its blinds and limits
+var tb := 0;			// the game (engine.inc)
+var tb_main := 0;
+var tb_pile := 0;
+var tb_dealer := 0;
+var tb_watchers := array{};	// struct{ serial, pid }
+var tb_phase := "wait";		// wait, bet, run, show
+var tb_until := 0;		// the clock of this phase
+var tb_warned := 0;
+var tb_seq := 0;		// the number of the view that is out; a click on an older one doesn't count
+var tb_lines := array{};	// what the middle of the window says
+var tb_log := array{};
+var tb_empty_since := 0;
+var tb_looked := 0;
+var tb_closing := 0;
+
+program poker_table( parms )
+
+	Detach();
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	tb_spot := Poker_TableByNo( parms[1] );
+	if( !tb_spot )
+		return 0;
+	endif
+	tb_main := Poker_MainPiece( tb_spot );
+	tb_kind := Poker_Kind( tb_spot.kind );
+	if( !tb_main or !tb_kind )
+		return 0;
+	endif
+	tb_pile := Poker_ThingWith( tb_spot, "PokerPot" );
+	tb_dealer := Poker_ThingWith( tb_spot, "PokerDealer" );
+	tb := Poker_NewTable( tb_kind.small, tb_kind.big, Poker_Setting( "HousePercent", 5 ) );
+	tb.hand_no := CInt( GetObjProperty( tb_main, "PokerHandNo" ) );
+	tb.button := RandomInt( PK_SEATS ) + 1;
+
+	// chips that a game before this one left behind
+	var pk_old := Poker_Holders( tb_spot.no );
+	foreach pk_serial in pk_old
+		Poker_PayOut( pk_serial, tb_spot.no );
+	endforeach
+
+	tb_empty_since := ReadGameClock();
+	Table_Wait();
+	while( tb_main and !tb_closing )
+		var pk_ev := wait_for_event( 1 );
+		if( pk_ev )
+			Table_Hears( pk_ev );
+		endif
+		if( ReadGameClock() != tb_looked )
+			tb_looked := ReadGameClock();
+			Table_LookAround();
+		endif
+		Table_Clock();
+		if( Table_Sitting() )
+			tb_empty_since := ReadGameClock();
+		elseif( ReadGameClock() - tb_empty_since > 20 )
+			break;
+		endif
+	endwhile
+	Table_Shut( tb_closing );
+	return 1;
+
+endprogram
+
+// ---------------------------------------------------------------------------------------------------- people
+
+// How many seats are taken by somebody who still has chips here.
+function Table_Sitting()
+
+	var pk_count := 0, pk_i;
+	for( pk_i := 1; pk_i <= PK_SEATS; pk_i := pk_i + 1 )
+		if( tb.seats[pk_i].serial and !tb.seats[pk_i].settled )
+			pk_count := pk_count + 1;
+		endif
+	endfor
+	return pk_count;
+
+endfunction
+
+function Table_SeatOf( pk_serial )
+
+	var pk_i;
+	for( pk_i := 1; pk_i <= PK_SEATS; pk_i := pk_i + 1 )
+		if( pk_serial and tb.seats[pk_i].serial == pk_serial and !tb.seats[pk_i].settled )
+			return pk_i;
+		endif
+	endfor
+	return 0;
+
+endfunction
+
+// The player on a seat while they are online, else 0.
+function Table_Who( pk_no )
+
+	if( !tb.seats[pk_no].serial )
+		return 0;
+	endif
+	var who := SystemFindObjectBySerial( tb.seats[pk_no].serial );
+	if( !who )
+		return 0;
+	endif
+	return who;
+
+endfunction
+
+function Table_Tell( pk_no, pk_words, pk_colour := PK_HUE_GOOD )
+
+	var who := Table_Who( pk_no );
+	if( who )
+		SendSysMessage( who, pk_words, 3, pk_colour );
+	endif
+
+endfunction
+
+// Online, alive and near the table? A character stays in the world for a while after the connection is lost, hence "connected".
+function Table_IsHere( who, pk_range )
+
+	if( !who )
+		return 0;
+	elseif( who.dead or !who.connected )
+		return 0;
+	endif
+	return Poker_FarFrom( tb_spot, who ) <= pk_range;
+
+endfunction
+
+function Table_Hears( pk_ev )
+
+	var pk_no := 0;
+	if( pk_ev.serial )
+		pk_no := Table_SeatOf( pk_ev.serial );
+	endif
+	case( pk_ev.type )
+		"join":		Table_Join( pk_ev.who, CInt( pk_ev.seat ), CInt( pk_ev.amount ) );
+		"watch":	Table_Watch( pk_ev.who );
+		"unwatch":	Table_Unwatch( pk_ev.serial );
+		"close":	tb_closing := 1;
+		"show":
+			if( pk_ev.who )
+				pk_no := Table_SeatOf( pk_ev.who.serial );
+				if( pk_no )
+					Table_SendTo( pk_no );
+				else	// they lost the seat while they were away
+					EraseObjProperty( pk_ev.who, "#PokerSeat" );
+					Start_Script( ":poker:use", array{ pk_ev.who, tb_main } );
+				endif
+			endif
+		"click":
+			if( pk_no )
+				Table_Click( pk_no, pk_ev );
+			endif
+		"stand":
+			if( pk_no )
+				Table_StandUp( pk_no );
+			endif
+		"sitout":
+			if( pk_no )
+				Table_SitOut( pk_no );
+			endif
+		"chips":
+			if( pk_no )
+				Table_MoreChips( pk_no, CInt( pk_ev.amount ) );
+			endif
+	endcase
+	return 1;
+
+endfunction
+
+function Table_Refuse( who, pk_words )
+
+	SendSysMessage( who, pk_words, 3, PK_HUE_BAD );
+	return 0;
+
+endfunction
+
+function Table_Join( who, pk_seat_no, pk_amount )
+
+	if( !who )
+		return 0;
+	elseif( !Table_IsHere( who, Poker_Setting( "PlayRange", 8 ) ) )
+		return Table_Refuse( who, "Come to the table first." );
+	elseif( Table_SeatOf( who.serial ) )
+		Table_SendTo( Table_SeatOf( who.serial ) );
+		return 0;
+	elseif( Poker_Held( who.serial ) )
+		return Table_Refuse( who, "You still have chips at another table." );
+	endif
+	var pk_i, pk_free := 0;
+	for( pk_i := 1; pk_i <= PK_SEATS; pk_i := pk_i + 1 )
+		if( tb.seats[pk_i].serial )
+			if( tb.seats[pk_i].acct == Table_Person( who ) and !tb.seats[pk_i].settled )
+				return Table_Refuse( who, "Another character of yours sits at this table." );
+			endif
+		elseif( !pk_free or pk_i == pk_seat_no )
+			pk_free := pk_i;
+		endif
+	endfor
+	if( !pk_free )
+		return Table_Refuse( who, "Every seat is taken." );
+	elseif( pk_seat_no and pk_free != pk_seat_no )
+		SendSysMessage( who, "That chair is taken, so you get another one." );
+	endif
+	if( pk_amount < tb_kind.least or pk_amount > tb_kind.most )
+		return Table_Refuse( who, "Bring " + Poker_Commas( tb_kind.least ) + " to " + Poker_Commas( tb_kind.most ) + " gold to this table." );
+	elseif( !Poker_Buy( who, pk_amount, 0, tb_spot.no ) )
+		return Table_Refuse( who, "You don't have " + Poker_Commas( pk_amount ) + " gold with you." );
+	endif
+
+	Table_Unwatch( who.serial, 1 );
+	var pk_seat := Poker_FreeSeat();
+	pk_seat.serial := who.serial;
+	pk_seat.name := who.name;
+	pk_seat.acct := Table_Person( who );
+	pk_seat.chips := pk_amount;
+	pk_seat.joined := ReadGameClock();
+	tb.seats[pk_free] := pk_seat;
+	SetObjProperty( who, "#PokerSeat", GetPid() );
+	Table_PutOnChair( who, pk_free );
+	PlaySoundEffect( tb_main, TBL_SFX_CHIP );
+	Table_DealerSays( who.name + " sits down with " + Poker_Commas( pk_amount ) + "." );
+	Table_CountIn();
+	Table_SendAll();
+	return 1;
+
+endfunction
+
+// Who is behind this character: nobody plays against themselves, not from a second account either.
+function Table_Person( who )
+
+	var pk_account := who.acct;
+	if( pk_account )
+		var pk_discord := pk_account.GetProp( "DiscordIDNorm" );
+		if( TypeOf( pk_discord ) == "String" )
+			if( pk_discord != "" )
+				return pk_discord;
+			endif
+		endif
+	endif
+	return CStr( who.acctname );
+
+endfunction
+
+function Table_PutOnChair( who, pk_no )
+
+	var pk_chair := Poker_ThingWith( tb_spot, "PokerSeat", pk_no );
+	if( !pk_chair )
+		return 0;
+	endif
+	MoveObjectToLocation( who, pk_chair.x, pk_chair.y, pk_chair.z, pk_chair.realm, MOVEOBJECT_FORCELOCATION );
+	var pk_lines := GetConfigStringArray( Poker_RoomElem( "Chairs" ), "Chair" );
+	foreach pk_line in pk_lines
+		var pk_bits := Poker_Numbers( pk_line );
+		if( pk_bits[1] == pk_no )
+			who.setfacing( pk_bits[5], 1 );
+		endif
+	endforeach
+	return 1;
+
+endfunction
+
+// Leaving for good: at once between two hands, else the cards go away and the chips are paid when the hand is over.
+function Table_StandUp( pk_no )
+
+	if( tb.seats[pk_no].leaving )
+		return 0;
+	endif
+	tb.seats[pk_no].leaving := 1;
+	tb.seats[pk_no].wish := 0;
+	if( tb_phase == "bet" or tb_phase == "run" )
+		if( tb.seats[pk_no].cards.size() )
+			var pk_go_on := Poker_GiveUp( tb, pk_no );
+			Table_LogLine( tb.seats[pk_no].name + " leaves the table" );
+			Table_Tell( pk_no, "You get your chips when this hand is over." );
+			if( pk_go_on )
+				Table_Follow( Poker_Next( tb ) );
+			else
+				Table_SendAll( 1 );
+			endif
+			return 1;
+		endif
+	endif
+	Table_Settle( pk_no );
+	if( tb_phase == "wait" )
+		tb.seats[pk_no] := Poker_FreeSeat();
+		Table_CountIn();
+	endif
+	Table_SendAll( 1 );
+	return 1;
+
+endfunction
+
+// Pays somebody out and takes their window away. The seat keeps its name until the next hand, so the others still see the cards.
+function Table_Settle( pk_no )
+
+	var pk_serial := tb.seats[pk_no].serial, pk_name := tb.seats[pk_no].name;
+	tb.seats[pk_no].settled := 1;
+	Table_CloseWindow( pk_serial, tb.seats[pk_no].pid );
+	tb.seats[pk_no].pid := 0;
+	var pk_result := Poker_PayOut( pk_serial, tb_spot.no );
+	tb.seats[pk_no].chips := 0;
+	Table_DealerSays( pk_name + " leaves the table" + ( pk_result.paid ? ( " with " + Poker_Commas( pk_result.paid ) ) : "" ) + "." );
+	return 1;
+
+endfunction
+
+function Table_CloseWindow( pk_serial, pk_pid )
+
+	if( !pk_pid )
+		return 0;
+	endif
+	var pk_proc := GetProcess( pk_pid );
+	if( pk_proc and !pk_proc.errortext )
+		pk_proc.SendEvent( struct{ type := "quit" } );
+	endif
+	var who := SystemFindObjectBySerial( pk_serial );
+	if( who )
+		CloseGump( who, pk_pid, 0 );
+		if( CInt( GetObjProperty( who, "#PokerSeat" ) ) == GetPid() )
+			EraseObjProperty( who, "#PokerSeat" );
+		endif
+	endif
+	return 1;
+
+endfunction
+
+function Table_SitOut( pk_no )
+
+	if( tb.seats[pk_no].leaving )
+		return 0;
+	endif
+	if( tb.seats[pk_no].outside )
+		tb.seats[pk_no].outside := 0;
+		tb.seats[pk_no].out_since := 0;
+		tb.seats[pk_no].missed := 0;
+	else
+		Table_SetOutside( pk_no );
+	endif
+	Table_CountIn();
+	Table_SendTo( pk_no );
+	Table_SendAll( 1, pk_no );
+	return 1;
+
+endfunction
+
+function Table_SetOutside( pk_no )
+
+	tb.seats[pk_no].outside := 1;
+	tb.seats[pk_no].out_since := ReadGameClock();
+	Table_Tell( pk_no, "You sit out from the next hand on. After " + CInt( Poker_Setting( "SitOutSeconds", 300 ) / 60 ) + " minutes you leave the table." );
+
+endfunction
+
+// More gold: at once between two hands, else when this one is over.
+function Table_MoreChips( pk_no, pk_amount )
+
+	var who := Table_Who( pk_no );
+	if( !who or tb.seats[pk_no].leaving )
+		return 0;
+	endif
+	if( tb.seats[pk_no].cards.size() and tb_phase != "wait" )
+		tb.seats[pk_no].wish := pk_amount;
+		return SendSysMessage( who, "You bring it when this hand is over." );
+	endif
+	Table_TakeChips( pk_no, pk_amount );
+	Table_CountIn();
+	Table_SendTo( pk_no );
+	Table_SendAll( 1, pk_no );
+	return 1;
+
+endfunction
+
+function Table_TakeChips( pk_no, pk_amount )
+
+	var who := Table_Who( pk_no );
+	if( !who or pk_amount <= 0 )
+		return 0;
+	endif
+	var pk_held := Poker_Held( who.serial );
+	if( pk_held )
+		if( pk_held.table != tb_spot.no )
+			return Table_Refuse( who, "You have chips at another table." );
+		endif
+	endif
+	var pk_room := tb_kind.most - tb.seats[pk_no].chips;
+	if( pk_room <= 0 )
+		return Table_Refuse( who, "You have " + Poker_Commas( tb_kind.most ) + " or more in front of you; that is the limit for bringing gold." );
+	elseif( pk_amount > pk_room )
+		pk_amount := pk_room;
+	endif
+	if( tb.seats[pk_no].chips + pk_amount < tb_kind.least )
+		return Table_Refuse( who, "With it you need at least " + Poker_Commas( tb_kind.least ) + " in front of you." );
+	elseif( !Table_IsHere( who, Poker_Setting( "PlayRange", 8 ) ) )
+		return Table_Refuse( who, "Come to the table first." );
+	elseif( !Poker_Buy( who, pk_amount, tb.seats[pk_no].chips, tb_spot.no ) )
+		return Table_Refuse( who, "You don't have " + Poker_Commas( pk_amount ) + " gold with you." );
+	endif
+	tb.seats[pk_no].chips := tb.seats[pk_no].chips + pk_amount;
+	tb.seats[pk_no].out_since := ReadGameClock();
+	PlaySoundEffect( tb_main, TBL_SFX_CHIP );
+	SendSysMessage( who, "You bring " + Poker_Commas( pk_amount ) + " more.", 3, PK_HUE_GOOD );
+	return 1;
+
+endfunction
+
+// Once a second: who went away, who came back, who has been gone for too long.
+function Table_LookAround()
+
+	var pk_i, pk_changed := 0, pk_now := ReadGameClock();
+	var pk_range := Poker_Setting( "PlayRange", 8 ), pk_gone := Poker_Setting( "GoneSeconds", 60 ), pk_out := Poker_Setting( "SitOutSeconds", 300 );
+	for( pk_i := 1; pk_i <= PK_SEATS; pk_i := pk_i + 1 )
+		if( !tb.seats[pk_i].serial or tb.seats[pk_i].settled )
+			continue;
+		endif
+		var who := Table_Who( pk_i );
+		if( Table_IsHere( who, pk_range ) )
+			if( tb.seats[pk_i].gone_since )
+				tb.seats[pk_i].gone_since := 0;
+				pk_changed := 1;
+				Table_Tell( pk_i, "You are back at the table." );
+			endif
+			if( !Table_SeatScript( pk_i ) )
+				Table_SendTo( pk_i );
+			endif
+		elseif( !tb.seats[pk_i].gone_since )
+			tb.seats[pk_i].gone_since := pk_now;
+			pk_changed := 1;
+			Table_Tell( pk_i, "You are away from the table. Come back within " + pk_gone + " seconds, or you give up your seat.", PK_HUE_BAD );
+		endif
+		if( tb.seats[pk_i].leaving )
+			continue;
+		elseif( tb.seats[pk_i].gone_since and pk_now - tb.seats[pk_i].gone_since >= pk_gone )
+			Table_StandUp( pk_i );
+			pk_changed := 0;
+		elseif( tb.seats[pk_i].out_since and pk_now - tb.seats[pk_i].out_since >= pk_out and ( tb.seats[pk_i].outside or !tb.seats[pk_i].chips ) )
+			Table_StandUp( pk_i );
+			pk_changed := 0;
+		endif
+	endfor
+	Table_CheckWatchers();
+	if( pk_changed )
+		Table_CountIn();
+		Table_SendAll( 1 );
+	endif
+
+endfunction
+
+// ---------------------------------------------------------------------------------------------------- watchers
+
+function Table_Watch( who )
+
+	if( !who )
+		return 0;
+	elseif( Table_SeatOf( who.serial ) )
+		return Table_SendTo( Table_SeatOf( who.serial ) );
+	elseif( !Table_IsHere( who, Poker_Setting( "WatchRange", 12 ) ) )
+		return Table_Refuse( who, "Come closer to watch." );
+	endif
+	var pk_watchers := tb_watchers;
+	foreach pk_watcher in pk_watchers
+		if( pk_watcher.serial == who.serial )
+			return Table_SendWatcher( pk_watcher );
+		endif
+	endforeach
+	if( tb_watchers.size() >= Poker_Setting( "Watchers", 6 ) )
+		return Table_Refuse( who, "There are enough people watching this table." );
+	endif
+	var pk_proc := Start_Script( ":poker:seat", array{ who, GetPid(), 0, tb_spot.no } );
+	if( !pk_proc )
+		return 0;
+	endif
+	var pk_new := struct{ serial := who.serial, pid := pk_proc.pid };
+	tb_watchers.append( pk_new );
+	tb_empty_since := ReadGameClock();
+	Table_SendWatcher( pk_new );
+	return 1;
+
+endfunction
+
+function Table_Unwatch( pk_serial, pk_close := 0 )
+
+	var pk_i;
+	for( pk_i := tb_watchers.size(); pk_i >= 1; pk_i := pk_i - 1 )
+		if( tb_watchers[pk_i].serial == pk_serial )
+			if( pk_close )
+				Table_CloseWindow( pk_serial, tb_watchers[pk_i].pid );
+			endif
+			tb_watchers.erase( pk_i );
+		endif
+	endfor
+
+endfunction
+
+function Table_CheckWatchers()
+
+	var pk_i, pk_range := Poker_Setting( "WatchRange", 12 );
+	for( pk_i := tb_watchers.size(); pk_i >= 1; pk_i := pk_i - 1 )
+		var who := SystemFindObjectBySerial( tb_watchers[pk_i].serial );
+		if( !who )
+			tb_watchers.erase( pk_i );
+		elseif( Poker_FarFrom( tb_spot, who ) > pk_range )
+			SendSysMessage( who, "You are too far away to keep watching." );
+			Table_Unwatch( who.serial, 1 );
+		endif
+	endfor
+
+endfunction
+
+// ---------------------------------------------------------------------------------------------------- the course of the game
+
+// Nothing goes on until two people are ready.
+function Table_Wait()
+
+	tb_phase := "wait";
+	tb_until := 0;
+	Table_CountIn();
+
+endfunction
+
+// Between two hands: starts, or stops, the countdown to the next one.
+function Table_CountIn()
+
+	if( tb_phase != "wait" )
+		return 0;
+	endif
+	if( Poker_ReadyCount( tb ) >= 2 )
+		if( !tb_until )
+			tb_until := ReadGameClock() + Poker_Setting( "StartSeconds", 5 );
+		endif
+		tb_lines := array{ "The next hand is about to begin." };
+	else
+		tb_until := 0;
+		tb_lines := array{ "Waiting for players. Two are enough." };
+	endif
+	return 1;
+
+endfunction
+
+function Table_Clock()
+
+	var pk_now := ReadGameClock();
+	case( tb_phase )
+		"wait":
+			if( tb_until and pk_now >= tb_until )
+				Table_NewHand();
+			endif
+		"run":
+			if( pk_now >= tb_until )
+				Table_Follow( Poker_Next( tb ) );
+			endif
+		"show":
+			if( pk_now >= tb_until )
+				Table_ClearSeats();
+				tb_phase := "wait";
+				tb_until := 0;
+				Table_CountIn();
+				if( tb_until )
+					Table_NewHand();
+				else
+					Poker_ClearHand( tb );
+					Table_ShowPile();
+					Table_SendAll();
+				endif
+			endif
+		"bet":
+			var pk_no := tb.turn;
+			if( tb.seats[pk_no].gone_since or tb.seats[pk_no].leaving )
+				Table_AnswerFor( pk_no );
+			elseif( tb.seats[pk_no].outside and tb.seats[pk_no].missed >= Poker_Setting( "Misses", 2 ) )
+				Table_AnswerFor( pk_no );
+			elseif( pk_now >= tb_until )
+				tb.seats[pk_no].missed := tb.seats[pk_no].missed + 1;
+				if( tb.seats[pk_no].missed >= Poker_Setting( "Misses", 2 ) and !tb.seats[pk_no].outside )
+					Table_SetOutside( pk_no );
+				endif
+				Table_AnswerFor( pk_no );
+			elseif( !tb_warned and pk_now >= tb_until - Poker_Setting( "WarnSeconds", 10 ) )
+				tb_warned := 1;
+				Table_Tell( pk_no, "You have " + ( tb_until - pk_now ) + " seconds left.", PK_HUE_BAD );
+				if( Table_Who( pk_no ) )
+					PlaySoundEffectPrivate( Table_Who( pk_no ), TBL_SFX_TURN, Table_Who( pk_no ) );
+				endif
+			endif
+	endcase
+
+endfunction
+
+// Checks when it is free, else folds.
+function Table_AnswerFor( pk_no )
+
+	var pk_can := Poker_Choices( tb, pk_no );
+	Table_Do( pk_no, pk_can.cost ? "fold" : "check", 0 );
+
+endfunction
+
+// Those who left or have nothing go away; gold that was announced comes now.
+function Table_ClearSeats()
+
+	var pk_i;
+	for( pk_i := 1; pk_i <= PK_SEATS; pk_i := pk_i + 1 )
+		if( tb.seats[pk_i].settled )
+			tb.seats[pk_i] := Poker_FreeSeat();
+		elseif( tb.seats[pk_i].serial and tb.seats[pk_i].wish )
+			Table_TakeChips( pk_i, tb.seats[pk_i].wish );
+			tb.seats[pk_i].wish := 0;
+		endif
+	endfor
+
+endfunction
+
+function Table_NewHand()
+
+	Table_ClearSeats();
+	var pk_next := Poker_StartHand( tb );
+	if( !pk_next )
+		Table_Wait();
+		return 0;
+	endif
+	SetObjProperty( tb_main, "PokerHandNo", tb.hand_no );
+	tb_log := array{};
+	var pk_i;
+	for( pk_i := 1; pk_i <= PK_SEATS; pk_i := pk_i + 1 )
+		if( tb.seats[pk_i].cards.size() )
+			Table_LogLine( "seat " + pk_i + " " + tb.seats[pk_i].name + " (" + tb.seats[pk_i].serial + ") has " + ( tb.seats[pk_i].chips + tb.seats[pk_i].paid )
+				+ ", cards " + Poker_CardsText( tb.seats[pk_i].cards ) );
+		endif
+	endfor
+	Table_LogLine( "dealer: seat " + tb.button + ", blinds: seats " + tb.blinds.small + " and " + tb.blinds.big );
+	PlaySoundEffect( tb_main, TBL_SFX_CARD );
+	tb_lines := array{ "The cards are dealt." };
+	Table_Follow( pk_next );
+	return 1;
+
+endfunction
+
+function Table_LogLine( pk_words )
+
+	tb_log.append( pk_words );
+
+endfunction
+
+// After every move: what Poker_Next said.
+function Table_Follow( pk_next )
+
+	if( pk_next == PK_NEXT_TURN )
+		tb_phase := "bet";
+		tb_until := ReadGameClock() + Poker_Setting( "TurnSeconds", 20 );
+		tb_warned := 0;
+	elseif( pk_next == PK_NEXT_RUN )
+		tb_phase := "run";
+		tb_until := ReadGameClock() + Poker_Setting( "RunSeconds", 2 );
+		tb_lines := array{ "Nobody can bet any more. The rest of the cards are dealt." };
+	else
+		Table_HandOver();
+	endif
+	Table_ShowPile();
+	Table_SendAll();
+	return 1;
+
+endfunction
+
+// The hand is decided. The new chips are written down at once; the cards stay on the table for a while.
+function Table_HandOver()
+
+	var pk_i, pk_results := tb.results;
+	tb_phase := "show";
+	tb_until := ReadGameClock() + Poker_Setting( tb.shown ? "ShowSeconds" : "FoldSeconds", tb.shown ? 20 : 5 );
+	Table_LogLine( "table: " + ( tb.board.size() ? Poker_CardsText( tb.board ) : "no cards" ) );
+
+	// every chip that was there before must still be there
+	if( Poker_HandChips( tb ) + tb.raked != tb.started_with )
+		SysLog( "poker: table " + tb_spot.no + ", hand " + tb.hand_no + ": " + tb.started_with + " chips before it, " + Poker_HandChips( tb ) + " and " + tb.raked
+			+ " for the house after it. The table is closed and everybody gets what they had before the hand." );
+		tb_closing := 1;
+		return 0;
+	endif
+
+	tb_lines := array{};
+	foreach pk_result in pk_results
+		var pk_words := Table_ResultText( pk_result, _pk_result_iter, pk_results.size() );
+		Table_LogLine( pk_words + " (pot " + pk_result.amount + ")" );
+		if( _pk_result_iter <= 4 )
+			tb_lines.append( pk_words );
+		endif
+	endforeach
+	Table_DealerSays( tb_lines[1] );
+	PlaySoundEffect( tb_main, TBL_SFX_CHIP );
+
+	for( pk_i := 1; pk_i <= PK_SEATS; pk_i := pk_i + 1 )
+		if( tb.seats[pk_i].cards.size() and !tb.seats[pk_i].settled )
+			Poker_Hold( tb.seats[pk_i].serial, tb.seats[pk_i].chips, tb_spot.no, tb.seats[pk_i].name );
+			if( !tb.seats[pk_i].chips )
+				tb.seats[pk_i].out_since := ReadGameClock();
+				Table_Tell( pk_i, "You have no chips left. Bring more gold, or stand up.", PK_HUE_BAD );
+			endif
+		endif
+	endfor
+	for( pk_i := 1; pk_i <= PK_SEATS; pk_i := pk_i + 1 )
+		if( tb.seats[pk_i].leaving and !tb.seats[pk_i].settled )
+			Table_Settle( pk_i );
+		endif
+	endfor
+	Table_LogLine( "house: " + tb.raked );
+	Poker_LogHand( tb_spot.no, tb.hand_no, tb_log );
+	Table_CountWins( pk_results );
+	return 1;
+
+endfunction
+
+// "Kira wins 1,140 gold with a flush, king high."
+function Table_ResultText( pk_result, pk_number, pk_count )
+
+	var pk_names := pk_result.names, pk_text := "";
+	foreach pk_name in pk_names
+		if( _pk_name_iter > 1 )
+			pk_text := pk_text + ( _pk_name_iter == pk_names.size() ? " and " : ", " );
+		endif
+		pk_text := pk_text + pk_name;
+	endforeach
+	pk_text := pk_text + ( pk_names.size() > 1 ? " share " : " wins " ) + Poker_Commas( pk_result.net ) + " gold";
+	if( pk_count > 1 )
+		pk_text := pk_text + ( pk_number == 1 ? " in the main pot" : " in a side pot" );
+	endif
+	if( pk_result.hand != "" )
+		pk_text := pk_text + " with " + Table_WithArticle( pk_result.hand );
+	else
+		pk_text := pk_text + ". Everybody else folded";
+	endif
+	return pk_text + ".";
+
+endfunction
+
+function Table_WithArticle( pk_hand )
+
+	var pk_first := SplitWords( pk_hand )[1];
+	if( pk_first in array{ "royal", "straight", "straight,", "full", "flush,", "pair" } )
+		return "a " + pk_hand;
+	elseif( pk_first in array{ "three", "four", "two" } and !Find( pk_hand, " high", 1 ) )
+		return pk_hand;
+	endif
+	return ( pk_first in array{ "ace", "eight" } ? "an " : "a " ) + pk_hand;
+
+endfunction
+
+// The achievement, and the biggest pot for the record book.
+function Table_CountWins( pk_results )
+
+	var pk_i;
+	for( pk_i := 1; pk_i <= PK_SEATS; pk_i := pk_i + 1 )
+		if( tb.seats[pk_i].won and Table_Who( pk_i ) )
+			ACH_Count( Table_Who( pk_i ), "poker.won" );
+		endif
+	endfor
+	foreach pk_result in pk_results
+		if( pk_result.winners.size() == 1 )
+			Start_Script( ":records:event", array{ "pot", tb.seats[pk_result.winners[1]].serial, pk_result.amount } );
+		endif
+	endforeach
+
+endfunction
+
+// ---------------------------------------------------------------------------------------------------- moves
+
+function Table_Click( pk_no, pk_ev )
+
+	if( tb_phase != "bet" or tb.turn != pk_no or pk_ev.seq != tb_seq )
+		Table_SendTo( pk_no );
+		return 0;
+	endif
+	tb.seats[pk_no].missed := 0;
+	return Table_Do( pk_no, pk_ev.what, pk_ev.amount );
+
+endfunction
+
+function Table_Do( pk_no, pk_what, pk_amount )
+
+	if( pk_what == "stay" )
+		pk_what := "call";
+	endif
+	var pk_refused := Poker_Act( tb, pk_no, pk_what, pk_amount );
+	if( pk_refused != "" )
+		Table_Tell( pk_no, pk_refused, PK_HUE_BAD );
+		Table_SendTo( pk_no );
+		return 0;
+	endif
+	var pk_words := tb.seats[pk_no].name + ": " + Lower( tb.seats[pk_no].last );
+	Table_LogLine( pk_words );
+	tb_lines := array{ pk_words + "." };
+	PlaySoundEffect( tb_main, pk_what in array{ "fold", "check" } ? TBL_SFX_CARD : TBL_SFX_CHIP );
+	Table_Follow( Poker_Next( tb ) );
+	return 1;
+
+endfunction
+
+function Table_DealerSays( pk_words )
+
+	if( tb_dealer )
+		PrintTextAbove( tb_dealer, pk_words );
+	endif
+
+endfunction
+
+// The chips on the table top.
+function Table_ShowPile()
+
+	if( !tb_pile )
+		return 0;
+	endif
+	var pk_picture := Poker_PileFor( Poker_PotSize( tb ), tb.big );
+	if( tb_phase == "show" or tb_phase == "wait" )
+		pk_picture := 0;
+	endif
+	if( pk_picture )
+		if( tb_pile.graphic != pk_picture )
+			tb_pile.graphic := pk_picture;
+		endif
+		if( tb_pile.invisible )
+			tb_pile.invisible := 0;
+		endif
+	elseif( !tb_pile.invisible )
+		tb_pile.invisible := 1;
+	endif
+	return 1;
+
+endfunction
+
+// ---------------------------------------------------------------------------------------------------- the windows
+
+// The seat script of a player, started when there is none. 0 when they are offline.
+function Table_SeatScript( pk_no )
+
+	if( tb.seats[pk_no].pid )
+		var pk_proc := GetProcess( tb.seats[pk_no].pid );
+		if( pk_proc and !pk_proc.errortext )
+			return pk_proc;
+		endif
+		tb.seats[pk_no].pid := 0;
+	endif
+	return 0;
+
+endfunction
+
+// Everybody gets a new view. pk_not_turn: not the one who is thinking, so that nobody loses a window they are typing in.
+function Table_SendAll( pk_not_turn := 0, pk_except := 0 )
+
+	if( tb_closing )
+		return 0;
+	endif
+	if( !pk_not_turn )
+		tb_seq := tb_seq + 1;
+	endif
+	SetObjProperty( tb_main, "#PokerTaken", Table_Sitting() );
+	var pk_i;
+	for( pk_i := 1; pk_i <= PK_SEATS; pk_i := pk_i + 1 )
+		if( tb.seats[pk_i].serial and !tb.seats[pk_i].settled and pk_i != pk_except )
+			if( !pk_not_turn or tb_phase != "bet" or tb.turn != pk_i )
+				Table_SendTo( pk_i );
+			endif
+		endif
+	endfor
+	var pk_watchers := tb_watchers;
+	foreach pk_watcher in pk_watchers
+		Table_SendWatcher( pk_watcher );
+	endforeach
+	return 1;
+
+endfunction
+
+function Table_SendTo( pk_no )
+
+	var who := Table_Who( pk_no );
+	if( !who or tb.seats[pk_no].gone_since )
+		return 0;
+	endif
+	var pk_proc := Table_SeatScript( pk_no );
+	if( !pk_proc )
+		pk_proc := Start_Script( ":poker:seat", array{ who, GetPid(), pk_no, tb_spot.no } );
+		if( !pk_proc )
+			return 0;
+		endif
+		tb.seats[pk_no].pid := pk_proc.pid;
+	endif
+	pk_proc.SendEvent( Table_ViewFor( pk_no ) );
+	CloseGump( who, pk_proc.pid, 0 );
+	return 1;
+
+endfunction
+
+function Table_SendWatcher( pk_watcher )
+
+	var who := SystemFindObjectBySerial( pk_watcher.serial );
+	var pk_proc := GetProcess( pk_watcher.pid );
+	if( !who or !pk_proc or pk_proc.errortext )
+		return 0;
+	endif
+	pk_proc.SendEvent( Table_ViewFor( 0 ) );
+	CloseGump( who, pk_proc.pid, 0 );
+	return 1;
+
+endfunction
+
+// What the player on this seat may know; 0 = a watcher. This is the only place where cards leave this script.
+function Table_ViewFor( pk_me )
+
+	var pk_seats := array{}, pk_i;
+	for( pk_i := 1; pk_i <= PK_SEATS; pk_i := pk_i + 1 )
+		var pk_seat := tb.seats[pk_i], pk_cards := array{}, pk_best := array{};
+		if( pk_seat.cards.size() and !pk_seat.folded )
+			if( pk_i == pk_me or pk_seat.shown )
+				pk_cards := pk_seat.cards;
+				pk_best := pk_seat.best;
+			else
+				pk_cards := array{ 0, 0 };
+			endif
+		endif
+		var pk_mark := "";
+		if( tb_phase != "wait" )
+			if( pk_i == tb.button )
+				pk_mark := "D";
+			elseif( pk_i == tb.blinds.small )
+				pk_mark := "S";
+			elseif( pk_i == tb.blinds.big )
+				pk_mark := "B";
+			endif
+		endif
+		pk_seats.append( struct{ name := pk_seat.name, chips := pk_seat.chips, cards := pk_cards, best := pk_best, won := pk_seat.won, last := Table_SeatText( pk_i ), mark := pk_mark } );
+	endfor
+
+	var pk_view := struct{ type := "view", seq := tb_seq, me := pk_me, phase := tb_phase, turn := ( tb_phase == "bet" ? tb.turn : 0 ), seats := pk_seats,
+		title := tb_kind.name + ", blinds " + Poker_Commas( tb.small ) + " / " + Poker_Commas( tb.big ) + ( tb.hand_no ? ( ", hand " + Poker_Commas( tb.hand_no ) ) : "" ),
+		board := tb.board, best := tb.best, pot := ( tb_phase == "wait" ? 0 : Poker_PotSize( tb ) ), bet := tb.bet, lines := tb_lines, side := "",
+		my_cards := array{}, my_best := array{}, my_won := 0, my_text := "", my_turn_text := "", can := 0, outside := 0, inside := 0 };
+	if( tb_phase == "show" and tb.shown )
+		pk_view.side := "The next hand begins in " + Poker_Setting( "ShowSeconds", 20 ) + " seconds.";
+	elseif( tb_phase == "bet" )
+		pk_view.side := tb.seats[tb.turn].name + ( tb.turn == pk_me ? ", it is your turn." : " is thinking." );
+	endif
+	if( !pk_me )
+		return pk_view;
+	endif
+
+	var pk_mine := tb.seats[pk_me];
+	pk_view.my_cards := pk_mine.cards;
+	pk_view.my_best := pk_mine.best;
+	pk_view.my_won := pk_mine.won;
+	pk_view.outside := pk_mine.outside;
+	pk_view.inside := ( tb_phase in array{ "bet", "run" } and Poker_IsIn( tb, pk_me ) );
+	if( pk_mine.cards.size() )
+		var pk_known := pk_mine.cards, pk_board := tb.board;
+		foreach pk_card in pk_board
+			pk_known.append( pk_card );
+		endforeach
+		pk_view.my_text := ( pk_mine.folded ? "Folded. You had: " : "You have: " ) + Poker_HandName( Poker_Judge( pk_known ) );
+	elseif( !pk_mine.chips )
+		pk_view.my_text := "You have no chips.";
+	elseif( pk_mine.outside )
+		pk_view.my_text := "You are sitting out.";
+	elseif( tb_phase != "wait" )
+		pk_view.my_text := "You play from the next hand on.";
+	endif
+	if( pk_view.turn == pk_me )
+		pk_view.can := Poker_Choices( tb, pk_me );
+		pk_view.my_turn_text := "Your turn: " + Max( 0, tb_until - ReadGameClock() ) + " seconds.";
+	endif
+	return pk_view;
+
+endfunction
+
+// The words on a seat: what the player did last, or why they don't play.
+function Table_SeatText( pk_no )
+
+	var pk_seat := tb.seats[pk_no];
+	if( !pk_seat.serial )
+		return "";
+	elseif( pk_seat.settled )
+		return pk_seat.shown ? Poker_HandName( pk_seat.judged ) : "Left";
+	elseif( pk_seat.shown )
+		return Poker_HandName( pk_seat.judged );
+	elseif( pk_seat.gone_since )
+		return "Away";
+	elseif( pk_seat.last != "" )
+		return pk_seat.last;
+	elseif( !pk_seat.chips and !pk_seat.cards.size() )
+		return "No chips";
+	elseif( pk_seat.outside )
+		return "Sitting out";
+	elseif( tb_phase == "bet" and tb.turn == pk_no )
+		return "Thinking";
+	endif
+	return "";
+
+endfunction
+
+// ---------------------------------------------------------------------------------------------------- the end
+
+// Everybody gets their chips. In the middle of a hand that is what they had before it: it doesn't count.
+function Table_Shut( pk_told )
+
+	var pk_i;
+	for( pk_i := 1; pk_i <= PK_SEATS; pk_i := pk_i + 1 )
+		if( tb.seats[pk_i].serial and !tb.seats[pk_i].settled )
+			if( pk_told )
+				Table_Tell( pk_i, "The table is closed." + ( tb_phase in array{ "bet", "run" } ? " This hand doesn't count." : "" ) );
+			endif
+			Table_CloseWindow( tb.seats[pk_i].serial, tb.seats[pk_i].pid );
+			Poker_PayOut( tb.seats[pk_i].serial, tb_spot.no );
+			tb.seats[pk_i].settled := 1;
+		endif
+	endfor
+	var pk_watchers := tb_watchers;
+	foreach pk_watcher in pk_watchers
+		Table_CloseWindow( pk_watcher.serial, pk_watcher.pid );
+	endforeach
+	if( tb_pile )
+		tb_pile.invisible := 1;
+	endif
+	if( tb_main )
+		if( CInt( GetObjProperty( tb_main, PK_PID_PROP ) ) == GetPid() )
+			EraseObjProperty( tb_main, PK_PID_PROP );
+		endif
+	endif
+	return 1;
+
+endfunction

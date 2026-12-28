@@ -34,8 +34,8 @@ Legend: `A` added, `M` modified, `D` deleted, `R` renamed (old -> new).
 
 | Status | File |
 |---|---|
-| M | `.claude/skills/escript-gotchas/SKILL.md` |
-| M | `.claude/subagent-briefing.md` |
+| M | EScript developer notes |
+| M | developer briefing |
 | M | `.gitignore` |
 | M | `config/animxlate.cfg` |
 | M | `config/command_synopses.cfg` |
@@ -438,14 +438,14 @@ Expected impact:
 Files involved:
 - `pythonscripts/_gen_craft_preview_art_cfg.py` (new)
 - `pkg/systems/crafting/previewart.cfg` (new, generated)
-- `.claude/skills/escript-gotchas/SKILL.md`, `.claude/subagent-briefing.md`
+- EScript developer notes, developer briefing
 
 Notable functional changes:
 - A TilePic draws the whole art bitmap from its top-left corner, and crafted art has empty padding (mostly at the bottom), so centring needs each graphic's visible-pixel box. The server can't read art, so the generator builds `PreviewArt 0x<graphic> { X Y W H }` blocks.
 - Reads the client's `artLegacyMUL.uop` (default `D:\Zuluhotel2\Zuluhotel Omega\`, overridable as the first argument), not the server's `mul/` copy, which is older. UOP index parsed directly; entries found by the lookup3 `hashlittle2` of `build/artlegacymul/%08d.tga` (0x4000 + graphic); zlib entries handled. Bounds come from the RLE row runs.
 - Graphics come from the recipe blocks (blocks with a `Category`) of the 8 cfgs in `RECIPE_CFGS`, resolved the same way as `CraftMenu_GetPreviewArt` (ResultObjtype, then the itemdesc `Graphic` from every `itemdesc.cfg`, then the objtype itself).
 - Run once on 2026-12-09: 1,015 entries, no graphic without art. Output is CRLF.
-- Gotchas skill (new craftable checklist) and subagent briefing: re-run the generator after adding a recipe; never hand-edit `previewart.cfg`.
+- EScript developer notes (new craftable checklist) and developer briefing: re-run the generator after adding a recipe; never hand-edit `previewart.cfg`.
 
 Expected impact:
 - No player-visible effect on its own; it centres the preview. A recipe added without a re-run still shows its picture, at the fixed top-left spot.

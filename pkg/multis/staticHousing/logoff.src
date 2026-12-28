@@ -28,7 +28,7 @@ program onlogoff(who)
 
     var time_logged_in, real_life_time, time_online, dmy, month, timestring;
 	var acct := FindAccount(who.acctname);
-	acct.setprop("LastLogin", readGameclock());
+	// 2026-12-27: no longer writes LastLogin; the game clock went over the real date, so the admin panel showed a wrong last login
 	// 2026-12-23: onlinetimer is counted in scripts/misc/logoff.src only. This read "logontime" (the property is
 	// #logontime) and added the whole game clock at every logout.
 	EraseObjProperty(who,"LoggedIn");

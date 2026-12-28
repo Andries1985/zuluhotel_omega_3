@@ -1,0 +1,39 @@
+// arrow.src -- 2026-12-27: takes the quest arrow of the vendor search away again when the player gets there, or after
+// ten minutes. "#VS_arrow" on the player says which arrow is theirs now: board.src takes it off with that. Params: { player, x, y, realm, arrow id }.
+use uo;
+use os;
+
+const VSA_CHECKS  := 300;		// times 2 seconds
+const VSA_CLOSE   := 4;			// tiles
+
+program vendorsearch_arrow( vsa_params )
+
+	var vsa_who := vsa_params[1];
+	var vsa_x := vsa_params[2];
+	var vsa_y := vsa_params[3];
+	var vsa_realm := vsa_params[4];
+	var vsa_id := vsa_params[5];
+	SetObjProperty( vsa_who, "#VS_arrow", array{ vsa_id, GetPid() } );
+	var vsa_i;
+	for( vsa_i := 1; vsa_i <= VSA_CHECKS; vsa_i := vsa_i + 1 )
+		Sleep( 2 );
+		if( !vsa_who )
+			return;
+		endif
+		var vsa_now := GetObjProperty( vsa_who, "#VS_arrow" );
+		if( TypeOf( vsa_now ) != "Array" )
+			return;		// switched off at the board
+		elseif( vsa_now[2] != GetPid() )
+			return;		// a newer arrow has taken its place
+		endif
+		if( vsa_who.realm != vsa_realm )
+			break;
+		endif
+		if( CoordinateDistance( vsa_who.x, vsa_who.y, vsa_x, vsa_y ) <= VSA_CLOSE )
+			break;
+		endif
+	endfor
+	SendQuestArrow( vsa_who, -1, -1, vsa_id );
+	EraseObjProperty( vsa_who, "#VS_arrow" );
+
+endprogram

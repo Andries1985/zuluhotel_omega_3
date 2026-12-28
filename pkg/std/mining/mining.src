@@ -33,6 +33,7 @@ include "include/random";
 include "include/autoloop";
 
 include "include/attributes";
+include ":achievements:include/achcount";	// 2026-12-27: achievements
 const UACTION_PICK	:= 0x0B;
 const DEFAULT_POINTS	:= 100;
 const POINTS_MULTIPLIER	:= 15;
@@ -185,6 +186,7 @@ function GetStuff( character , oreamount , tool )
 			return;
 		endif
 		SendSysMessage( character , "You put " + oreamount + " iron ore in your backpack." );
+		ACH_Count( character, "gather.ore", oreamount );	// 2026-12-27: achievements
 	endif
    
 endfunction
@@ -265,6 +267,7 @@ function MakeColoredOre( character , oreamount , tool )
 			return;
 		endif
 		SendSysMessage( character , "You put " + oreamount + " " + cfg[the_ore].Desc + " in your backpack." );
+		ACH_Count( character, "gather.ore", oreamount );	// 2026-12-27: achievements
 	else
 		SendSysMessage( character, "You fail to find any coloured ore." );
 	endif
@@ -311,6 +314,7 @@ function DigForClay( character , use_on , info )
 			return;
 		endif
 		SendSysmessage( character , "You put " + theamount + " blocks of clay in your backpack." );
+		ACH_Count( character, "gather.clay", theamount );	// 2026-12-27: achievements
 			
 	else
 		SendSysmessage( character , "You fail to find any clay." );
@@ -361,6 +365,7 @@ function DigForSand( character , use_on , info )
 			return;
 		endif
 		SendSysmessage( character , "You put " + theamount + " units of sand in your backpack." );
+		ACH_Count( character, "gather.sand", theamount );	// 2026-12-27: achievements
 
 	else
 		SendSysmessage( character , "You fail to find any sand." );

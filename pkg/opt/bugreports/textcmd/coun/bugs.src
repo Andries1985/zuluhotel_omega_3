@@ -1,0 +1,12 @@
+// Synopsis: The players' bug reports: read them, go there, mark them done
+// 2026-12-27: new, pkg/opt/bugreports.
+use uo;
+use os;
+
+include ":bugreports:include/bugwindow";
+
+program textcmd_bugs( who )
+
+	BRW_StaffWindow( who );
+
+endprogram

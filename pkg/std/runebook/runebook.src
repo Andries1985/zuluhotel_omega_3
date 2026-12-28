@@ -91,6 +91,7 @@ program open_runebook( who, runebook )
 		maxcharges := 5;
 	endif
 
+	OldMarksToNew( runebook );	// 2026-12-28: runes of the old Tokuno and Ter Mur maps (include/lands)
 	var runes_def := GetObjProperty( runebook, "RuneDefs" );
 	if( !runes_def )
 		runes_def := array;

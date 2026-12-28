@@ -50,6 +50,9 @@ function ParagonCorpseDeath( pd_corpse, pd_chest_ok )
 			return 1;
 		endif
 		ParagonCountKill( pd_info, pd_killer );
+		if( CInt( pd_info.layer ) == PARAGON_LAYER_MAX )	// 2026-12-26: .records, the first Gold Paragon
+			Start_Script( ":records:event", array{ "paragon", pd_killer.serial, CStr( pd_info.npcname ) } );
+		endif
 	endif
 
 	if( pd_info.announce )

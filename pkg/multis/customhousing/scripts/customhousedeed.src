@@ -198,7 +198,7 @@ program usehousedeed (character, deed)
 			SetObjProperty (item, "account", character.acctname );
 		endif
 	endforeach
-
+	Start_Script (":records:event", array{ "house", character.serial, housetype }); // 2026-12-26: .records, the first house
 
 endprogram
 

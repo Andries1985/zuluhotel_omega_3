@@ -1,0 +1,12 @@
+// logon.src -- a bug report of this character was finished while they were away (2026-12-27).
+use uo;
+use os;
+
+include ":bugreports:include/bugstore";
+
+program BR_Logon( who )
+
+	BR_SayWaiting( who );
+	return 1;
+
+endprogram

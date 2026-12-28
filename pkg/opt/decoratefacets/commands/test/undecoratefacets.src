@@ -108,14 +108,17 @@ function UnecorateFacetsGump ( who, check_all := 0 )
 		GFHTMLArea ( facet_gump, 10, 10, 260, 26, "UNDECORATE WHICH FACETS?:", 1, 0 ); // Title
 
 		// Generated the size of the "Paper" background and a list of present facets
-		foreach relm in Realms()
-			relm := relm;
-			foreach facet_name in facet_list
-				if ( _relm_iter == facet_name  )
-					paper_modifier += 1;
-					present_facets.Append ( facet_clilocs[CInt(_facet_name_iter)] );
-				endif
-			endforeach
+		// 2026-12-28: Tokuno and Ter Mur stand on the Malas map now; they keep their own files and their own row here
+		var realm_list := Realms();
+		foreach facet_name in facet_list
+			var on_realm := facet_name;
+			if ( facet_name == "tokuno" or facet_name == "termur" )
+				on_realm := "malas";
+			endif
+			if ( realm_list.exists( on_realm ) )
+				paper_modifier += 1;
+				present_facets.Append ( facet_clilocs[CInt(_facet_name_iter)] );
+			endif
 		endforeach
 
 		GFResizePic ( facet_gump, 10, 40, 3000, 260, CInt ( 34 * paper_modifier ) );

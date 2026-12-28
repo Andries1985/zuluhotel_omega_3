@@ -1,8 +1,15 @@
 use uo;
 
 include ":keys:key";
+include ":boat:include/boatSight";
 
 program UsePlank( mobile, plank )
+
+	// 2026-12-27: the double-click hook hands both over as one array (:boat:include/boatClick)
+	if( TypeOf( mobile ) == "Array" )
+		plank := mobile[2];
+		mobile := mobile[1];
+	endif
 
 	Detach();
 	var LockId := GetObjProperty(plank, "LockID");
@@ -13,11 +20,17 @@ program UsePlank( mobile, plank )
 		endif
 	endif
 
+	// 2026-12-27: planks can be used from 20 tiles like on the live shard, but never through a wall
+	if( mobile.multi != plank.multi )
+		if( BoatWayBlocked( mobile.x, mobile.y, mobile.z, plank.x, plank.y, plank.z, plank.realm ) )
+			SendSysMessage( mobile, "There is a wall in the way." );
+			return;
+		endif
+	endif
+
 	if( plank.Extended() )
 		if( mobile.multi != plank.multi )
-			if( Distance( mobile, plank ) <= 3 )
-				MoveObjectToLocation( mobile, plank.x, plank.y, plank.z+1, plank.realm, MOVEOBJECT_FORCELOCATION );
-			endif
+			BoardOverPlank( mobile, plank );
 		else
 			plank.Retract();
 		endif
@@ -27,3 +40,13 @@ program UsePlank( mobile, plank )
 
 	return 1;
 endprogram
+
+// 2026-12-27: puts the mobile on deck, halfway to the middle of the ship. It was the plank itself, whose walk-on
+// script sends people the way they face, back to shore too.
+function BoardOverPlank( mobile, plank )
+
+	var deck_x := CInt( ( plank.x + plank.multi.x ) / 2 );
+	var deck_y := CInt( ( plank.y + plank.multi.y ) / 2 );
+
+	return MoveObjectToLocation( mobile, deck_x, deck_y, plank.multi.z+3, plank.realm, MOVEOBJECT_FORCELOCATION );
+endfunction
