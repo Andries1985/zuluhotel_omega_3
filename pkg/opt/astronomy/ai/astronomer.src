@@ -1,0 +1,73 @@
+// astronomer.src -- the astronomer of the public observatory (2026-12-28). They stay on their spot. Talk to them or double-click
+// them (the double-click packet hook) for the window in :astronomy:talk, or drop a star chart on them.
+use uo;
+use os;
+use npc;
+
+include "include/constants/syseventids";
+include ":astronomy:include/astro";
+
+const ASTRONOMER_HEARS := 4;
+const ASTRONOMER_ROBE  := 22;	// the layer of the robe
+
+var me := Self();
+if( !GetEquipmentByLayer( me, ASTRONOMER_ROBE ) )	// new here: the server does not put the outfit of a template on
+	EquipFromTemplate( me, "astronomer" );
+endif
+EnableEvents( SYSEVENT_SPEECH, ASTRONOMER_HEARS );
+EnableEvents( SYSEVENT_ITEM_GIVEN );
+
+while( 1 )
+	var ast_event := Wait_For_Event( 60 );
+	if( ast_event )
+		case( ast_event.type )
+			SYSEVENT_SPEECH:		AstronomerHears( ast_event );
+			SYSEVENT_ITEM_GIVEN:	AstronomerGets( ast_event );
+		endcase
+	endif
+endwhile
+
+function AstronomerHears( ast_event )
+
+	var ast_speaker := ast_event.source;
+	if( !ast_speaker )
+		return 0;
+	endif
+	if( ast_speaker.dead or ast_speaker.isa( POLCLASS_NPC ) )
+		return 0;
+	endif
+	var ast_spoken := SplitWords( Lower( CStr( ast_event.text ) ) );
+	foreach ast_word in ast_spoken
+		if( ast_word in array{ "hi", "hello", "hail", "greetings", "astronomer", "celestine", "star", "stars", "chart", "charts", "book", "telescope" } )
+			TurnToward( ast_speaker );
+			Start_Script( ":astronomy:talk", array{ ast_speaker, me } );
+			return 1;
+		endif
+	endforeach
+	return 0;
+
+endfunction
+
+// A chart goes into the book of stars; anything else, and a chart that can't, goes back.
+function AstronomerGets( ast_event )
+
+	var ast_giver := ast_event.source, ast_gift := ast_event.item;
+	if( !ast_giver or !ast_gift )
+		return 0;
+	endif
+	TurnToward( ast_giver );
+	if( ast_gift.objtype == AST_OT_CHART )
+		var ast_result := AST_HandIn( ast_giver, ast_gift );
+		PrintTextAbove( me, ast_result.words );
+		if( ast_result.taken )
+			return 1;
+		endif
+	else
+		PrintTextAbove( me, "I only collect star charts." );
+	endif
+	if( !MoveItemToContainer( ast_gift, ast_giver.backpack ) )
+		MoveObjectToLocation( ast_gift, ast_giver.x, ast_giver.y, ast_giver.z, ast_giver.realm, MOVEOBJECT_FORCELOCATION );
+	endif
+	return 0;
+
+endfunction

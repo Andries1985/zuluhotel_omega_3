@@ -23,8 +23,11 @@ program walk_on_moongate( mobile, gate )
         endif
 
 	// 2026-12-18: a player sent here by a teleporter or moongate a moment ago stays put (no chains, no endless bounce)
-	if( DungTele_JustTeleported( mobile ) )
-		return 0;
+	// 2026-12-27: the maze tiles skip this wait, or a player could run on over the tiles that send them back.
+	if( !DungTele_IsWispMaze( gate ) )
+		if( DungTele_JustTeleported( mobile ) )
+			return 0;
+		endif
 	endif
 
     var x, y, z, r;
@@ -48,4 +51,19 @@ function DungTele_JustTeleported( mobile )
 		return 1;
 	endif
 	return 0;
+endfunction
+
+// 2026-12-27: the 129 tiles of the Wisp Dungeon maze (include/teleporters, "Wisp Dungeon Maze").
+// None of them lands on another teleporter, so they can't bounce a player for ever.
+function DungTele_IsWispMaze( gate )
+	if( gate.realm != "ilshenar" )
+		return 0;
+	endif
+	if( gate.x < 776 or gate.x > 791 )
+		return 0;
+	endif
+	if( gate.y < 1537 or gate.y > 1557 )
+		return 0;
+	endif
+	return 1;
 endfunction

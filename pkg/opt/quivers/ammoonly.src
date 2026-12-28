@@ -1,0 +1,37 @@
+// ammoonly.src -- canInsert of a quiver: ammunition only, and never into a locked one or a house secure without the right (2026-12-27).
+use uo;
+use os;
+
+include "include/housing";
+include ":quivers:include/quiver";
+
+program quiver_caninsert( who, quiver, movetype, unused inserttype, adding_item, existing_stack, unused amount_to_add )
+
+	set_script_option( SCRIPTOPT_CAN_ACCESS_OFFLINE_MOBILES, 1 );
+	// a stack that grows hands over the stack that is there, not a new item
+	var qv_thing := adding_item;
+	if( !qv_thing )
+		qv_thing := existing_stack;
+	endif
+	if( !QV_IsAmmo( qv_thing.objtype ) )
+		if( who and movetype != MOVETYPE_COREMOVE )
+			SendSysMessage( who, "Only arrows and bolts fit into a quiver." );
+		endif
+		return 0;
+	endif
+	if( !who )
+		return 1;
+	endif
+	if( movetype == MOVETYPE_COREMOVE or who.cmdlevel >= 2 )
+		return 1;
+	endif
+	var qv_secure := FindHouseSecureContainer( quiver );
+	if( qv_secure )
+		if( !HouseSecureAccessAllowed( who, qv_secure, "secure_add" ) )
+			SendSysMessage( who, "You may not put anything in there." );
+			return 0;
+		endif
+	endif
+	return 1;
+
+endprogram

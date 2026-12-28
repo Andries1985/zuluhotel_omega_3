@@ -9,7 +9,7 @@ Date: 2026-12-26
 ## Scope Summary
 
 - Total files changed: 883 (77 added, 696 modified, 110 deleted, 0 renamed). One binary, `pkg/opt/townstones/upgrades.xlsx`. Compiled script output (`.ecl`, `.lst`, `.dbg`, `.dep`) is not counted.
-- Net textual delta without these documents: +26262 / -39525 lines in 803 text files, plus 19356 lines in the new files and 7977 in the generated `previewpieces.cfg` (the fix logs in `ainotes` left out)
+- Net textual delta without these documents: +26262 / -39525 lines in 803 text files, plus 19356 lines in the new files and 7977 in the generated `previewpieces.cfg` (the fix logs left out)
 - Largest shifts:
   - The include cleanup (section 8): almost all of the deleted lines, and most of the files below
   - `pkg/systems/combat/config/itemdesc.cfg` (+4351 / -89): 124 new weapons, 23 new element prizes, 28 metal armor pieces, Speed of 20 throwing weapons
@@ -37,18 +37,18 @@ Legend: A = added, M = modified, D = deleted, R = renamed.
 
 | Status | File |
 |---|---|
-| A | `ainotes/class-test-fixlog-20261224.diff` |
-| A | `ainotes/class-test-fixlog-20261224.md` |
-| A | `ainotes/crafting-recipes-fixlog-20261224.diff` |
-| A | `ainotes/crafting-recipes-fixlog-20261224.md` |
-| A | `ainotes/house-test-fixlog-20261224.diff` |
-| A | `ainotes/house-test-fixlog-20261224.md` |
-| A | `ainotes/include-cleanup-fixlog-20261223.diff` |
-| A | `ainotes/include-cleanup-fixlog-20261223.md` |
-| A | `ainotes/item-hireling-test-fixlog-20261224.diff` |
-| A | `ainotes/item-hireling-test-fixlog-20261224.md` |
-| A | `ainotes/live-review-fixlog-20261224.diff` |
-| A | `ainotes/live-review-fixlog-20261224.md` |
+| A | `class-test-fixlog-20261224.diff` |
+| A | `class-test-fixlog-20261224.md` |
+| A | `crafting-recipes-fixlog-20261224.diff` |
+| A | `crafting-recipes-fixlog-20261224.md` |
+| A | `house-test-fixlog-20261224.diff` |
+| A | `house-test-fixlog-20261224.md` |
+| A | `include-cleanup-fixlog-20261223.diff` |
+| A | `include-cleanup-fixlog-20261223.md` |
+| A | `item-hireling-test-fixlog-20261224.diff` |
+| A | `item-hireling-test-fixlog-20261224.md` |
+| A | `live-review-fixlog-20261224.diff` |
+| A | `live-review-fixlog-20261224.md` |
 | A | `config/badhues.cfg` |
 | A | `config/townsuits.cfg` |
 | A | `patchnotes/developer-changelog-v3.2.3.md` |
@@ -114,8 +114,8 @@ Legend: A = added, M = modified, D = deleted, R = renamed.
 | A | `scripts/include/pvprule.inc` |
 | A | `scripts/include/randomhue.inc` |
 | A | `scripts/include/townsuits.inc` |
-| M | `.claude/skills/escript-gotchas/SKILL.md` |
-| M | `.claude/subagent-briefing.md` |
+| M | EScript developer notes |
+| M | developer briefing |
 | M | `config/animxlate.cfg` |
 | M | `config/command_synopses.cfg` |
 | M | `config/equip.cfg` |
@@ -1045,7 +1045,7 @@ Expected impact:
 
 ### 8. Include cleanup
 
-The full record, with every deleted file, is `ainotes/include-cleanup-fixlog-20261223.md`, and the line changes are in the `.diff` next to it.
+The full record, with every deleted file, is `include-cleanup-fixlog-20261223.md`, and the line changes are in the `.diff` next to it.
 
 Files involved:
 - Deleted: `pkg/systems/oldadminpanel`, `pkg/systems/oldmobedit`, `pkg/std/snooping/stealing.src` and the include files nothing used
@@ -1519,7 +1519,7 @@ Expected impact:
 
 ### 33. Live review: spells, combat and creatures
 
-Sections 33 to 38 are one round: faults known from the live shard were checked against this code, and 120 of them changed here. The list per item is in `ainotes/live-review-fixlog-20261224.md`.
+Sections 33 to 38 are one round: faults known from the live shard were checked against this code, and 120 of them changed here. The list per item is in `live-review-fixlog-20261224.md`.
 
 Files involved:
 - `scripts/include/spelldata.inc`, `npccast.inc`, `damages.inc`, `pvpcleanup.inc` (new), `dismount.inc`, `pkg/opt/summoning/processpoisonmod.src`, `summoning.src`

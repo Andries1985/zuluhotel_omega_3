@@ -1,0 +1,428 @@
+// board.src -- 2026-12-27: the vendor search board. Type a name, see which player vendors sell it, at what price and where.
+// It reads the list of include/vsindex, and looks at the real stock only for the rows on the page shown.
+use uo;
+use os;
+use basic;
+use datafile;
+
+include ":mdgumps:gumps_ex";
+include "include/mapfacets";
+include ":vendorsearch:include/vsindex";
+
+const VSB_OBJ_MAP      := 0x30581;
+const VSB_RANGE        := 3;		// tiles from the board
+const VSB_MOST         := 100;		// results
+const VSB_PER_PAGE     := 14;
+const VSB_OLD_SECONDS  := 86400;	// an entry older than this is looked at again
+const VSB_RECHECKS     := 20;		// of those in one search
+const VSB_MAP_HALF     := 192;		// tiles around the vendor on the map
+
+const VSB_WIDTH        := 760;
+const VSB_HEIGHT       := 500;
+const VSB_HUE_TEXT     := 1152;
+const VSB_HUE_NOTE     := 2101;
+const VSB_HUE_GOLD     := 53;
+
+// buttons. Never 1: with a typing field a right-click close comes back as button 1
+const VSB_BTN_CLOSED   := 1;
+const VSB_BTN_SEARCH   := 11;
+const VSB_BTN_PREV     := 12;
+const VSB_BTN_NEXT     := 13;
+const VSB_BTN_NOARROW  := 14;
+const VSB_BTN_MAP      := 1000;		// + the row on the page
+const VSB_FIELD        := 21;
+
+program vendorsearch_board( who, vsb_board )
+
+	if( !VSB_AtBoard( who, vsb_board ) )
+		SendSysMessage( who, "You are too far away from the board." );
+		return;
+	endif
+	Detach();
+
+	var vsb_text := "", vsb_note := "Type at least 3 letters.";
+	var vsb_rows := array{};
+	var vsb_page := 1;
+	while( who )
+		var vsb_shown := VSB_PageRows( vsb_rows, vsb_page );
+		var vsb_pages := CInt( ( vsb_rows.size() + VSB_PER_PAGE - 1 ) / VSB_PER_PAGE );
+		if( vsb_pages < 1 )
+			vsb_pages := 1;
+		endif
+
+		var vsb_answer := GFSendGump( who, VSB_Window( vsb_text, vsb_note, vsb_shown, vsb_page, vsb_pages ) );
+		if( !vsb_answer )
+			return;
+		endif
+		var vsb_button := CInt( vsb_answer[0] );
+		if( !vsb_button or vsb_button == VSB_BTN_CLOSED )
+			return;
+		endif
+		if( !VSB_AtBoard( who, vsb_board ) )
+			SendSysMessage( who, "You have walked away from the board." );
+			return;
+		endif
+		vsb_note := "";
+
+		case( vsb_button )
+			VSB_BTN_SEARCH:
+				vsb_text := CStr( GFExtractData( vsb_answer, VSB_FIELD ) );
+				var vsb_wanted := VSB_Words( vsb_text );
+				if( !vsb_wanted.size() )
+					vsb_note := "Type at least 3 letters.";
+				elseif( ReadGameClock() < CInt( GetObjProperty( who, "#VS_next" ) ) )
+					vsb_note := "Wait a moment and search again.";
+				else
+					SetObjProperty( who, "#VS_next", ReadGameClock() + 3 );
+					SendSysMessage( who, "Searching..." );
+					vsb_rows := VSB_Search( vsb_wanted );
+					vsb_page := 1;
+					if( !vsb_rows.size() )
+						vsb_note := "No vendor sells that.";
+					elseif( vsb_rows.size() >= VSB_MOST )
+						vsb_note := "The " + VSB_MOST + " cheapest are shown.";
+					else
+						vsb_note := vsb_rows.size() + " found, cheapest first.";
+					endif
+				endif
+			VSB_BTN_PREV:
+				if( vsb_page > 1 )
+					vsb_page := vsb_page - 1;
+				endif
+			VSB_BTN_NEXT:
+				if( vsb_page < vsb_pages )
+					vsb_page := vsb_page + 1;
+				endif
+			VSB_BTN_NOARROW:
+				vsb_note := "There is no arrow.";
+				if( VSB_ArrowOff( who ) )
+					vsb_note := "The arrow is gone.";
+				endif
+			default:
+				var vsb_no := vsb_button - VSB_BTN_MAP;
+				if( vsb_no >= 1 and vsb_no <= vsb_shown.size() )
+					var vsb_row := vsb_shown[vsb_no];
+					VSB_ShowMap( who, vsb_row );
+					if( who.realm == vsb_row.realm )
+						VSB_ArrowOff( who );
+						SendQuestArrow( who, vsb_row.x, vsb_row.y, vsb_row.vendor );
+						Start_Script( ":vendorsearch:arrow", array{ who, vsb_row.x, vsb_row.y, vsb_row.realm, vsb_row.vendor } );
+					endif
+					SendSysMessage( who, vsb_row.vname + " stands at " + vsb_row.x + ", " + vsb_row.y + " in " + VSB_Place( vsb_row ) + "." );
+					return;
+				endif
+		endcase
+	endwhile
+
+endprogram
+
+// Takes the arrow of an earlier search away. arrow.src writes it down as { arrow id, its pid } and ends by itself when that is gone.
+function VSB_ArrowOff( who )
+
+	var vsb_arrow := GetObjProperty( who, "#VS_arrow" );
+	if( TypeOf( vsb_arrow ) != "Array" )
+		return 0;
+	endif
+	SendQuestArrow( who, -1, -1, vsb_arrow[1] );
+	EraseObjProperty( who, "#VS_arrow" );
+	return 1;
+
+endfunction
+
+function VSB_AtBoard( who, vsb_board )
+
+	if( !who or !vsb_board )
+		return 0;
+	endif
+	if( who.realm != vsb_board.realm )
+		return 0;
+	endif
+	return Distance( who, vsb_board ) <= VSB_RANGE;
+
+endfunction
+
+// The words typed, in small letters. Empty when they are fewer than 3 letters together.
+function VSB_Words( vsb_text )
+
+	var vsb_wanted := array{}, vsb_letters := 0;
+	foreach vsb_word in ( SplitWords( Lower( vsb_text ), " " ) )
+		if( vsb_word != "" )
+			vsb_wanted.append( vsb_word );
+			vsb_letters := vsb_letters + Len( vsb_word );
+		endif
+	endforeach
+	if( vsb_letters < 3 )
+		return array{};
+	endif
+	return vsb_wanted;
+
+endfunction
+
+function VSB_Matches( vsb_wanted, vsb_where )
+
+	foreach vsb_word in vsb_wanted
+		if( !Find( vsb_where, vsb_word, 1 ) )
+			return 0;
+		endif
+	endforeach
+	return 1;
+
+endfunction
+
+// Looks at vendors whose entry is a day old, a few at a time, before the search reads the list.
+function VSB_RefreshOld()
+
+	var vsb_file := VS_OpenFile();
+	if( !vsb_file )
+		return 0;
+	endif
+	var vsb_old := array{}, vsb_count := 0;
+	var vsb_now := CInt( POLCORE().systime );
+	var vsb_keys := vsb_file.Keys();
+	foreach vsb_key in vsb_keys
+		var vsb_elem := vsb_file.FindElement( vsb_key );
+		if( vsb_elem )
+			if( vsb_now - CInt( vsb_elem.GetProp( "stamp" ) ) > VSB_OLD_SECONDS )
+				vsb_old.append( CInt( vsb_key ) );
+				if( vsb_old.size() >= VSB_RECHECKS )
+					break;
+				endif
+			endif
+		endif
+		vsb_count := vsb_count + 1;
+		if( !( vsb_count % 50 ) )
+			SleepMS( 2 );
+		endif
+	endforeach
+	UnloadDataFile( VS_DF );
+
+	foreach vsb_serial in vsb_old
+		VS_Recheck( vsb_serial );
+		SleepMS( 5 );
+	endforeach
+	return 1;
+
+endfunction
+
+// Every item that fits, the cheapest first, at most VSB_MOST.
+function VSB_Search( vsb_wanted )
+
+	VSB_RefreshOld();
+	var vsb_found := array{};
+	var vsb_file := VS_OpenFile();
+	if( !vsb_file )
+		return vsb_found;
+	endif
+
+	var vsb_prices := dictionary;	// price -> the rows at that price; its keys come out in order
+	var vsb_count := 0;
+	var vsb_keys := vsb_file.Keys();
+	foreach vsb_key in vsb_keys
+		vsb_count := vsb_count + 1;
+		if( !( vsb_count % 10 ) )
+			SleepMS( 2 );
+		endif
+		var vsb_elem := vsb_file.FindElement( vsb_key );
+		if( !vsb_elem )
+			continue;
+		endif
+		if( CInt( vsb_elem.GetProp( "hidden" ) ) or CInt( vsb_elem.GetProp( "closed" ) ) )
+			continue;
+		endif
+		if( !VSB_Matches( vsb_wanted, CStr( vsb_elem.GetProp( "blob" ) ) ) )
+			continue;
+		endif
+		var vsb_goods := vsb_elem.GetProp( "goods" );
+		foreach vsb_good in vsb_goods
+			if( VSB_Matches( vsb_wanted, Lower( vsb_good[2] + " " + vsb_good[3] ) ) )
+				var vsb_price := vsb_good[7];
+				if( !vsb_prices.exists( vsb_price ) )
+					vsb_prices[vsb_price] := array{};
+				endif
+				if( vsb_prices[vsb_price].size() < VSB_MOST )
+					vsb_prices[vsb_price].append( struct{
+						"vendor" := CInt( vsb_key ),
+						"item"   := vsb_good[1],
+						"title"  := vsb_good[2],
+						"amount" := vsb_good[6],
+						"price"  := vsb_price,
+						"vname"  := vsb_elem.GetProp( "name" ),
+						"realm"  := vsb_elem.GetProp( "realm" ),
+						"x"      := vsb_elem.GetProp( "x" ),
+						"y"      := vsb_elem.GetProp( "y" ) } );
+				endif
+			endif
+		endforeach
+	endforeach
+	UnloadDataFile( VS_DF );
+
+	var vsb_order := vsb_prices.keys();
+	foreach vsb_each in vsb_order
+		var vsb_group := vsb_prices[vsb_each];
+		foreach vsb_row in vsb_group
+			vsb_found.append( vsb_row );
+			if( vsb_found.size() >= VSB_MOST )
+				return vsb_found;
+			endif
+		endforeach
+	endforeach
+	return vsb_found;
+
+endfunction
+
+// 1 when the vendor still sells that item at that price. Brings amount and place up to date.
+function VSB_StillThere( byref vsb_row, byref vsb_boxes )
+
+	var vsb_vendor := VS_FindVendor( vsb_row.vendor );
+	if( !vsb_vendor )
+		return 0;
+	endif
+	if( GetObjProperty( vsb_vendor, VS_PROP_HIDDEN ) )
+		return 0;
+	endif
+	if( !vsb_boxes.exists( vsb_row.vendor ) )
+		var vsb_stock := dictionary;
+		var vsb_box := VS_StockBox( vsb_vendor );
+		if( vsb_box )
+			foreach vsb_thing in ( ListRootItemsInContainer( vsb_box ) )
+				vsb_stock[vsb_thing.serial] := vsb_thing;
+			endforeach
+		endif
+		vsb_boxes[vsb_row.vendor] := vsb_stock;
+	endif
+	if( !vsb_boxes[vsb_row.vendor].exists( vsb_row.item ) )
+		return 0;
+	endif
+	var vsb_item := vsb_boxes[vsb_row.vendor][vsb_row.item];
+	if( CInt( vsb_item.sellprice ) != vsb_row.price )
+		return 0;
+	endif
+	vsb_row.amount := vsb_item.amount;
+	vsb_row.realm := vsb_vendor.realm;
+	vsb_row.x := vsb_vendor.x;
+	vsb_row.y := vsb_vendor.y;
+	return 1;
+
+endfunction
+
+// The rows of one page. A row that is no longer true is taken out of the results and its vendor read again.
+function VSB_PageRows( byref vsb_rows, byref vsb_page )
+
+	var vsb_shown := array{};
+	var vsb_boxes := dictionary, vsb_stale := dictionary;
+	var vsb_i := ( vsb_page - 1 ) * VSB_PER_PAGE + 1;
+	while( vsb_i <= vsb_rows.size() and vsb_shown.size() < VSB_PER_PAGE )
+		var vsb_row := vsb_rows[vsb_i];
+		if( VSB_StillThere( vsb_row, vsb_boxes ) )
+			vsb_shown.append( vsb_row );
+			vsb_i := vsb_i + 1;
+		else
+			vsb_stale[vsb_row.vendor] := 1;
+			vsb_rows.erase( vsb_i );
+		endif
+	endwhile
+	var vsb_again := vsb_stale.keys();
+	foreach vsb_serial in vsb_again
+		VS_Recheck( vsb_serial );
+	endforeach
+	if( !vsb_shown.size() and vsb_page > 1 )
+		vsb_page := vsb_page - 1;
+		return VSB_PageRows( vsb_rows, vsb_page );
+	endif
+	return vsb_shown;
+
+endfunction
+
+function VSB_Place( vsb_row )
+
+	var vsb_region := GetRegionNameAtLocation( vsb_row.x, vsb_row.y, vsb_row.realm );
+	if( vsb_region )
+		return CStr( vsb_region );
+	endif
+	return MapFacetName( vsb_row.realm, vsb_row.x, vsb_row.y );
+
+endfunction
+
+function VSB_Window( vsb_text, vsb_note, vsb_shown, vsb_page, vsb_pages )
+
+	var vsb_gump := GFCreateGump( 60, 40, VSB_WIDTH, VSB_HEIGHT );
+	GFPage( vsb_gump, 0 );
+	GFResizePic( vsb_gump, 0, 0, 9270, VSB_WIDTH, VSB_HEIGHT );
+	GFTextLine( vsb_gump, 24, 16, VSB_HUE_GOLD, "Vendor Search" );
+	GFTextLine( vsb_gump, 24, 46, VSB_HUE_TEXT, "Item name:" );
+	GFResizePic( vsb_gump, 110, 42, 9350, 300, 28 );
+	GFTextEntry( vsb_gump, 118, 46, 284, 20, 0, vsb_text, VSB_FIELD, 30 );
+	GFAddButton( vsb_gump, 420, 45, 4005, 4007, GF_CLOSE_BTN, VSB_BTN_SEARCH );
+	GFTextLine( vsb_gump, 455, 46, VSB_HUE_TEXT, "Search" );
+	GFAddButton( vsb_gump, 560, 45, 4017, 4019, GF_CLOSE_BTN, VSB_BTN_NOARROW );
+	GFTextLine( vsb_gump, 595, 46, VSB_HUE_TEXT, "Arrow off" );
+	GFTextCrop( vsb_gump, 24, 76, VSB_WIDTH - 48, 20, VSB_HUE_NOTE, vsb_note );
+
+	GFTextLine( vsb_gump, 24, 102, VSB_HUE_GOLD, "Item" );
+	GFTextLine( vsb_gump, 254, 102, VSB_HUE_GOLD, "Amount" );
+	GFTextLine( vsb_gump, 314, 102, VSB_HUE_GOLD, "Price each" );
+	GFTextLine( vsb_gump, 394, 102, VSB_HUE_GOLD, "Vendor" );
+	GFTextLine( vsb_gump, 554, 102, VSB_HUE_GOLD, "Place" );
+	GFTextLine( vsb_gump, 704, 102, VSB_HUE_GOLD, "Map" );
+
+	var vsb_y := 126;
+	foreach vsb_row in vsb_shown
+		GFTextCrop( vsb_gump, 24, vsb_y, 226, 20, VSB_HUE_TEXT, vsb_row.title );
+		GFTextCrop( vsb_gump, 254, vsb_y, 56, 20, VSB_HUE_TEXT, CStr( vsb_row.amount ) );
+		GFTextCrop( vsb_gump, 314, vsb_y, 76, 20, VSB_HUE_TEXT, CStr( vsb_row.price ) );
+		GFTextCrop( vsb_gump, 394, vsb_y, 156, 20, VSB_HUE_NOTE, vsb_row.vname );
+		GFTextCrop( vsb_gump, 554, vsb_y, 146, 20, VSB_HUE_NOTE, VSB_Place( vsb_row ) );
+		GFAddButton( vsb_gump, 704, vsb_y, 4005, 4007, GF_CLOSE_BTN, VSB_BTN_MAP + _vsb_row_iter );
+		vsb_y := vsb_y + 24;
+	endforeach
+
+	if( vsb_page > 1 )
+		GFAddButton( vsb_gump, 24, VSB_HEIGHT - 34, 4014, 4016, GF_CLOSE_BTN, VSB_BTN_PREV );
+		GFTextLine( vsb_gump, 60, VSB_HEIGHT - 32, VSB_HUE_TEXT, "Back" );
+	endif
+	GFTextLine( vsb_gump, 360, VSB_HEIGHT - 32, VSB_HUE_NOTE, vsb_page + "/" + vsb_pages );
+	if( vsb_page < vsb_pages )
+		GFAddButton( vsb_gump, 660, VSB_HEIGHT - 34, 4005, 4007, GF_CLOSE_BTN, VSB_BTN_NEXT );
+		GFTextLine( vsb_gump, 695, VSB_HEIGHT - 32, VSB_HUE_TEXT, "Next" );
+	endif
+	return vsb_gump;
+
+endfunction
+
+// A map of the land around the vendor with a pin on it. The one handed out before is replaced.
+function VSB_ShowMap( who, vsb_row )
+
+	var vsb_old := FindObjtypeInContainer( who.backpack, VSB_OBJ_MAP );
+	if( vsb_old )
+		DestroyItem( vsb_old );
+	endif
+	var vsb_map := CreateItemInBackpack( who, VSB_OBJ_MAP, 1 );
+	if( !vsb_map )
+		SendSysMessage( who, "Your backpack is full, so there is no map." );
+		return 0;
+	endif
+
+	// the edges of the land, then a square around the vendor that stays inside them
+	var vsb_land := WorldMapArea( vsb_row.realm, vsb_row.x, vsb_row.y );
+	var vsb_west := vsb_row.x - VSB_MAP_HALF;
+	if( vsb_west + 2 * VSB_MAP_HALF > vsb_land[4] )
+		vsb_west := vsb_land[4] - 2 * VSB_MAP_HALF;
+	endif
+	if( vsb_west < vsb_land[2] )
+		vsb_west := vsb_land[2];
+	endif
+	var vsb_north := vsb_row.y - VSB_MAP_HALF;
+	if( vsb_north + 2 * VSB_MAP_HALF > vsb_land[5] )
+		vsb_north := vsb_land[5] - 2 * VSB_MAP_HALF;
+	endif
+	if( vsb_north < vsb_land[3] )
+		vsb_north := vsb_land[3];
+	endif
+
+	SetMapArea( vsb_map, array{ vsb_land[1], vsb_west, vsb_north, vsb_west + 2 * VSB_MAP_HALF, vsb_north + 2 * VSB_MAP_HALF, 384, 384 } );
+	vsb_map.AppendPin( vsb_row.x, vsb_row.y );
+	SetName( vsb_map, "a map to " + vsb_row.vname );
+	UseItem( vsb_map, who );
+	return 1;
+
+endfunction

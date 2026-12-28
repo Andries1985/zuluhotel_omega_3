@@ -15,6 +15,7 @@ include "include/itemutil";
 include "include/harvesttiles";
 include "include/random";
 include "include/autoloop";
+include ":achievements:include/achcount";	// 2026-12-27: achievements
 
 const UACTION_CHOP	:= 0x0D;
 const DEFAULT_POINTS	:= 100;
@@ -202,6 +203,7 @@ function GetStuff( character , logamount , tool )
 			return;
 		endif
 		SendSysMessage( character , "You put " + logamount + " logs in your backpack." );
+		ACH_Count( character, "gather.log", logamount );	// 2026-12-27: achievements
 	endif
    
 endfunction
@@ -283,6 +285,7 @@ function MakeColoredLog( character , logamount , tool )
 			return;
 		endif
 		SendSysMessage( character , "You put " + logamount + " " + GetRessourceName( logs ) + " in your backpack." );
+		ACH_Count( character, "gather.log", logamount );	// 2026-12-27: achievements
 	else
 		Sendsysmessage( character, "You fail to find any coloured logs." );
 	endif

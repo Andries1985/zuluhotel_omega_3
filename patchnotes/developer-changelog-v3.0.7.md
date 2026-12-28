@@ -13,9 +13,9 @@ Date: 2026-08-16
 - Net textual delta: 19747 insertions, 3641 deletions
 - Largest shifts:
   - `pkg/std/fishing/itemdesc.cfg` (+4331 / -~450) - fish catalog moved onto a dedicated objtype block and rebuilt for the tiered Regular/Rare/Legendary catch system, plus new crustacean/trap/buoy item entries
-  - `ainotes/Hue names list.txt` (+3000, new file) - reference doc backing the hue-correction sweep
+  - `Hue names list.txt` (+3000, new file) - reference doc backing the hue-correction sweep
   - `pkg/opt/guilds/config/guildstonegraphics.cfg` (+1598 net across the full range) - guildstone catalog, initially added then extended
-  - `ainotes/Hues Audit.md` (+1544, new file) - per-hue-swap audit trail (methodology, every confirmed live location, revert reference)
+  - `Hues Audit.md` (+1544, new file) - per-hue-swap audit trail (methodology, every confirmed live location, revert reference)
   - `regions/wood.cfg` (+844 net) - realm-scoped resource region blocks (see Theme 19); `regions/ore.cfg` (+468), `regions/sand.cfg` (+448), `regions/clay.cfg` (+619), `regions/fish.cfg` (+316) follow the same pattern
   - `pkg/items/containers/config/itemdesc.cfg` (+526 net) - 18 new treasure-chest container variants
   - `config/npcdesc.cfg` (538 changed lines) - hue corrections + mount/ethereal death-sound fixes
@@ -48,9 +48,9 @@ Date: 2026-08-16
 
 Legend: `Status | File`
 
-- A | ainotes/Hue names list.txt
-- A | ainotes/Hues Audit.md
-- A | ainotes/missing-doors-audit-20260815.md
+- A | Hue names list.txt
+- A | Hues Audit.md
+- A | missing-doors-audit-20260815.md
 - M | config/command_synopses.cfg
 - M | config/equip.cfg
 - M | config/itemdesc.cfg
@@ -403,7 +403,7 @@ Expected impact: fishing/mining/lumberjacking/sand-mining/clay resource pools in
 
 ### 20. Doors — Partial Fix for Missing Door Registrations
 
-Files involved: `pkg/items/doors/config/itemdesc.cfg` (new), `ainotes/missing-doors-audit-20260815.md` (new)
+Files involved: `pkg/items/doors/config/itemdesc.cfg` (new), `missing-doors-audit-20260815.md` (new)
 
 Notable functional changes: the audit doc catalogs 182 door-flagged tiledata tiles with zero `itemdesc.cfg` registration (no `Door {}` block ⇒ engine never classifies the objtype as `POLCLASS_DOOR` ⇒ inert in-game, per prior investigation). This commit registers 24 of the 182: Bar Door (`0x190E`-`0x190F`), Moon Door Alt Set (`0x319C`-`0x319F`), Crystal wall (`0x35E7`-`0x35E8`), Shadow door (`0x3640`-`0x3643`, `0x3645`-`0x3646`), QC Wall b (`0x5128`-`0x5129`), and Wallset3 South/East doors (`0x409B`-`0x40A2`, flagged `UNVERIFIED` in-file — pattern-matched from the confirmed Wallset1 behavior, not independently checked in UOFiddler).
 
@@ -435,7 +435,7 @@ Expected impact: stealing a stackable item (reagents, ingots, arrows, etc.) now 
 
 ### 23. Hue Corrections (Broad Sweep)
 
-Files involved: ~35 `itemdesc.cfg`/`npcdesc.cfg`/`equip.cfg`/`sets.cfg`/`modenchantdesc.cfg` files across `config/`, `pkg/opt/*`, `pkg/std/*`, `pkg/systems/combat/*`; hardcoded-color references in `scripts/control/skilladvancerequip.src`, `scripts/items/bladed.src`, `scripts/misc/death.src`, `scripts/items/pvp.src`, `scripts/items/pvp2vs2.src`, `scripts/include/npccastspells.inc`, `pkg/opt/champspawns/{include/rewards.inc,scripts/oncreate.src}`; new reference docs `ainotes/Hue names list.txt` and `ainotes/Hues Audit.md`
+Files involved: ~35 `itemdesc.cfg`/`npcdesc.cfg`/`equip.cfg`/`sets.cfg`/`modenchantdesc.cfg` files across `config/`, `pkg/opt/*`, `pkg/std/*`, `pkg/systems/combat/*`; hardcoded-color references in `scripts/control/skilladvancerequip.src`, `scripts/items/bladed.src`, `scripts/misc/death.src`, `scripts/items/pvp.src`, `scripts/items/pvp2vs2.src`, `scripts/include/npccastspells.inc`, `pkg/opt/champspawns/{include/rewards.inc,scripts/oncreate.src}`; new reference docs `Hue names list.txt` and `Hues Audit.md`
 
 Notable functional changes: a systematic, audited hue-value migration, not scattered spot-fixes. `Hues Audit.md` documents one section per swap with search methodology (full-repo regex scan for the old numeric hue, every hit classified as real color-use vs. false positive like a coordinate/objtype/array-index collision), every confirmed live location, and a revert reference. Confirmed swaps in this range: `1765`→`2669` ("New Zulu" signature color), `1155`-`1166`→`2730`-`2745` (sequential remap covering fire/lava/elemental colors), `1170`→`2243`, plus scattered hex-form individual hues (`0x0492`→`0x8c3`, `0x0494`→`0xabe`, `0x0485`→`0xaac`, `0x048b`→`0x0ab6`, `0x0486`→`0xaad`, and others). These land across NPC body colors, armor/weapon dyes, GM-item enchant colors, PvP arena fences/stones, champion-altar pieces, elemental spell-cast effect colors, quest stones, and book items — every hardcoded use of the old (apparently reused/conflicting) hue IDs was moved onto the new dedicated range. `config/npcdesc.cfg` separately picked up correct, distinct `deathsnd` values for several mount templates (`mountbeetle`, `mountkirin`, `mountraptalon`, `mountwolf`, `mounthairiyo`) and ethereal creatures (horse, llama, ostard, kirin) and `runebeetle` that previously shared a generic placeholder sound or had none. `pkg/opt/vanityshop/customitemdye.src` now also checks a new `Undyable` CProp and refuses to dye a tagged item — this is what protects the new fishing gear (poles, nets, hooks, buoys, traps, all tagged `Undyable` elsewhere in this patch) from being recolored via the dye tub. `config/itemdesc.cfg` also moved `PvPStone` off objtype `0xa392` onto `0xa394` (freeing the old slot as part of the fishing/crustacean/SOS objtype renumbering) and fixed several commented-out `DecayOnMultis`→`DecaysOnMultis` typos in disabled reference blocks (dead code, no live effect).
 

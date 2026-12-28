@@ -1,0 +1,24 @@
+// pick.src -- double-click on a pumpkin lying in a field (2026-12-27).
+use uo;
+use os;
+
+include ":halloween:include/hwcore";
+
+program hw_pick( hw_who, hw_item )
+
+	if( Distance( hw_who, hw_item ) > 2 or hw_who.realm != hw_item.realm )
+		SendSysMessage( hw_who, "That is too far away." );
+		return 0;
+	endif
+	if( !ReserveItem( hw_item ) )
+		return 0;
+	endif
+	if( !CreateItemInBackpack( hw_who, HW_PUMPKIN, 1 ) )
+		SendSysMessage( hw_who, "Your pack is full." );
+		return 0;
+	endif
+	DestroyItem( hw_item );
+	SendSysMessage( hw_who, "You pick up a pumpkin." );
+	return 1;
+
+endprogram

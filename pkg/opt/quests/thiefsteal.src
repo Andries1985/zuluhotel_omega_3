@@ -1,0 +1,111 @@
+// thiefsteal.src -- a thief tries a money box or a dungeon treasure of the Shady Vendor's jobs (2026-12-27). Started by the Stealing skill
+// (pkg/std/stealing/stealing.src), which has checked the free hands and the thief gloves. Params: { thief, box }.
+use uo;
+use os;
+use util;
+use vitals;
+
+include ":karmafame:karmafame";
+include "include/racebody";
+include ":quests:thiefjobs";
+
+program quests_thiefsteal( tjs_params )
+
+	var who := tjs_params[1], tjs_box := tjs_params[2];
+	if( who.dead or Distance( who, tjs_box ) > 2 or who.realm != tjs_box.realm )
+		SendSysMessage( who, "You are too far away." );
+		return 0;
+	endif
+	if( !CheckLineOfSight( who, tjs_box ) )
+		SendSysMessage( who, "You can't reach it from here." );
+		return 0;
+	endif
+	var tjs_spot := CStr( GetObjProperty( tjs_box, "TJSpot" ) );
+	var qj_person := QJB_Load( who );
+	var tjs_at := TJ_JobAt( qj_person );
+	if( !tjs_at )
+		SendSysMessage( who, "It is locked tight. The Shady Vendor might know what to do with this." );
+		return 0;
+	endif
+	if( qj_person.jobs[tjs_at].goods != tjs_spot or qj_person.jobs[tjs_at].have )
+		SendSysMessage( who, "Your note is about something else." );
+		return 0;
+	endif
+	if( CInt( GetObjProperty( who, "#TJWait" ) ) > ReadGameClock() )
+		SendSysMessage( who, "You are still being watched. Wait a little." );
+		return 0;
+	endif
+	var tjs_elem := TJ_Cfg( tjs_spot );
+	var tjs_hard := CInt( GetConfigInt( tjs_elem, "Difficulty" ) );
+	var tjs_karma := 0 - RandomInt( 200 ) - 1;
+	AwardKarma( who, tjs_karma );
+
+	if( !CheckSkill( who, SKILLID_STEALING, tjs_hard, tjs_hard * 10 ) )
+		SetObjProperty( who, "#TJWait", ReadGameClock() + 60 );
+		if( GetConfigString( tjs_elem, "Sort" ) == "dungeon" )
+			TJS_Trap( who, tjs_box );
+		else
+			TJS_Caught( who );
+		endif
+		return 0;
+	endif
+
+	set_critical( 1 );
+	qj_person := QJB_Load( who );
+	tjs_at := TJ_JobAt( qj_person );
+	if( tjs_at )
+		var tjs_job := qj_person.jobs[tjs_at];
+		if( TJ_MakeGoods( who, tjs_job ) )
+			tjs_job.have := 1;
+			tjs_job.title := "Sell " + GetConfigString( tjs_elem, "Loot" );
+			tjs_job.now := "The buyer waits " + GetConfigString( TJ_Cfg( tjs_job.buyer ), "Place" );
+			tjs_job.ends_at := ReadGameClock() + TJ_Setting( "CarryMinutes", 30 ) * 60;
+			qj_person.jobs[tjs_at] := tjs_job;
+			QJB_Save( who, qj_person );
+			set_critical( 0 );
+			QJB_Tell( who, "You have it. " + tjs_job.now + ". You have " + TJ_Setting( "CarryMinutes", 30 ) + " minutes, and no recall or gate takes you before you have sold it." );
+			return 1;
+		endif
+	endif
+	set_critical( 0 );
+	SendSysMessage( who, "Your pack is too full for it." );
+	return 0;
+
+endprogram
+
+// In a town: everybody sees it, the thief is a criminal, and the nearest townsman calls the guards.
+function TJS_Caught( who )
+
+	SendSysMessage( who, "You are caught stealing!" );
+	who.setcriminal( 1 );
+	var tjs_people := ListMobilesNearLocation( who.x, who.y, who.z, 10, who.realm ), tjs_called := 0;
+	foreach tjs_mob in tjs_people
+		if( tjs_mob.serial == who.serial )
+			continue;
+		endif
+		if( !tjs_mob.npctemplate )
+			SendSysMessage( tjs_mob, "You notice " + who.name + " stealing!" );
+		elseif( !tjs_called and RB_FamilyOfBody( tjs_mob.graphic ) != "" and tjs_mob.script != "tamed" )
+			PrintTextAbove( tjs_mob, "Guards! Stop that thief!" );
+			Start_Script( ":areas:callguards", tjs_mob );
+			tjs_called := 1;
+		endif
+	endforeach
+	return tjs_called;
+
+endfunction
+
+// In a dungeon: a trap goes off. It takes a quarter of the thief's full health and never the last hit point.
+function TJS_Trap( who, tjs_box )
+
+	PlayStationaryEffect( tjs_box.x, tjs_box.y, tjs_box.z, 0x36BD, 10, 10, 0, tjs_box.realm );
+	PlaySoundEffect( who, 0x207 );
+	var tjs_left := GetHp( who ) - CInt( GetMaxHp( who ) / 4 );
+	if( tjs_left < 1 )
+		tjs_left := 1;
+	endif
+	SetHp( who, tjs_left );
+	SendSysMessage( who, "A trap goes off in your face!" );
+	return 1;
+
+endfunction

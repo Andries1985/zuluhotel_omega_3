@@ -40,9 +40,7 @@ program crustacean_trap_sweeper()
 	//independent of whatever state the registry happened to save in.
 	SweepRealmForStrayBuoys("britannia_alt", 0, 0, 7167, 4095);
 	SweepRealmForStrayBuoys("ilshenar", 0, 0, 2303, 1599);
-	SweepRealmForStrayBuoys("malas", 0, 0, 2559, 2047);
-	SweepRealmForStrayBuoys("tokuno", 0, 0, 1447, 1447);
-	SweepRealmForStrayBuoys("termur", 0, 0, 1279, 4095);
+	SweepRealmForStrayBuoys("malas", 0, 0, 7167, 4095);	// 2026-12-28: the big map, with Tokuno and Ter Mur on it
 
 	SetGlobalProperty(TRAP_REGISTRY, array{});
 

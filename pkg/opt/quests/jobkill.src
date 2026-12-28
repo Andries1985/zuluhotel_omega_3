@@ -1,0 +1,51 @@
+// jobkill.src -- counts a dead monster for the hunting jobs (2026-12-27). Started by QJH_NpcDeath (include/jobhook.inc) with one array:
+// { slay type, npc template, { serials of the hunters } }.
+use uo;
+use os;
+
+include "include/npcdesc";
+include ":quests:jobstore";
+
+program quests_jobkill( qk_params )
+
+	var qk_level := 1, qk_elem := NpcDescElem( qk_params[2] );
+	if( qk_elem )	// a template that is no longer in the file counts as the lowest
+		qk_level := Quest_LootLevel( GetConfigString( qk_elem, "MagicItemLevel" ) );
+	endif
+	var qk_hunters := qk_params[3];
+	foreach qk_serial in qk_hunters
+		var qk_who := SystemFindObjectBySerial( qk_serial );
+		if( qk_who )
+			QJB_CountKill( qk_who, qk_params[1], qk_level );
+		endif
+	endforeach
+	return 1;
+
+endprogram
+
+// "6", "4-6" and "1d3+2" are all allowed in npcdesc.cfg: the last number is close enough.
+function Quest_LootLevel( qk_text )
+
+	if( !qk_text )
+		return 1;
+	endif
+	qk_text := CStr( qk_text );
+	var qk_level := 0, qk_i, qk_in_number := 0;
+	for( qk_i := 1; qk_i <= Len( qk_text ); qk_i := qk_i + 1 )
+		var qk_letter := qk_text[qk_i];
+		if( qk_letter >= "0" and qk_letter <= "9" )
+			if( !qk_in_number )
+				qk_level := 0;
+			endif
+			qk_level := qk_level * 10 + CInt( qk_letter );
+			qk_in_number := 1;
+		else
+			qk_in_number := 0;
+		endif
+	endfor
+	if( qk_level < 1 )
+		return 1;
+	endif
+	return qk_level;
+
+endfunction

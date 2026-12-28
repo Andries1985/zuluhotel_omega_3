@@ -32,7 +32,7 @@ function PLAZA_GuideElem( guide_id )
 
 endfunction
 
-// "137 3757 0" from the config as numbers.
+// "249 1357 0" from the config as numbers.
 function PLAZA_Place( guide_elem, field )
 
 	var place_words := SplitWords( GetConfigString( guide_elem, field ) );

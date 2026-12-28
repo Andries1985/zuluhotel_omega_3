@@ -65,6 +65,7 @@ function GiveRewardsToPlayers(altar)
 	// can't show a recent kill.
 	var newest := ChampionTallyNewest(players);	// 2026-10-31: shared with .champkills
 
+	var champ_heroes := array{};	// 2026-12-26: everybody who earns a bag, for .records
 	var serials := players.keys();
 	foreach serial in serials
 		var entry := players[serial];
@@ -84,12 +85,16 @@ function GiveRewardsToPlayers(altar)
 			if(who)
 				if(kills >= CHAMP_BAG_MIN_KILLS)
 					GiveChampionBag(who, kills);
+					champ_heroes.append(who.serial);
 				elseif(who.connected)
 					SendSysMessage(who, "You slew " + kills + " of the champion's minions. It takes " + CHAMP_BAG_MIN_KILLS + " to earn a Champion Reward Bag.", FONT_NORMAL, CHAMP_REWARD_COLOR);
 				endif
 			endif
 		endif
 	endforeach
+	if(champ_heroes.size() and altar.realm != "britannia")	// not the ones in the test pens
+		Start_Script(":records:event", array{"champ", champ_heroes});
+	endif
 
 endfunction
 

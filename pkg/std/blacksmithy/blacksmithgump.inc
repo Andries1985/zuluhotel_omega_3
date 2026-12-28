@@ -23,6 +23,7 @@ include "include/autoloop";
 include ":karmafame:karmafame";
 include ":crafting:craftingfunctions";
 include ":crafting:craftmenu";
+include ":achievements:include/achcount";	// 2026-12-27: achievements
 
 const DIVIDER		:= 3;
 const APPEAR_AT		:= -10;
@@ -244,6 +245,7 @@ function MakeBlacksmithItems( character, ingotRequest, boneRequest, product_type
 				SendSysmessage( character , "Your backpack is full." );
 				break;
 			endif
+			ACH_Count( character, "craft.blacksmithy" );	// 2026-12-27: achievements
 
 			if( is_excep )
 				SendSysmessage( character , "You make an exceptional item and put it in your pack." );

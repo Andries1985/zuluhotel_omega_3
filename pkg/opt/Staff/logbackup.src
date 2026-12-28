@@ -64,7 +64,8 @@ function BackupStaffLog( file_name, version, backup_file )
 	var days := daylog.keys();
 	var moved := 0;
 	if( days.size() > 0 )
-		var saved := ReadFile( DATA_FOLDER + "ds/staff/" + file_name + "." + version + ".txt" );
+		// 2026-12-26: the engine names the file after the last digit of the version (datastore.cpp), so version 15 is .5.txt
+		var saved := ReadFile( DATA_FOLDER + "ds/staff/" + file_name + "." + ( CInt( version ) % 10 ) + ".txt" );
 		var written := 0;
 		if( saved )
 			written := AppendToFile( backup_file, saved );

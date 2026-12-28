@@ -18,7 +18,7 @@ Date: 2026-09-01
   - `pkg/opt/shilhook/textcmd/admin/{setglobalmultipliers,setplayermultipliers}.src` (~558 lines each) — mechanical old-gump-API-to-new-API port, no behavior change
   - `pkg/opt/townstones/tstone.inc` (+536, this session) — the consolidated townstones helper library
   - `pkg/std/runebook/runicatlas.src` (+471, new), `regions/regions.cfg` (+466 net), `pkg/std/runebook/runebook.src` (-446 net), `pkg/multis/house/multiSign/use.src` (-428 net), `pkg/opt/townstones/textcmd/admin/townbankstatus.src` (-362 net, this session), `pkg/std/runebook/runebookactions.inc` (+357, new)
-  - `ainotes/missing-equipment-static-overlap-20260831.json` (+2911, new) — raw output of a new dev audit tool, not game content
+  - `missing-equipment-static-overlap-20260831.json` (+2911, new) — raw output of a new dev audit tool, not game content
 - Non-merge commits in range (oldest to newest):
   - `c3026a7` Crafting Gump Update / Free magery and musicmanship to crafters
   - `1423381` Tokuno Regions
@@ -36,7 +36,7 @@ Date: 2026-09-01
 Legend: `Status | File`
 
 - M | .gitignore
-- A | ainotes/missing-equipment-static-overlap-20260831.json
+- A | missing-equipment-static-overlap-20260831.json
 - M | config/command_synopses.cfg
 - M | config/golocs_by_id.cfg
 - M | config/itemdesc.cfg
@@ -344,7 +344,7 @@ Legend: `Status | File`
 - The corresponding recipe `.cfg` files for all 5 skills were reformatted/expanded to the schema `craftmenu.inc` expects.
 - `classes.inc`'s `IsFromThatClasse` had its third parameter renamed `alchemyallowed`→`musicianshipallowed` and its skip-condition rewritten as a single boolean OR. **Crafter-class characters now have both Magery and Musicianship excluded from their spec-dilution calculation** (previously only Magery was exempted). `HaveInvalidSkillEnchantmentForClasse` was updated to match, and `AssignClasse`/`checkclasse.src`/`showclasse.src`/`Testclassbooststone.src` were all updated for the new 3-flag signature.
 - `mrcspawn.cfg` had ~10 legacy cloth-variant vendor stock items removed from the `Bolts` product group as part of the Tailoring recipe rework.
-- New Developer-tier GM tool `missingequipment.src` drops sort chests per equipment layer for objtype auditing (used to generate `ainotes/missing-equipment-static-overlap-20260831.json`); not player-facing.
+- New Developer-tier GM tool `missingequipment.src` drops sort chests per equipment layer for objtype auditing (used to generate `missing-equipment-static-overlap-20260831.json`); not player-facing.
 
 **Expected impact:** see patch notes — unified crafting UI across 5 skills, and Crafters no longer penalized for training Magery/Musicianship.
 

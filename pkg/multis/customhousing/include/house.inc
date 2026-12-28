@@ -7,6 +7,7 @@ use guilds;
 include "include/objtype";
 include ":house:multihouse_settings";
 include ":house:transferconsent";
+include ":house:signtooltip";	// 2026-12-27
 include "include/omegacache_utils";
 include "include/housevendors";
 include "include/furnituredeed";
@@ -791,6 +792,7 @@ function ChangeOwner (who, sign)
 	endif
 
 	SetObjProperty (sign, "lastownername", newowner.name);
+	HouseTip_Refresh (sign);	// 2026-12-27
 	HouseSign_CloseOthers (sign, who, "This house has a new owner, so its sign was closed.");	// 2026-12-21 (review)
 
 	SendSysMessage (who, "You are no longer the owner of this house!");

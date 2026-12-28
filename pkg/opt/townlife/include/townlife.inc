@@ -16,6 +16,7 @@ const TLC_EV_ENGAGED := 0x00000002;
 const TLC_EV_DAMAGED := 0x00000008;
 const TLC_TOWN_PROP := "TownLifeTown";	// on the adventurer: the id of its town
 const TLC_ON_PROP := "TownLifeOn";	// global property: the ids of the towns that are on. Saved
+const TLC_INSIDE_PROP := "#TownLifeInside";	// global property: the ids of the towns whose people stay inside (2026-12-27)
 const TLC_BORN_PROP := "TownLifeBorn";	// on an adventurer or guard: its own serial, written when this package made it
 const TLC_SIZE_PROP := "TownLifeSize";	// global property: town -> how many (.townlife size). Saved; a town that is not in it goes by towns.cfg
 const TLC_MOST := 40;			// more than this and they stand in each other's way
@@ -57,6 +58,36 @@ function TL_SetOn( tl_id, tl_wanted )
 		tl_new.append( tl_id );
 	endif
 	return SetGlobalProperty( TLC_ON_PROP, tl_new );
+
+endfunction
+
+// 2026-12-27: while a town is attacked (the invasion package) its people stay inside: the keeper takes them away and makes new ones when
+// it is over. Not saved.
+function TL_IsInside( tl_id )
+
+	var tl_list := GetGlobalProperty( TLC_INSIDE_PROP );
+	if( TypeOf( tl_list ) != "Array" )
+		return 0;
+	endif
+	return ( tl_id in tl_list );
+
+endfunction
+
+function TL_SetInside( tl_id, tl_wanted )
+
+	var tl_new := array{};
+	var tl_old := GetGlobalProperty( TLC_INSIDE_PROP );
+	if( TypeOf( tl_old ) == "Array" )
+		foreach tl_one in tl_old
+			if( tl_one != tl_id )
+				tl_new.append( tl_one );
+			endif
+		endforeach
+	endif
+	if( tl_wanted )
+		tl_new.append( tl_id );
+	endif
+	return SetGlobalProperty( TLC_INSIDE_PROP, tl_new );
 
 endfunction
 

@@ -69,7 +69,7 @@ const AREASPAWNER_STUCK_GRACE			:= 300;
 
 
 function AreaSpawnerRealms()
-	return array{ "britannia", "britannia_alt", "malas", "tokuno", "ilshenar", "termur" };
+	return array{ "britannia", "britannia_alt", "malas", "ilshenar" };	// 2026-12-28: Tokuno and Ter Mur are on the Malas map
 endfunction
 
 
@@ -131,17 +131,14 @@ endfunction
 
 
 // The last tile of each map: width and height from realm/<name>/realm.cfg, minus 1.
-// 2026-12-17: Ter Mur is 1280 x 4096. It had Ilshenar's 2304 x 1600 here, so ClampBoxToRealm
-// squeezed every box south of y 1600 onto the single row y = 1600.
+// 2026-12-28: the big Malas map, with Tokuno, Ter Mur and the new land on it.
 function AreaSpawnerRealmBounds(realm)
 	var bounds := struct;
 	case( Lower(realm) )
 		"britannia":		bounds := struct{"minx":=0,"maxx":=7167,"miny":=0,"maxy":=4095};
 		"britannia_alt":	bounds := struct{"minx":=0,"maxx":=7167,"miny":=0,"maxy":=4095};
-		"malas":		bounds := struct{"minx":=0,"maxx":=2559,"miny":=0,"maxy":=2047};
-		"tokuno":		bounds := struct{"minx":=0,"maxx":=1447,"miny":=0,"maxy":=1447};
+		"malas":		bounds := struct{"minx":=0,"maxx":=7167,"miny":=0,"maxy":=4095};
 		"ilshenar":		bounds := struct{"minx":=0,"maxx":=2303,"miny":=0,"maxy":=1599};
-		"termur":		bounds := struct{"minx":=0,"maxx":=1279,"miny":=0,"maxy":=4095};
 		default:		bounds := struct{"minx":=0,"maxx":=0,"miny":=0,"maxy":=0};
 	endcase
 	return bounds;
@@ -771,7 +768,7 @@ endfunction
 // (same convention as pkg/opt/spawnpoint/checkpoint.src), so the creation realm
 // must always be "britannia_alt" regardless of which realm this spawner targets
 // - passing the target realm here made creation fail outright for any realm
-// whose map is smaller than britannia_alt (e.g. tokuno).
+// whose map is smaller than britannia_alt (e.g. ilshenar).
 // Returns struct{critter, config_error}. config_error is only ever set for
 // a problem that will NEVER resolve itself by retrying (right now: a
 // template name that doesn't exist) - callers use that to auto-disable the

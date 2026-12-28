@@ -1,5 +1,7 @@
 use polsys;
 
+include "include/lands";	// 2026-12-28: LandAt, LandName
+
 // 2026-12-23: which picture the client draws a map item with (map.facetid). Without it every map shows the old Britannia.
 
 function MapFacetId( realm )
@@ -14,15 +16,9 @@ function MapFacetId( realm )
 	return 1;
 endfunction
 
-function MapFacetName( realm )
-	case( realm )
-		"britannia":		return "Britannia";
-		"ilshenar":			return "Ilshenar";
-		"malas":			return "Malas";
-		"tokuno":			return "Tokuno";
-		"termur":			return "Ter Mur";
-	endcase
-	return "Sosaria";
+// 2026-12-28: by spot, because Tokuno, Ter Mur and the new land are all on the Malas map
+function MapFacetName( realm, x, y )
+	return LandName( LandAt( realm, x, y ) );
 endfunction
 
 // What a map item shows, kept on it as the MapArea property:
@@ -44,20 +40,28 @@ function SetMapArea( map, area )
 	map.gumpheight := area[7];
 endfunction
 
-// The whole land around somebody. Ter Mur is three lands one below the other.
-function WorldMapArea( realm, y )
-	var name := MapFacetName( realm );
-	case( realm )
+// The whole land around somebody. 2026-12-28: Ter Mur is a city land, a jungle and dungeons in boxes of their own on the Malas map.
+function WorldMapArea( realm, x, y )
+	var name := MapFacetName( realm, x, y );
+	case( LandAt( realm, x, y ) )
 		"ilshenar":	return array{ 2, 0, 0, 2303, 1599, 500, 347, name };
 		"malas":	return array{ 3, 0, 0, 2559, 2047, 500, 400, name };
-		"tokuno":	return array{ 4, 0, 0, 1447, 1447, 400, 400, name };
+		"tokuno":	return array{ 3, 2600, 0, 4047, 1447, 400, 400, name };
 		"termur":
-			if( y < 1340 )
-				return array{ 5, 0, 0, 1279, 1339, 382, 400, name };
-			elseif( y < 2740 )
-				return array{ 5, 0, 1340, 1279, 2739, 366, 400, name };
+			if( x < 5056 )
+				if( y < 1344 )
+					return array{ 3, 4088, 88, 5015, 1343, 296, 400, name };
+				endif
+				return array{ 3, 4088, 1384, 5055, 2047, 500, 343, name };
+			elseif( y < 1032 )
+				return array{ 3, 5056, 88, 6047, 1031, 420, 400, name };
 			endif
-			return array{ 5, 256, 2740, 1279, 4095, 302, 400, name };
+			return array{ 3, 5056, 1032, 6047, 2047, 390, 400, name };
+		"newland":
+			if( y < 2048 )
+				return array{ 3, 6048, 0, 7167, 2047, 219, 400, name };
+			endif
+			return array{ 3, 0, 2048, 7167, 4095, 500, 143, name };
 	endcase
 	return array{ MapFacetId( realm ), 0, 0, 5119, 4095, 500, 400, name };
 endfunction

@@ -31,6 +31,7 @@ include ":crafting:craftingfunctions";
 include "include/resourcemanager";
 include ":crafting:craftmenu";
 include ":traps:canSetTrap";	// 2026-12-21 (review): CanSetTrapHere for SetTrap
+include ":achievements:include/achcount";	// 2026-12-27: achievements
 
 const CARPENTER_SOUND	:= 0x23e;
 const UOBJECT_CHEST	:= 0x0e42;
@@ -193,6 +194,7 @@ function TryToMakeComplex( character , use_on , to_be_done_objtype , needed_objt
 			SendSysMessage( character , "Error in creation process please report this bug to staff." );
 			return;
 		endif
+		ACH_Count( character, "craft.tinkering" );	// 2026-12-27: achievements
 
 		theitem.movable := 1;
 		var item_cfg	:= ReadConfigFile( ":*:itemdesc" );
@@ -540,6 +542,7 @@ function TryToMakeItem( character , resourceRequest , item , slot2Request := 0 )
 				SendSysmessage( character, "Your backpack is full." );
 				break;
 			endif
+			ACH_Count( character, "craft.tinkering" );	// 2026-12-27: achievements
 
 			if( resourceRequest.objtype != UOBJ_GLASS and resourceRequest.objtype != UOBJ_CLAY )
 				if( resourceRequest.objtype == UOBJ_GOLD_INGOT )

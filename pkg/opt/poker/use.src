@@ -1,0 +1,70 @@
+// use.src -- a double-click on a poker table, a chair or the dealer, or a word to the dealer (2026-12-28).
+use uo;
+use os;
+
+include ":poker:include/engine";
+include ":poker:include/pokerwindow";
+include ":poker:include/pokertable";
+
+program poker_use( who, pk_thing )
+
+	Detach();
+	if( TypeOf( who ) == "Array" )	// from another script: one array
+		pk_thing := who[2];
+		who := who[1];
+	endif
+	if( !who or !pk_thing )
+		return 0;
+	endif
+	var pk_table := Poker_TableByNo( CInt( GetObjProperty( pk_thing, "PokerTable" ) ) );
+	if( !pk_table )
+		SendSysMessage( who, "This table is not in use." );
+		return 0;
+	elseif( who.dead )
+		return 0;
+	elseif( Poker_FarFrom( pk_table, who ) > Poker_Setting( "WatchRange", 12 ) )
+		SendSysMessage( who, "Come a little closer." );
+		return 0;
+	endif
+
+	// chips from before: at this table they show the window again, and what didn't fit into the bank box is tried once more
+	var pk_held := Poker_Held( who.serial );
+	if( pk_held )
+		if( pk_held.owed )
+			if( Poker_PayOut( who.serial ).left )
+				return 0;
+			endif
+		elseif( pk_held.table != pk_table.no )
+			SendSysMessage( who, "You have a seat at another table." );
+			return 0;
+		endif
+	endif
+	var pk_game := Poker_GameOf( pk_table );
+	if( pk_game and CInt( GetObjProperty( who, "#PokerSeat" ) ) == pk_game.pid )
+		pk_game.SendEvent( struct{ type := "show", who := who } );
+		return 1;
+	endif
+
+	var pk_kind := Poker_Kind( pk_table.kind );
+	var pk_seat_no := CInt( GetObjProperty( pk_thing, "PokerSeat" ) );
+	var pk_taken := CInt( GetObjProperty( Poker_MainPiece( pk_table ), "#PokerTaken" ) );
+	if( !pk_game )
+		pk_taken := 0;
+	endif
+	var pk_choice := Poker_AskJoin( who, pk_kind, PK_SEATS - pk_taken, pk_seat_no, pk_taken ? CStr( pk_taken ) : "nobody", "" );
+	if( !who or !pk_choice )
+		return 0;
+	endif
+	pk_game := Poker_StartGame( pk_table );
+	if( !pk_game )
+		SendSysMessage( who, "The dealer is not ready." );
+		return 0;
+	endif
+	if( pk_choice.watch )
+		pk_game.SendEvent( struct{ type := "watch", who := who } );
+	else
+		pk_game.SendEvent( struct{ type := "join", who := who, seat := pk_seat_no, amount := pk_choice.amount } );
+	endif
+	return 1;
+
+endprogram

@@ -1,0 +1,243 @@
+// distill.src -- double-click on a placed distillery: pick a liquor, pick an empty brewing barrel, brew (2026-12-27).
+use uo;
+use os;
+use basic;
+use math;
+use cfgfile;
+use attributes;
+
+include "include/attributes";
+include "include/client";
+include "include/resourcemanager";
+include ":mdgumps:gumps";
+include ":distillery:include/dstcommon";
+include ":achievements:include/achcount";
+
+const DST_WIN_WIDTH  := 620;
+const DST_ROW        := 46;
+const DST_BTN_BASE   := 100;
+const DST_RANGE      := 2;
+const DST_SFX        := 0x0026;
+
+program distillery_use( who, still )
+
+	if( !DST_Near( who, still ) )
+		SendSysMessage( who, "You are too far away from the distillery." );
+		return 0;
+	endif
+
+	var kinds := DST_Kinds();
+	var button := DST_Window( who, kinds );
+	var picked := button - DST_BTN_BASE;
+	if( picked >= 1 and picked <= kinds.size() )
+		DST_Brew( who, still, kinds[picked] );
+	endif
+	return 1;
+
+endprogram
+
+function DST_Near( who, still )
+
+	if( !still )
+		return 0;
+	endif
+	if( still.container or still.realm != who.realm )
+		return 0;
+	endif
+	return ( Distance( who, still ) <= DST_RANGE );
+
+endfunction
+
+function DST_Window( who, byref kinds )
+
+	var height := 110 + kinds.size() * DST_ROW;
+	var gump := GFCreateGump( 60, 40, DST_WIN_WIDTH, height );
+	GFPage( gump, 0 );
+	GFResizePic( gump, 0, 0, 9270, DST_WIN_WIDTH, height );
+	GFTextLine( gump, 24, 18, 53, "The Distillery" );
+	GFTextLine( gump, 24, 40, 2101, "You need an empty brewing barrel in your backpack. One barrel is " + DST_Setting( "Bottles", 20 ) + " bottles." );
+	GFTextLine( gump, 24, 60, 2101, "It is ready after 1 day and keeps getting better for 7 days." );
+
+	var y := 90;
+	foreach kind in kinds
+		var elem := DST_Liquor( kind );
+		GFAddButton( gump, 24, y + 3, 2117, 2118, GF_CLOSE_BTN, DST_BTN_BASE + _kind_iter );
+		GFTextLine( gump, 46, y, 1152, DST_LiquorName( kind ) );
+		GFTextLine( gump, 170, y, 68, "Cooking " + CInt( GetConfigInt( elem, "Skill" ) ) );
+		var needs := "";
+		foreach part in DST_Needs( who, elem )
+			if( needs != "" )
+				needs := needs + ", ";
+			endif
+			needs := needs + part.amount + " " + part.title;
+		endforeach
+		GFTextLine( gump, 46, y + 20, 2101, needs );
+		y := y + DST_ROW;
+	endforeach
+
+	var answer := GFSendGump( who, gump );
+	return CInt( answer[0] );
+
+endfunction
+
+// The ingredients of one barrel: array of struct{ request, amount, title }. Halved during a Half-Resources Power Hour, as food is.
+function DST_Needs( who, elem )
+
+	var needs := array{};
+	var lines := GetConfigStringArray( elem, "Ingredient" );
+	var half := 0;
+	if( GetGlobalProperty( "PHC" ) || GetObjProperty( who, "#PPHC" ) )
+		half := 1;
+	endif
+	foreach line in lines
+		var words := SplitWords( line );
+		var title := "";
+		var i;
+		for( i := 3; i <= words.size(); i := i + 1 )
+			if( title != "" )
+				title := title + " ";
+			endif
+			title := title + words[i];
+		endfor
+		var amount := CInt( words[2] );
+		if( half )
+			amount := CInt( Ceil( amount / 2.0 ) );
+		endif
+		var request := struct{
+			objtype              := CInt( words[1] ),
+			key                  := 0,
+			color                := 0,
+			quality              := 0,
+			preferredSourceOrder := array{ BACKPACK, OMEGA_CACHE },
+			dataFileHandle       := 0,
+			houseSerial          := 0,
+			leaseKey             := 0
+		};
+		needs.append( struct{ request := request, amount := amount, title := title } );
+	endforeach
+	return needs;
+
+endfunction
+
+function DST_HasAll( who, byref needs )
+
+	var req2 := 0, amt2 := 0, req3 := 0, amt3 := 0, req4 := 0, amt4 := 0;
+	if( needs.size() >= 2 )
+		req2 := needs[2].request;
+		amt2 := needs[2].amount;
+	endif
+	if( needs.size() >= 3 )
+		req3 := needs[3].request;
+		amt3 := needs[3].amount;
+	endif
+	if( needs.size() >= 4 )
+		req4 := needs[4].request;
+		amt4 := needs[4].amount;
+	endif
+	return HasCraftingResources( who, needs[1].request, needs[1].amount, req2, amt2, req3, amt3, req4, amt4 );
+
+endfunction
+
+function DST_Brew( who, still, kind )
+
+	var elem := DST_Liquor( kind );
+	if( !elem )
+		return 0;
+	endif
+	var difficulty := CInt( GetConfigInt( elem, "Skill" ) );
+	if( GetEffectiveSkill( who, SKILLID_COOKING ) < difficulty - 20 )
+		SendSysMessage( who, "You are not a good enough cook to brew that." );
+		return 0;
+	endif
+	var needs := DST_Needs( who, elem );
+	if( !needs.size() )
+		return 0;
+	endif
+	if( !DST_HasAll( who, needs ) )
+		SendSysMessage( who, "You do not have all the ingredients." );
+		return 0;
+	endif
+
+	SendSysMessage( who, "Pick an empty brewing barrel in your backpack." );
+	var barrel := Target( who );
+	if( !barrel )
+		SendSysMessage( who, "Cancelled." );
+		return 0;
+	endif
+	if( !DST_BarrelReady( who, barrel ) )
+		return 0;
+	endif
+	if( !ReserveItem( barrel ) )
+		SendSysMessage( who, "Somebody else is using that barrel." );
+		return 0;
+	endif
+
+	PlaySoundEffect( who, DST_SFX );
+	SendSysMessage( who, "You start the brew..." );
+	Sleep( 4 );
+
+	if( who.dead or !DST_Near( who, still ) )
+		SendSysMessage( who, "You have left the distillery." );
+		return 0;
+	endif
+	if( !DST_BarrelReady( who, barrel ) )
+		return 0;
+	endif
+	if( !DST_HasAll( who, needs ) )
+		SendSysMessage( who, "You no longer have all the ingredients." );
+		return 0;
+	endif
+
+	var brewed := CheckSkill( who, SKILLID_COOKING, difficulty, difficulty * 15 );
+	foreach part in needs
+		var amount := part.amount;
+		if( !brewed )
+			amount := CInt( amount / 2 );
+			if( amount < 1 )
+				amount := 1;
+			endif
+		endif
+		var request := part.request;
+		if( !ConsumeResource( who, request, amount ) )
+			return 0;
+		endif
+	endforeach
+
+	if( !brewed )
+		SendSysMessage( who, "The brew turns sour. You lose half of the ingredients." );
+		return 0;
+	endif
+
+	SetObjProperty( barrel, "DSTPlainName", barrel.name );
+	SetObjProperty( barrel, "DSTKind", kind );
+	SetObjProperty( barrel, "DSTFilled", POLCore().systime );
+	SetObjProperty( barrel, "DSTLeft", DST_Setting( "Bottles", 20 ) );
+	SetName( barrel, "barrel of " + DST_LiquorName( kind ) );
+	PlaySoundEffect( who, DST_SFX );
+	SendSysMessage( who, "You fill the barrel. Now let the " + DST_LiquorName( kind ) + " age." );
+	ACH_Count( who, "craft.cooking" );
+	return 1;
+
+endfunction
+
+function DST_BarrelReady( who, barrel )
+
+	if( !barrel )
+		SendSysMessage( who, "The barrel is gone." );
+		return 0;
+	endif
+	if( barrel.objtype != DST_BARREL )
+		SendSysMessage( who, "That is not a brewing barrel." );
+		return 0;
+	endif
+	if( !DST_InPack( who, barrel ) )
+		SendSysMessage( who, "The barrel has to be in your backpack." );
+		return 0;
+	endif
+	if( DST_Left( barrel ) )
+		SendSysMessage( who, "That barrel is already full." );
+		return 0;
+	endif
+	return 1;
+
+endfunction

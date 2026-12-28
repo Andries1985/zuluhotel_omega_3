@@ -138,7 +138,10 @@ endfunction
 function PickCaughtCrustacean(character, location, rare_divisor := TRAP_RARE_DIVISOR, legendary_divisor := TRAP_LEGENDARY_DIVISOR)
 
 	var skill := GetEffectiveSkill(character, SKILLID_FISHING);
-	var realm := character.realm;
+	var realm := LandAt(character.realm, character.x, character.y);	// 2026-12-28: Tokuno and Ter Mur are on the Malas map
+	if (realm == "newland")
+		realm := "malas";
+	endif
 
 	var tier := "Regular";
 	if (Random(legendary_divisor) == 0)
@@ -223,6 +226,10 @@ function CollectTrap(character, buoy)
 			endif
 			SendSysmessage(character, "You find a legendary "+caughtitem.desc+"!", 3, 1531);
 			SetObjProperty(caughtitem, "TrophyWeight", weight);
+		endif
+
+		if (weight) // 2026-12-26: .records
+			Start_Script(":records:event", array{"fish", character.serial, caughtitem.objtype, tier, weight});
 		endif
 
 		Print("[Fishing] "+character.name+" collected trap catch tier="+tier+" weight="+CStr(weight)+" big_boost="+CStr(big_boost));

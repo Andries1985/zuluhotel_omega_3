@@ -1,0 +1,46 @@
+// dealer.src -- the dealer of a poker table (2026-12-28). They stay on their spot. Talk to them or double-click them (the double-click
+// packet hook) for the window in :poker:use. The game itself is run by :poker:table.
+use uo;
+use os;
+use npc;
+use basic;
+
+include "include/constants/syseventids";
+
+const DEALER_HEARS := 5;
+const DEALER_CHEST := 5;	// the layer of the shirt
+
+var me := Self();
+if( !GetEquipmentByLayer( me, DEALER_CHEST ) )	// new here: the server does not put the outfit of a template on
+	EquipFromTemplate( me, "pokerdealer" );
+endif
+EnableEvents( SYSEVENT_SPEECH, DEALER_HEARS );
+
+while( 1 )
+	var pk_event := Wait_For_Event( 60 );
+	if( pk_event )
+		if( pk_event.type == SYSEVENT_SPEECH )
+			DealerHears( pk_event );
+		endif
+	endif
+endwhile
+
+function DealerHears( pk_event )
+
+	var pk_speaker := pk_event.source;
+	if( !pk_speaker )
+		return 0;
+	endif
+	if( pk_speaker.dead or pk_speaker.isa( POLCLASS_NPC ) )
+		return 0;
+	endif
+	var pk_spoken := SplitWords( Lower( CStr( pk_event.text ) ) );
+	foreach pk_word in pk_spoken
+		if( pk_word in array{ "hi", "hello", "hail", "greetings", "dealer", "poker", "cards", "deal", "seat", "join", "watch", "play" } )
+			Start_Script( ":poker:use", array{ pk_speaker, me } );
+			return 1;
+		endif
+	endforeach
+	return 0;
+
+endfunction

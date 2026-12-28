@@ -1,0 +1,27 @@
+// Tells the client that the Malas map (map 3) is 7168 x 4096 now, before the character enters the world. 2026-12-28.
+// Map files hold no size, so without this the client reads the new Malas at its old size and shows it in stripes.
+
+use uo;
+use os;
+use polsys;
+
+const MAPSIZE_WIDTH := 7168;
+// packet 0x3F, command 0x10: one map, number 3, 0x1C00 wide, 0x1000 high
+const MAPSIZE_PACKET := "3F0014000000000000000000001001031C001000";
+
+program mapsize()
+
+	return 1;
+
+endprogram
+
+exported function MapSizeOnPick( connection, byref unused packet )
+
+	// a server that still has the old, small Malas says nothing
+	var malas_info := Realms( "malas" );
+	if( malas_info.width == MAPSIZE_WIDTH )
+		SendPacket( connection, MAPSIZE_PACKET );
+	endif
+	return 0;	// the server goes on with the login
+
+endfunction

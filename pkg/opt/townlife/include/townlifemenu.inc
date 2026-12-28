@@ -1,4 +1,5 @@
 // townlifemenu.inc -- the .townlife window (2026-12-24): one row per town of config/towns.cfg, with its number, on and off, Refresh and Go.
+// 2026-12-27: two tabs, Townsfolk (that) and War Bands (include/bandsmenu). All on, All off and Refresh all go for the tab that is open.
 // The TLM_Do functions do the work for the window and for the typed commands alike; each returns the line to show.
 // The window draws itself with the plain commands of the engine: this package uses nothing from outside its folder.
 
@@ -9,6 +10,7 @@ use cfgfile;
 
 include ":townlife:townlife";
 include ":townlife:shady";
+include ":townlife:bandsmenu";
 
 const TLM_WIDTH     := 700;
 const TLM_PER_PAGE  := 15;		// towns on one page
@@ -32,13 +34,15 @@ const TLM_BTN_SHADY_OFF   := 10;
 const TLM_BTN_SHADY_PLACE := 11;
 const TLM_BTN_SHADY_MAP   := 12;
 const TLM_BTN_SHADY_GO    := 13;
+const TLM_BTN_FOLK        := 14;	// the two tabs
+const TLM_BTN_BANDS       := 15;
 const TLM_BTN_SET      := 1000;		// + the number of the town in the list
 const TLM_BTN_DEFAULT  := 2000;
 const TLM_BTN_ON       := 3000;
 const TLM_BTN_OFF      := 4000;
 const TLM_BTN_REFRESH  := 5000;
 const TLM_BTN_GO       := 6000;
-const TLM_FIELD        := 10000;	// the typing fields
+const TLM_FIELD        := 10000;	// the typing fields. The buttons of the War Bands tab start at 21000
 
 
 // ---- what the buttons and the typed commands do ---------------------------------------------------------------------------------
@@ -172,7 +176,7 @@ function TLM_ShadyWhere()
 	if( !tlm_npc )
 		return "The Shady Vendor turns up within half a minute.";
 	endif
-	return TLS_RealmName( tlm_state.realm ) + ", " + tlm_state.place + ". Next place in " + TLM_Time( tlm_state.move_at ) + ", next map in " + TLM_Time( tlm_state.map_end ) + ".";
+	return TLS_LandName( tlm_state.land ) + ", " + tlm_state.place + ". Next place in " + TLM_Time( tlm_state.move_at ) + ", next map in " + TLM_Time( tlm_state.map_end ) + ".";
 
 endfunction
 
@@ -193,10 +197,10 @@ endfunction
 // After an edit of the config files: the server keeps what it read until it is told to forget it.
 function TLM_DoFiles()
 
-	foreach tlm_file in array{ "towns", "talk", "scenes", "races", "outfits", "shady" }
+	foreach tlm_file in array{ "towns", "talk", "scenes", "races", "outfits", "shady", "bands", "bandplaces" }
 		UnloadConfigFile( ":townlife:" + tlm_file );
 	endforeach
-	return "The config files are read again. Refresh a town for its adventurers to go by them.";
+	return "The config files are read again. Refresh a town or a band for its people to go by them.";
 
 endfunction
 
@@ -207,20 +211,39 @@ function TLM_Open( who )
 
 	var tlm_page := 1;
 	var tlm_note := "";
+	var tlm_bands := 0;		// 2026-12-27: 1 = the War Bands tab is open
 	while( who )
 		var tlm_ids := TL_TownIds();
 		if( TypeOf( tlm_ids ) != "Array" )
 			tlm_ids := array{};
 			tlm_note := "config/towns.cfg can't be read.";
 		endif
-		var tlm_answer := TLM_Show( who, tlm_ids, tlm_page, tlm_note );
+		var tlm_answer;
+		if( tlm_bands )
+			tlm_answer := TLM_ShowBands( who, tlm_note );
+		else
+			tlm_answer := TLM_Show( who, tlm_ids, tlm_page, tlm_note );
+		endif
 		tlm_note := "";
 		var tlm_button := CInt( tlm_answer[0] );
 		if( tlm_button <= TLM_BTN_CLOSED )
 			return 1;
 		endif
+		if( tlm_bands )
+			if( tlm_button in array{ TLM_BTN_ALL_ON, TLM_BTN_ALL_OFF, TLM_BTN_ALL_NEW } )
+				tlm_note := TLM_AllBands( tlm_button );
+				continue;
+			elseif( tlm_button >= TLN_BTN_ON )
+				tlm_note := TLN_RowButton( who, tlm_button );
+				continue;
+			endif
+		endif
 
 		case( tlm_button )
+			TLM_BTN_FOLK:
+				tlm_bands := 0;
+			TLM_BTN_BANDS:
+				tlm_bands := 1;
 			TLM_BTN_LOOK:
 				tlm_note := "";		// draws it again with the numbers of now
 			TLM_BTN_BACK:
@@ -259,6 +282,25 @@ function TLM_Open( who )
 		endcase
 	endwhile
 	return 0;
+
+endfunction
+
+// All on, All off and Refresh all of the War Bands tab.
+function TLM_AllBands( tlm_button )
+
+	var tlm_ids := TLB_Ids();
+	foreach tlm_id in tlm_ids
+		case( tlm_button )
+			TLM_BTN_ALL_ON:		TLN_DoOn( tlm_id );
+			TLM_BTN_ALL_OFF:	TLN_DoOff( tlm_id );
+			TLM_BTN_ALL_NEW:	TLN_DoRefresh( tlm_id );
+		endcase
+	endforeach
+	case( tlm_button )
+		TLM_BTN_ALL_ON:		return "Every band is on.";
+		TLM_BTN_ALL_OFF:	return "Every band is off.";
+	endcase
+	return "Every band that is on starts again at home with new members.";
 
 endfunction
 
@@ -333,17 +375,7 @@ function TLM_Show( who, tlm_ids, byref tlm_page, tlm_note )
 
 	var tlm_height := 250 + ( tlm_last - tlm_first + 1 ) * TLM_ROW;
 	var tlm_gump := struct{ layout := array{}, data := array{} };
-	tlm_gump.layout.append( "page 0" );
-	tlm_gump.layout.append( "resizepic 0 0 9270 " + TLM_WIDTH + " " + tlm_height );
-	TLM_Write( tlm_gump, 24, 16, 300, TLM_HUE_LIVE, "Town life" );
-	TLM_Press( tlm_gump, 24, 44, TLM_BTN_LOOK, "Look again" );
-	TLM_Press( tlm_gump, 134, 44, TLM_BTN_ALL_ON, "All on" );
-	TLM_Press( tlm_gump, 214, 44, TLM_BTN_ALL_OFF, "All off" );
-	TLM_Press( tlm_gump, 294, 44, TLM_BTN_ALL_NEW, "Refresh all" );
-	TLM_Press( tlm_gump, 404, 44, TLM_BTN_FILES, "Read the config files again" );
-	if( tlm_note != "" )
-		TLM_Write( tlm_gump, 24, 70, TLM_WIDTH - 48, TLM_HUE_GOLD, tlm_note );
-	endif
+	TLM_Frame( tlm_gump, tlm_height, 0, tlm_note );
 
 	TLM_Write( tlm_gump, 24, 98, 140, TLM_HUE_NOTE, "Town" );
 	TLM_Write( tlm_gump, 172, 98, 40, TLM_HUE_NOTE, "State" );
@@ -369,6 +401,49 @@ function TLM_Show( who, tlm_ids, byref tlm_page, tlm_note )
 			TLM_Press( tlm_gump, TLM_WIDTH - 80, tlm_foot, TLM_BTN_NEXT, "Next" );
 		endif
 	endif
+	return SendDialogGump( who, tlm_gump.layout, tlm_gump.data, 60, 60 );
+
+endfunction
+
+// 2026-12-27: what both tabs have: the background, the tabs, the buttons for all of them and the note.
+function TLM_Frame( byref tlm_gump, tlm_height, tlm_bands, tlm_note )
+
+	tlm_gump.layout.append( "page 0" );
+	tlm_gump.layout.append( "resizepic 0 0 9270 " + TLM_WIDTH + " " + tlm_height );
+	TLM_Write( tlm_gump, 24, 16, 120, TLM_HUE_LIVE, "Town life" );
+	TLM_Tab( tlm_gump, 172, TLM_BTN_FOLK, "Townsfolk", !tlm_bands );
+	TLM_Tab( tlm_gump, 292, TLM_BTN_BANDS, "War Bands", tlm_bands );
+	TLM_Press( tlm_gump, 24, 44, TLM_BTN_LOOK, "Look again" );
+	TLM_Press( tlm_gump, 134, 44, TLM_BTN_ALL_ON, "All on" );
+	TLM_Press( tlm_gump, 214, 44, TLM_BTN_ALL_OFF, "All off" );
+	TLM_Press( tlm_gump, 294, 44, TLM_BTN_ALL_NEW, "Refresh all" );
+	TLM_Press( tlm_gump, 404, 44, TLM_BTN_FILES, "Read the config files again" );
+	if( tlm_note != "" )
+		TLM_Write( tlm_gump, 24, 70, TLM_WIDTH - 48, TLM_HUE_GOLD, tlm_note );
+	endif
+
+endfunction
+
+// The open tab is only its name, in gold.
+function TLM_Tab( byref tlm_gump, tlm_x, tlm_button, tlm_label, tlm_shown )
+
+	if( tlm_shown )
+		TLM_Write( tlm_gump, tlm_x + 18, 16, 100, TLM_HUE_GOLD, tlm_label );
+	else
+		TLM_Press( tlm_gump, tlm_x, 16, tlm_button, tlm_label );
+	endif
+
+endfunction
+
+function TLM_ShowBands( who, tlm_note )
+
+	var tlm_ids := TLB_Ids();
+	var tlm_gump := struct{ layout := array{}, data := array{} };
+	TLM_Frame( tlm_gump, 190 + tlm_ids.size() * TLN_ROW, 1, tlm_note );
+	TLM_Write( tlm_gump, 24, 98, 140, TLM_HUE_NOTE, "Band" );
+	TLM_Write( tlm_gump, 172, 98, 40, TLM_HUE_NOTE, "State" );
+	var tlm_y := TLN_ShowRows( tlm_gump, 124 );
+	TLM_Write( tlm_gump, 24, tlm_y + 4, TLM_WIDTH - 48, TLM_HUE_NOTE, "They march to a camp, fight there and come home. Look again shows how far they are." );
 	return SendDialogGump( who, tlm_gump.layout, tlm_gump.data, 60, 60 );
 
 endfunction

@@ -1,0 +1,139 @@
+// trick.src -- a shopkeeper heard "trick or treat" (2026-12-27, started by scripts/ai/merchant.src).
+// Each shopkeeper once per real day per character. Nothing is ever taken from the player.
+use uo;
+use os;
+use util;
+use basic;
+
+include ":halloween:include/hwcore";
+
+program hw_trickortreat( hw_parms )
+
+	var hw_merchant := hw_parms[1];
+	var hw_who := hw_parms[2];
+	if( !HW_IsOn() )
+		return 0;
+	endif
+	if( !hw_who or !hw_merchant )
+		return 0;
+	endif
+	if( hw_who.isa( POLCLASS_NPC ) or hw_who.dead or hw_who.concealed )
+		return 0;
+	endif
+	if( hw_who.realm != hw_merchant.realm or Distance( hw_who, hw_merchant ) > 3 )
+		return 0;
+	endif
+	if( !CheckLineOfSight( hw_merchant, hw_who ) )
+		return 0;
+	endif
+
+	var hw_today := StrFormatTime( "%Y%m%d", CInt( POLCore().systime ) );
+	var hw_tag := SN_Tag( "halloween" );
+	var hw_serial := hw_merchant.serial;
+	var hw_tricked := 0, hw_decoration := 0;
+
+	// several shopkeepers can hear the same words: one script at a time reads and writes the visits
+	set_critical( 1 );
+	var hw_visits := GetObjProperty( hw_who, "HW_Visits" );
+	var hw_fresh := 1;
+	if( hw_visits )
+		if( hw_visits.tag == hw_tag )
+			hw_fresh := 0;
+		endif
+	endif
+	if( hw_fresh )
+		var hw_none := dictionary;
+		hw_visits := struct{ tag := hw_tag, shops := hw_none };
+	endif
+	var hw_shops := hw_visits.shops;
+	var hw_known := hw_shops.exists( hw_serial );
+	if( hw_known )
+		if( hw_shops[hw_serial] == hw_today )
+			set_critical( 0 );
+			PrintTextAbovePrivate( hw_merchant, "You had yours today. Come back tomorrow!", hw_who );
+			return 0;
+		endif
+	endif
+
+	hw_tricked := ( RandomInt( 100 ) < HW_Setting( "TrickPercent", 25 ) ) ? 1 : 0;
+	if( !hw_tricked )
+		if( !CreateItemInBackpack( hw_who, HW_SWEET_FIRST + RandomInt( HW_SWEET_KINDS ), 1 ) )
+			set_critical( 0 );
+			SendSysMessage( hw_who, "Your pack is full. Make room and ask again." );
+			return 0;
+		endif
+	endif
+
+	hw_shops[hw_serial] := hw_today;
+	hw_visits.shops := hw_shops;
+	SetObjProperty( hw_who, "HW_Visits", hw_visits );
+	if( !hw_known )
+		var hw_every := HW_Setting( "ShopsPerDecoration", 10 );
+		var hw_ids := hw_shops.keys();
+		if( hw_every > 0 )
+			if( hw_ids.size() % hw_every == 0 )
+				hw_decoration := 1;
+			endif
+		endif
+	endif
+	set_critical( 0 );
+
+	if( hw_decoration )
+		HW_GiveDecoration( hw_who );
+	endif
+	if( hw_tricked )
+		HW_PlayTrick( hw_merchant, hw_who );
+	else
+		PrintTextAbovePrivate( hw_merchant, "A treat for you. Happy Halloween!", hw_who );
+	endif
+	return 1;
+
+endprogram
+
+// Funny and harmless, over within a minute.
+function HW_PlayTrick( hw_merchant, hw_who )
+
+	PrintTextAbovePrivate( hw_merchant, "Trick!", hw_who );
+	var hw_kind := RandomInt( 4 );
+	if( hw_kind == 0 )
+		var hw_hair := GetEquipmentByLayer( hw_who, 0x0B );
+		if( hw_hair )
+			if( GetObjProperty( hw_hair, HW_HUE_PROP ) == error )
+				SetObjProperty( hw_hair, HW_HUE_PROP, hw_hair.color );
+				hw_hair.color := HW_ORANGE;
+				PlaySoundEffect( hw_who, 0x432 );
+				SendSysMessage( hw_who, "Your hair turns orange!" );
+				sleep( 60 );
+				if( hw_who )
+					HW_RestoreHair( hw_who );
+				endif
+				return 1;
+			endif
+		endif
+		hw_kind := 1;	// no hair, or already orange
+	endif
+
+	if( hw_kind == 1 )
+		SendSysMessage( hw_who, "A bat flies around your head!" );
+		PlaySoundEffect( hw_who, 0x1A7 );
+		var hw_ring := array{ { 2, 0 }, { 0, 2 }, { -2, 0 }, { 0, -2 } };
+		for hw_hop := 0 to 11
+			if( !hw_who )
+				return 0;
+			endif
+			var hw_from := hw_ring[( hw_hop % 4 ) + 1];
+			var hw_to := hw_ring[( ( hw_hop + 1 ) % 4 ) + 1];
+			PlayMovingEffectXYZ( hw_who.x + hw_from[1], hw_who.y + hw_from[2], hw_who.z + 12, hw_who.x + hw_to[1], hw_who.y + hw_to[2], hw_who.z + 12, 0x2631, 4, 0, 0, hw_who.realm );
+			sleepms( 500 );
+		endfor
+	elseif( hw_kind == 2 )
+		PlaySoundEffect( hw_who, 0x37A );
+		SendSysMessage( hw_who, "A cold voice says \"Boo!\" right behind your ear." );
+		PrintTextAbove( hw_who, "*jumps*" );
+	else
+		PlaySoundEffect( hw_who, 0x1A8 );
+		PrintTextAbove( hw_who, "*squeaks like a bat*" );
+	endif
+	return 1;
+
+endfunction

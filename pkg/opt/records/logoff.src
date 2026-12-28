@@ -1,0 +1,12 @@
+// logoff.src -- somebody left: one last look, so the "right now" lists keep what they left with (2026-12-26).
+use uo;
+use os;
+
+program records_logoff( who )
+
+	if( !who.cmdlevel )
+		Start_Script( ":records:event", array{ "check", who.serial } );
+	endif
+	return 1;
+
+endprogram

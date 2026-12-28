@@ -3,6 +3,8 @@
 use uo;
 use os;
 
+include ":currency:platinum";
+
 const GOLDCHEQUE_OBJTYPE	:= 0x14000;
 const GOLDCHEQUE_COIN		:= 0x0EED;
 const GOLDCHEQUE_STACK		:= 60000;
@@ -72,6 +74,75 @@ function GoldCheque_Hold(who, amount)
 	return held;
 endfunction
 
+// Every gold cheque in the backpack, reserved, and what they are worth together.
+function GoldCheque_HoldAll(who)
+	var held := {};
+	var total := 0;
+	foreach thing in EnumerateItemsInContainer(who.backpack)
+		var worth := GoldCheque_Amount(thing);
+		if (worth)
+			if (ReserveItem(thing))
+				held.append(thing);
+				total := total + worth;
+			endif
+		endif
+	endforeach
+	return struct{ "cheques" := held, "total" := total };
+endfunction
+
+// Gold coins into the backpack, in piles. Returns how many were made.
+function GoldCheque_MakeCoins(who, amount)
+	var made := 0;
+	while (made < amount)
+		var chunk := amount - made;
+		if (chunk > GOLDCHEQUE_STACK)
+			chunk := GOLDCHEQUE_STACK;
+		endif
+		if (!CreateItemInBackpack(who, GOLDCHEQUE_COIN, chunk))
+			break;
+		endif
+		made := made + chunk;
+	endwhile
+	return made;
+endfunction
+
+// The cheques don't cover this much, so Platinum Coins pay the rest. Only as many are changed as it takes; what is left
+// of the last one comes back as gold coins. coins_wanted = 1 turns the whole amount into gold coins instead of paying it.
+// Returns the platinum used, or 0 with nothing taken.
+function GoldCheque_AddPlatinum(who, amount, coins_wanted := 0)
+	var held := GoldCheque_HoldAll(who);
+	var needed := Platinum_Needed(amount - held.total);
+	var coins := needed.coins;
+	var platinum := {};
+	if (coins > 0)
+		platinum := Platinum_Hold(who.backpack, coins);
+	endif
+	if (!platinum.size())
+		GoldCheque_Take(held.cheques, 0);
+		return 0;
+	endif
+	var wanted := needed.change;
+	if (coins_wanted)
+		wanted := wanted + amount;
+	endif
+	var made := GoldCheque_MakeCoins(who, wanted);
+	if (made < wanted)
+		if (made)
+			who.spendgold(made);
+		endif
+		Platinum_Take(platinum, 0);
+		GoldCheque_Take(held.cheques, 0);
+		return 0;
+	endif
+	Platinum_Take(platinum, coins);
+	GoldCheque_Take(held.cheques, held.total);
+	return coins;
+endfunction
+
+function GoldCheque_TellPlatinum(who, coins)
+	SendSysMessage(who, CStr(coins) + " platinum was used to pay. What was left over is in your backpack as gold.", color := 66);
+endfunction
+
 // Takes the amount off the held cheques and lets go of the rest. The last one stays, made out for what is left on it.
 function GoldCheque_Take(held, amount)
 	var left := amount;
@@ -101,7 +172,19 @@ function GoldCheque_Pay(who, cost)
 	endif
 	var held := GoldCheque_Hold(who, cost - coins);
 	if (!held.size())
-		return 0;
+		// platinum only for something that costs at least one of them
+		if (cost < PLATINUM_WORTH)
+			return 0;
+		endif
+		var platinum := GoldCheque_AddPlatinum(who, cost - coins);
+		if (!platinum)
+			return 0;
+		endif
+		if (coins)
+			who.spendgold(coins);
+		endif
+		GoldCheque_TellPlatinum(who, platinum);
+		return 1;
 	endif
 	if (coins)
 		if (!who.spendgold(coins))
@@ -116,22 +199,21 @@ endfunction
 
 // Changes this much from cheques into coins in the backpack, for a payment the server itself takes. Only what really
 // became coins comes off the cheques. Returns 1 when all of it did.
-function GoldCheque_ToCoins(who, amount)
+// With platinum_too, Platinum Coins make up what the cheques lack.
+function GoldCheque_ToCoins(who, amount, platinum_too := 0)
 	var held := GoldCheque_Hold(who, amount);
 	if (!held.size())
-		return 0;
+		if (!platinum_too)
+			return 0;
+		endif
+		var platinum := GoldCheque_AddPlatinum(who, amount, 1);
+		if (!platinum)
+			return 0;
+		endif
+		GoldCheque_TellPlatinum(who, platinum);
+		return 2;
 	endif
-	var made := 0;
-	while (made < amount)
-		var chunk := amount - made;
-		if (chunk > GOLDCHEQUE_STACK)
-			chunk := GOLDCHEQUE_STACK;
-		endif
-		if (!CreateItemInBackpack(who, GOLDCHEQUE_COIN, chunk))
-			break;
-		endif
-		made := made + chunk;
-	endwhile
+	var made := GoldCheque_MakeCoins(who, amount);
 	GoldCheque_Take(held, made);
 	return made == amount;
 endfunction

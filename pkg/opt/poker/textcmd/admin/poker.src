@@ -1,0 +1,205 @@
+// Synopsis: The poker tables: .poker (the window) or .poker place low|middle|high
+// 2026-12-28: new. The window lists the tables: go there, close the game and pay everybody back, read the last hands, take a table away.
+use uo;
+use os;
+use basic;
+use util;
+use cfgfile;
+
+include ":poker:include/engine";
+include ":poker:include/pokermoney";
+include ":poker:include/pokertable";
+include ":mdgumps:gumps";
+
+const PKS_BTN_PLACE  := 100;	// + the number of the kind
+const PKS_BTN_GO     := 1000;	// + the number of the table
+const PKS_BTN_HANDS  := 2000;
+const PKS_BTN_CLOSE  := 3000;
+const PKS_BTN_REMOVE := 4000;
+const PKS_BTN_OLDER  := 11;
+const PKS_BTN_NEWER  := 12;
+const PKS_BTN_YES    := 13;
+
+const PKS_TEXT := 1152;
+const PKS_NOTE := 2101;
+const PKS_GOLD := 53;
+
+program textcmd_poker( who, pk_text )
+
+	Detach();
+	var pk_said := SplitWords( Lower( CStr( pk_text ) ) );
+	if( pk_said.size() >= 2 )
+		if( pk_said[1] == "place" )
+			return Staff_Place( who, CStr( pk_said[2] ) );
+		endif
+	endif
+	while( who )
+		var pk_answer := GFSendGump( who, Staff_List() );
+		var pk_button := CInt( pk_answer[0] );
+		if( pk_button >= PKS_BTN_REMOVE )
+			if( Staff_Sure( who, "Take table " + ( pk_button - PKS_BTN_REMOVE ) + " away? Everybody there gets their chips." ) )
+				Staff_Close( who, pk_button - PKS_BTN_REMOVE );
+				Poker_RemoveTable( pk_button - PKS_BTN_REMOVE );
+				SendSysMessage( who, "The table is gone." );
+			endif
+		elseif( pk_button >= PKS_BTN_CLOSE )
+			if( Staff_Sure( who, "Close the game at table " + ( pk_button - PKS_BTN_CLOSE ) + "? A hand that is not over doesn't count; everybody gets their chips." ) )
+				Staff_Close( who, pk_button - PKS_BTN_CLOSE );
+			endif
+		elseif( pk_button >= PKS_BTN_HANDS )
+			Staff_Hands( who, pk_button - PKS_BTN_HANDS );
+		elseif( pk_button >= PKS_BTN_GO )
+			var pk_table := Poker_TableByNo( pk_button - PKS_BTN_GO );
+			if( pk_table )
+				MoveObjectToLocation( who, pk_table.x + 4, pk_table.y + 2, pk_table.z, pk_table.realm, MOVEOBJECT_FORCELOCATION );
+			endif
+		elseif( pk_button >= PKS_BTN_PLACE )
+			var pk_kinds := GetConfigStringKeys( ReadConfigFile( ":poker:tables" ) );
+			Staff_Place( who, pk_kinds[pk_button - PKS_BTN_PLACE] );
+		else
+			return 1;
+		endif
+	endwhile
+	return 1;
+
+endprogram
+
+function Staff_Place( who, pk_word )
+
+	var pk_kind := Poker_Kind( pk_word );
+	if( !pk_kind )
+		SendSysMessage( who, "There is no table called \"" + pk_word + "\" in config/tables.cfg." );
+		return 0;
+	endif
+	SendSysMessage( who, "Where should the north-west corner of the table top be? The table runs 4 tiles east and 2 south, with a free tile around it for the chairs and the dealer." );
+	var pk_spot := TargetCoordinates( who );
+	if( !pk_spot )
+		SendSysMessage( who, "Cancelled. Nothing was placed." );
+		return 0;
+	endif
+	var pk_table := Poker_PlaceTable( pk_word, pk_spot.x, pk_spot.y, pk_spot.z, who.realm );
+	if( !pk_table )
+		SendSysMessage( who, "The table could not be placed." );
+		return 0;
+	endif
+	SendSysMessage( who, pk_kind.name + " placed: table " + pk_table.no + ", " + pk_table.serials.size() + " of 21 things." );
+	return 1;
+
+endfunction
+
+// Ends the game at a table and waits until everybody is paid.
+function Staff_Close( who, pk_no )
+
+	var pk_table := Poker_TableByNo( pk_no );
+	if( !pk_table )
+		return 0;
+	endif
+	var pk_game := Poker_GameOf( pk_table ), pk_i;
+	if( !pk_game )
+		SendSysMessage( who, "Nobody plays at table " + pk_no + "." );
+		return 0;
+	endif
+	pk_game.SendEvent( struct{ type := "close" } );
+	for( pk_i := 1; pk_i <= 40; pk_i := pk_i + 1 )
+		SleepMS( 250 );
+		if( !Poker_GameOf( pk_table ) )
+			SendSysMessage( who, "The game at table " + pk_no + " is closed and everybody has their gold." );
+			return 1;
+		endif
+	endfor
+	SendSysMessage( who, "The game at table " + pk_no + " did not answer." );
+	return 0;
+
+endfunction
+
+function Staff_Button( byref pk_gump, pk_x, pk_y, pk_value, pk_label )
+
+	GFAddButton( pk_gump, pk_x, pk_y, 4005, 4007, GF_CLOSE_BTN, pk_value );
+	GFTextLine( pk_gump, pk_x + 34, pk_y + 2, PKS_TEXT, pk_label );
+
+endfunction
+
+function Staff_Sure( who, pk_words )
+
+	var pk_gump := GFCreateGump( 200, 180 );
+	GFPage( pk_gump, 0 );
+	GFResizePic( pk_gump, 0, 0, 9270, 380, 150 );
+	GFHTMLArea( pk_gump, 24, 22, 332, 70, "<BASEFONT COLOR=#FFFFFF>" + pk_words + "</BASEFONT>" );
+	Staff_Button( pk_gump, 40, 105, PKS_BTN_YES, "Yes" );
+	Staff_Button( pk_gump, 200, 105, 0, "No" );
+	var pk_answer := GFSendGump( who, pk_gump );
+	return CInt( pk_answer[0] ) == PKS_BTN_YES;
+
+endfunction
+
+function Staff_List()
+
+	var pk_tables := Poker_Tables();
+	var pk_kinds := GetConfigStringKeys( ReadConfigFile( ":poker:tables" ) );
+	var pk_height := 150 + pk_tables.size() * 26;
+	var pk_gump := GFCreateGump( 100, 80 );
+	GFPage( pk_gump, 0 );
+	GFResizePic( pk_gump, 0, 0, 9270, 860, pk_height );
+	GFTextLine( pk_gump, 24, 16, PKS_GOLD, "Poker tables" );
+	if( !pk_tables.size() )
+		GFTextLine( pk_gump, 24, 48, PKS_NOTE, "There are no tables yet." );
+	endif
+	foreach pk_table in pk_tables
+		var pk_y := 48 + ( _pk_table_iter - 1 ) * 26;
+		var pk_main := Poker_MainPiece( pk_table ), pk_players := 0, pk_hand := 0;
+		if( pk_main )
+			pk_hand := CInt( GetObjProperty( pk_main, "PokerHandNo" ) );
+			if( Poker_GameOf( pk_table ) )
+				pk_players := CInt( GetObjProperty( pk_main, "#PokerTaken" ) );
+			endif
+		endif
+		GFTextLine( pk_gump, 24, pk_y, PKS_TEXT, pk_table.no + ". " + Poker_Kind( pk_table.kind ).name );
+		GFTextLine( pk_gump, 150, pk_y, PKS_NOTE, pk_table.x + " " + pk_table.y + " " + pk_table.realm );
+		GFTextLine( pk_gump, 330, pk_y, PKS_TEXT, pk_players + " players, hand " + pk_hand );
+		Staff_Button( pk_gump, 480, pk_y - 2, PKS_BTN_GO + pk_table.no, "Go" );
+		Staff_Button( pk_gump, 550, pk_y - 2, PKS_BTN_HANDS + pk_table.no, "Hands" );
+		Staff_Button( pk_gump, 640, pk_y - 2, PKS_BTN_CLOSE + pk_table.no, "Close" );
+		Staff_Button( pk_gump, 730, pk_y - 2, PKS_BTN_REMOVE + pk_table.no, "Take away" );
+	endforeach
+	GFTextLine( pk_gump, 24, pk_height - 76, PKS_NOTE, "Place a new one:" );
+	foreach pk_word in pk_kinds
+		Staff_Button( pk_gump, 24 + ( _pk_word_iter - 1 ) * 160, pk_height - 48, PKS_BTN_PLACE + _pk_word_iter, Poker_Kind( pk_word ).name );
+	endforeach
+	return pk_gump;
+
+endfunction
+
+function Staff_Hands( who, pk_no )
+
+	var pk_hands := Poker_LoggedHands( pk_no ), pk_at := 1;
+	if( !pk_hands.size() )
+		SendSysMessage( who, "No hand has been played at table " + pk_no + "." );
+		return 0;
+	endif
+	while( who )
+		var pk_hand := pk_hands[pk_at], pk_text := "";
+		var pk_lines := pk_hand.lines;
+		foreach pk_line in pk_lines
+			pk_text := pk_text + pk_line + "<BR>";
+		endforeach
+		var pk_gump := GFCreateGump( 140, 60 );
+		GFPage( pk_gump, 0 );
+		GFResizePic( pk_gump, 0, 0, 9270, 640, 480 );
+		GFTextLine( pk_gump, 24, 16, PKS_GOLD, "Table " + pk_no + ", hand " + pk_hand.hand + ", " + StrFormatTime( "%Y-%m-%d %H:%M", pk_hand.at ) );
+		GFHTMLArea( pk_gump, 24, 44, 592, 384, "<BASEFONT COLOR=#FFFFFF>" + pk_text + "</BASEFONT>", 0, 1 );
+		if( pk_at < pk_hands.size() )
+			Staff_Button( pk_gump, 24, 440, PKS_BTN_OLDER, "Older" );
+		endif
+		if( pk_at > 1 )
+			Staff_Button( pk_gump, 140, 440, PKS_BTN_NEWER, "Newer" );
+		endif
+		var pk_answer := GFSendGump( who, pk_gump );
+		case( CInt( pk_answer[0] ) )
+			PKS_BTN_OLDER:	pk_at := pk_at + 1;
+			PKS_BTN_NEWER:	pk_at := pk_at - 1;
+			default:		return 1;
+		endcase
+	endwhile
+	return 1;
+
+endfunction

@@ -2,6 +2,7 @@ use vitals;
 use cfgfile;
 
 include "include/nohealing";	// 2026-12-17: HealBlocked (the Weeping Bull's wail)
+include ":invasion:include/invheal";	// 2026-12-27: INV_Healed (town invasions)
 include "include/client";
 include "include/attributes";
 include "include/areas";
@@ -554,6 +555,7 @@ function ApplyBardicHeal(who, person, amount)
 	if(DEBUG_MODE)
 		SendSysMessage(who, "Heal with prot bonus: " + amount);
 	endif
+	INV_Healed(who, person, amount);	// 2026-12-27
 	HealDamage(person, CInt(amount));
 
 endfunction

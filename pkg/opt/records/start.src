@@ -1,0 +1,9 @@
+// start.src -- the server runs this to its end before it lets anybody in, so the keeper gets a script of its own (2026-12-26).
+use os;
+
+program records_start()
+
+	Start_Script( ":records:keeper" );
+	return 1;
+
+endprogram

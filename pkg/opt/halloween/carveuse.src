@@ -1,0 +1,14 @@
+// carveuse.src -- double-click on a picked pumpkin: carve it, with a blade in hand or pack (2026-12-27).
+use uo;
+
+include ":halloween:include/hwcarve";
+
+program hw_carveuse( hw_who, hw_item )
+
+	if( !HW_HasBlade( hw_who ) )
+		SendSysMessage( hw_who, "You need a blade to carve it." );
+		return 0;
+	endif
+	return HW_Carve( hw_who, hw_item );
+
+endprogram

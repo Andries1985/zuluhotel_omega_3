@@ -1,0 +1,934 @@
+// bandmember.src -- one of the five of a war band (2026-12-27): two fighters, two with bows or daggers, one healer. bandkeeper.src says what
+// the band is doing (TLB_State); this script walks, fights and heals. They go for the monsters of the camp, and for whoever attacks
+// them, players included, but they never start a fight with a player.
+// Everything here stays inside the band: the healer heals and strengthens nobody else.
+
+use npc;
+use os;
+use uo;
+use basic;
+use math;
+use util;
+use cfgfile;
+use vitals;
+use attributes;
+
+include ":townlife:townlife";
+include ":townlife:looks";
+include ":townlife:bands";
+include ":townlife:walking";
+
+const TLW_SIGHT := 14;			// further away than this a foe is let go, except at the camp
+const TLW_ANGRY_SECONDS := 20;		// somebody who hit them stays a foe for so long
+const TLW_HELP_SECONDS := 8;		// it calls the others again after so long while the attacks go on
+const TLW_SKIP_SECONDS := 30;		// a foe they can't get at is left alone for so long
+const TLW_PATIENCE := 25;		// seconds without hurting a foe before they try another one
+const TLW_BUFF_SECONDS := 300;
+const TLW_CAST_ACTION := 17;		// PerformAction
+const TLW_LUTE := 0x4D;			// sound
+
+var me := Self();
+var tla_hold := 0;			// for include/walking: nobody stops them for a chat
+var tlw_band := 0;
+var tlw_class := "";
+var tlw_healer := 0;
+var tlw_range := 1;			// how close it wants to be
+var tlw_info := 0;			// what the band is doing
+var tlw_place := 0;			// where it goes, with the road
+var tlw_angry := dictionary;		// serial -> until when: whoever attacked the band
+var tlw_mine := dictionary;		// the same, only for whoever attacked this one
+var tlw_called := dictionary;		// serial -> when it may call the others against this one again
+var tlw_skip := dictionary;		// serial -> until when: can't get at it
+var tlw_fighting := 0;
+var tlw_from := 0;			// where the fight started
+var tlw_opponent := 0;			// serial
+var tlw_opponent_at := 0;
+var tlw_foe_life := 0;
+var tlw_foe_since := 0;
+var tlw_tries := 0;
+var tlw_back_at := 0;
+var tlw_special_at := 0;
+var tlw_venom := 0;			// the thief's poison: struct{ foe, left, next_at }
+var tlw_heal_at := 0;
+var tlw_buffs := dictionary;		// kind -> until when: what works on this one
+var tlw_cast := dictionary;		// kind -> until when: what the healer gave the band
+var tlw_talk_at := 0;
+var tlw_shout_at := 0;
+
+program townlife_bandmember()
+
+	SleepMS( 50 );	// TLB_Spawn writes the band on it right after making it
+	if( !TL_IsOurs( me ) )
+		me.hidden := 1;
+		SysLog( "townlife: removed a band member that no band made" );
+		TL_Remove( me );
+		return 0;
+	endif
+	tlw_band := TLB_Load( GetObjProperty( me, TLB_BAND_PROP ) );
+	if( !tlw_band )
+		TL_Remove( me );	// its band is no longer in bands.cfg
+		return 0;
+	endif
+	tlw_class := GetObjProperty( me, TLB_CLASS_PROP );
+	tlw_healer := ( me.npctemplate == TLB_HEALER );
+	if( tlw_class == "thief" )
+		tlw_range := 4;
+	elseif( me.npctemplate == TLB_RANGED )
+		tlw_range := 6;
+	endif
+	if( !GetObjProperty( me, TLL_RACE_PROP ) )
+		TLW_BecomeSomebody();
+	endif
+	EnableEvents( TLC_EV_ENGAGED + TLC_EV_DAMAGED );
+	SetWarMode( 0 );
+
+	var tlw_born := ReadGameClock();
+	tlw_talk_at := tlw_born + 20 + RandomInt( 100 );
+	while( 1 )
+		if( !TLW_Belongs() )
+			if( ReadGameClock() > tlw_born + 10 )
+				TL_Remove( me );	// the band goes on without it
+				return 0;
+			endif
+			SleepMS( 500 );
+			continue;
+		endif
+		TLW_Forget();
+		TLW_BuffsRunOut();
+		if( TLW_Trouble() )
+			TLW_Fight();
+			continue;
+		endif
+		case( tlw_info.phase )
+			"home":
+				TLW_AtHome();
+			"call":
+				TLW_Gather();
+			"out":
+				TLW_March();
+			"back":
+				TLW_March();
+			"fight":
+				TLW_Regroup();
+			default:
+				TLW_Wait( 2 );
+		endcase
+	endwhile
+
+endprogram
+
+// Reads what the band is doing. Returns 0 when this one is not in the band any more.
+function TLW_Belongs()
+
+	tlw_info := TLB_State( tlw_band.id );
+	var tlw_serials := tlw_info.members;
+	return ( me.serial in tlw_serials );
+
+endfunction
+
+// The place of this trip with its road, 0 at home.
+function TLW_FindPlace()
+
+	if( tlw_info.place == "" )
+		tlw_place := 0;
+	elseif( !tlw_place )
+		tlw_place := TLB_LoadPlace( tlw_info.place );
+	elseif( tlw_place.id != tlw_info.place )
+		tlw_place := TLB_LoadPlace( tlw_info.place );
+	endif
+	return tlw_place;
+
+endfunction
+
+
+// ---- who it is ------------------------------------------------------------------------------------------------------------------
+
+function TLW_BecomeSomebody()
+
+	var tlw_titles := dictionary;
+	tlw_titles["warrior"] := "Warrior";
+	tlw_titles["paladin"] := "Paladin";
+	tlw_titles["bladesinger"] := "Bladesinger";
+	tlw_titles["ranger"] := "Ranger";
+	tlw_titles["mystic"] := "Mystic Archer";
+	tlw_titles["thief"] := "Thief";
+	tlw_titles["mage"] := "Mage";
+	tlw_titles["bard"] := "Bard";
+
+	var tlw_gender := 0;
+	if( RandomInt( 100 ) < 35 )
+		tlw_gender := 1;
+	endif
+	// no gargoyles: they can't wear any of this
+	TL_Become( me, TL_OtherRace( "Gargoyle" ), tlw_gender, tlw_titles[tlw_class], array{} );
+
+	var tlw_blocks := array{ "zband" + tlw_class };
+	if( FindConfigElem( ReadConfigFile( ":townlife:outfits" ), "zband" + tlw_class + "2" ) )
+		tlw_blocks.append( "zband" + tlw_class + "2" );
+	endif
+	TL_Dress( me, TL_AnyOf( tlw_blocks ) );
+
+	// the work of a grandmaster
+	var tlw_worn := ListEquippedItems( me );
+	foreach tlw_thing in tlw_worn
+		if( tlw_thing.IsA( POLCLASS_ARMOR ) or tlw_thing.IsA( POLCLASS_WEAPON ) )
+			tlw_thing.quality := 1.2;
+			tlw_thing.hp := tlw_thing.maxhp;
+		endif
+	endforeach
+	me.ar_mod := me.ar_mod;		// the engine adds the armour up again
+
+endfunction
+
+function TLW_SayFrom( tlw_block, tlw_place_name )
+
+	var tlw_text := TL_AnyOf( TL_TalkLines( tlw_block ) );
+	if( tlw_text == "" )
+		return 0;
+	endif
+	var tlw_names := SplitWords( me.name );
+	tlw_text := StrReplace( tlw_text, "%place%", tlw_place_name );
+	tlw_text := StrReplace( tlw_text, "%town%", tlw_band.town );
+	Say( StrReplace( tlw_text, "%me%", tlw_names[1] ) );
+	return 1;
+
+endfunction
+
+
+// ---- what happens to it ---------------------------------------------------------------------------------------------------------
+
+function TLW_Wait( tlw_seconds )
+
+	var tlw_ev := os::wait_for_event( tlw_seconds );
+	if( tlw_ev )
+		return TLA_Handle( tlw_ev );
+	endif
+	return 0;
+
+endfunction
+
+// Everything that is waiting. include/walking calls TLA_Handle too. Returns 1 when it has to stop walking, because there is a new foe.
+function TLA_Handle( tlw_ev )
+
+	case( tlw_ev.type )
+		TLB_EV_SAY:
+			TLW_SayFrom( tlw_ev.block, tlw_ev.place );
+		TLB_EV_BUFF:
+			TLW_BuffOn( tlw_ev.kind, tlw_ev.seconds );
+		TLB_EV_HELP:
+			return TLW_Anger( tlw_ev.foe, 0 );
+		TLC_EV_DAMAGED:
+			return TLW_Anger( tlw_ev.source, 1 );
+		TLC_EV_ENGAGED:
+			// a player who only looks at them in war mode has done nothing yet
+			if( tlw_ev.source )
+				if( tlw_ev.source.IsA( POLCLASS_NPC ) )
+					return TLW_Anger( tlw_ev.source, 1 );
+				endif
+			endif
+	endcase
+	return 0;
+
+endfunction
+
+// tlw_self 1: it was attacked itself, and tells the others. Returns 1 when that is news.
+function TLW_Anger( tlw_foe, tlw_self )
+
+	if( !TLW_Fair( tlw_foe ) )
+		return 0;
+	endif
+	var tlw_now := ReadGameClock();
+	var tlw_news := ( CInt( tlw_angry[tlw_foe.serial] ) <= tlw_now );
+	tlw_angry[tlw_foe.serial] := tlw_now + TLW_ANGRY_SECONDS;
+	if( tlw_self )
+		if( CInt( tlw_called[tlw_foe.serial] ) <= tlw_now )
+			tlw_called[tlw_foe.serial] := tlw_now + TLW_HELP_SECONDS;
+			var tlw_mates := TLB_Living( tlw_band.id, tlw_info );
+			foreach tlw_mate in tlw_mates
+				if( tlw_mate.serial != me.serial )
+					SendEvent( tlw_mate, struct{ type := TLB_EV_HELP, source := me, foe := tlw_foe } );
+				endif
+			endforeach
+		endif
+		tlw_mine[tlw_foe.serial] := tlw_now + TLW_ANGRY_SECONDS;
+		if( !tlw_foe.IsA( POLCLASS_NPC ) and tlw_now >= tlw_shout_at )
+			tlw_shout_at := tlw_now + 30;
+			TLW_SayFrom( "band_attacked", "" );
+		endif
+	endif
+	return ( tlw_news and !tlw_fighting );
+
+endfunction
+
+// Somebody they may fight at all. Never each other, the other people of this package, or staff.
+function TLW_Fair( tlw_foe )
+
+	if( !tlw_foe )
+		return 0;
+	endif
+	if( tlw_foe.dead or tlw_foe.serial == me.serial or tlw_foe.realm != me.realm or tlw_foe.cmdlevel )
+		return 0;
+	endif
+	if( !tlw_foe.IsA( POLCLASS_NPC ) )
+		// a player who was just resurrected is left alone, as by the monsters of the shard
+		return ( !tlw_foe.concealed and CInt( GetObjProperty( tlw_foe, "ResProtection" ) ) < ReadGameClock() );
+	endif
+	if( TLB_IsMember( tlw_foe ) or tlw_foe.npctemplate == TLC_TEMPLATE or tlw_foe.npctemplate == TLC_GUARD_TEMPLATE )
+		return 0;
+	endif
+	return 1;
+
+endfunction
+
+// A foe it can go for right now.
+function TLW_Good( tlw_foe )
+
+	if( !TLW_Fair( tlw_foe ) )
+		return 0;
+	endif
+	var tlw_now := ReadGameClock();
+	if( tlw_foe.hidden or CInt( tlw_skip[tlw_foe.serial] ) > tlw_now )
+		return 0;
+	endif
+	if( tlw_info.calm > tlw_now and tlw_foe.IsA( POLCLASS_NPC ) )
+		return 0;
+	endif
+	if( tlw_info.phase == "fight" and TLW_FindPlace() )
+		if( CoordinateDistance( tlw_foe.x, tlw_foe.y, tlw_place.x, tlw_place.y ) <= tlw_place.reach + 6 )
+			return 1;
+		endif
+	endif
+	// elsewhere only close by: at the camp too, somebody may shoot at them from outside of it
+	if( Distance( me, tlw_foe ) > TLW_SIGHT )
+		return 0;
+	endif
+	if( tlw_from )
+		return ( CoordinateDistance( tlw_foe.x, tlw_foe.y, tlw_from.x, tlw_from.y ) <= TLW_SIGHT + 6 );
+	endif
+	return 1;
+
+endfunction
+
+// The one it fights already, else the nearest: first whoever attacked the band, then the monsters of the camp. 0 for nobody.
+// The healer only goes for who attacks the healer.
+function TLW_NextFoe( tlw_foe )
+
+	if( TLW_Good( tlw_foe ) and !tlw_healer )
+		return tlw_foe;
+	endif
+	var tlw_now := ReadGameClock();
+	var tlw_list := tlw_angry;
+	if( tlw_healer )
+		tlw_list := tlw_mine;
+	endif
+	var tlw_best := 0;
+	var tlw_best_far := 9999;
+	var tlw_serials := tlw_list.keys();
+	foreach tlw_serial in tlw_serials
+		if( CInt( tlw_list[tlw_serial] ) > tlw_now )
+			var tlw_one := SystemFindObjectBySerial( tlw_serial );
+			if( TLW_Good( tlw_one ) )
+				var tlw_far := Distance( me, tlw_one );
+				if( tlw_far < tlw_best_far )
+					tlw_best_far := tlw_far;
+					tlw_best := tlw_one;
+				endif
+			endif
+		endif
+	endforeach
+	if( tlw_healer )
+		if( tlw_best_far > 3 )
+			return 0;		// the others take care of it
+		endif
+		return tlw_best;
+	endif
+	if( tlw_best )
+		return tlw_best;
+	endif
+
+	if( tlw_info.phase == "fight" and TLW_FindPlace() )
+		var tlw_camp := TLB_Foes( tlw_place, tlw_band.realm );
+		foreach tlw_one in tlw_camp
+			var tlw_far := Distance( me, tlw_one );
+			if( tlw_far < tlw_best_far )
+				if( TLW_Good( tlw_one ) )
+					tlw_best_far := tlw_far;
+					tlw_best := tlw_one;
+				endif
+			endif
+		endforeach
+	endif
+	return tlw_best;
+
+endfunction
+
+// Whoever has left the band alone for a while is no foe any more, and whoever died neither, resurrected or not.
+function TLW_Forget()
+
+	var tlw_now := ReadGameClock();
+	var tlw_serials := tlw_angry.keys() + tlw_skip.keys() + tlw_called.keys();
+	foreach tlw_serial in tlw_serials
+		var tlw_mob := SystemFindObjectBySerial( tlw_serial );
+		var tlw_gone := !tlw_mob;
+		if( tlw_mob )
+			tlw_gone := tlw_mob.dead;
+		endif
+		if( tlw_gone or CInt( tlw_angry[tlw_serial] ) <= tlw_now )
+			tlw_angry.erase( tlw_serial );
+		endif
+		if( tlw_gone or CInt( tlw_mine[tlw_serial] ) <= tlw_now )
+			tlw_mine.erase( tlw_serial );
+		endif
+		if( CInt( tlw_called[tlw_serial] ) <= tlw_now )
+			tlw_called.erase( tlw_serial );
+		endif
+		if( CInt( tlw_skip[tlw_serial] ) <= tlw_now )
+			tlw_skip.erase( tlw_serial );
+		endif
+	endforeach
+
+endfunction
+
+// Is there something to do for it in a fight?
+function TLW_Trouble()
+
+	if( TLW_NextFoe( 0 ) )
+		return 1;
+	endif
+	if( tlw_healer )
+		return ( tlw_info.phase == "fight" or TLW_MatesBusy() );
+	endif
+	return 0;
+
+endfunction
+
+function TLW_MatesBusy()
+
+	var tlw_mates := TLB_Living( tlw_band.id, tlw_info );
+	foreach tlw_mate in tlw_mates
+		if( tlw_mate.serial != me.serial )
+			if( CInt( GetObjProperty( tlw_mate, "#TLWBusy" ) ) > ReadGameClock() )
+				return 1;
+			endif
+		endif
+	endforeach
+	return 0;
+
+endfunction
+
+
+// ---- between the fights ---------------------------------------------------------------------------------------------------------
+
+function TLW_AtHome()
+
+	tlw_place := 0;
+	if( !tlw_angry.size() )
+		SetVital( me, "life", GetVitalMaximumValue( me, "life" ) );	// patched up at home
+		if( me.poisoned )
+			TLW_Cure( me );
+		endif
+	endif
+	if( CoordinateDistance( me.x, me.y, tlw_band.x, tlw_band.y ) > 6 )
+		return TLW_ComeHome();
+	endif
+	TLW_Wait( 4 );
+	if( ReadGameClock() < tlw_talk_at or !TLB_Watched( me.x, me.y, me.realm ) )
+		return 0;
+	endif
+	tlw_talk_at := ReadGameClock() + 60 + RandomInt( 120 );
+	if( RandomInt( 2 ) )
+		TLW_SayFrom( "band_idle", "" );
+	else
+		var tlw_spot := TLB_SpotNear( tlw_band.x, tlw_band.y, tlw_band.z, tlw_band.realm );
+		TLA_WalkLeg( tlw_spot.x, tlw_spot.y, tlw_spot.z );
+	endif
+	return 1;
+
+endfunction
+
+function TLW_ComeHome()
+
+	if( TLB_Watched( me.x, me.y, me.realm ) and CoordinateDistance( me.x, me.y, tlw_band.x, tlw_band.y ) < 40 )
+		TLA_WalkLeg( tlw_band.x, tlw_band.y, tlw_band.z );
+		if( CoordinateDistance( me.x, me.y, tlw_band.x, tlw_band.y ) <= 6 or TLW_Trouble() )
+			return 1;
+		endif
+	endif
+	var tlw_spot := TLB_SpotNear( tlw_band.x, tlw_band.y, tlw_band.z, tlw_band.realm );
+	MoveObjectToLocation( me, tlw_spot.x, tlw_spot.y, tlw_spot.z, tlw_band.realm, MOVEOBJECT_FORCELOCATION );
+	TLW_Wait( 1 );
+	return 1;
+
+endfunction
+
+// Called together in town: the healer strengthens everybody.
+function TLW_Gather()
+
+	if( CoordinateDistance( me.x, me.y, tlw_band.x, tlw_band.y ) > 6 )
+		return TLW_ComeHome();
+	endif
+	if( tlw_healer )
+		TLW_Tend( 100 );
+	endif
+	return TLW_Wait( 2 );
+
+endfunction
+
+// To the road point of the band. With no player near the keeper moves them.
+function TLW_March()
+
+	if( tlw_healer )
+		TLW_Tend( 95 );
+	endif
+	if( !tlw_info.watched or !TLW_FindPlace() )
+		return TLW_Wait( 1 );
+	endif
+	var tlw_road := tlw_place.road;
+	if( tlw_info.leg > tlw_road.size() )
+		return TLW_Wait( 1 );
+	endif
+	var tlw_goal := tlw_road[tlw_info.leg];
+	var tlw_far := CoordinateDistance( me.x, me.y, tlw_goal.x, tlw_goal.y );
+	if( tlw_far <= 2 or tlw_far > 60 )	// so far away is on the other side of a teleporter: the keeper puts everybody through (2026-12-27)
+		return TLW_Wait( 1 );
+	endif
+	if( !TLA_WalkLeg( tlw_goal.x, tlw_goal.y, tlw_goal.z ) )
+		TLW_Wait( 1 );
+	endif
+	return 1;
+
+endfunction
+
+// At the camp with nobody to fight: to the middle of it, where the others are too.
+function TLW_Regroup()
+
+	if( !TLW_FindPlace() )
+		return TLW_Wait( 1 );
+	endif
+	if( CoordinateDistance( me.x, me.y, tlw_place.x, tlw_place.y ) > 4 )
+		if( TLA_WalkLeg( tlw_place.x, tlw_place.y, tlw_place.z ) )
+			return 1;
+		endif
+	endif
+	return TLW_Wait( 1 );
+
+endfunction
+
+
+// ---- the fight ------------------------------------------------------------------------------------------------------------------
+
+function TLW_Fight()
+
+	tlw_fighting := 1;
+	tlw_from := struct{ x := me.x, y := me.y };
+	tlw_opponent := 0;
+	tlw_tries := 0;
+	SetObjProperty( me, "NPCAttack", 1 );	// monsters fight back at an NPC with this, and their healers leave it alone
+	var tlw_foe := 0;
+	while( TLW_Belongs() )
+		TLW_Forget();
+		TLW_BuffsRunOut();
+		tlw_foe := TLW_NextFoe( tlw_foe );
+		if( !tlw_foe )
+			if( !tlw_healer )
+				break;
+			elseif( tlw_info.phase != "fight" and !TLW_MatesBusy() )
+				break;
+			endif
+		endif
+
+		if( tlw_healer )
+			if( TLW_MatesBusy() )
+				TLW_Tend( 60 );
+			else
+				TLW_Tend( 95 );		// the fight is over, or not here yet
+			endif
+		endif
+		if( tlw_foe )
+			SetObjProperty( me, "#TLWBusy", ReadGameClock() + 5 );
+			TLW_GoFor( tlw_foe );
+			TLW_Special( tlw_foe );
+			if( TLW_Fair( tlw_foe ) )	// it may have died of that
+				TLW_Approach( tlw_foe );
+			endif
+		else
+			if( tlw_opponent )
+				tlw_opponent := 0;	// the next foe gets its full time, even when it is the same one
+				SetWarMode( 0 );
+			endif
+			TLW_StayBehind();
+		endif
+		TLW_VenomTicks();
+
+		var tlw_ev := os::wait_for_event( 0 );
+		while( tlw_ev )
+			TLA_Handle( tlw_ev );
+			tlw_ev := os::wait_for_event( 0 );
+		endwhile
+		SleepMS( 250 );
+	endwhile
+
+	SetWarMode( 0 );
+	EraseObjProperty( me, "NPCAttack" );
+	EraseObjProperty( me, "#TLWBusy" );
+	tlw_opponent := 0;
+	tlw_from := 0;
+	tlw_venom := 0;
+	tlw_fighting := 0;
+	return 1;
+
+endfunction
+
+function TLW_GoFor( byref tlw_foe )
+
+	var tlw_now := ReadGameClock();
+	var tlw_life := GetVital( tlw_foe, "life" );
+	if( tlw_foe.serial != tlw_opponent )
+		tlw_tries := 0;
+		tlw_foe_since := tlw_now;
+		tlw_foe_life := tlw_life;
+	endif
+	// not more often than needed: each call starts the swing again
+	if( tlw_foe.serial != tlw_opponent or tlw_now >= tlw_opponent_at )
+		SetOpponent( tlw_foe );
+		tlw_opponent := tlw_foe.serial;
+		tlw_opponent_at := tlw_now + 20;
+	endif
+	if( tlw_life != tlw_foe_life )
+		if( tlw_life < tlw_foe_life )
+			SetObjProperty( me, "#TLWHurt", tlw_now );	// 2026-12-27: for bandkeeper: the fight still gets somewhere
+		endif
+		tlw_foe_life := tlw_life;
+		tlw_foe_since := tlw_now;
+	elseif( tlw_now > tlw_foe_since + TLW_PATIENCE )
+		tlw_skip[tlw_foe.serial] := tlw_now + TLW_SKIP_SECONDS;
+	endif
+	if( tlw_foe.IsA( POLCLASS_NPC ) )
+		if( !tlw_foe.master and !GetObjProperty( tlw_foe, "master" ) )
+			SetObjProperty( tlw_foe, "#TLFought", 1 );	// scripts/misc/death.src: no loot when no player helped
+		endif
+	endif
+	return 1;
+
+endfunction
+
+// Into range: right next to the foe, or a few steps away with a clear shot.
+function TLW_Approach( byref tlw_foe )
+
+	var tlw_far := Distance( me, tlw_foe );
+	if( tlw_range > 1 )
+		if( tlw_far <= 2 and ReadGameClock() >= tlw_back_at )
+			tlw_back_at := ReadGameClock() + 4;
+			RunAwayFrom( tlw_foe );
+			RunAwayFrom( tlw_foe );
+			return 1;
+		endif
+		if( tlw_far <= tlw_range )
+			if( CheckLineOfSight( me, tlw_foe ) )
+				tlw_tries := 0;
+				return 0;
+			endif
+		endif
+	elseif( tlw_far <= 1 )
+		tlw_tries := 0;
+		return 0;
+	endif
+
+	RunToward( tlw_foe );
+	if( Distance( me, tlw_foe ) < tlw_far )
+		tlw_tries := 0;
+		if( tlw_far > tlw_range + 2 )
+			RunToward( tlw_foe );
+			RunToward( tlw_foe );
+		endif
+		return 1;
+	endif
+	tlw_tries := tlw_tries + 1;
+	if( tlw_tries % 3 != 0 )
+		return 1;
+	endif
+
+	// something is in the way: look for a way around it
+	var tlw_path := TLA_SearchPath( tlw_foe.x, tlw_foe.y, tlw_foe.z, 1 + ( CInt( tlw_tries / 3 ) % 2 ) );
+	if( TypeOf( tlw_path ) != "Array" or tlw_tries > 30 )
+		tlw_skip[tlw_foe.serial] := ReadGameClock() + TLW_SKIP_SECONDS;
+		tlw_tries := 0;
+		return 0;
+	endif
+	var tlw_no;
+	for( tlw_no := 1; tlw_no <= Min( 8, tlw_path.size() - 1 ); tlw_no := tlw_no + 1 )
+		var tlw_next := tlw_path[tlw_no];
+		TLA_ClearWay( tlw_next.x, tlw_next.y, tlw_next.z );
+		RunTowardLocation( tlw_next.x, tlw_next.y );
+		if( me.x != tlw_next.x or me.y != tlw_next.y )
+			break;
+		endif
+	endfor
+	return 1;
+
+endfunction
+
+// The healer keeps a few steps behind the nearest of the others.
+function TLW_StayBehind()
+
+	var tlw_best := 0;
+	var tlw_best_far := 9999;
+	var tlw_mates := TLB_Living( tlw_band.id, tlw_info );
+	foreach tlw_mate in tlw_mates
+		if( tlw_mate.serial != me.serial )
+			var tlw_far := Distance( me, tlw_mate );
+			if( tlw_far < tlw_best_far )
+				tlw_best_far := tlw_far;
+				tlw_best := tlw_mate;
+			endif
+		endif
+	endforeach
+	if( !tlw_best or tlw_best_far <= 5 )
+		return TLW_Wait( 1 );
+	endif
+	if( tlw_best_far > 12 )
+		return TLA_WalkLeg( tlw_best.x, tlw_best.y, tlw_best.z );
+	endif
+	RunToward( tlw_best );
+	if( Distance( me, tlw_best ) >= tlw_best_far )
+		return TLA_WalkLeg( tlw_best.x, tlw_best.y, tlw_best.z );
+	endif
+	return 1;
+
+endfunction
+
+// What a class does besides swinging its weapon.
+function TLW_Special( byref tlw_foe )
+
+	var tlw_now := ReadGameClock();
+	if( tlw_now < tlw_special_at )
+		return 0;
+	endif
+	case( tlw_class )
+		"paladin":
+			if( TLW_LifePercent( me ) < 50 )
+				tlw_special_at := tlw_now + 20;
+				PrintTextAbove( me, "Obsu Vulni" );
+				TLW_Healed( me, 50 + RandomInt( 21 ) );
+			endif
+		"mystic":
+			if( tlw_foe.IsA( POLCLASS_NPC ) )
+				if( Distance( me, tlw_foe ) <= 10 and CheckLineOfSight( me, tlw_foe ) )
+					tlw_special_at := tlw_now + 12;
+					if( RandomInt( 2 ) )
+						PlayMovingEffect( me, tlw_foe, 0x36D4, 7 );	// fire
+						PlaySoundEffect( tlw_foe, 0x15F );
+					else
+						PlayMovingEffect( me, tlw_foe, 0x379F, 7 );	// lightning
+						PlaySoundEffect( tlw_foe, 0x20B );
+					endif
+					ApplyRawDamage( tlw_foe, 15 + RandomInt( 11 ) );
+				endif
+			endif
+		"thief":
+			if( tlw_foe.IsA( POLCLASS_NPC ) )
+				if( Distance( me, tlw_foe ) <= tlw_range and CheckLineOfSight( me, tlw_foe ) )
+					tlw_special_at := tlw_now + 18;
+					tlw_venom := struct{ foe := tlw_foe, left := 5, next_at := tlw_now + 2 };
+					PlaySoundEffect( tlw_foe, 0x205 );
+				endif
+			endif
+	endcase
+	return 1;
+
+endfunction
+
+function TLW_VenomTicks()
+
+	if( !tlw_venom )
+		return 0;
+	endif
+	if( ReadGameClock() < tlw_venom.next_at )
+		return 0;
+	endif
+	var tlw_foe := tlw_venom.foe;
+	if( !TLW_Fair( tlw_foe ) or tlw_venom.left < 1 )
+		tlw_venom := 0;
+		return 0;
+	endif
+	tlw_venom.left := tlw_venom.left - 1;
+	tlw_venom.next_at := ReadGameClock() + 2;
+	PlayObjectCenteredEffect( tlw_foe, 0x374A, 7 );
+	return ApplyRawDamage( tlw_foe, 6 + RandomInt( 5 ) );
+
+endfunction
+
+
+// ---- the healer -----------------------------------------------------------------------------------------------------------------
+
+function TLW_LifePercent( tlw_mob )
+
+	return CInt( GetVital( tlw_mob, "life" ) * 100 / GetVitalMaximumValue( tlw_mob, "life" ) );
+
+endfunction
+
+function TLW_Healed( tlw_mob, tlw_amount )
+
+	PlayObjectCenteredEffect( tlw_mob, 0x376A, 7 );
+	PlaySoundEffect( tlw_mob, 0x1F3 );
+	return HealDamage( tlw_mob, tlw_amount );
+
+endfunction
+
+// The words of a spell, or a song on the lute.
+function TLW_Chant( tlw_words, tlw_song )
+
+	PerformAction( me, TLW_CAST_ACTION );
+	if( tlw_class == "bard" )
+		PlaySoundEffect( me, TLW_LUTE );
+		PrintTextAbove( me, "*plays " + tlw_song + "*" );
+	else
+		PrintTextAbove( me, tlw_words );
+	endif
+
+endfunction
+
+// One thing every three seconds: whoever is hurt worst and has less than tlw_percent of their health, then poison, then what makes them stronger.
+function TLW_Tend( tlw_percent )
+
+	var tlw_now := ReadGameClock();
+	if( tlw_now < tlw_heal_at )
+		return 0;
+	endif
+	var tlw_worst := 0;
+	var tlw_worst_life := tlw_percent;
+	var tlw_sick := 0;
+	var tlw_mates := TLB_Living( tlw_band.id, tlw_info );
+	foreach tlw_mate in tlw_mates
+		if( Distance( me, tlw_mate ) <= 12 )
+			if( tlw_mate.serial == me.serial or CheckLineOfSight( me, tlw_mate ) )
+				var tlw_life := TLW_LifePercent( tlw_mate );
+				if( tlw_life < tlw_worst_life )
+					tlw_worst_life := tlw_life;
+					tlw_worst := tlw_mate;
+				endif
+				if( tlw_mate.poisoned )
+					tlw_sick := tlw_mate;
+				endif
+			endif
+		endif
+	endforeach
+
+	if( tlw_worst )
+		tlw_heal_at := tlw_now + 3;
+		TLW_Chant( "In Vas Mani", "a song of healing" );
+		return TLW_Healed( tlw_worst, 45 + RandomInt( 21 ) );
+	elseif( tlw_sick )
+		tlw_heal_at := tlw_now + 3;
+		TLW_Chant( "An Nox", "a cleansing song" );
+		return TLW_Cure( tlw_sick );
+	endif
+	if( tlw_info.phase == "back" )
+		return 0;
+	endif
+	return TLW_Strengthen( tlw_mates );
+
+endfunction
+
+// Gives the band the next thing that is missing or about to run out.
+function TLW_Strengthen( byref tlw_mates )
+
+	var tlw_now := ReadGameClock();
+	var tlw_soon := tlw_now + 10;
+	if( tlw_info.phase == "fight" )
+		if( tlw_info.ends_at - tlw_now > tlw_band.fight - 20 )
+			tlw_soon := tlw_now + 150;	// just arrived at the camp: once more, for the whole fight
+		endif
+	endif
+	foreach tlw_kind in array{ "strength", "agility", "protection", "bless" }
+		if( CInt( tlw_cast[tlw_kind] ) <= tlw_soon )
+			tlw_cast[tlw_kind] := tlw_now + TLW_BUFF_SECONDS;
+			tlw_heal_at := tlw_now + 3;
+			case( tlw_kind )
+				"strength":	TLW_Chant( "Uus Mani", "a song of strength" );
+				"agility":	TLW_Chant( "Ex Uus", "a quick tune" );
+				"protection":	TLW_Chant( "Uus Sanct", "a song of shelter" );
+				"bless":	TLW_Chant( "Rel Sanct", "a hymn" );
+			endcase
+			foreach tlw_mate in tlw_mates
+				if( Distance( me, tlw_mate ) <= 12 )
+					SendEvent( tlw_mate, struct{ type := TLB_EV_BUFF, source := me, kind := tlw_kind, seconds := TLW_BUFF_SECONDS } );
+				endif
+			endforeach
+			return 1;
+		endif
+	endforeach
+	return 0;
+
+endfunction
+
+// Takes the poison of the shard off somebody of the band: its two properties, and what it does to the regeneration of health.
+function TLW_Cure( tlw_mob )
+
+	EraseObjProperty( tlw_mob, "poison_level" );
+	EraseObjProperty( tlw_mob, "poison" );
+	var tlw_rates := GetObjProperty( tlw_mob, "RegenRateModsForlife" );
+	if( TypeOf( tlw_rates ) == "Dictionary" )
+		tlw_rates.erase( "poison" );
+		if( tlw_rates.size() )
+			SetObjProperty( tlw_mob, "RegenRateModsForlife", tlw_rates );
+		else
+			EraseObjProperty( tlw_mob, "RegenRateModsForlife" );
+		endif
+	endif
+	tlw_mob.SetPoisoned( 0 );
+	PlayObjectCenteredEffect( tlw_mob, 0x373A, 7 );
+	PlaySoundEffect( tlw_mob, 0x1E1 );
+	return RecalcVitals( tlw_mob );
+
+endfunction
+
+
+// ---- what the healer gave it ----------------------------------------------------------------------------------------------------
+
+function TLW_BuffOn( tlw_kind, tlw_seconds )
+
+	if( !tlw_buffs.exists( tlw_kind ) )
+		TLW_BuffMods( tlw_kind, 1 );
+	endif
+	tlw_buffs[tlw_kind] := ReadGameClock() + tlw_seconds;
+	var tlw_sound := 0x1EB;
+	case( tlw_kind )
+		"strength":	tlw_sound := 0x1EF;
+		"agility":	tlw_sound := 0x1E8;
+		"protection":	tlw_sound := 0x1EE;
+	endcase
+	PlayObjectCenteredEffect( me, 0x373A, 7 );
+	return PlaySoundEffect( me, tlw_sound );
+
+endfunction
+
+function TLW_BuffsRunOut()
+
+	var tlw_kinds := tlw_buffs.keys();
+	foreach tlw_kind in tlw_kinds
+		if( CInt( tlw_buffs[tlw_kind] ) <= ReadGameClock() )
+			TLW_BuffMods( tlw_kind, 0 - 1 );
+			tlw_buffs.erase( tlw_kind );
+		endif
+	endforeach
+
+endfunction
+
+// tlw_sign 1 adds it, -1 takes it off again. Attributes are in tenths.
+function TLW_BuffMods( tlw_kind, tlw_sign )
+
+	case( tlw_kind )
+		"strength":
+			AlterAttributeTemporaryMod( me, "strength", 250 * tlw_sign );
+		"agility":
+			AlterAttributeTemporaryMod( me, "dexterity", 250 * tlw_sign );
+		"protection":
+			me.ar_mod := me.ar_mod + 20 * tlw_sign;
+		"bless":
+			AlterAttributeTemporaryMod( me, "strength", 150 * tlw_sign );
+			AlterAttributeTemporaryMod( me, "dexterity", 150 * tlw_sign );
+	endcase
+	return 1;
+
+endfunction

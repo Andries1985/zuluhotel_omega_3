@@ -1,0 +1,18 @@
+// boarduse.src -- double click on a message board: old posts go, the window opens (2026-12-27).
+use uo;
+use os;
+
+include ":bulletinboards:include/boards";
+
+program BB_UseBoard( who, bb_item )
+
+	var bb_board := BB_Reach( who, bb_item.serial );
+	if( !bb_board )
+		return 0;
+	endif
+	var bb_posts := BB_LoadFresh( BB_BoardKey( bb_board ) );
+	BB_SendBoard( who, bb_board );
+	BB_SendList( who, bb_board, bb_posts );
+	return 1;
+
+endprogram

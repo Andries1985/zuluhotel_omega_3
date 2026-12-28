@@ -1,0 +1,34 @@
+// Synopsis: Give a town bulletin board its town (target the board); boards with the same name share their posts
+// 2026-12-27: new, pkg/opt/bulletinboards. ".boardname Khaz Darak"
+use uo;
+use os;
+use basic;
+
+include ":bulletinboards:include/boards";
+
+program textcmd_boardname( who, text )
+
+	if( !text )
+		SendSysMessage( who, "Use: .boardname <town name>, then target the town board." );
+		return 0;
+	endif
+	var bb_town := Trim( CStr( text ) );
+	SendSysMessage( who, "Which town board?" );
+	var bb_board := Target( who );
+	if( !bb_board )
+		return 0;
+	endif
+	if( !bb_board.isa( POLCLASS_ITEM ) )
+		SendSysMessage( who, "That is no town board." );
+		return 0;
+	endif
+	if( !BB_IsTownBoard( bb_board ) )
+		SendSysMessage( who, "That is no town board." );
+		return 0;
+	endif
+	SetObjProperty( bb_board, "BB_Title", bb_town );
+	SetObjProperty( bb_board, "BB_Key", "town_" + Lower( bb_town ) );
+	SendSysMessage( who, "That is the board of " + bb_town + " now." );
+	return 1;
+
+endprogram

@@ -1,0 +1,55 @@
+// thiefdeal.src -- the buyer's offer to a thief (2026-12-27): a small window, and only a yes hands the goods over. Params: { buyer, thief }.
+use uo;
+use os;
+use util;
+
+include "include/starteqp";		// MakeLoot, for the odd prize
+include ":mdgumps:yesNo";
+include ":quests:thiefjobs";
+
+const TJD_PRIZES := 30590;		// lootgroup of nlootgroup.cfg
+
+program quests_thiefdeal( tjd_params )
+
+	var tjd_buyer := tjd_params[1], who := tjd_params[2];
+	if( !YesNo( who, "Hand over the stolen goods?", "Yes", "No", 25 ) )
+		return 0;
+	endif
+	if( !tjd_buyer or !who )
+		return 0;
+	endif
+	if( who.dead or Distance( tjd_buyer, who ) > 5 or who.realm != tjd_buyer.realm )
+		SendSysMessage( who, "You are too far away." );
+		return 0;
+	endif
+
+	set_critical( 1 );
+	var qj_person := QJB_Load( who );
+	var tjd_at := TJ_JobAt( qj_person ), tjd_gold := 0;
+	if( tjd_at )
+		var tjd_job := qj_person.jobs[tjd_at];
+		var tjd_goods := TJ_GoodsOf( who, tjd_job.id );
+		if( tjd_goods and tjd_job.have and tjd_job.buyer == GetObjProperty( tjd_buyer, "TJTown" ) )
+			if( DestroyItem( tjd_goods ) )
+				tjd_gold := tjd_job.gold;
+				qj_person.jobs.erase( tjd_at );
+				QJB_Save( who, qj_person );
+				QP_CreateReward( who, UOBJ_GOLD_COIN, tjd_gold );
+			endif
+		endif
+	endif
+	set_critical( 0 );
+	if( !tjd_gold )
+		PrintTextAbovePrivate( tjd_buyer, "You have nothing for me.", who );
+		return 0;
+	endif
+
+	PrintTextAbovePrivate( tjd_buyer, "Good work. Here is your gold.", who );
+	QJB_Tell( who, "You are paid " + tjd_gold + " gold." );
+	if( RandomInt( 100 ) < TJ_Setting( "PrizeChance", 15 ) )
+		MakeLoot( who.backpack, TJD_PRIZES, 100, "4-6" );
+		QJB_Tell( who, "The buyer adds something out of an old crate. Look in your pack." );
+	endif
+	return 1;
+
+endprogram

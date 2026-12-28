@@ -42,7 +42,7 @@ endif
 	DisconnectClient(who);
 endif */
 
-var settingprop := "["+time+" - "+who.x+","+who.y+","+who.z+"]"; // set log with time date, 
+var settingprop := "["+time+"-"+who.x+","+who.y+","+who.z+"]"; // set log with time date, 
 
 command := SplitWords(command, "/");
 command := command[len(command)];
@@ -96,7 +96,7 @@ if (!currentelement)
 	currentelement := file.CreateElement(date);
 endif
 
-var settingprop := "["+time+" - "+who.x+","+who.y+","+who.z+"]"; // set log with time date,
+var settingprop := "["+time+"-"+who.x+","+who.y+","+who.z+"]"; // set log with time date,
 
 settingprop := StaffLogFreeKey(currentelement, settingprop);
 currentelement.SetProp(settingprop, action);
@@ -109,14 +109,16 @@ endfunction
 
 // 2026-12-10: log lines are keyed "[time - x,y,z]" to the second, so a second command in the same
 // second at the same spot overwrote the first (e.g. .adminpanel logging "Opened ..." and the tool it
-// started logging its own line). A taken key now gets " #2", " #3"... appended.
+// started logging its own line). A taken key now gets "#2", "#3"... appended.
+// 2026-12-27: no spaces in a key. The engine ends a saved name at the first space, so after every world save the lines
+// of one second became one line again. The keys are "[time-x,y,z]" now, in every script that writes this log.
 function StaffLogFreeKey(elem, key)
 	if(elem.GetProp(key) == error)
 		return key;
 	endif
 	var n := 2;
-	while(elem.GetProp(key + " #" + n) != error)
+	while(elem.GetProp(key + "#" + n) != error)
 		n := n + 1;
 	endwhile
-	return key + " #" + n;
+	return key + "#" + n;
 endfunction

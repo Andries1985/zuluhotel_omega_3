@@ -89,7 +89,7 @@ program cast_mark( caster, spell_id )
 	TravelDebugMark( caster );	// 2026-10-01 TEMP debug
 
 	SetName(cast_on2, "a marked recall rune");
-	cast_on2.color := GetRealmRuneColor( caster.realm );
+	cast_on2.color := GetRealmRuneColor( caster.realm, caster.x, caster.y );
 
 	// 2026-09-21: tag the NEW marked rune (cast_on2). This wrote the staff-made
 	// tag that merchant.src and shrink.src look for onto cast_on -- the blank

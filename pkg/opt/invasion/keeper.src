@@ -1,0 +1,60 @@
+// keeper.src -- the weekly timer (2026-12-27), started by start.src. Off until staff switch it on in .invasion.
+use uo;
+use os;
+use util;
+
+include ":invasion:include/invstart";
+
+program inv_keeper()
+
+	while( 1 )
+		Sleep( 60 );
+		if( !GetGlobalProperty( INVC_TIMER ) )
+			continue;
+		endif
+		if( !GetGlobalProperty( INVC_NEXT ) )
+			INV_SetNext();
+		endif
+		if( ReadGameClock() < CInt( GetGlobalProperty( INVC_NEXT ) ) )
+			continue;
+		endif
+		if( INV_Running() )
+			continue;
+		endif
+
+		var inv_least := INV_Setting( "TimerPlayers", 5 );
+		var inv_online := INV_PlayersOnline();
+		if( inv_online < inv_least )
+			SetGlobalProperty( INVC_NEXT, ReadGameClock() + 1800 );	// too quiet, once more in half an hour
+			continue;
+		endif
+		var inv_strength_v := 1 + CInt( ( inv_online - inv_least ) / Max( INV_Setting( "TimerPerStrength", 4 ), 1 ) );
+		if( inv_strength_v > 5 )
+			inv_strength_v := 5;
+		endif
+		var inv_trouble := INV_Begin( INVK_NextTown(), INV_Pick( INV_FamilyList() ), inv_strength_v, "the timer" );
+		if( inv_trouble != "" )
+			SysLog( "invasion: the timer could not start one: " + inv_trouble );
+		endif
+		INV_SetNext();
+	endwhile
+
+endprogram
+
+// Never the same town twice in a row, unless there is only one.
+function INVK_NextTown()
+
+	var inv_last := GetGlobalProperty( INVC_LAST );
+	var inv_towns := INV_TownList();
+	if( inv_towns.size() > 1 and inv_last )
+		var inv_others := array{};
+		foreach inv_id in inv_towns
+			if( inv_id != inv_last )
+				inv_others.append( inv_id );
+			endif
+		endforeach
+		inv_towns := inv_others;
+	endif
+	return INV_Pick( inv_towns );
+
+endfunction

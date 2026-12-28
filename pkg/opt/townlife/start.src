@@ -4,6 +4,7 @@ use os;
 program townlife_start()
 
 	Start_Script( ":townlife:keeper" );
+	Start_Script( ":townlife:bandkeeper" );	// 2026-12-27: the war bands
 	return 1;
 
 endprogram

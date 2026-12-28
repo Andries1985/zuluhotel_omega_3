@@ -1,0 +1,12 @@
+// report.src -- opens the bug report window, for the help window (2026-12-27).
+use uo;
+use os;
+
+include ":bugreports:include/bugwindow";
+
+program BR_OpenReport( who )
+
+	BRW_ReportWindow( who );
+	return 1;
+
+endprogram

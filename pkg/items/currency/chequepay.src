@@ -26,7 +26,7 @@ exported function HookBuyRequest(who, byref packet)
 		return 0;
 	endif
 	var merchant_type := Lower(CStr(GetObjProperty(vendor, "MerchantType")));
-	if (merchant_type != "architect" && merchant_type != "masterbuilder" && merchant_type != "grandsurveyor")
+	if (merchant_type != "architect" && merchant_type != "masterbuilder" && merchant_type != "grandsurveyor" && !GetObjProperty(vendor, "mn"))	// mn: a player's vendor
 		return 0;
 	endif
 
@@ -41,7 +41,7 @@ exported function HookBuyRequest(who, byref packet)
 		offset := offset + BUY_ITEM_SIZE;
 	endwhile
 	// The server refuses anything over this itself.
-	if (cost > 2147483647.0)
+	if (cost > 2147000000.0)
 		return 0;
 	endif
 
@@ -49,10 +49,15 @@ exported function HookBuyRequest(who, byref packet)
 	if (short_by <= 0)
 		return 0;
 	endif
-	if (GoldCheque_ToCoins(who, short_by))
+	var platinum_too := 0;
+	if (cost >= PLATINUM_WORTH)
+		platinum_too := 1;
+	endif
+	var changed := GoldCheque_ToCoins(who, short_by, platinum_too);
+	if (changed == 1)
 		SendSysMessage(who, CStr(short_by) + " gold was paid from your cheques.", color := 66);
-	else
-		SendSysMessage(who, "That costs " + CInt(cost) + " gold. The coins and gold cheques in your backpack don't cover it.", color := 33);
+	elseif (!changed)
+		SendSysMessage(who, "That costs " + CInt(cost) + " gold. The coins, gold cheques and platinum in your backpack don't cover it.", color := 33);
 	endif
 	return 0;
 endfunction

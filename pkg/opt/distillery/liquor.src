@@ -1,0 +1,60 @@
+// liquor.src -- drinking a bottle from the distillery. It makes a player drunk the way other drinks do (:cooking:drink), and
+// nothing else: no bonus of any kind (2026-12-27).
+use uo;
+use os;
+use cfgfile;
+
+include ":distillery:include/dstcommon";
+
+const DST_DRINK_SFX    := 0x32;
+const DST_DRINK_ACTION := 0x0022;
+const DST_MOST_PROOF   := 20;
+
+program liquor_drink( who, bottle )
+
+	if( bottle.movable == 0 )
+		SendSysMessage( who, "You can't drink that." );
+		return 0;
+	endif
+	if( !ReserveItem( bottle ) )
+		return 0;
+	endif
+
+	var proof := 10;
+	var elem := DST_Liquor( GetObjProperty( bottle, "LiquorKind" ) );
+	if( elem )
+		proof := CInt( GetConfigInt( elem, "Proof" ) );
+	endif
+
+	if( !SubtractAmount( bottle, 1 ) )
+		return 0;
+	endif
+	PerformAction( who, DST_DRINK_ACTION );
+	PlaySoundEffect( who, DST_DRINK_SFX );
+	CreateItemInBackpack( who, DST_EMPTY_BOTTLE, 1 );
+
+	var drunkness := GetObjProperty( who, "#proof" );
+	if( !drunkness )
+		drunkness := proof;
+		SetObjProperty( who, "#proof", drunkness );
+		Start_Script( ":cooking:drunk", who );
+	else
+		drunkness := drunkness + proof;
+		if( drunkness > DST_MOST_PROOF )
+			drunkness := DST_MOST_PROOF;
+		endif
+		SetObjProperty( who, "#proof", drunkness );
+	endif
+
+	if( drunkness > 16 )
+		SendSysMessage( who, "You think you're going to be sick..." );
+	elseif( drunkness > 12 )
+		SendSysMessage( who, "You are extremely drunk." );
+	elseif( drunkness > 8 )
+		SendSysMessage( who, "You are drunk and stumble about." );
+	elseif( drunkness > 4 )
+		SendSysMessage( who, "You feel a bit tipsy." );
+	endif
+	return 1;
+
+endprogram

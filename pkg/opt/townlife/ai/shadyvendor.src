@@ -13,6 +13,7 @@ use cfgfile;
 include ":townlife:townlife";
 include ":townlife:looks";
 include ":townlife:shady";
+include ":quests:thiefjobs";	// 2026-12-27: TJ_GiveNote, his jobs for thieves
 
 const TLV_EV_SOLD := 0x00000200;	// engine: a player bought something
 const TLV_PATH_FLAGS := 0x01;		// FP_IGNORE_MOBILES. Closed doors stay shut
@@ -160,7 +161,7 @@ function TLV_Heard( tlv_speaker, tlv_text )
 		tlv_text := StrReplace( tlv_text, tlv_mark, " " );
 	endforeach
 	var tlv_words := SplitWords( tlv_text );
-	foreach tlv_block in array{ "shady_shop", "shady_sell", "shady_ask" }
+	foreach tlv_block in array{ "shady_shop", "shady_sell", "shady_job", "shady_ask" }
 		var tlv_keys := TL_TalkLines( tlv_block, "Word" );
 		foreach tlv_key in tlv_keys
 			if( tlv_key in tlv_words )
@@ -169,6 +170,13 @@ function TLV_Heard( tlv_speaker, tlv_text )
 					return TLV_OpenShop( tlv_speaker );
 				endif
 				tlv_hold := Max( tlv_hold, ReadGameClock() + 15 );
+				if( tlv_block == "shady_job" )	// 2026-12-27
+					if( Distance( me, tlv_speaker ) > TLV_SHOP_RANGE )
+						return TLV_SayFrom( "shady_closer", tlv_speaker.name );
+					endif
+					Say( TJ_GiveNote( tlv_speaker ) );
+					return 1;
+				endif
 				return TLV_SayFrom( tlv_block, tlv_speaker.name );
 			endif
 		endforeach

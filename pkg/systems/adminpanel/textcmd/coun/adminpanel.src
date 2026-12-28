@@ -482,7 +482,7 @@ function PnlAccountScreen(who, byref cur)
 	var y := 44;
 	var status := "Last login: " + FormatEpochTimestamp(ACCT_GetLastLogin(account));
 	if(account.banned)
-		status := status + "   BANNED";
+		status := status + "   BANNED" + PnlBanUntil(account);
 	endif
 	var release := CInt(account.GetProp(PROPID_ACCOUNT_RELEASE_TIME));
 	if(release > ReadGameClock())
@@ -904,11 +904,15 @@ function PnlStaffLogScreen(who, byref cur)
 	return "stay";
 endfunction
 
-// "[9:15:02 - x,y,z]" -> "133302|[9:15:02 - x,y,z]": six digits of seconds-into-the-day, then the key.
+// "[9:15:02-x,y,z]" -> "133302|[9:15:02-x,y,z]": six digits of seconds-into-the-day, then the key.
+// 2026-12-27: the keys have no spaces any more; an older line can still have them, or be cut off after the time.
 function PnlLogTimeKey(pname)
 	var text := CStr(pname);
 	var secs := 0;
-	var stop := Find(text, " ", 1);
+	var stop := Find(text, "-", 1);
+	if(!stop)
+		stop := Len(text) + 1;
+	endif
 	if(text[1] == "[" && stop > 2)
 		var parts := SplitWords(text[2, stop - 2], ":");
 		secs := CInt(parts[1]) * 3600 + CInt(parts[2]) * 60 + CInt(parts[3]);
@@ -931,7 +935,7 @@ function PnlStaffLogDayScreen(who, byref cur)
 	if(df)
 		var elem := df.FindElement(day);
 		if(elem)
-			// 2026-12-10 review: the keys are "[H:MM:SS - x,y,z]" with an unpadded hour, so sort on the time
+			// 2026-12-10 review: the keys are "[H:MM:SS-x,y,z]" with an unpadded hour, so sort on the time
 			var keyed := array;
 			foreach pname in (elem.PropNames())
 				keyed.append(PnlLogTimeKey(pname));
@@ -1178,6 +1182,15 @@ function PnlClassLine(mob)
 	return line;
 endfunction
 
+// 2026-12-27: " until <date>" for a ban that ends by itself, "" for one that does not.
+function PnlBanUntil(account)
+	var ban_ends := CInt(account.GetProp(PROPID_ACCOUNT_BAN_RELEASE_TIME));
+	if(!ban_ends)
+		return "";
+	endif
+	return " until " + FormatEpochTimestamp(ban_ends);
+endfunction
+
 function PnlStatusLine(mob, account)
 	var parts := array;
 	if(mob.dead)
@@ -1185,7 +1198,7 @@ function PnlStatusLine(mob, account)
 	endif
 	if(account)
 		if(account.banned)
-			parts.append("BANNED");
+			parts.append("BANNED" + PnlBanUntil(account));
 		endif
 		var release := CInt(account.GetProp(PROPID_ACCOUNT_RELEASE_TIME));
 		if(release > ReadGameClock())
@@ -1535,7 +1548,15 @@ function PnlRunAction(who, mob, act)
 			if(account && account.banned)
 				AP_DoUnban(who, account, PnlAsk(who, "Reason for lifting the ban (optional):"));
 			else
-				AP_DoBan(who, mob, reason);
+				// 2026-12-27: a ban can end by itself
+				answer := Lower(PnlAsk(who, "Ban " + mob.name + "'s account for how many days? (1 to 365, or: forever)"));
+				if(answer == "forever")
+					AP_DoBan(who, mob, reason);
+				elseif(CInt(answer) >= 1 && CInt(answer) <= 365)
+					AP_DoBan(who, mob, reason, CInt(answer));
+				else
+					SendSysMessage(who, "Not banned: type a number from 1 to 365, or forever.");
+				endif
 			endif
 		"ipban":      PnlBanIP(who, mob, account, reason);
 		"sayabove":

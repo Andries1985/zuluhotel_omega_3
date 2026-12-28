@@ -1,6 +1,8 @@
-// Synopsis: Count arrows and bolts in your backpack by type
+// Synopsis: Count arrows and bolts in your backpack and quiver by type
 // 2026-10-29: new player command (ZH2.5 1.1.5 port); graphics/hues match ZH3.0's itemdesc.cfg
 use uo;
+
+include ":quivers:include/quiver";
 
 // objtype, graphic, hue, label
 function AmmoTypes()
@@ -28,6 +30,18 @@ program textcmd_arrows(who)
 			found := 1;
 		endif
 	endforeach
+
+	// 2026-12-27: and what is in the worn quiver
+	var worn_quiver := QV_Worn(who);
+	if (worn_quiver)
+		var in_quiver := EnumerateItemsInContainer(worn_quiver);
+		foreach item in in_quiver
+			if (counts.exists(item.objtype))
+				counts[item.objtype] := counts[item.objtype] + item.amount;
+				found := 1;
+			endif
+		endforeach
+	endif
 
 	if (!found)
 		SendSysMessage(who, "You have no arrows or bolts!");

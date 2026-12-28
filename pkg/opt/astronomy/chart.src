@@ -1,0 +1,113 @@
+// chart.src -- opening a star chart (2026-12-28). It shows the constellation; while nobody has recorded that one, its owner can
+// write a name on it. The astronomer writes it in the book of stars.
+use uo;
+use os;
+
+include ":astronomy:include/skywindow";
+
+const CHART_BTN_WRITE := 2;
+const CHART_FIELD     := 100;
+
+program astronomy_chart( who, ast_chart )
+
+	Detach();
+	var ast_key := GetObjProperty( ast_chart, "StarKey" );
+	if( !ast_key )
+		SendSysMessage( who, "There is nothing on this chart." );
+		return 0;
+	endif
+	while( who and ast_chart )
+		var ast_sky := AST_Get( ast_key );
+		if( !ast_sky )
+			SendSysMessage( who, "The ink has faded." );
+			return 0;
+		endif
+		var ast_mine := CHART_IsMine( who, ast_chart );
+		var ast_answer := GFSendGump( who, CHART_Window( ast_chart, ast_sky, ast_mine ) );
+		if( CInt( ast_answer[0] ) != CHART_BTN_WRITE )
+			return 1;
+		endif
+		if( !CHART_IsMine( who, ast_chart ) )
+			SendSysMessage( who, "The chart must be in your backpack." );
+			return 0;
+		endif
+		CHART_Write( who, ast_chart, AST_CleanName( CHART_Typed( ast_answer ) ) );
+	endwhile
+	return 1;
+
+endprogram
+
+function CHART_IsMine( who, ast_chart )
+
+	if( !who or !ast_chart )
+		return 0;
+	endif
+	var ast_holder := ast_chart;
+	while( ast_holder.container )
+		ast_holder := ast_holder.container;
+	endwhile
+	return ast_holder.serial == who.serial or ast_holder.serial == who.backpack.serial;
+
+endfunction
+
+// The engine puts the number of the field in front: "100: text".
+function CHART_Typed( byref ast_answer )
+
+	var ast_field := ast_answer[CHART_FIELD];
+	if( TypeOf( ast_field ) != "String" )
+		return "";
+	endif
+	var ast_front := Len( CStr( CHART_FIELD ) + ": " );
+	if( Len( ast_field ) <= ast_front )
+		return "";
+	endif
+	return SubStr( ast_field, ast_front + 1, Len( ast_field ) - ast_front );
+
+endfunction
+
+function CHART_Write( who, ast_chart, ast_name )
+
+	var ast_refused := AST_NameRefusal( ast_name );
+	if( ast_refused != "" )
+		SendSysMessage( who, ast_refused );
+		return 0;
+	endif
+	SetObjProperty( ast_chart, "ChartName", ast_name );
+	SetName( ast_chart, "star chart of " + ast_name );
+	SendSysMessage( who, "You write \"" + ast_name + "\" on the chart. Bring it to the astronomer to record it." );
+	return 1;
+
+endfunction
+
+function CHART_Window( ast_chart, ast_sky, ast_mine )
+
+	var ast_gump := GFCreateGump( 60, 20 );
+	GFPage( ast_gump, 0 );
+	GFGumpPic( ast_gump, 0, 0, AST_SkyPicture( ast_sky.part ) );
+	AST_DrawStars( ast_gump, ast_sky.stars );
+	GFResizePic( ast_gump, 100, 550, 9270, 460, 144 );
+
+	var ast_name := GetObjProperty( ast_chart, "ChartName" );
+	if( !ast_name )
+		ast_name := "";
+	endif
+	GFTextLine( ast_gump, 122, 566, ASTW_HUE_NOTE, "Drawn by " + CStr( GetObjProperty( ast_chart, "DrawnBy" ) ) + ", " + Lower( AST_PartName( ast_sky.part ) ) + ", dials at "
+		+ ast_sky.first + " and " + AST_SecondText( ast_sky.second ) );
+	if( ast_sky.num )
+		GFTextLine( ast_gump, 122, 590, ASTW_HUE_GOLD, ast_sky.name );
+		GFTextLine( ast_gump, 122, 612, ASTW_HUE_TEXT, "Number " + ast_sky.num + " in the book of stars, found by " + ast_sky.finder );
+	elseif( ast_mine )
+		GFTextLine( ast_gump, 122, 590, ASTW_HUE_TEXT, "Name:" );
+		GFResizePic( ast_gump, 170, 588, 9350, 290, 24 );
+		GFTextEntry( ast_gump, 176, 590, 278, 20, 0, ast_name, CHART_FIELD, AST_NAME_MAX );
+		AST_AddButton( ast_gump, 122, 620, CHART_BTN_WRITE, "Write the name on the chart" );
+		GFTextLine( ast_gump, 122, 650, ASTW_HUE_NOTE, "Bring it to the astronomer. The first to do so names it for good." );
+	elseif( ast_name != "" )
+		GFTextLine( ast_gump, 122, 590, ASTW_HUE_GOLD, ast_name );
+		GFTextLine( ast_gump, 122, 612, ASTW_HUE_TEXT, "Not recorded yet" );
+	else
+		GFTextLine( ast_gump, 122, 590, ASTW_HUE_TEXT, "This constellation has no name yet." );
+	endif
+	return ast_gump;
+
+endfunction

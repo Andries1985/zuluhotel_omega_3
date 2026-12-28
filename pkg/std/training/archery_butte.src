@@ -33,6 +33,7 @@ var used_bolts;
 
 include "include/client";
 include "include/attributes";	// 2026-12-21 (review): GetEffectiveSkill
+include ":quivers:include/quiver";	// 2026-12-27
 
 program training_archery( who , butte )
 
@@ -101,6 +102,13 @@ endprogram
 
 
 function checkforammunition( who, ammunitiontype )
+
+	// 2026-12-27: the worn quiver first
+	var quivered := QV_FindAmmo( who, ammunitiontype );
+	if( quivered )
+		projectile := quivered;
+		return 1;
+	endif
 
 	var mypack := EnumerateItemsInContainer ( who.backpack );
 

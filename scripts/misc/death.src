@@ -24,6 +24,10 @@ include ":lootlottery:lootlottery";
 include ":containers:storageAreas";
 include ":warriorforhire:include/wfhcommon";	// 2026-10-10: WFH_MAX_DEATHS
 include ":warriorforhire:include/wfhescrow";	// 2026-10-10: WFH_EscrowCorpseGear for a warrior its owner gave up
+include ":quests:jobhook";	// 2026-12-27: QJH_NpcDeath (hunting jobs)
+include ":records:include/recnpcdeath";	// 2026-12-26: Rec_NpcDeath (the record book, .records)
+include ":invasion:include/invdeath";	// 2026-12-27: INV_NpcDeath (town invasions)
+include ":achievements:include/achkill";	// 2026-12-27: ACH_NpcDeath (kills count towards .goals)
 include ":paragon:include/paragondeath";	// 2026-12-11: ParagonCorpseDeath (the chest, the kill count, the Gold world message)
 
 program npcdeath(corpse)
@@ -275,6 +279,15 @@ program npcdeath(corpse)
 		endif
 	endif
 
+	// 2026-12-27: a war band of the townlife package fought it and no player helped: no loot. Not for a pet: it may have been
+	// fought while it was wild, and what it carries belongs to its owner
+	if( GetObjProperty( corpse, "#TLFought" ) and !GetObjProperty( corpse, "master" ) )
+		if( !GetObjProperty( corpse, "Hitlist" ) )
+			SetObjProperty( corpse, "noloot", 1 );
+			paragon_chest_ok := 0;
+		endif
+	endif
+
 	// 2026-12-15: CProp DeathSwarm (the normal gazers): insect swarms burst out of the corpse
 	if( CInt( GetObjProperty( corpse, "DeathSwarm" ) ) > 0 )
 		if( !GetObjProperty( corpse, "master" ) and !GetObjProperty( corpse, "summoned" ) and !IsInSafeArea( corpse ) )
@@ -282,6 +295,9 @@ program npcdeath(corpse)
 		endif
 	endif
 
+	Rec_NpcDeath( corpse );	// 2026-12-26: kills and super boss slayers for .records; before the next line, which erases the hit list
+	ACH_NpcDeath( corpse );	// 2026-12-27: achievements; also before the hit list is erased
+	QJH_NpcDeath( corpse );	// 2026-12-27: hunting jobs of the town boards; also needs the hit list
     AdviseAttackers( corpse );
 
 	// Safe zone check. No loot if dead in a safe zone
@@ -310,6 +326,7 @@ program npcdeath(corpse)
 		if( GetObjProperty( corpse, "RiseLootTransfer" ) )
 			EraseObjProperty( corpse, "RiseLootTransfer" );
 		endif
+		INV_NpcDeath( corpse );	// 2026-12-27: an invader leaves a few silver coins
 	else
 		MakeLoot(corpse);
 		if( GetObjProperty( corpse, "GoldDropped" ) )	// 2026-12-17: what Nix lost on the run comes off his own purse

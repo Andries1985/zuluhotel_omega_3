@@ -1,33 +1,25 @@
-# Developer Changelog - v3.2.3
+# Developer Changelog - v3.2.4
 
-Range: `0ce18f6`..the latest commit on Patch-3.2.3 (`0ce18f6` = the last v3.2.2 merge into develop, PR #141).
-Branch: Patch-3.2.3
-Date: 2026-12-26
+Range: `d9e2257`..the latest commit on Patch-3.2.4 (`d9e2257` = the last v3.2.3 merge into develop, PR #143).
+Branch: Patch-3.2.4
+Date: 2026-12-28
 
 ---
 
 ## Scope Summary
 
-- Total files changed: 883 (77 added, 696 modified, 110 deleted, 0 renamed). One binary, `pkg/opt/townstones/upgrades.xlsx`. Compiled script output (`.ecl`, `.lst`, `.dbg`, `.dep`) is not counted.
-- Net textual delta without these documents: +26262 / -39525 lines in 803 text files, plus 19356 lines in the new files and 7977 in the generated `previewpieces.cfg` (the fix logs in `ainotes` left out)
+- Files changed: 471 (196 added, 221 modified, 54 deleted), these documents included. The folders with working notes are left out.
+- Net textual delta without these documents: +10,003 / -9,049 lines in the files that were there before, most of it moved coordinates, plus about 27,300 lines in new files.
 - Largest shifts:
-  - The include cleanup (section 8): almost all of the deleted lines, and most of the files below
-  - `pkg/systems/combat/config/itemdesc.cfg` (+4351 / -89): 124 new weapons, 23 new element prizes, 28 metal armor pieces, Speed of 20 throwing weapons
-  - `pkg/opt/alryc/config/itemdesc.cfg` (+179 / -1468), `pkg/std/tailoring/itemdesc.cfg` (+1144): 104 test pieces moved out to become real armor and clothes
-  - `pkg/std/blacksmithy/blacksmithy.cfg` (+735), `pkg/std/tailoring/tailoring.cfg` (+738): 157 recipes
-  - `pkg/opt/townlife` (new, 20 files): town adventurers for 20 towns and the one Shady Vendor, off until staff switch them on
-  - `pkg/opt/decoratefacets` spawnpoints (+1491 / -197 with the rest of the package): shopkeepers and healers in Malas, Tokuno and Ter Mur
-  - `config/nlootgroup.cfg` (+543 / -261): the new weapons, armor and clothes, and one rule for all weapon chances
-  - `config/npcdesc.cfg` (+583 / -1003): 96 animals to neutral, ten townsfolk templates removed
-  - `pkg/systems/combat/config/enchantableitems.cfg` (+279): the 48 throwing weapons, the 124 new ones and the new armor
-  - `scripts/include/onlinetime.inc` (new): one counter for played time
-  - `pkg/opt/omegacache/omegacache.inc`, `cachestore.inc` (new), `housereset.inc`: caches in static houses
-  - `fightcore.inc`, `killpcsloopcore.inc` (new): one copy of the monster fight and main loop in place of two
-  - Prices and coins (section 39): one line in 1,007 item blocks, 3,273 coin lines in `config/nlootgroup.cfg`, 3,476 in `pkg/std/snooping/stealme.cfg`
-  - `config/townsuits.cfg` (new, 1,289 lines), and the four files of the old clothes lists removed (section 46)
-  - The mines (section 47): 70 region and area blocks for the 27 rooms of the big mine, eight working mines out of the spawn plans
-  - The live review round (sections 33 to 38): 120 small changes in about 160 files
-- Non-merge commits in range: one with the code and config, one with the notes and fix logs (both merged with PR #142), and one with sections 47 to 49, the fixes to section 46 and these notes.
+  - `pkg/opt/townlife`: the war bands, seven new files, about 3,340 lines, 1,130 of them the roads in `bandplaces.cfg`
+  - `pkg/opt/quests`: the town jobs and the thief jobs, about 4,000 new lines, 2,300 of them jobs, spots and boards in config files
+  - `pkg/opt/records`: the record book, about 3,200 new lines
+  - `pkg/opt/poker`: Texas hold'em, about 3,560 new lines
+  - Twelve more new packages: `achievements`, `astronomy`, `bugreports`, `bulletinboards`, `distillery`, `goldsplit`, `halloween`, `hazards`, `insurance`, `invasion`, `quivers` and `vendorsearch`
+  - `pkg/opt/areaspawner/include/spawnplangump.inc`: the `.spawnplans` window written new
+  - `scripts/textcmd/player/showclasse.src` (376 changed lines): its list of firsts moved to the record book
+- Commits in range: `e299043` Fix for poison console error, `0c41dfc` Latest nightly, `ca6d765` Animxlate update from latest nightly, `a61b929` Increase malas size, `bf05b5e` uoconvert changes (PR #145 to #147). Everything else is the working tree.
+- After the update staff have to: type `.townboards place`; open `.hazards` and press "Place missing"; check that the towns with money boxes are guarded; switch on the war bands they want. Item insurance stays off until `.insurance on`. Town invasions only come when staff start one in `.invasion`; the weekly timer is off. Type `.astronomy place` for the public observatory in Arcanus, and `.removeloosedoors` once on every server. Put up the card tables with `.poker place low`, `.poker place middle` and `.poker place high`; none stands in the world yet. The big Malas map has its own list of steps (section 32).
 
 ---
 
@@ -37,1869 +29,1044 @@ Legend: A = added, M = modified, D = deleted, R = renamed.
 
 | Status | File |
 |---|---|
-| A | `ainotes/class-test-fixlog-20261224.diff` |
-| A | `ainotes/class-test-fixlog-20261224.md` |
-| A | `ainotes/crafting-recipes-fixlog-20261224.diff` |
-| A | `ainotes/crafting-recipes-fixlog-20261224.md` |
-| A | `ainotes/house-test-fixlog-20261224.diff` |
-| A | `ainotes/house-test-fixlog-20261224.md` |
-| A | `ainotes/include-cleanup-fixlog-20261223.diff` |
-| A | `ainotes/include-cleanup-fixlog-20261223.md` |
-| A | `ainotes/item-hireling-test-fixlog-20261224.diff` |
-| A | `ainotes/item-hireling-test-fixlog-20261224.md` |
-| A | `ainotes/live-review-fixlog-20261224.diff` |
-| A | `ainotes/live-review-fixlog-20261224.md` |
-| A | `config/badhues.cfg` |
-| A | `config/townsuits.cfg` |
-| A | `patchnotes/developer-changelog-v3.2.3.md` |
-| A | `patchnotes/patch-v3.2.3.md` |
-| A | `pkg/items/keys/include/keyringgump.inc` |
-| A | `pkg/items/LifeStones/include/lifestone.inc` |
-| A | `pkg/multis/customhousing/include/housedeed.inc` |
-| A | `pkg/multis/house/include/househeight.inc` |
-| A | `pkg/multis/house/include/recount.inc` |
-| A | `pkg/multis/house/include/signcommon.inc` |
-| A | `pkg/opt/alryc/textcmd/test/gospot.src` |
-| A | `pkg/opt/botanik/felltree.src` |
-| A | `pkg/opt/moongates/include/justteleported.inc` |
-| A | `pkg/opt/omegacache/cachestore.inc` |
-| A | `pkg/opt/shilitems/itemdestroyer.src` |
-| A | `pkg/opt/spawnpoint/include/nospawner.inc` |
-| A | `pkg/opt/Staff/logbackup.src` |
-| A | `pkg/opt/Staff/start.src` |
-| A | `pkg/opt/townlife/ai/adventurer.src` |
-| A | `pkg/opt/townlife/ai/guard.src` |
-| A | `pkg/opt/townlife/ai/shadyvendor.src` |
-| A | `pkg/opt/townlife/closedoor.src` |
-| A | `pkg/opt/townlife/config/outfits.cfg` |
-| A | `pkg/opt/townlife/config/races.cfg` |
-| A | `pkg/opt/townlife/config/scenes.cfg` |
-| A | `pkg/opt/townlife/config/shady.cfg` |
-| A | `pkg/opt/townlife/config/talk.cfg` |
-| A | `pkg/opt/townlife/config/towns.cfg` |
-| A | `pkg/opt/townlife/include/looks.inc` |
-| A | `pkg/opt/townlife/include/shady.inc` |
-| A | `pkg/opt/townlife/include/townlife.inc` |
-| A | `pkg/opt/townlife/include/townlifemenu.inc` |
-| A | `pkg/opt/townlife/itemdesc.cfg` |
-| A | `pkg/opt/townlife/keeper.src` |
-| A | `pkg/opt/townlife/npcdesc.cfg` |
-| A | `pkg/opt/townlife/pkg.cfg` |
-| A | `pkg/opt/townlife/start.src` |
-| A | `pkg/opt/townlife/textcmd/admin/townlife.src` |
-| A | `pkg/opt/townstones/ondelete.src` |
-| A | `pkg/std/cooking/cookspots.inc` |
-| A | `pkg/systems/crafting/previewpieces.cfg` |
-| A | `pkg/systems/playervendor/askowner.src` |
-| A | `scripts/ai/combat/close_caster.inc` |
-| A | `scripts/ai/combat/close_dragonking.inc` |
-| A | `scripts/ai/combat/close_guard.inc` |
-| A | `scripts/ai/combat/close_run.inc` |
-| A | `scripts/ai/combat/close_run_nodelay.inc` |
-| A | `scripts/ai/combat/close_walk.inc` |
-| A | `scripts/ai/combat/close_walk_killpcs.inc` |
-| A | `scripts/ai/combat/fightcore.inc` |
-| A | `scripts/ai/combat/soulwhispererfight.inc` |
-| A | `scripts/ai/main/killpcsloopcore.inc` |
-| A | `scripts/ai/main/vendortraining.inc` |
-| A | `scripts/ai/main/walkhome.inc` |
-| A | `scripts/include/fixedsuit.inc` |
-| A | `scripts/include/forgetmount.inc` |
-| A | `scripts/include/harvesttiles.inc` |
-| A | `scripts/include/npcdesc.inc` |
-| A | `scripts/include/npcdescnames.inc` |
-| A | `scripts/include/onlinetime.inc` |
-| A | `scripts/include/pvparena.inc` |
-| A | `scripts/include/pvpcleanup.inc` |
-| A | `scripts/include/pvprule.inc` |
-| A | `scripts/include/randomhue.inc` |
-| A | `scripts/include/townsuits.inc` |
-| M | `.claude/skills/escript-gotchas/SKILL.md` |
-| M | `.claude/subagent-briefing.md` |
-| M | `config/animxlate.cfg` |
+| A | `config/seasons.cfg` |
+| A | `patchnotes/developer-changelog-v3.2.4.md` |
+| A | `patchnotes/patch-v3.2.4.md` |
+| A | `pkg/items/currency/commands/gm/makePlatinum.src` |
+| A | `pkg/items/currency/config/syshook.cfg` |
+| A | `pkg/items/currency/include/platinum.inc` |
+| A | `pkg/items/currency/syshook/tradeplatinum.src` |
+| A | `pkg/multis/boat/include/boatClick.inc` |
+| A | `pkg/multis/boat/include/boatSight.inc` |
+| A | `pkg/multis/house/include/signtooltip.inc` |
+| A | `pkg/opt/achievements/config/goals.cfg` |
+| A | `pkg/opt/achievements/include/achcount.inc` |
+| A | `pkg/opt/achievements/include/achkill.inc` |
+| A | `pkg/opt/achievements/include/achrecords.inc` |
+| A | `pkg/opt/achievements/killcount.src` |
+| A | `pkg/opt/achievements/pkg.cfg` |
+| A | `pkg/opt/achievements/textcmd/player/goals.src` |
+| A | `pkg/opt/astronomy/ai/astronomer.src` |
+| A | `pkg/opt/astronomy/book.src` |
+| A | `pkg/opt/astronomy/chart.src` |
+| A | `pkg/opt/astronomy/config/observatory.cfg` |
+| A | `pkg/opt/astronomy/config/settings.cfg` |
+| A | `pkg/opt/astronomy/include/astro.inc` |
+| A | `pkg/opt/astronomy/include/observatory.inc` |
+| A | `pkg/opt/astronomy/include/skywindow.inc` |
+| A | `pkg/opt/astronomy/itemdesc.cfg` |
+| A | `pkg/opt/astronomy/makesky.src` |
+| A | `pkg/opt/astronomy/npcdesc.cfg` |
+| A | `pkg/opt/astronomy/pkg.cfg` |
+| A | `pkg/opt/astronomy/start.src` |
+| A | `pkg/opt/astronomy/talk.src` |
+| A | `pkg/opt/astronomy/telescope.src` |
+| A | `pkg/opt/astronomy/textcmd/admin/astronomy.src` |
+| A | `pkg/opt/bugreports/config/settings.cfg` |
+| A | `pkg/opt/bugreports/include/bugstore.inc` |
+| A | `pkg/opt/bugreports/include/bugwindow.inc` |
+| A | `pkg/opt/bugreports/logon.src` |
+| A | `pkg/opt/bugreports/pkg.cfg` |
+| A | `pkg/opt/bugreports/reconnect.src` |
+| A | `pkg/opt/bugreports/report.src` |
+| A | `pkg/opt/bugreports/textcmd/coun/bugs.src` |
+| A | `pkg/opt/bugreports/textcmd/player/bug.src` |
+| A | `pkg/opt/bulletinboards/bbhook.src` |
+| A | `pkg/opt/bulletinboards/boarddestroy.src` |
+| A | `pkg/opt/bulletinboards/boarduse.src` |
+| A | `pkg/opt/bulletinboards/config/builtboard.cfg` |
+| A | `pkg/opt/bulletinboards/config/settings.cfg` |
+| A | `pkg/opt/bulletinboards/include/boards.inc` |
+| A | `pkg/opt/bulletinboards/itemdesc.cfg` |
+| A | `pkg/opt/bulletinboards/moderate.src` |
+| A | `pkg/opt/bulletinboards/pkg.cfg` |
+| A | `pkg/opt/bulletinboards/textcmd/gm/boardname.src` |
+| A | `pkg/opt/bulletinboards/uopacket.cfg` |
+| A | `pkg/opt/decoratefacets/commands/test/removeloosedoors.src` |
+| A | `pkg/opt/distillery/barrel.src` |
+| A | `pkg/opt/distillery/config/liquors.cfg` |
+| A | `pkg/opt/distillery/config/settings.cfg` |
+| A | `pkg/opt/distillery/distill.src` |
+| A | `pkg/opt/distillery/include/dstcommon.inc` |
+| A | `pkg/opt/distillery/itemdesc.cfg` |
+| A | `pkg/opt/distillery/liquor.src` |
+| A | `pkg/opt/distillery/pkg.cfg` |
+| A | `pkg/opt/goldsplit/include/goldsplit.inc` |
+| A | `pkg/opt/goldsplit/pkg.cfg` |
+| A | `pkg/opt/goldsplit/share.src` |
+| A | `pkg/opt/goldsplit/textcmd/player/split.src` |
+| A | `pkg/opt/halloween/bossfight.src` |
+| A | `pkg/opt/halloween/carve.src` |
+| A | `pkg/opt/halloween/carveuse.src` |
+| A | `pkg/opt/halloween/config/halloween.cfg` |
+| A | `pkg/opt/halloween/include/hwcarve.inc` |
+| A | `pkg/opt/halloween/include/hwcore.inc` |
+| A | `pkg/opt/halloween/itemdesc.cfg` |
+| A | `pkg/opt/halloween/keeper.src` |
+| A | `pkg/opt/halloween/logon.src` |
+| A | `pkg/opt/halloween/pick.src` |
+| A | `pkg/opt/halloween/pkg.cfg` |
+| A | `pkg/opt/halloween/reconnect.src` |
+| A | `pkg/opt/halloween/start.src` |
+| A | `pkg/opt/halloween/textcmd/admin/season.src` |
+| A | `pkg/opt/halloween/trick.src` |
+| A | `pkg/opt/hazards/config/settings.cfg` |
+| A | `pkg/opt/hazards/config/spots.cfg` |
+| A | `pkg/opt/hazards/include/hzcore.inc` |
+| A | `pkg/opt/hazards/include/hzstrike.inc` |
+| A | `pkg/opt/hazards/include/hzthief.inc` |
+| A | `pkg/opt/hazards/include/hzwindow.inc` |
+| A | `pkg/opt/hazards/itemdesc.cfg` |
+| A | `pkg/opt/hazards/keeper.src` |
+| A | `pkg/opt/hazards/pkg.cfg` |
+| A | `pkg/opt/hazards/setoff.src` |
+| A | `pkg/opt/hazards/start.src` |
+| A | `pkg/opt/hazards/textcmd/admin/hazards.src` |
+| A | `pkg/opt/hazards/textcmd/seer/hazard.src` |
+| A | `pkg/opt/hazards/use.src` |
+| A | `pkg/opt/insurance/config/settings.cfg` |
+| A | `pkg/opt/insurance/death.src` |
+| A | `pkg/opt/insurance/include/insurance.inc` |
+| A | `pkg/opt/insurance/pkg.cfg` |
+| A | `pkg/opt/insurance/textcmd/admin/insurance.src` |
+| A | `pkg/opt/insurance/textcmd/player/insure.src` |
+| A | `pkg/opt/invasion/ai/march.src` |
+| A | `pkg/opt/invasion/ai/militia.src` |
+| A | `pkg/opt/invasion/config/families.cfg` |
+| A | `pkg/opt/invasion/config/settings.cfg` |
+| A | `pkg/opt/invasion/config/towns.cfg` |
+| A | `pkg/opt/invasion/director.src` |
+| A | `pkg/opt/invasion/include/invcore.inc` |
+| A | `pkg/opt/invasion/include/invdeath.inc` |
+| A | `pkg/opt/invasion/include/invheal.inc` |
+| A | `pkg/opt/invasion/include/invshops.inc` |
+| A | `pkg/opt/invasion/include/invstart.inc` |
+| A | `pkg/opt/invasion/keeper.src` |
+| A | `pkg/opt/invasion/npcdesc.cfg` |
+| A | `pkg/opt/invasion/pkg.cfg` |
+| A | `pkg/opt/invasion/start.src` |
+| A | `pkg/opt/invasion/textcmd/admin/invasion.src` |
+| A | `pkg/opt/poker/ai/dealer.src` |
+| A | `pkg/opt/poker/chips.src` |
+| A | `pkg/opt/poker/config/room.cfg` |
+| A | `pkg/opt/poker/config/settings.cfg` |
+| A | `pkg/opt/poker/config/tables.cfg` |
+| A | `pkg/opt/poker/include/cards.inc` |
+| A | `pkg/opt/poker/include/engine.inc` |
+| A | `pkg/opt/poker/include/pokermoney.inc` |
+| A | `pkg/opt/poker/include/pokertable.inc` |
+| A | `pkg/opt/poker/include/pokerwindow.inc` |
+| A | `pkg/opt/poker/itemdesc.cfg` |
+| A | `pkg/opt/poker/npcdesc.cfg` |
+| A | `pkg/opt/poker/payback.src` |
+| A | `pkg/opt/poker/pkg.cfg` |
+| A | `pkg/opt/poker/ranks.src` |
+| A | `pkg/opt/poker/seat.src` |
+| A | `pkg/opt/poker/start.src` |
+| A | `pkg/opt/poker/table.src` |
+| A | `pkg/opt/poker/textcmd/admin/poker.src` |
+| A | `pkg/opt/poker/use.src` |
+| A | `pkg/opt/quests/ai/thiefbuyer.src` |
+| A | `pkg/opt/quests/config/jobs.cfg` |
+| A | `pkg/opt/quests/config/thiefjobs.cfg` |
+| A | `pkg/opt/quests/config/townboards.cfg` |
+| A | `pkg/opt/quests/include/jobboardgump.inc` |
+| A | `pkg/opt/quests/include/jobhook.inc` |
+| A | `pkg/opt/quests/include/jobstore.inc` |
+| A | `pkg/opt/quests/include/thiefjobs.inc` |
+| A | `pkg/opt/quests/jobboard.src` |
+| A | `pkg/opt/quests/jobkill.src` |
+| A | `pkg/opt/quests/npcdesc.cfg` |
+| A | `pkg/opt/quests/start.src` |
+| A | `pkg/opt/quests/textcmd/admin/townboards.src` |
+| A | `pkg/opt/quests/thiefdeal.src` |
+| A | `pkg/opt/quests/thiefkeeper.src` |
+| A | `pkg/opt/quests/thiefsteal.src` |
+| A | `pkg/opt/quivers/ammoonly.src` |
+| A | `pkg/opt/quivers/ammosound.src` |
+| A | `pkg/opt/quivers/include/quiver.inc` |
+| A | `pkg/opt/quivers/itemdesc.cfg` |
+| A | `pkg/opt/quivers/pkg.cfg` |
+| A | `pkg/opt/records/config/bosses.cfg` |
+| A | `pkg/opt/records/config/settings.cfg` |
+| A | `pkg/opt/records/event.src` |
+| A | `pkg/opt/records/include/reccatalog.inc` |
+| A | `pkg/opt/records/include/recgather.inc` |
+| A | `pkg/opt/records/include/recnpcdeath.inc` |
+| A | `pkg/opt/records/include/recpublic.inc` |
+| A | `pkg/opt/records/include/recstore.inc` |
+| A | `pkg/opt/records/include/rectrained.inc` |
+| A | `pkg/opt/records/include/recwindow.inc` |
+| A | `pkg/opt/records/keeper.src` |
+| A | `pkg/opt/records/logoff.src` |
+| A | `pkg/opt/records/logon.src` |
+| A | `pkg/opt/records/pkg.cfg` |
+| A | `pkg/opt/records/server/ZHO-RecordsUpload.ps1` |
+| A | `pkg/opt/records/start.src` |
+| A | `pkg/opt/records/textcmd/admin/recordsadmin.src` |
+| A | `pkg/opt/records/textcmd/player/records.src` |
+| A | `pkg/opt/townlife/ai/bandmember.src` |
+| A | `pkg/opt/townlife/bandkeeper.src` |
+| A | `pkg/opt/townlife/config/bandplaces.cfg` |
+| A | `pkg/opt/townlife/config/bands.cfg` |
+| A | `pkg/opt/townlife/include/bands.inc` |
+| A | `pkg/opt/townlife/include/bandsmenu.inc` |
+| A | `pkg/opt/townlife/include/walking.inc` |
+| A | `pkg/opt/vendorsearch/arrow.src` |
+| A | `pkg/opt/vendorsearch/board.src` |
+| A | `pkg/opt/vendorsearch/include/vsindex.inc` |
+| A | `pkg/opt/vendorsearch/itemdesc.cfg` |
+| A | `pkg/opt/vendorsearch/pkg.cfg` |
+| A | `pkg/packethooks/mapsize/mapsize.src` |
+| A | `pkg/packethooks/mapsize/pkg.cfg` |
+| A | `pkg/packethooks/mapsize/uopacket.cfg` |
+| A | `pkg/systems/accounts/start.src` |
+| A | `scripts/include/lands.inc` |
+| A | `scripts/include/season.inc` |
+| A | `scripts/include/trashcount.inc` |
+| A | `scripts/textcmd/admin/clearoldmaps.src` |
+| M | `.gitignore` |
 | M | `config/command_synopses.cfg` |
 | M | `config/equip.cfg` |
 | M | `config/fileaccess.cfg` |
 | M | `config/golocs_by_id.cfg` |
-| M | `config/itemdesc.cfg` |
-| M | `config/mrcspawn.cfg` |
+| M | `config/golocstokuno.cfg` |
+| M | `config/gorealm.cfg` |
 | M | `config/nlootgroup.cfg` |
 | M | `config/npcdesc.cfg` |
-| M | `config/stacking.cfg` |
+| M | `config/servspecopt.cfg` |
+| M | `core-changes.txt` |
+| M | `patchnotes/developer-changelog-v3.0.6.md` |
+| M | `patchnotes/developer-changelog-v3.0.7.md` |
+| M | `patchnotes/developer-changelog-v3.1.0.md` |
+| M | `patchnotes/developer-changelog-v3.1.1.md` |
+| M | `patchnotes/developer-changelog-v3.1.2.md` |
+| M | `patchnotes/developer-changelog-v3.1.3.md` |
+| M | `patchnotes/developer-changelog-v3.1.4.md` |
+| M | `patchnotes/developer-changelog-v3.1.5.md` |
+| M | `patchnotes/developer-changelog-v3.1.6.md` |
+| M | `patchnotes/developer-changelog-v3.1.7.md` |
+| M | `patchnotes/developer-changelog-v3.1.8.md` |
+| M | `patchnotes/developer-changelog-v3.1.9.md` |
+| M | `patchnotes/developer-changelog-v3.2.0.md` |
+| M | `patchnotes/developer-changelog-v3.2.1.md` |
+| M | `patchnotes/developer-changelog-v3.2.2.md` |
+| M | `patchnotes/developer-changelog-v3.2.3.md` |
 | M | `patchnotes/developer-changelog.md` |
 | M | `patchnotes/launchernotes.md` |
-| M | `pkg/commands/commands/gm/reducephysical.src` |
-| M | `pkg/commands/commands/gm/reducepoison.src` |
-| M | `pkg/items/benches/config/itemdesc.cfg` |
-| M | `pkg/items/chairs/config/itemdesc.cfg` |
-| M | `pkg/items/commcrystals/commCrystal.src` |
-| M | `pkg/items/containers/bookshelf/canInsert.src` |
-| M | `pkg/items/containers/bookshelf/canRemove.src` |
-| M | `pkg/items/containers/bookshelf/onDestroy.src` |
-| M | `pkg/items/containers/config/itemdesc.cfg` |
-| M | `pkg/items/containers/container/canInsert.src` |
-| M | `pkg/items/containers/container/canRemove.src` |
-| M | `pkg/items/containers/container/use.src` |
-| M | `pkg/items/containers/noView.src` |
-| M | `pkg/items/crystalThemePack/config/itemdesc.cfg` |
+| M | `pkg/items/celestial/config/itemdesc.cfg` |
+| M | `pkg/items/containers/container/onInsert.src` |
+| M | `pkg/items/currency/chequepay.src` |
 | M | `pkg/items/currency/coins/methods.src` |
-| M | `pkg/items/curtains/curtains/method.src` |
-| M | `pkg/items/curtains/curtains/use.src` |
-| M | `pkg/items/decorativeArmor/config/itemdesc.cfg` |
-| M | `pkg/items/decorativeShields/config/itemdesc.cfg` |
-| M | `pkg/items/decorativeWeapons/config/itemdesc.cfg` |
-| M | `pkg/items/deed/built/carpentryDartBoard.cfg` |
-| M | `pkg/items/deed/built/carpentryMusicStand.cfg` |
-| M | `pkg/items/deed/built/rusticBench.cfg` |
-| M | `pkg/items/deed/built/shadowBanner.cfg` |
-| M | `pkg/items/deed/built/smallTable.cfg` |
-| M | `pkg/items/deed/built/yewStyleTablePieces.cfg` |
-| M | `pkg/items/deed/carpetDeed/use.src` |
-| M | `pkg/items/deed/commands/player/redeed.src` |
-| M | `pkg/items/deed/config/itemdesc.cfg` |
-| M | `pkg/items/deed/deed/use.src` |
-| M | `pkg/items/evilHomeDecor/config/itemdesc.cfg` |
-| M | `pkg/items/gargishFurniture/config/itemdesc.cfg` |
-| M | `pkg/items/gothicThemePack/config/itemdesc.cfg` |
-| M | `pkg/items/houseExtras/hteleporter/houseTeleporterKit.src` |
-| M | `pkg/items/houseExtras/hteleporter/teleporterFunctions.src` |
-| M | `pkg/items/houseExtras/hteleporter/walkOn.src` |
-| M | `pkg/items/interiordecoratortool/decoratorpanel.inc` |
-| M | `pkg/items/keys/include/key.inc` |
-| M | `pkg/items/keys/keyRing/use.src` |
-| M | `pkg/items/keys/textcmd/gm/showKeyRing.src` |
-| M | `pkg/items/kingsCollection/config/itemdesc.cfg` |
-| M | `pkg/items/LifeStones/config/itemdesc.cfg` |
-| M | `pkg/items/LifeStones/healthstone.src` |
-| M | `pkg/items/LifeStones/manastone.src` |
-| M | `pkg/items/LifeStones/staminastone.src` |
-| M | `pkg/items/lighting/brazier/method.src` |
-| M | `pkg/items/lighting/config/itemdesc.cfg` |
-| M | `pkg/items/lighting/oven/method.src` |
-| M | `pkg/items/musicStand/config/itemdesc.cfg` |
-| M | `pkg/items/statues/config/itemdesc.cfg` |
-| M | `pkg/items/sysbook/books/readOnly.src` |
-| M | `pkg/items/sysbook/bookShelfMonitor.src` |
-| M | `pkg/items/sysbook/commands/admin/addtomasterlibrary.src` |
-| M | `pkg/items/sysbook/commands/admin/addtoshardlibrary.src` |
-| M | `pkg/items/sysbook/commands/admin/createshardlibrary.src` |
-| M | `pkg/items/sysbook/commands/admin/removefromshardlibrary.src` |
-| M | `pkg/items/sysbook/commands/admin/setbooktonotspawn.src` |
-| M | `pkg/items/sysbook/commands/admin/setbooktospawn.src` |
-| M | `pkg/items/sysbook/commands/gm/addspawnshelf.src` |
-| M | `pkg/items/sysbook/commands/gm/findbook.src` |
-| M | `pkg/items/sysbook/commands/gm/removespawnshelf.src` |
-| M | `pkg/items/sysbook/commands/seer/titletoname.src` |
-| M | `pkg/items/sysbook/commands/test/shelfclear.src` |
-| M | `pkg/items/sysbook/commands/test/shelfstock.src` |
-| M | `pkg/items/sysbook/commands/test/spawnshelfdatawipe.src` |
-| M | `pkg/items/sysbook/start.src` |
-| M | `pkg/items/tables/config/itemdesc.cfg` |
-| M | `pkg/items/tokunoFurniture/config/itemdesc.cfg` |
-| M | `pkg/multis/boat/boat/use.src` |
-| M | `pkg/multis/boat/config/worldWrap.cfg` |
-| M | `pkg/multis/boat/include/boatHelpers.inc` |
-| M | `pkg/multis/boat/multi/listener.src` |
+| M | `pkg/items/currency/config/itemdesc.cfg` |
+| M | `pkg/items/currency/include/cheque.inc` |
+| M | `pkg/items/deed/built/distillery.cfg` |
+| M | `pkg/mobiles/npcs/config/specialNPCs.cfg` |
+| M | `pkg/multis/boat/config/itemdesc.cfg` |
+| M | `pkg/multis/boat/plank/use.src` |
 | M | `pkg/multis/boat/rope/use.src` |
+| M | `pkg/multis/customhousing/decaywatcher.src` |
 | M | `pkg/multis/customhousing/include/house.inc` |
 | M | `pkg/multis/customhousing/scripts/customhousedeed.src` |
-| M | `pkg/multis/customhousing/sign.src` |
-| M | `pkg/multis/house/include/multihouse_settings.inc` |
-| M | `pkg/multis/house/include/utility.inc` |
+| M | `pkg/multis/house/include/signcommon.inc` |
 | M | `pkg/multis/house/multiDeed/changeOwner.src` |
 | M | `pkg/multis/house/multiDeed/use.src` |
 | M | `pkg/multis/house/multiSign/control.src` |
-| M | `pkg/multis/house/multiSign/method.src` |
 | M | `pkg/multis/house/multiSign/use.src` |
-| M | `pkg/multis/house/secureCont.src` |
-| M | `pkg/multis/staticHousing/include/housereset.inc` |
-| M | `pkg/multis/staticHousing/lockunlock.src` |
 | M | `pkg/multis/staticHousing/logoff.src` |
-| M | `pkg/multis/staticHousing/securecontainer/staticSecureCont.src` |
 | M | `pkg/multis/staticHousing/sign/control.src` |
-| M | `pkg/multis/staticHousing/sign/use.src` |
-| M | `pkg/opt/alchemyplus/alchemyplus toad.src` |
-| M | `pkg/opt/alchemyplus/alchemyplus.inc` |
-| M | `pkg/opt/alchemyplus/itemdesc.cfg` |
-| M | `pkg/opt/alchemyplus/kegvat.inc` |
-| M | `pkg/opt/alchemyplus/newpotions.src` |
-| M | `pkg/opt/alryc/config/itemdesc.cfg` |
-| M | `pkg/opt/alryc/textcmd/test/clearmount.src` |
-| M | `pkg/opt/alryc/textcmd/test/createinbag.src` |
-| M | `pkg/opt/alryc/textcmd/test/editcharacter.src` |
-| M | `pkg/opt/alryc/textcmd/test/testarena.src` |
-| M | `pkg/opt/alryc/textcmd/test/testprotroll.src` |
-| M | `pkg/opt/arcomage/ai/arcomagenpc.src` |
-| M | `pkg/opt/areas/EnterArea.src` |
-| M | `pkg/opt/areas/EnterAreaDelay.src` |
 | M | `pkg/opt/areas/areas.cfg` |
-| M | `pkg/opt/areas/callguards.src` |
-| M | `pkg/opt/areas/LeaveArea.src` |
-| M | `pkg/opt/areaspawner/config/areagroups.cfg` |
+| M | `pkg/opt/areas/EnterAreaDelay.src` |
 | M | `pkg/opt/areaspawner/config/spawnplans.cfg` |
 | M | `pkg/opt/areaspawner/include/areaspawner.inc` |
 | M | `pkg/opt/areaspawner/include/areaspawnergump.inc` |
 | M | `pkg/opt/areaspawner/include/areaspawnerwindow.inc` |
+| M | `pkg/opt/areaspawner/include/spawnplangump.inc` |
 | M | `pkg/opt/areaspawner/include/spawnplans.inc` |
-| M | `pkg/opt/areaspawner/textcmd/admin/aserrorall.src` |
-| M | `pkg/opt/areaspawner/textcmd/admin/aslist.src` |
 | M | `pkg/opt/areaspawner/textcmd/admin/spawnplans.src` |
-| M | `pkg/opt/ArtifactSystem/artifact.inc` |
-| M | `pkg/opt/botanik/awake.src` |
-| M | `pkg/opt/botanik/botanik.inc` |
 | M | `pkg/opt/botanik/harvest.src` |
-| M | `pkg/opt/botanik/maketree.src` |
-| M | `pkg/opt/broodkin/cavein.src` |
-| M | `pkg/opt/broodkin/rift.src` |
-| M | `pkg/opt/capper/capper.src` |
 | M | `pkg/opt/champspawns/config/itemdesc.cfg` |
 | M | `pkg/opt/champspawns/include/rewards.inc` |
-| M | `pkg/opt/champspawns/scripts/control.src` |
-| M | `pkg/opt/champspawns/textcmd/test/createchampionspawn.src` |
-| M | `pkg/opt/christmas/giftopen.src` |
-| M | `pkg/opt/crafterboost/refinement_gump.src` |
 | M | `pkg/opt/decoratefacets/commands/test/decoratefacets.src` |
 | M | `pkg/opt/decoratefacets/commands/test/undecoratefacets.src` |
-| M | `pkg/opt/decoratefacets/decorations/malas/spawnpoints.cfg` |
+| M | `pkg/opt/decoratefacets/decorations/britannia_alt/doors.cfg` |
+| M | `pkg/opt/decoratefacets/decorations/termur/blockers.cfg` |
+| M | `pkg/opt/decoratefacets/decorations/termur/decorations.cfg` |
+| M | `pkg/opt/decoratefacets/decorations/termur/doors.cfg` |
 | M | `pkg/opt/decoratefacets/decorations/termur/spawnpoints.cfg` |
+| M | `pkg/opt/decoratefacets/decorations/tokuno/blockers.cfg` |
+| M | `pkg/opt/decoratefacets/decorations/tokuno/decorations.cfg` |
+| M | `pkg/opt/decoratefacets/decorations/tokuno/signs.cfg` |
 | M | `pkg/opt/decoratefacets/decorations/tokuno/spawnpoints.cfg` |
-| M | `pkg/opt/decoratefacets/include/decorate.inc` |
-| M | `pkg/opt/Donator/donatorrecall.src` |
-| M | `pkg/opt/dyteitems/itemdesc.cfg` |
+| M | `pkg/opt/dyteitems/dyeitems.cfg` |
 | M | `pkg/opt/earth/earthportal.src` |
-| M | `pkg/opt/Events/include/bag.inc` |
-| M | `pkg/opt/Events/textcmd/seer/createEventBag.src` |
+| M | `pkg/opt/earth/naturestouch.src` |
 | M | `pkg/opt/farming/farming.src` |
-| M | `pkg/opt/farming/seed.src` |
-| M | `pkg/opt/farming/spinning.src` |
-| M | `pkg/opt/GMItems/cains_exploder.src` |
-| M | `pkg/opt/GMItems/cains_usescript.src` |
-| M | `pkg/opt/GMItems/cutlass_usescript.src` |
-| M | `pkg/opt/GMItems/grarkshep.src` |
-| M | `pkg/opt/GMItems/jouster_usescript.src` |
-| M | `pkg/opt/GMItems/warfork_usescript.src` |
-| M | `pkg/opt/guilds/commands/player/c.src` |
-| M | `pkg/opt/guilds/commands/player/guilds.src` |
-| M | `pkg/opt/guilds/commands/test/changeguildownership.src` |
-| M | `pkg/opt/guilds/guild_uniform.src` |
-| M | `pkg/opt/guilds/include/guildconstants.inc` |
-| M | `pkg/opt/guilds/include/guildlists.inc` |
-| M | `pkg/opt/holybook/angelicgate.src` |
+| M | `pkg/opt/holybook/angelicaura.src` |
+| M | `pkg/opt/holybook/apocalypse.src` |
 | M | `pkg/opt/holybook/astralstorm.src` |
 | M | `pkg/opt/holybook/removecurse.src` |
-| M | `pkg/opt/holybook/summonguardian.src` |
-| M | `pkg/opt/holybook/wrathofgod.src` |
-| M | `pkg/opt/ipban/textcmd/admin/ipban.src` |
-| M | `pkg/opt/karmafame/karmafame.inc` |
-| M | `pkg/opt/karmafame/textcmd/admin/setkf.src` |
-| M | `pkg/opt/karmafame/textcmd/player/karma.src` |
-| M | `pkg/opt/karmafame/textcmd/test/resetkf.src` |
-| M | `pkg/opt/karmafame/textcmd/test/updatekf.src` |
-| M | `pkg/opt/loot/antiloot.inc` |
-| M | `pkg/opt/loot/lootgump.src` |
-| M | `pkg/opt/lootlottery/include/lootlottery.inc` |
-| M | `pkg/opt/MagicWands/golem.src` |
-| M | `pkg/opt/MagicWands/toxiccloud.src` |
-| M | `pkg/opt/MagicWands/wallofdeath.src` |
-| M | `pkg/opt/moongates/itemdesc.cfg` |
-| M | `pkg/opt/moongates/moongate/mwalkOnmoon.src` |
-| M | `pkg/opt/moongates/moongate/nwalkOnmoon.src` |
-| M | `pkg/opt/moongates/moongate/walkOnmoon.src` |
+| M | `pkg/opt/moongates/moongate/ynwalkOnmoon.src` |
 | M | `pkg/opt/moongates/moongates.inc` |
 | M | `pkg/opt/moongates/systemmoongate.src` |
-| M | `pkg/opt/moons/itemdesc.cfg` |
-| M | `pkg/opt/msg/commands/player/msg.src` |
-| M | `pkg/opt/msg/commands/player/reply.src` |
-| M | `pkg/opt/msg/include/message.inc` |
-| M | `pkg/opt/msg/msgalert.src` |
-| M | `pkg/opt/necro/animatedead.src` |
-| M | `pkg/opt/necro/controlundead.src` |
-| M | `pkg/opt/necro/darkness.src` |
-| M | `pkg/opt/necro/itemdesc.cfg` |
-| M | `pkg/opt/necro/raisedead.src` |
-| M | `pkg/opt/necro/release.src` |
-| M | `pkg/opt/necro/sorcerersbane.src` |
-| M | `pkg/opt/necro/spellbind.src` |
-| M | `pkg/opt/necro/wraithbreath.src` |
-| M | `pkg/opt/omegacache/destroycache.src` |
-| M | `pkg/opt/omegacache/omegacache.inc` |
-| M | `pkg/opt/omegacache/placecache.src` |
-| M | `pkg/opt/omegamounts/include/omegamounts.inc` |
-| M | `pkg/opt/orcs/orcdeath.src` |
-| M | `pkg/opt/OrionClient/logon.src` |
-| M | `pkg/opt/OrionClient/reconnect.src` |
-| M | `pkg/opt/pillar/pillar.src` |
-| M | `pkg/opt/powerscrolls/statpotion.src` |
-| M | `pkg/opt/powerscrolls/textcmd/player/showcaps.src` |
-| M | `pkg/opt/powerscrolls/textcmd/test/lowerallchosencaps.src` |
-| M | `pkg/opt/powerscrolls/textcmd/test/lowerallchosenstatcaps.src` |
-| M | `pkg/opt/powerscrolls/textcmd/test/lowercaps.src` |
-| M | `pkg/opt/powerscrolls/textcmd/test/raiseallchosencaps.src` |
-| M | `pkg/opt/powerscrolls/textcmd/test/raiseallchosenstatcaps.src` |
-| M | `pkg/opt/powerscrolls/textcmd/test/raisecaps.src` |
-| M | `pkg/opt/quests/ai/sutek.src` |
-| M | `pkg/opt/quests/config/quests.cfg` |
-| M | `pkg/opt/quests/include/questspawncheck.inc` |
-| M | `pkg/opt/quests/include/questtemplatekill.inc` |
-| M | `pkg/opt/rituals/altar/gump.inc` |
-| M | `pkg/opt/rituals/altar/use.src` |
-| M | `pkg/opt/rituals/captor/control.src` |
-| M | `pkg/opt/rituals/chantbook/use.src` |
-| M | `pkg/opt/rituals/include/chantbook.inc` |
-| M | `pkg/opt/rituals/include/rituals.inc` |
-| M | `pkg/opt/rituals/rituals/advancedTheurgy.src` |
-| M | `pkg/opt/rituals/rituals/attunement.src` |
-| M | `pkg/opt/rituals/rituals/bloodSeeking.src` |
-| M | `pkg/opt/rituals/rituals/consecration.src` |
-| M | `pkg/opt/rituals/rituals/createFocus.src` |
-| M | `pkg/opt/rituals/rituals/cursing.src` |
-| M | `pkg/opt/rituals/rituals/demonstration.src` |
-| M | `pkg/opt/rituals/rituals/disenchantment.src` |
-| M | `pkg/opt/rituals/rituals/elementalWard.src` |
-| M | `pkg/opt/rituals/rituals/enhancement.src` |
-| M | `pkg/opt/rituals/rituals/freeMovement.src` |
-| M | `pkg/opt/rituals/rituals/hardening.src` |
-| M | `pkg/opt/rituals/rituals/manaDimissal.src` |
-| M | `pkg/opt/rituals/rituals/manaFlux.src` |
-| M | `pkg/opt/rituals/rituals/perilousTheurgy.src` |
-| M | `pkg/opt/rituals/rituals/physicalWard.src` |
-| M | `pkg/opt/rituals/rituals/planardWard.src` |
-| M | `pkg/opt/rituals/rituals/protectiveAura.src` |
-| M | `pkg/opt/rituals/rituals/purification.src` |
-| M | `pkg/opt/rituals/rituals/quickHealing.src` |
-| M | `pkg/opt/rituals/rituals/racialTheurgy.src` |
-| M | `pkg/opt/rituals/rituals/resilience.src` |
-| M | `pkg/opt/rituals/rituals/restoration.src` |
-| M | `pkg/opt/rituals/rituals/spellBouncing.src` |
-| M | `pkg/opt/rituals/rituals/spellWarding.src` |
-| M | `pkg/opt/rituals/rituals/venomBane.src` |
-| M | `pkg/opt/rituals/rituals/venomMastery.src` |
-| M | `pkg/opt/rituals/rituals/vitalInfusion.src` |
-| M | `pkg/opt/rituals/scroll/use.src` |
-| M | `pkg/opt/rituals/textcmd/test/chantbook.src` |
-| M | `pkg/opt/rituals/textcmd/test/ritualbag.src` |
-| M | `pkg/opt/rituals/textcmd/test/ritualbooks.src` |
-| M | `pkg/opt/roleplaying/randoringate.src` |
-| M | `pkg/opt/roleplaying/rper.inc` |
-| M | `pkg/opt/roleplaying/rperstone.src` |
-| M | `pkg/opt/roleplaying/textcmd/admin/fixstartgear.src` |
-| M | `pkg/opt/roleplaying/textcmd/coun/macrotest.src` |
-| M | `pkg/opt/shilitems/infinitegems.src` |
-| M | `pkg/opt/shilitems/infinitenormals.src` |
-| M | `pkg/opt/shilitems/infinitepagans.src` |
-| M | `pkg/opt/shilitems/infiniteregs.src` |
-| M | `pkg/opt/shilitems/spellcastingitem.src` |
+| M | `pkg/opt/quests/config/itemdesc.cfg` |
+| M | `pkg/opt/quests/include/questjournal.inc` |
+| M | `pkg/opt/quests/include/queststate.inc` |
+| M | `pkg/opt/quests/questlogs/FishingQuests.md` |
+| M | `pkg/opt/raceplaza/config/guides.cfg` |
+| M | `pkg/opt/raceplaza/include/guides.inc` |
+| M | `pkg/opt/raceplaza/include/placing.inc` |
+| M | `pkg/opt/raceplaza/include/raceplaza.inc` |
+| M | `pkg/opt/raceplaza/pkg.cfg` |
+| M | `pkg/opt/raceplaza/textcmd/admin/raceplaza.src` |
 | M | `pkg/opt/shilitems/trashcanofwonders.src` |
-| M | `pkg/opt/shilitems/wandofid.src` |
-| M | `pkg/opt/shrinelords/include/shrinepieces.inc` |
-| M | `pkg/opt/shrinelords/shrinewindow.src` |
-| M | `pkg/opt/shrink/textcmd/test/shrink.src` |
-| M | `pkg/opt/songbook/frightai.src` |
-| M | `pkg/opt/songbook/songofair.src` |
-| M | `pkg/opt/songbook/songofbeckon.src` |
-| M | `pkg/opt/songbook/songofcloaking.src` |
-| M | `pkg/opt/songbook/songofdefense.src` |
-| M | `pkg/opt/songbook/songofdismissal.src` |
-| M | `pkg/opt/songbook/songofearth.src` |
-| M | `pkg/opt/songbook/songoffire.src` |
-| M | `pkg/opt/songbook/songoffright.src` |
-| M | `pkg/opt/songbook/songofglory.src` |
-| M | `pkg/opt/songbook/songofhaste.src` |
 | M | `pkg/opt/songbook/songoflife.src` |
-| M | `pkg/opt/songbook/songoflight.src` |
-| M | `pkg/opt/songbook/songofremedy.src` |
-| M | `pkg/opt/songbook/songofsalvation.src` |
-| M | `pkg/opt/songbook/songofsirens.src` |
-| M | `pkg/opt/songbook/songofwater.src` |
-| M | `pkg/opt/songbook/songwriting.src` |
-| M | `pkg/opt/spawnpoint/checkpoint.src` |
-| M | `pkg/opt/spawnpoint/config/groups.cfg` |
-| M | `pkg/opt/spawnpoint/defaultdelay.src` |
-| M | `pkg/opt/spawnpoint/include/customnpc.inc` |
-| M | `pkg/opt/spawnpoint/spawndeath.src` |
-| M | `pkg/opt/spawnpoint/spawnpoint.src` |
 | M | `pkg/opt/spawnpoint/spawnpointmanager.src` |
-| M | `pkg/opt/spawnpoint/spawntriggerwalkon.src` |
-| M | `pkg/opt/spawnpoint/textcmd/admin/createspawntrigger.src` |
-| M | `pkg/opt/spawnpoint/textcmd/admin/despawn.src` |
-| M | `pkg/opt/spawnpoint/textcmd/admin/forcespawnarea.src` |
+| M | `pkg/opt/Staff/include/staff.inc` |
+| M | `pkg/opt/Staff/logbackup.src` |
 | M | `pkg/opt/Staff/logoff.src` |
 | M | `pkg/opt/Staff/logon.src` |
 | M | `pkg/opt/Staff/RecordXYZ.src` |
-| M | `pkg/opt/summoning/npcsummoning.src` |
 | M | `pkg/opt/summoning/processpoisonmod.src` |
-| M | `pkg/opt/summoning/summoning.src` |
-| M | `pkg/opt/sunshine/itemdesc.cfg` |
-| M | `pkg/opt/sunshine/silverhit.src` |
-| M | `pkg/opt/testbed/include/testbed.inc` |
-| M | `pkg/opt/testbed/include/testbedbuild.inc` |
-| M | `pkg/opt/testbed/include/testbedmenu.inc` |
-| M | `pkg/opt/timer/timers.src` |
-| M | `pkg/opt/townstones/citizens.inc` |
-| M | `pkg/opt/townstones/electionwatch.src` |
-| M | `pkg/opt/townstones/start.src` |
-| M | `pkg/opt/townstones/textcmd/admin/resetpoll.src` |
-| M | `pkg/opt/townstones/tstone.inc` |
-| M | `pkg/opt/townstones/upgrades.cfg` |
-| M | `pkg/opt/townstones/upgrades.xlsx` |
-| M | `pkg/opt/vanityshop/customitemdye.src` |
-| M | `pkg/opt/vanityshop/customitemname.src` |
-| M | `pkg/opt/vanityshop/vanityshop.src` |
-| M | `pkg/opt/versebook/ai_beastal_bond.src` |
-| M | `pkg/opt/versebook/ai_spirit_flock.src` |
-| M | `pkg/opt/versebook/Beast_Bond_Cancel.src` |
-| M | `pkg/opt/versebook/Beastal_Bond.src` |
-| M | `pkg/opt/versebook/Dragon_Skin.src` |
-| M | `pkg/opt/versebook/explode_corpse.src` |
+| M | `pkg/opt/townlife/ai/adventurer.src` |
+| M | `pkg/opt/townlife/ai/shadyvendor.src` |
+| M | `pkg/opt/townlife/config/outfits.cfg` |
+| M | `pkg/opt/townlife/config/shady.cfg` |
+| M | `pkg/opt/townlife/config/talk.cfg` |
+| M | `pkg/opt/townlife/config/towns.cfg` |
+| M | `pkg/opt/townlife/include/shady.inc` |
+| M | `pkg/opt/townlife/include/townlife.inc` |
+| M | `pkg/opt/townlife/include/townlifemenu.inc` |
+| M | `pkg/opt/townlife/itemdesc.cfg` |
+| M | `pkg/opt/townlife/keeper.src` |
+| M | `pkg/opt/townlife/npcdesc.cfg` |
+| M | `pkg/opt/townlife/pkg.cfg` |
+| M | `pkg/opt/townlife/start.src` |
+| M | `pkg/opt/townlife/textcmd/admin/townlife.src` |
+| M | `pkg/opt/townstones/textcmd/admin/cleartownmembers.src` |
 | M | `pkg/opt/versebook/include/versefunctions.inc` |
-| M | `pkg/opt/versebook/include/verseinfo.inc` |
-| M | `pkg/opt/versebook/versebook.src` |
-| M | `pkg/opt/warriorforhire/include/wfhescrow.inc` |
-| M | `pkg/opt/warriorforhire/warrior.src` |
-| M | `pkg/opt/zuluitems/bagrenamer.src` |
-| M | `pkg/opt/zuluitems/cannon.src` |
-| M | `pkg/opt/zuluitems/catapult.src` |
-| M | `pkg/opt/zuluitems/frenziedeggs.src` |
-| M | `pkg/opt/zuluitems/trashdeed.src` |
+| M | `pkg/opt/versebook/Life_Balance.src` |
+| M | `pkg/packethooks/chathook/ChatHook.src` |
 | M | `pkg/packethooks/doubleclick/doubleclick.src` |
 | M | `pkg/packethooks/megacliloc/itemdata.src` |
-| M | `pkg/packethooks/megacliloc/mobiledata.src` |
-| M | `pkg/packethooks/packethook/ForceMove.src` |
-| M | `pkg/packethooks/packethook/packethook.src` |
-| M | `pkg/packethooks/packethook/uopacket.cfg` |
+| M | `pkg/packethooks/megacliloc/toolTips.src` |
 | M | `pkg/packethooks/pickupitem/pickupitem.src` |
-| M | `pkg/packethooks/wearitem/equipitem_delay.src` |
-| M | `pkg/packethooks/wearitem/wearitem.src` |
+| M | `pkg/packethooks/speech/receivespeechhook.src` |
 | M | `pkg/std/alchemy/alchemyfunctions.inc` |
-| M | `pkg/std/alchemy/blackpotion.src` |
-| M | `pkg/std/alchemy/bluepotion.src` |
-| M | `pkg/std/alchemy/exploder.src` |
-| M | `pkg/std/alchemy/explosion_potion.src` |
-| M | `pkg/std/alchemy/greenpotion.src` |
-| M | `pkg/std/alchemy/orangepotion.src` |
-| M | `pkg/std/alchemy/redpotion.src` |
-| M | `pkg/std/alchemy/whitepotion.src` |
-| M | `pkg/std/alchemy/yellowpotion.src` |
-| M | `pkg/std/animallore/animallore.src` |
-| M | `pkg/std/armslore/armslore.src` |
-| M | `pkg/std/begging/begging.src` |
 | M | `pkg/std/blacksmithy/blacksmithgump.inc` |
-| M | `pkg/std/blacksmithy/blacksmithy.cfg` |
-| M | `pkg/std/blacksmithy/blacksmithy.src` |
-| M | `pkg/std/blacksmithy/itemdesc.cfg` |
-| M | `pkg/std/blacksmithy/meltdown.src` |
-| M | `pkg/std/blacksmithy/repair_table_use.src` |
 | M | `pkg/std/bowcraft/bowcraft.src` |
-| M | `pkg/std/bulkorders/bulkorder.inc` |
-| M | `pkg/std/bulkorders/bulkorders.cfg` |
-| M | `pkg/std/camping/camping.src` |
 | M | `pkg/std/carpentry/carpentry.cfg` |
 | M | `pkg/std/carpentry/carpentry.src` |
-| M | `pkg/std/carpentry/itemdesc.cfg` |
 | M | `pkg/std/cartography/cartography.src` |
-| M | `pkg/std/cartography/itemdesc.cfg` |
 | M | `pkg/std/cartography/makemap.src` |
 | M | `pkg/std/cooking/cooking.src` |
-| M | `pkg/std/cooking/eat.src` |
-| M | `pkg/std/cooking/fillpitcher.src` |
-| M | `pkg/std/cooking/itemdesc.cfg` |
-| M | `pkg/std/detecthidden/detecthidden.src` |
-| M | `pkg/std/dundee/lifecrystal.src` |
-| M | `pkg/std/evalint/evalint.src` |
+| M | `pkg/std/daynight/daynight.src` |
+| M | `pkg/std/fishing/catchtable.cfg` |
+| M | `pkg/std/fishing/crustaceansweeper.src` |
+| M | `pkg/std/fishing/crustaceantrap.inc` |
 | M | `pkg/std/fishing/fishing.inc` |
-| M | `pkg/std/fishing/fishing.src` |
-| M | `pkg/std/fishing/itemdesc.cfg` |
-| M | `pkg/std/fishing/magicfish.src` |
-| M | `pkg/std/fishing/sosbottle.src` |
-| M | `pkg/std/healing/cleanbandages.src` |
-| M | `pkg/std/healing/npchealing.src` |
+| M | `pkg/std/healing/healing.src` |
 | M | `pkg/std/help/help.src` |
-| M | `pkg/std/herding/herd.src` |
-| M | `pkg/std/hiding/hiding.src` |
 | M | `pkg/std/inscription/inscription.src` |
-| M | `pkg/std/itemid/itemid.inc` |
-| M | `pkg/std/lumberjacking/itemdesc.cfg` |
 | M | `pkg/std/lumberjacking/lumberjack.src` |
-| M | `pkg/std/meditation/meditation.src` |
-| M | `pkg/std/mining/itemdesc.cfg` |
 | M | `pkg/std/mining/mining.src` |
-| M | `pkg/std/musicianship/musicianship.src` |
-| M | `pkg/std/peacemaking/peacemaking.src` |
-| M | `pkg/std/provocation/provocation.src` |
-| M | `pkg/std/runebook/customspells.inc` |
-| M | `pkg/std/runebook/runeconversion.src` |
+| M | `pkg/std/removetrap/removetrap.src` |
+| M | `pkg/std/runebook/runebook.src` |
+| M | `pkg/std/runebook/runebookactions.inc` |
+| M | `pkg/std/runebook/runeoninsert.src` |
 | M | `pkg/std/runebook/runicatlas.src` |
-| M | `pkg/std/salvage/salvage.src` |
-| M | `pkg/std/snooping/removepack.src` |
-| M | `pkg/std/snooping/snooping.src` |
-| M | `pkg/std/snooping/stealme.cfg` |
-| M | `pkg/std/spells/blade_spirit.src` |
-| M | `pkg/std/spells/dispel.src` |
 | M | `pkg/std/spells/gate.src` |
-| M | `pkg/std/spells/magictrap.src` |
+| M | `pkg/std/spells/gheal.src` |
+| M | `pkg/std/spells/heal.src` |
 | M | `pkg/std/spells/mark.src` |
-| M | `pkg/std/spells/massdispel.src` |
-| M | `pkg/std/spells/meteor_swarm.src` |
 | M | `pkg/std/spells/recall.src` |
-| M | `pkg/std/spells/teleport.src` |
-| M | `pkg/std/spells/vortex.src` |
-| M | `pkg/std/spiritspeak/spiritspeak.src` |
+| M | `pkg/std/spells/start.src` |
 | M | `pkg/std/stealing/stealing.src` |
-| M | `pkg/std/tailoring/itemdesc.cfg` |
-| M | `pkg/std/tailoring/scissors.src` |
 | M | `pkg/std/tailoring/tailoring.cfg` |
-| M | `pkg/std/tailoring/tailoring.src` |
 | M | `pkg/std/tailoring/tailoringfunctions.inc` |
-| M | `pkg/std/tailoring/unstitch.src` |
 | M | `pkg/std/taming/taming.src` |
-| M | `pkg/std/taunt/enticeai.src` |
-| M | `pkg/std/taunt/taunt.src` |
-| M | `pkg/std/tinkering/itemdesc.cfg` |
 | M | `pkg/std/tinkering/tinkeringfunctions.inc` |
-| M | `pkg/std/tracking/tracking.src` |
 | M | `pkg/std/training/archery_butte.src` |
-| M | `pkg/std/training/dummy.src` |
-| M | `pkg/std/traps/traps.src` |
+| M | `pkg/std/treasuremap/decodemap.src` |
 | M | `pkg/std/treasuremap/digtreasure.src` |
-| M | `pkg/std/veterinary/vet.src` |
+| M | `pkg/std/treasuremap/textcmd/admin/gototreasuremap.src` |
+| M | `pkg/std/treasuremap/treasure.cfg` |
+| M | `pkg/systems/accounts/acctWatcher/acctWatcher.src` |
+| M | `pkg/systems/accounts/config/settings.cfg` |
+| M | `pkg/systems/accounts/hook/onLogin.src` |
+| M | `pkg/systems/accounts/include/accounts.inc` |
 | M | `pkg/systems/adminpanel/include/adminactions.inc` |
-| M | `pkg/systems/adminpanel/include/adminpanel.inc` |
-| M | `pkg/systems/adminpanel/pkg.cfg` |
 | M | `pkg/systems/adminpanel/textcmd/coun/adminpanel.src` |
-| M | `pkg/systems/attributes/hooks/shilhook.src` |
-| M | `pkg/systems/attributes/hooks/vitalInit.src` |
-| M | `pkg/systems/attributes/include/npcvitals.inc` |
-| M | `pkg/systems/combat/banishonhit.src` |
 | M | `pkg/systems/combat/config/enchantableitems.cfg` |
-| M | `pkg/systems/combat/config/itemdesc.cfg` |
-| M | `pkg/systems/combat/dualplanaronhit.src` |
-| M | `pkg/systems/combat/dualplanarscript.src` |
 | M | `pkg/systems/combat/hooks/omegaattack.inc` |
-| M | `pkg/systems/combat/include/hitscriptinc.inc` |
-| M | `pkg/systems/combat/manadrainonhit.src` |
-| M | `pkg/systems/combat/staminadrainonhit.src` |
-| M | `pkg/systems/combat/trielementalonhit.src` |
-| M | `pkg/systems/crafting/include/craftingfunctions.inc` |
-| M | `pkg/systems/crafting/include/craftmenu.inc` |
-| M | `pkg/systems/npceditor/pkg.cfg` |
-| M | `pkg/systems/npceditor/textcmd/admin/npcedit.src` |
-| M | `pkg/systems/npcpanel/include/npcinfo.inc` |
-| M | `pkg/systems/onlineCount/cheatCount.src` |
-| M | `pkg/systems/paragon/include/paragon.inc` |
 | M | `pkg/systems/paragon/include/paragondeath.inc` |
-| M | `pkg/systems/paragon/include/paragonspawn.inc` |
-| M | `pkg/systems/playervendor/commands/player/escrow.src` |
 | M | `pkg/systems/playervendor/commands/test/migratevendorstorage.src` |
 | M | `pkg/systems/playervendor/playermerchant.src` |
-| M | `pkg/utils/clilocs/commands/test/clilocTest.src` |
-| M | `pkg/utils/mdgumps/commands/test/gumppic.src` |
-| M | `pkg/utils/mdgumps/commands/test/resizepic.src` |
-| M | `pkg/utils/timeutils/include/time.inc` |
-| M | `pythonscripts/_gen_command_synopses_cfg.py` |
-| M | `pythonscripts/_gen_craft_preview_art_cfg.py` |
+| M | `pol.cfg.example` |
+| M | `pol.exe` |
+| M | `poltool.exe` |
+| M | `regions/clay.cfg` |
+| M | `regions/fish.cfg` |
+| M | `regions/light.cfg` |
+| M | `regions/ore.cfg` |
 | M | `regions/regions.cfg` |
-| M | `scripts/ai/alchemistkillpcs.src` |
-| M | `scripts/ai/animal.src` |
+| M | `regions/sand.cfg` |
+| M | `regions/wood.cfg` |
 | M | `scripts/ai/animaltrainer.src` |
-| M | `scripts/ai/archerkillpcs.src` |
-| M | `scripts/ai/assassinkillpcs.src` |
 | M | `scripts/ai/banker.src` |
-| M | `scripts/ai/bardkillpcs.src` |
-| M | `scripts/ai/bardok.src` |
-| M | `scripts/ai/barker.src` |
-| M | `scripts/ai/barracoon.src` |
-| M | `scripts/ai/cat.src` |
-| M | `scripts/ai/chaosexplosionkillpcs.src` |
-| M | `scripts/ai/chaosfirebreather.src` |
-| M | `scripts/ai/chaoskillpcs.src` |
-| M | `scripts/ai/chaosmultikillpcs.src` |
-| M | `scripts/ai/chaosspellkillpcs.src` |
-| M | `scripts/ai/chicken.src` |
-| M | `scripts/ai/clocks.src` |
-| M | `scripts/ai/combat/bardcombatevent.inc` |
-| M | `scripts/ai/combat/chaosfight.inc` |
-| M | `scripts/ai/combat/fight.inc` |
-| M | `scripts/ai/crier.src` |
-| M | `scripts/ai/critterhealer.src` |
-| M | `scripts/ai/cstguard.src` |
-| M | `scripts/ai/daves_healer.src` |
-| M | `scripts/ai/doppel.src` |
-| M | `scripts/ai/dragonking.src` |
-| M | `scripts/ai/dumbkillpcs.src` |
-| M | `scripts/ai/explosionkillpcs.src` |
-| M | `scripts/ai/fastkillpcs.src` |
-| M | `scripts/ai/firebreather.src` |
-| M | `scripts/ai/formationkillpcs.src` |
-| M | `scripts/ai/formationleader.src` |
-| M | `scripts/ai/gambler.src` |
-| M | `scripts/ai/glutton.src` |
-| M | `scripts/ai/goodcaster.src` |
-| M | `scripts/ai/helppcs.src` |
-| M | `scripts/ai/highpriest.src` |
-| M | `scripts/ai/humuc.src` |
-| M | `scripts/ai/immobile.src` |
-| M | `scripts/ai/instakillguard.src` |
-| M | `scripts/ai/kappa.src` |
-| M | `scripts/ai/killany.src` |
-| M | `scripts/ai/killpcs.src` |
-| M | `scripts/ai/killpcsclock.src` |
-| M | `scripts/ai/ladenanimal.src` |
-| M | `scripts/ai/legendaryhunter.src` |
-| M | `scripts/ai/listener.src` |
-| M | `scripts/ai/loke.src` |
-| M | `scripts/ai/main/barracoon.inc` |
-| M | `scripts/ai/main/chaoskillpcsloop.inc` |
-| M | `scripts/ai/main/dumbkillpcsloop.inc` |
-| M | `scripts/ai/main/killpcsloop.inc` |
-| M | `scripts/ai/main/mainloopbarker.inc` |
-| M | `scripts/ai/main/mainloopcat.inc` |
-| M | `scripts/ai/main/mainloophelp.inc` |
-| M | `scripts/ai/main/mainloopmeek.inc` |
-| M | `scripts/ai/main/npcinfo.inc` |
-| M | `scripts/ai/main/vortexloopkill.inc` |
-| M | `scripts/ai/meek.src` |
-| M | `scripts/ai/menogguard.src` |
+| M | `scripts/ai/bankerbalancegump.src` |
+| M | `scripts/ai/bankerorder.src` |
 | M | `scripts/ai/merchant.src` |
-| M | `scripts/ai/mimickillpcs.src` |
-| M | `scripts/ai/newbiemultikillpcs.src` |
-| M | `scripts/ai/noble.src` |
-| M | `scripts/ai/performer.src` |
-| M | `scripts/ai/person.src` |
-| M | `scripts/ai/poisonkillpcs.src` |
-| M | `scripts/ai/quagkillpcs.src` |
-| M | `scripts/ai/rikktor.src` |
-| M | `scripts/ai/rockthrower.src` |
-| M | `scripts/ai/setup/animalsetup.inc` |
-| M | `scripts/ai/setup/archersetup.inc` |
-| M | `scripts/ai/setup/criersetup.inc` |
-| M | `scripts/ai/setup/killpcssetup.inc` |
-| M | `scripts/ai/setup/modsetup.inc` |
-| M | `scripts/ai/setup/nameoption.inc` |
-| M | `scripts/ai/setup/setup.inc` |
-| M | `scripts/ai/setup/spellsetup.inc` |
-| M | `scripts/ai/sheep.src` |
-| M | `scripts/ai/slime.src` |
-| M | `scripts/ai/soulwhisperer.src` |
-| M | `scripts/ai/spellkillpcs.src` |
-| M | `scripts/ai/spiderlord.src` |
-| M | `scripts/ai/spiders.src` |
-| M | `scripts/ai/stormkillpcs.src` |
-| M | `scripts/ai/sum.src` |
-| M | `scripts/ai/tamed.src` |
-| M | `scripts/ai/thor.src` |
-| M | `scripts/ai/throwkillpcs.src` |
-| M | `scripts/ai/titlemaster1.src` |
-| M | `scripts/ai/townguard.src` |
-| M | `scripts/ai/townperson.src` |
-| M | `scripts/ai/triwolf.src` |
-| M | `scripts/ai/vanityvendor.src` |
-| M | `scripts/ai/vortexai.src` |
-| M | `scripts/ai/waterdragonking.src` |
-| M | `scripts/ai/wolf.src` |
-| M | `scripts/console/about.src` |
-| M | `scripts/console/shutdown.src` |
-| M | `scripts/control/lockchests.src` |
-| M | `scripts/control/skilladvancerequip.src` |
-| M | `scripts/control/skilladvancerunequip.src` |
 | M | `scripts/control/trashControl.src` |
-| M | `scripts/control/wordofpowergate.src` |
-| M | `scripts/include/all.inc` |
-| M | `scripts/include/anchors.inc` |
-| M | `scripts/include/attributes.inc` |
-| M | `scripts/include/classes.inc` |
-| M | `scripts/include/client.inc` |
-| M | `scripts/include/constants.inc` |
+| M | `scripts/control/trashInsert.src` |
+| M | `scripts/control/trashRemove.src` |
+| M | `scripts/ecompile.exe` |
+| M | `scripts/include/areas.inc` |
+| M | `scripts/include/constants/propids.inc` |
 | M | `scripts/include/damages.inc` |
-| M | `scripts/include/dismount.inc` |
-| M | `scripts/include/drinkpotion.inc` |
-| M | `scripts/include/furnituredeed.inc` |
-| M | `scripts/include/holdmonster.inc` |
-| M | `scripts/include/housecheck.inc` |
-| M | `scripts/include/housetravel.inc` |
-| M | `scripts/include/housing.inc` |
-| M | `scripts/include/itemutil.inc` |
-| M | `scripts/include/magicbind.inc` |
-| M | `scripts/include/managers.inc` |
-| M | `scripts/include/mrcspawn.inc` |
-| M | `scripts/include/NameChecker.inc` |
-| M | `scripts/include/namingbyenchant.inc` |
-| M | `scripts/include/nohealing.inc` |
-| M | `scripts/include/npccast.inc` |
-| M | `scripts/include/npccastspells.inc` |
-| M | `scripts/include/npcdifficulty.inc` |
-| M | `scripts/include/omegacache_utils.inc` |
-| M | `scripts/include/orchurt.inc` |
-| M | `scripts/include/resourcemanager.inc` |
-| M | `scripts/include/spelldata.inc` |
-| M | `scripts/include/starteqp.inc` |
-| M | `scripts/include/townsfolk.inc` |
-| M | `scripts/include/townsfolkrace.inc` |
+| M | `scripts/include/mapfacets.inc` |
+| M | `scripts/include/realmcolors.inc` |
+| M | `scripts/include/teleporters.inc` |
 | M | `scripts/items/bladed.src` |
-| M | `scripts/items/moongate.src` |
-| M | `scripts/items/newbieGate.src` |
-| M | `scripts/items/pvp.src` |
-| M | `scripts/items/pvp2vs2.src` |
+| M | `scripts/items/dungtele.src` |
 | M | `scripts/misc/chrdeath.src` |
 | M | `scripts/misc/death.src` |
-| M | `scripts/misc/deathgate.src` |
-| M | `scripts/misc/dressme.src` |
-| M | `scripts/misc/logoff.src` |
-| M | `scripts/misc/logon.src` |
-| M | `scripts/misc/npcdoor.src` |
-| M | `scripts/playermanager.src` |
-| M | `scripts/start.src` |
-| M | `scripts/textcmd/admin/colorrect.src` |
-| M | `scripts/textcmd/admin/deathgate.src` |
-| M | `scripts/textcmd/admin/destroyomegacache.src` |
-| M | `scripts/textcmd/admin/dress.src` |
-| M | `scripts/textcmd/admin/dyerect.src` |
-| M | `scripts/textcmd/admin/gcmds.src` |
-| M | `scripts/textcmd/admin/removerper.src` |
-| M | `scripts/textcmd/admin/resetpw.src` |
-| M | `scripts/textcmd/admin/setname.src` |
-| M | `scripts/textcmd/admin/status.src` |
-| M | `scripts/textcmd/coun/goob.src` |
-| M | `scripts/textcmd/coun/home.src` |
-| M | `scripts/textcmd/coun/jail.src` |
-| M | `scripts/textcmd/coun/light.src` |
-| M | `scripts/textcmd/coun/notes.src` |
-| M | `scripts/textcmd/coun/page.src` |
-| M | `scripts/textcmd/coun/privs.src` |
-| M | `scripts/textcmd/coun/refreshme.src` |
-| M | `scripts/textcmd/coun/releaseinfo.src` |
-| M | `scripts/textcmd/coun/resme.src` |
-| M | `scripts/textcmd/coun/visit.src` |
-| M | `scripts/textcmd/gm/chatglobaltimeout.src` |
-| M | `scripts/textcmd/gm/createtourneybag.src` |
-| M | `scripts/textcmd/gm/getobjproperty.src` |
-| M | `scripts/textcmd/gm/raiserect.src` |
-| M | `scripts/textcmd/gm/setobjproperty.src` |
-| M | `scripts/textcmd/gm/setprop.src` |
-| M | `scripts/textcmd/gm/silence.src` |
-| M | `scripts/textcmd/player/arm.src` |
-| M | `scripts/textcmd/player/cast.src` |
-| M | `scripts/textcmd/player/chat.src` |
-| M | `scripts/textcmd/player/clearmsglog.src` |
-| M | `scripts/textcmd/player/hairshop.src` |
-| M | `scripts/textcmd/player/hungry.src` |
-| M | `scripts/textcmd/player/move.src` |
-| M | `scripts/textcmd/player/movebag.src` |
+| M | `scripts/modules/uo.em` |
+| M | `scripts/runecl.exe` |
+| M | `scripts/textcmd/admin/mkaccount.src` |
+| M | `scripts/textcmd/coun/go.src` |
+| M | `scripts/textcmd/gm/cleartrashlb.src` |
+| M | `scripts/textcmd/player/arrows.src` |
 | M | `scripts/textcmd/player/movebankcoin.src` |
-| M | `scripts/textcmd/player/password.src` |
-| M | `scripts/textcmd/player/prots.src` |
-| M | `scripts/textcmd/player/suicide.src` |
+| M | `scripts/textcmd/player/showclasse.src` |
 | M | `scripts/textcmd/player/trashlb.src` |
-| M | `scripts/textcmd/player/undressme.src` |
-| M | `scripts/textcmd/player/where.src` |
-| M | `scripts/textcmd/player/whereboat.src` |
-| M | `scripts/textcmd/seer/bank.src` |
-| M | `scripts/textcmd/seer/distance.src` |
-| M | `scripts/textcmd/seer/findboat.src` |
 | M | `scripts/textcmd/seer/info.src` |
-| M | `scripts/textcmd/seer/mtele.src` |
-| M | `scripts/textcmd/seer/npclist.src` |
-| M | `scripts/textcmd/seer/tele.src` |
-| M | `scripts/textcmd/seer/teleto.src` |
-| M | `scripts/textcmd/seer/thawme.src` |
-| M | `scripts/textcmd/seer/vault.src` |
-| M | `scripts/textcmd/test/checksys.src` |
-| M | `scripts/textcmd/test/householdmanager.src` |
-| M | `scripts/textcmd/test/makestaff.src` |
-| M | `scripts/textcmd/test/setglobal.src` |
-| M | `scripts/textcmd/test/skillstest.src` |
-| M | `scripts/textcmd/test/unloadcfg.src` |
-| M | `scripts/textcmd/test/wipemods.src` |
-| M | `scripts/util/repair.inc` |
-| D | `config/cloths.cfg` |
-| D | `config/colors.cfg` |
-| D | `config/equip2.cfg` |
-| D | `pkg/items/containers/include/insertSound.inc` |
-| D | `pkg/items/containers/include/settings.inc` |
-| D | `pkg/items/containers/include/useCorpse.inc` |
-| D | `pkg/multis/staticHousing/include/coownerlayout.inc` |
-| D | `pkg/multis/staticHousing/include/defaultlayout.inc` |
-| D | `pkg/multis/staticHousing/include/friendlayout.inc` |
-| D | `pkg/multis/staticHousing/include/ownerlayout.inc` |
-| D | `pkg/multis/staticHousing/include/signSelectionFunctions.inc` |
-| D | `pkg/multis/staticHousing/include/staticlayout.inc` |
-| D | `pkg/multis/staticHousing/include/staticlayout_2.inc` |
-| D | `pkg/opt/botanik/regrow.src` |
-| D | `pkg/opt/botanik/treedeath.src` |
-| D | `pkg/opt/decoratefacets/include/gump.inc` |
-| D | `pkg/opt/lootlottery/include/storedamage.inc` |
-| D | `pkg/opt/moongates/include/moongate.inc` |
-| D | `pkg/opt/moongates/moongate/mmethodmoon.src` |
-| D | `pkg/opt/moongates/moongate/nmethodmoon.src` |
-| D | `pkg/opt/songbook/songdata.inc` |
-| D | `pkg/std/help/help.inc` |
-| D | `pkg/std/snooping/stealing.src` |
-| D | `pkg/systems/oldadminpanel/pkg.cfg` |
-| D | `pkg/systems/oldadminpanel/textcmd/admin/admin.src` |
-| D | `pkg/systems/oldadminpanel/textcmd/test/testadminpanel.src` |
-| D | `pkg/systems/oldmobedit/pkg.cfg` |
-| D | `pkg/systems/oldmobedit/textcmd/admin/mobedit.src` |
-| D | `pkg/systems/oldmobedit/textcmd/admin/newmobedit.src` |
-| D | `pkg/utils/datafile/include/datafile_ex.inc` |
-| D | `pkg/utils/itemUtils/include/canAccess.inc` |
-| D | `pkg/utils/itemUtils/include/colors.inc` |
-| D | `pkg/utils/itemUtils/include/desc.inc` |
-| D | `pkg/utils/itemUtils/include/itemProps.inc` |
-| D | `pkg/utils/itemUtils/include/itemUtil_ex.inc` |
-| D | `pkg/utils/itemUtils/include/layers.inc` |
-| D | `pkg/utils/itemUtils/include/offsets.inc` |
-| D | `pkg/utils/itemUtils/include/toolWear.inc` |
-| D | `pkg/utils/mdgumps/include/gumpCaching.inc` |
-| D | `pkg/utils/mdgumps/include/playerSelectionGump.inc` |
-| D | `pkg/utils/mdgumps/include/textConsts.inc` |
-| D | `pkg/utils/security/include/attributesReport.inc` |
-| D | `pkg/utils/security/include/commandReport.inc` |
-| D | `pkg/utils/security/include/damageReport.inc` |
-| D | `pkg/utils/security/include/speechReport.inc` |
-| D | `scripts/ai/combat/clonecombatevent.inc` |
-| D | `scripts/ai/combat/combatevents.inc` |
-| D | `scripts/ai/combat/dgangercombatevent.inc` |
-| D | `scripts/ai/combat/raidcombatevent.inc` |
-| D | `scripts/ai/combat/raiderfight.inc` |
-| D | `scripts/ai/main/animalsetup.inc` |
-| D | `scripts/ai/main/criersetup.inc` |
-| D | `scripts/ai/main/loot.inc` |
-| D | `scripts/ai/main/lootblockers.inc` |
-| D | `scripts/ai/main/mainloop.inc` |
-| D | `scripts/ai/main/mainloopquestie.inc` |
-| D | `scripts/ai/main/mainloopraider.inc` |
-| D | `scripts/ai/main/mainloopslime.inc` |
-| D | `scripts/ai/main/meanloop.inc` |
-| D | `scripts/ai/main/setup.inc` |
-| D | `scripts/ai/minstrel.src` |
-| D | `scripts/include/alchemy.inc` |
-| D | `scripts/include/animal.inc` |
-| D | `scripts/include/buddies.inc` |
-| D | `scripts/include/cfglogging.inc` |
-| D | `scripts/include/change.inc` |
-| D | `scripts/include/chaoseffects.inc` |
-| D | `scripts/include/chests.inc` |
-| D | `scripts/include/constants/anims.inc` |
-| D | `scripts/include/constants/colors.inc` |
-| D | `scripts/include/constants/facings.inc` |
-| D | `scripts/include/constants/fonts.inc` |
-| D | `scripts/include/constants/fxs.inc` |
-| D | `scripts/include/constants/landtiles.inc` |
-| D | `scripts/include/constants/layers.inc` |
-| D | `scripts/include/constants/onhitscripts.inc` |
-| D | `scripts/include/constants/sfxs.inc` |
-| D | `scripts/include/constants/skillids.inc` |
-| D | `scripts/include/createnpc.inc` |
-| D | `scripts/include/creature_spellcast.inc` |
-| D | `scripts/include/creatureRoutines.inc` |
-| D | `scripts/include/datafile.inc` |
-| D | `scripts/include/events.inc` |
-| D | `scripts/include/fix.inc` |
-| D | `scripts/include/listex.inc` |
-| D | `scripts/include/multicommands.inc` |
-| D | `scripts/include/multiutil.inc` |
-| D | `scripts/include/names.inc` |
-| D | `scripts/include/parsewords.inc` |
-| D | `scripts/include/randomreg.inc` |
-| D | `scripts/include/selchar.inc` |
-| D | `scripts/include/skilllists.inc` |
-| D | `scripts/include/spawn.inc` |
-| D | `scripts/include/spawnpoint.inc` |
-| D | `scripts/include/statmod.inc` |
-| D | `scripts/include/std.inc` |
-| D | `scripts/include/stringarrays.inc` |
-| D | `scripts/include/tempmod.inc` |
-| D | `scripts/include/uo_extend.inc` |
-| D | `scripts/include/vetement.inc` |
-| D | `scripts/include/weather.inc` |
-| D | `scripts/items/frogpotion.inc` |
-| D | `scripts/textcmd/coun/cwstone.src` |
-| D | `scripts/util/buddies.inc` |
-| D | `scripts/util/creature.inc` |
-| D | `scripts/util/homeTurf.inc` |
-| D | `scripts/util/lookForTrouble_AI.inc` |
-| D | `scripts/util/loot.inc` |
-| D | `scripts/util/potion_stuff.inc` |
-| D | `scripts/util/spawn.inc` |
+| M | `scripts/textcmd/seer/mark.src` |
+| M | `scripts/textcmd/test/unbanacc.src` |
+| M | `uoconvert.exe` |
+| M | `uoconvert.txt` |
+| M | `uotool.exe` |
+| D | `packets.zip` |
+| D | `pkg/items/celestial/telescope/telescopeUse.src` |
+| D | `pkg/items/containers/Extra containers.zip` |
+| D | `pkg/items/deed/redeed.zip` |
+| D | `pkg/mobiles/npcs.zip` |
+| D | `pkg/multis/staticHousing/staticHousing.zip` |
+| D | `pkg/opt/champspawns/scripts/walkOnChampReject.src` |
+| D | `pkg/opt/champspawns/scripts/walkOnChampRejectDestard.src` |
+| D | `pkg/opt/customhousing.zip` |
+| D | `pkg/opt/decoratefacets/decorations/britannia/decorations.zip` |
+| D | `pkg/opt/guilds/include/guilds.rar` |
+| D | `pkg/opt/powerscrolls.zip` |
+| D | `pkg/opt/statichousing.zip` |
+| D | `pkg/opt/sysbook.zip` |
+| D | `pkg/packethooks/deletedhooks.rar` |
+| D | `pkg/packethooks/megacliloc.zip` |
+| D | `pkg/packethooks/OpenDoor/config/icp.cfg` |
+| D | `pkg/packethooks/OpenDoor/config/uopacket.cfg` |
+| D | `pkg/packethooks/OpenDoor/openDoor.src` |
+| D | `pkg/packethooks/OpenDoor/pkg.cfg` |
+| D | `pkg/packethooks/packethook/dropitem.rar` |
+| D | `pkg/packethooks/RazorNegotiate.rar` |
+| D | `pkg/packethooks/SingleClick/config/icp.cfg` |
+| D | `pkg/packethooks/SingleClick/config/uopacket.cfg` |
+| D | `pkg/packethooks/SingleClick/pkg.cfg` |
+| D | `pkg/packethooks/SingleClick/singleClick.src` |
+| D | `pkg/packethooks/uosteamfix.zip` |
+| D | `pkg/packethooks/versionHook/versionhook.rar` |
+| D | `pkg/std/boat.zip` |
+| D | `pkg/std/cooking/hunger.rar` |
+| D | `pkg/std/doors.zip` |
+| D | `pkg/std/housing.zip` |
+| D | `pkg/std/mining/mining up to peachblue.rar` |
+| D | `scripts/ai/bankerold Nov2025.zip` |
+| D | `scripts/ai/chaosmultikillpcs.rar` |
+| D | `scripts/ai/combat/fight.rar` |
+| D | `scripts/ai/firebreather.rar` |
+| D | `scripts/ai/main/mainloop.rar` |
+| D | `scripts/ai/main/sleepmode.rar` |
+| D | `scripts/ai/merchant.zip` |
+| D | `scripts/bankwipe.zip` |
+| D | `scripts/control/skilladvance.rar` |
+| D | `scripts/include/constants/objtypes.zip` |
+| D | `scripts/include/constants/storageareas.zip` |
+| D | `scripts/include/npcbackpacks.zip` |
+| D | `scripts/include/rituals.zip` |
+| D | `scripts/items/key.zip` |
+| D | `scripts/misc/news.rar` |
+| D | `scripts/textcmd/admin/flip.zip` |
+| D | `scripts/textcmd/player/setemail.src` |
+| D | `scripts/textcmd/test/wipebank.zip` |
+| D | `scripts/util/bank.zip` |
+| D | `scripts/util/key.zip` |
+| D | `scripts/www/www.rar` |
 
 ---
 
 ## Detailed Changes By Theme
 
-### 1. Thieves: the weapon does the damage
+### 1. War bands
 
 Files involved:
-- `pkg/systems/combat/include/hitscriptinc.inc`
-- `pkg/packethooks/megacliloc/itemdata.src`
+- New in `pkg/opt/townlife`: `bandkeeper.src`, `ai/bandmember.src`, `include/bands.inc`, `include/bandsmenu.inc`, `include/walking.inc`, `config/bands.cfg`, `config/bandplaces.cfg`
+- Changed in `pkg/opt/townlife`: `ai/adventurer.src`, `config/outfits.cfg`, `config/talk.cfg`, `include/townlifemenu.inc`, `itemdesc.cfg`, `npcdesc.cfg`, `pkg.cfg`, `start.src`, `textcmd/admin/townlife.src`
+- `scripts/misc/death.src`, `config/command_synopses.cfg`
 
 Notable functional changes:
-- `CalcPhysicalDamage`, Throwing branch: removed the Thief multiplier `basedamage *= 1 + PoisonLevel( defender )` against a poisoned target (up to x7 at poison level 6).
-- In its place a player Thief gets `ClasseSmallBonusByLevel( max( 0, level-3 ) )`: x1.15 / x1.30 / x1.45 at class level 4 / 5 / 6. Rangers and Mystic Archers have the same bonus in the Archery branch. It applies against monsters and players.
-- The debug line "Poison Bonus" is now "Class Bonus".
-- `Calcdamage` in `itemdata.src` (the weapon tooltip) has the same bonus. It had left the poison multiplier out, because a tooltip has no target.
-- Unchanged: the poison itself (`processpoisonmod.src`), its x5 against monsters, and the skill bonus of average( Throwing, Tactics ) * 0.007.
+- Bands of five in `bands.cfg`, nine of them (the seven new ones are in section 2): two fighters (warrior, paladin or bladesinger), two ranged (ranger, mystic archer or thief) and one healer (mage or bard). Never the same class twice among the fighters or among the ranged. Any race but gargoyle.
+- Three templates: `bandfighter` (450 hits), `bandranged` (350) and `bandhealer` (320). All have `noloot`, `NoSpawner 1` and `provoke 0`. Their weapons and the healer's robe are 0x39710 to 0x39719, made for them only.
+- `bandkeeper.src` looks at each band once a second: `TLD_Home`, `TLD_Call`, `TLD_Out`, `TLD_Fight` and `TLD_Back` are the five phases. `start.src` starts it.
+- A trip every `Hours`, moved by `Offset`: every 6 hours, Umbra 3 hours after Luna. The time comes from the game clock, so a restart doesn't move it. The place of the last trip is kept in the global property `TownLifeBandsLast`, and is never picked twice in a row.
+- Places in `bandplaces.cfg`: the road as points at most 13 tiles apart, `Reach` (how far from the end they look for a fight), `Clan` (whom they go for) and `Avoid` (a template they leave alone; Urgath at the orc fort and the outpost).
+- With a player within 22 tiles of the band or of its next point they walk every step. With nobody near they are put from point to point at walking pace, 6 seconds each. They go and fight in both cases.
+- The fight ends when the camp has been empty for 60 seconds, after `FightMinutes` (15), with fewer than three alive, or when none of them has hurt a monster for 90 seconds (the last one is behind a wall). In town a missing member is replaced after `RespawnMinutes` (5), and before a trip the band is always filled up.
+- The healer heals whoever is below 60%, or 95% when there is no fight, cures poison, and gives strength, dexterity and armor for 5 minutes. Only band members get any of it. Paladins heal themselves a little, mystic archers have an elemental shot about every 12 seconds, and thieves poison.
+- They never start a fight with a player. Whoever attacks one member is a foe of all five for 20 seconds after the last hit. A player under resurrection protection is no foe.
+- `death.src`: a monster a band fought ("#TLFought") gets `noloot` when no player is on its hit list. Not for a creature with a master.
+- `.townlife` has two tabs now, Townsfolk and War Bands. A band has Turn on or off, Send now, Call home, Refresh and Go. "All on", "All off" and "Refresh all" work on the open tab. Typed: `.townlife band <its id, like luna or khazdarak> on`, `off`, `send`, `home`, `refresh` or `go`.
+- **All bands are off until staff switch them on.** Luna and Umbra need the Malas spawn plan, or the camps are empty.
+- `ai/adventurer.src`: the walking code is in `include/walking.inc` now. No change in how the townsfolk walk.
+- Review: six findings and two found in testing, all fixed. See `war-bands-review-fixlog-20261227.md`.
 
 Expected impact:
-- A thief's hit depends on the weapon, skills, DEX and class level, not on the target being poisoned. Poison only adds its ticks.
-- With a plain weapon, hits on poisoned targets are smaller than before.
+- No gameplay change until a band is switched on. Players can fight along with a band that is on.
 
-### 2. Throwing weapons: 10% more damage, five faster
+### 2. War bands of the seven starting towns
 
 Files involved:
-- `pkg/systems/combat/include/hitscriptinc.inc`
-- `pkg/packethooks/megacliloc/itemdata.src`
-- `pkg/systems/combat/config/itemdesc.cfg`
+- `pkg/opt/townlife`: `config/bands.cfg`, `config/bandplaces.cfg`, `config/talk.cfg`, `bandkeeper.src`, `ai/bandmember.src`, `include/bands.inc`, `include/bandsmenu.inc`
 
 Notable functional changes:
-- Throwing branch, players only: `basedamage *= 1.10` after the DEX term, in the hit formula and in the tooltip. NPCs that throw are not changed.
-- Speed of the throwing dagger, executioner's axe, cleaver, hatchet and short spear: plain and Mystical 45 to 50 (+11%), Swift and Stygian 60 to 66 (+10%). 20 entries.
-- Speed and not dice: the gain is the same at every quality and damage mod, and it works on weapons that already exist.
+- Seven new bands with three places each: `shandalaar`, `khazdarak`, `winterwyn`, `faymoor`, `hathor`, `mountaintown` and `nexus`. Their offsets spread them over the six hours, at most two leave in the same hour.
+- A `Road` line may end with `jump`: a cave entrance, a teleporter or a moongate lies between it and the point before. Those don't work for NPCs, so `TLD_IsJump` puts the whole band through, on the way out and on the way home.
+- A place may have more than one `Clan` line.
+- `TLB_PickPlace` only takes places with monsters in reach. With none at any of them the band stays at home and tries again at its next time; the War Bands tab says so.
+- `bandkeeper.src`: a band whose last monster can't be reached no longer stands at the camp for the full 15 minutes ("#TLWHurt", `TLD_STUCK_SECONDS`).
 
 Expected impact:
-- Existing weapons change as well. A Powerplayer gets the 10% and the faster swings too, but not the Thief bonus of section 1.
-- Measured on a copy of the server, damage per second of one level 6 Thief with Stygian weapons of Devastation, 39 per second from poison included. The bosses were frozen and did not fight back; 30 second rounds, one per weapon, so gaps of 2 to 3% mean nothing.
+- Off until switched on, like Luna and Umbra. The new bands need the areas of their camps in the plans "Sosaria: forts and ruins" and the Sosaria dungeons.
 
-| Weapon | Putrefier, slayer | Putrefier, no slayer | Spider Lord, slayer | Spider Lord, no slayer |
-|---|---|---|---|---|
-| Skull Glaive (2nd version) | 394 | 217 | 252 | 148 |
-| Skull Glaive | 388 | 217 | 256 | 146 |
-| Short Spear | 363 | 201 | 238 | 137 |
-| Large Battle Axe | 355 | 199 | 235 | 138 |
-| Dagger | 352 | 197 | 234 | 136 |
-| Ornate Axe | 347 | 193 | 223 | 130 |
-| Battle Axe | 344 | 188 | 221 | 133 |
-| Executioner's Axe | 344 | 194 | 230 | 133 |
-| Hatchet | 340 | 187 | 224 | 130 |
-| Cleaver | 339 | 188 | 223 | 130 |
-| Throwing Axe | 338 | 188 | 222 | 129 |
-| Sai | 335 | 187 | 220 | 129 |
-| For comparison: a warrior, Swift Katana | 554 | 279 | 343 | 172 |
-| For comparison: a second fighter, Swift Bokuto | 412 | 206 | 253 | 126 |
-| For comparison: an archer, Stygian Fire Bow | 378 | 190 | 231 | 115 |
-
-### 3. Throwing weapons roll magic in loot
+### 3. Spawn plans: every area has its own switch, and two kobold camps
 
 Files involved:
-- `pkg/systems/combat/config/enchantableitems.cfg`
-- `scripts/include/starteqp.inc`
+- `pkg/opt/areaspawner`: `include/spawnplangump.inc`, `include/spawnplans.inc`, `config/spawnplans.cfg`, `textcmd/admin/spawnplans.src`
+- `config/command_synopses.cfg`
 
 Notable functional changes:
-- All 48 throwing weapons (12 plain, 12 Mystical, 12 Swift, 12 Stygian) are in Group 1. They were left out on purpose in 3.1.6, because a damage mod was multiplied by the poison level; section 1 removes that reason.
-- `config/nlootgroup.cfg` already dropped them. Their chances changed later, see section 26.
-- `starteqp.inc`: comment only. `ParagonChestBaseItem` skipped the throwing weapons because they were not in the file, and can pick them now.
+- `.spawnplans`: pick a plan, and every area and gate pair in it has a row with an on/off tick, its name, how many monsters are up, Go and a page with details. "All on", "All off", "Rebuild" and a search are for the whole plan.
+- What is off stays off: a restart or "Rebuild" doesn't bring it back, also not when staff deleted the area's spawner by hand in `.areaspawner`. On means the area's spawner exists and is enabled, so nothing new is saved and areas that stood before show as on.
+- An area whose lines in `spawnplans.cfg` changed after it was built shows "Not as in the file". One with a mistake in its lines shows "Problem in the file", and its old spawner stays.
+- The box of an area is read from `areas.cfg` once and kept (`SP_AreaBox`): opening the biggest plan takes 0.04 seconds instead of 1.85.
+- Two new areas in "Sosaria: forts and ruins": Northern and Eastern Kobold Camp on the Isle of Vernix, 13 monsters each from groups 2210 and 2211. The island's own spawn skips their ground.
 
 Expected impact:
-- Throwing weapons drop with damage mods up to +30 and as slayers, at about the rate of other weapons. 150 Putrefiers and 150 Spider Lords killed on the copy: 367 throwing weapons, 315 with a damage mod (86%; other weapons 82%), 31 slayers, best +30.
-- Weapons that dropped before the patch stay as they are.
+- Nothing changes in game by itself. To get the camps, tick both on, and tick the Isle of Vernix in the Sosaria land plan off and on once so it leaves their ground free.
 
-### 4. Throwing set to 0 by the hourly cap check
+### 4. Goals and titles (`.goals`)
 
 Files involved:
-- `pkg/opt/capper/capper.src`
+- New package `pkg/opt/achievements`
+- One line each in the scripts that gather, craft and tame: `pkg/std` mining, lumberjacking, fishing, alchemy, blacksmithy, bowcraft, carpentry, cartography, cooking, inscription, tailoring, tinkering and taming, `pkg/opt/farming/farming.src`, `pkg/opt/botanik/harvest.src`, `scripts/items/bladed.src`
+- `scripts/misc/death.src`, `pkg/opt/areas/EnterAreaDelay.src`
 
 Notable functional changes:
-- An old 49-slot `pScrollMatrix` has no slot for Throwing. `SKILLCAP + matrix[slot]` gave an error as the cap, and the check set the skill to 0. The slot is read through `CInt` now, so a missing slot counts as no bonus.
-- 12 beta characters have such an old list.
+- `.goals` has five groups: hunting, gathering, crafting, skills and places. A finished step gives a tick, and most give a title. Nothing else, no items and no bonus. The goals are per character and stand in `config/goals.cfg`.
+- `ACH_Count( who, word, amount )` keeps the numbers on the character (`AchCount`, `AchDone`). Staff are not counted.
+- Kills of all monsters, super bosses, champion spawns, deaths, class level, skills and gold are read from the record book (section 18).
+- `ACH_NpcDeath` counts for everybody on the hit list, and a pet counts for its owner. It stands before `AdviseAttackers`, which erases that list.
+- `ACH_Visit` counts a place once, when the region name changes.
 
 Expected impact:
-- Those characters keep Throwing up to the normal cap. Skill already lost is not given back.
+- Players have goals to work on and titles to wear. No effect on balance.
 
-### 5. Bosses keep their shield after a restart
+### 5. Message boards in towns and houses
 
 Files involved:
-- `scripts/control/skilladvancerequip.src`
+- New package `pkg/opt/bulletinboards`
+- `pkg/std/carpentry/carpentry.cfg` (Bulletin Board Deed)
 
 Notable functional changes:
-- The class check for prohibited gear is for players only (`!who.npctemplate`). The script runs again for all worn gear when the world loads, and refused the shield (Shield20) of the three bosses with the CProp `IsMage`: Argentyr, Aurelian and Zorgathrax.
+- The client's own bulletin board window, through a hook on packet 0x71. The posts are in the datafile `boards`, one element per board. No items are made for them.
+- A post goes after 60 days. 100 posts per board, a subject of 60 letters, 10 lines of 200 letters, one post a minute (`config/settings.cfg`).
+- Only the writer, staff and, on a house board, the owner and co-owners can take a post down.
+- Item types 0x30500 and 0x30501 (town), 0x30502 and 0x30503 (house), 0x30504 (deed). The deed takes 30 logs and Carpentry 65. In a house the board uses one lockdown.
+- `.boardname` (GM) gives a town board its town. Boards with the same name share their posts.
+- Known limit: the engine drops the connection on a packet of more than 2,560 bytes, about 400 words in one post.
 
 Expected impact:
-- The three bosses keep their shield, and the "not equippable" messages at start are gone.
+- Players can leave messages for each other. The town boards hang after `.townboards place` (section 6).
 
-### 6. Played time
+### 6. Town job boards
 
 Files involved:
-- `scripts/include/onlinetime.inc` (new)
-- `scripts/playermanager.src`, `scripts/misc/logoff.src`, `pkg/multis/staticHousing/logoff.src`, `pkg/opt/timer/timers.src`
+- New in `pkg/opt/quests`: `jobboard.src`, `jobkill.src`, `include/jobstore.inc`, `include/jobboardgump.inc`, `include/jobhook.inc`, `config/jobs.cfg`, `config/townboards.cfg`, `textcmd/admin/townboards.src`
+- Changed: `pkg/opt/quests/config/itemdesc.cfg`, `include/questjournal.inc`, `scripts/misc/death.src`
 
 Notable functional changes:
-- `staticHousing/logoff.src` read `logontime`; the property is `#logontime`. Every logout added the whole game clock to `onlinetimer`, until the total overflowed to a negative number. That script no longer counts.
-- `StartOnlineTime( who )` at login sets `#onlinesince`; `CountOnlineTime( who )` adds the time since the last count and moves the mark, so no time is counted twice. `misc/logoff.src` counts at logout.
-- The old totals can't be repaired: `onlinetimer` starts from 0 once per character (CProp `OnlineTimerReset`), and `decaylongcountat` is erased with it.
-- `timers.src` uses the same function. `pkg/opt/timer` itself is still switched off (`Enabled 0`).
-- The activity log line at logout has the real login time and session length.
+- 20 towns. A board offers three hunting jobs, two for raw goods and two for crafted or brewed goods, and rolls new ones every hour. Three jobs at a time, 48 hours for each, 20 paid jobs a day, and 30 minutes without a new job after giving one up.
+- A hunting job asks for 8 to 20 monsters of a slay type that lives near the town. The pay per monster follows its loot level, 5 to 110 gold (`Setup killpay`). A monster counts for everybody who hit it in the last 5 minutes, and a pet counts for its owner.
+- Crafted goods must be exceptional. Any town's board pays for a finished job, but the town points go to the town that gave it.
+- Town points buy a lantern, a banner, a wall shield, a bust or the town's own statue, 30 to 200 points.
+- The quest journal has a page for the jobs. "Give up" is there too.
+- `.townboards place`, `remove` or `list`, with a town behind it for only that one. It hangs the message, job and vendor search board of each town, 60 in all, from `config/townboards.cfg`. A board that already hangs stays.
 
 Expected impact:
-- No player-visible effect. `onlinetimer` is correct from the first login after the patch.
+- Steady work for hunters, gatherers and crafters. The boards are not there until staff type `.townboards place`.
 
-### 7. Small guards
+### 7. The Shady Vendor's jobs for thieves
 
 Files involved:
-- `pkg/items/deed/deed/use.src`
-- `pkg/std/spells/meteor_swarm.src`
+- New in `pkg/opt/quests`: `start.src`, `thiefkeeper.src`, `thiefsteal.src`, `thiefdeal.src`, `ai/thiefbuyer.src`, `npcdesc.cfg`, `include/thiefjobs.inc`, `config/thiefjobs.cfg`
+- Changed: `pkg/opt/townlife/ai/shadyvendor.src`, `pkg/std/stealing/stealing.src`, `scripts/include/areas.inc`, `pkg/opt/moongates/moongate/ynwalkOnmoon.src`, `config/nlootgroup.cfg` (loot group 30590)
 
 Notable functional changes:
-- `BuildItem`: `GetStandingHeight` gives an error where nobody can stand, and the parts were then placed at a wrong height. A player is refused with "You cannot place this there!" and keeps the deed; staff build at the height of the tile they picked.
-- `cast_meteor`: stops when the target is gone, which happens when the weapon hit that set off the spell also killed it.
+- Anybody with Stealing 60 gets a note, one an hour: steal a money box in a town (56 spots) or a treasure in a dungeon (32 spots) within two hours, and bring it to a buyer in another town within 30 minutes. Nothing is ever taken from a player.
+- The pay is 500 to 2,000 gold by difficulty, with a 15% chance of a magic throwing weapon. Nobody gets a job more than 20 above their skill.
+- A failed try in a town makes the thief a criminal, and a townsman calls the guards. In a dungeon a trap takes a quarter of full health, never the last hit point. Then one minute of waiting.
+- From the theft until the job is over (`QJobCarry`) the thief can't recall, and the gates of the Gate spell and the runebook refuse them. The same goes for anybody with stolen goods in the pack. The fixed moongates work.
+- The boxes, the buyers and the goods are never saved. After a restart `thiefkeeper.src` makes the boxes again and gives the thief the goods back, once.
+- None in Tokuno: it has only one town.
 
 Expected impact:
-- No add-on at a wrong height, and fewer script errors in the log.
+- Thieves have work that harms no player. The guards only come in a guarded town, so check that the towns with money boxes are guarded.
 
-### 8. Include cleanup
-
-The full record, with every deleted file, is `ainotes/include-cleanup-fixlog-20261223.md`, and the line changes are in the `.diff` next to it.
+### 8. Vendor search
 
 Files involved:
-- Deleted: `pkg/systems/oldadminpanel`, `pkg/systems/oldmobedit`, `pkg/std/snooping/stealing.src` and the include files nothing used
-- New shared files: `pkg/multis/house/include/signcommon.inc`, `scripts/ai/combat/soulwhispererfight.inc`, the seven `scripts/ai/combat/close_*.inc`, `scripts/ai/main/vendortraining.inc`, `scripts/ai/main/walkhome.inc`, `pkg/items/LifeStones/include/lifestone.inc`, `pkg/items/keys/include/keyringgump.inc`, `pkg/opt/moongates/include/justteleported.inc`
-- The scripts that only lost an unused `include` line, or got a `:package:file` path instead of a `../` one
+- New package `pkg/opt/vendorsearch`
+- `pkg/systems/playervendor/playermerchant.src`
 
 Notable functional changes:
-- `multihouse_settings.inc` no longer calls `UnloadConfigFile` on every use. After an edit of `:house:settings`, use `.unloadcfg`.
-- The deed, custom and static house signs share 15 functions in `signcommon.inc`.
-- `mmethodmoon.src` and `nmethodmoon.src` were copies of `methodmoon.src`; the two gates use that one.
-- `grabblocker` and `grabloot` are gone with `ai/main/loot.inc`, `ai/main/lootblockers.inc`, `imalooter` and the `#NoNpcLooting` line in `start.src`, which had switched monster looting off on every start anyway. The Humuc keeps its own `grabloot`.
-- `starteqp.inc` no longer sets `SCRIPTOPT_NO_RUNAWAY` for every script that includes it. `.spawnplans`, `.aslist`, `.aserrorall` and `.testarena` set it themselves. Other scripts that run too long show up in `log/script.log` now.
+- A board finds goods on player vendors by a part of the name, at least three letters. Cheapest first, at most 100 rows. "Map" gives a map with a pin and, on the same land, an arrow. The board doesn't sell or teleport.
+- The list is the datafile `goods`, one element per vendor. The vendor writes its own when it starts, takes stock, sells, is stripped, moves or closes (`VS_VendorChanged`, `VS_VendorGone`). Every row shown is checked against the live stock.
+- The owner says "search" to a vendor to keep it off the boards, and again to put it back.
 
 Expected impact:
-- No player-visible effect.
+- Buyers find goods without walking past every vendor. The boards hang after `.townboards place`.
 
-### 9. A dead rider's client forgets the mount
+### 9. The distillery
 
 Files involved:
-- `scripts/include/forgetmount.inc` (new)
-- `scripts/misc/chrdeath.src`, `pkg/opt/alryc/textcmd/test/clearmount.src`
+- New package `pkg/opt/distillery`
+- `pkg/items/deed/built/distillery.cfg`, `pkg/std/carpentry/carpentry.cfg`, `config/nlootgroup.cfg`
 
 Notable functional changes:
-- Death moves the mount item to the corpse before `Dismount()` destroys it. TazUO clears `Mobile.Mount` only when the item is removed while it is still on the mobile, so the record stayed. `IsMounted` has a check for a dead player, so the riding pose and speed came back with the resurrection.
-- `ClientForgetMount( who, mount := 0 )` sends that player's own client 0x2E (the mount on layer 0x19) and then 0x1D for the same serial. `chrdeath.src` calls it before `Dismount()`.
-- `.clearmount` calls it with a stand-in serial, when no mount is left on the player.
-- The fault itself is in TazUO: PR #923 fixed it on 2026-08-08 and PR #928 took half of that out the same day. Reported as PlayTazUO/TazUO issue #1327. The 3.0.7 changelog credits the core update for this fix; that was wrong.
+- The distillery deed (0xDEED05F) could not be made before. Now it takes Carpentry 90, Tinkering 60, 60 logs and 40 ingots. The brewing barrel takes 30 logs and Carpentry 50.
+- Eight liquors, Cooking 50 to 120, from farm goods and yeast. Every orc has a 5% chance of one or two yeast. A failed brew costs half of the ingredients.
+- A barrel fills 20 bottles. It ages in real time: ready after one day, best after seven. A bottle keeps its kind, its age and the maker's own label.
+- A drink makes drunk like any other, and gives the bottle back. No bonus. The job boards ask for liquor too.
 
 Expected impact:
-- A resurrected player walks. Nothing changes for the walking pet the mount leaves behind.
+- A new trade for cooks and farmers.
 
-### 10. Calm animals are neutral
+### 10. Quivers
 
 Files involved:
-- `config/npcdesc.cfg`
+- New package `pkg/opt/quivers`
+- `pkg/systems/combat/hooks/omegaattack.inc`, `pkg/std/training/archery_butte.src`, `scripts/textcmd/player/arrows.src`, `config/nlootgroup.cfg`, `pkg/systems/combat/config/enchantableitems.cfg`, `pkg/std/tailoring/tailoring.cfg`, `pkg/opt/dyteitems/dyeitems.cfg`
 
 Notable functional changes:
-- 84 templates of slayer type Animal went from `alignment evil` to `neutral`, with `Karma 0`; Fame is unchanged. They are the ones that run `animal`, `barker` or `ladenanimal`: they flee, and fight back only when hurt.
-- 12 more went from `good` to `neutral`, with `Karma 0`: `clydsdale`, `palomino`, `boura`, `capybara`, `rainbowostard`, `Guarddog` and the dogs `russianterrier`, `saintbernard`, `greatdane`, `malamute`, `newfoundland`, `rottweiler`.
-- `unicorn`, `heavenlyostard` and `heavenlyfrenziedostard` have `KarmaLoss 2000` and `FameLoss 800`, `kirin` 250 and 100; all four were 0, so killing one gave fame.
-- Left evil: `babydoomrabbit`, `doomrabbit`, the Omega mounts `dllama` and `dhorse`, `stormwolf`, `giantbeetle2`, `frostmite`, `tarantula`, `serpentinedragon`, the four `horseelemental*`, and every animal with an attacking AI.
+- Two elven quivers (0x30590, 0x30591), worn in the place of a cloak. They hold arrows and bolts only, all five kinds.
+- Bows and crossbows take from the worn quiver first, then from the backpack (`QV_FindAmmo`). The archery butte does the same, and `.arrows` counts both.
+- They drop where cloaks drop and roll the same magic, both looks together as often as one cloak. Tailoring 90 and 12 hides make a plain one.
 
 Expected impact:
-- No karma for killing them, and their names show in the neutral colour. A player's holy bolt still harms them: it treats neutral like evil.
+- Archers carry their ammunition on their back, and pay for it with the cloak's place.
 
-### 11. The placement window of a deed
+### 11. Sharing coins with the party (`.split`)
 
 Files involved:
-- `pkg/items/deed/deed/use.src`
-- `pkg/items/deed/built/carpentryMusicStand.cfg`, `pkg/items/deed/built/carpentryDartBoard.cfg`
+- New package `pkg/opt/goldsplit`
+- `pkg/packethooks/pickupitem/pickupitem.src`, `pkg/items/containers/container/onInsert.src`
 
 Notable functional changes:
-- The row was `multiplier % 4`, so choice 5 and up were drawn over the first four. Every choice has its own row and the window grows with them. `"Facing " + multiplier + 1` was joined as text ("Facing 01"); it is the row number now.
-- A `Build` block can have a `Label`, which is shown instead of South/East/North/West; the window is 50 wider then. The music stand and dart board have one for each choice.
-- The four cardinal choices of the music stand were in the wrong order: the real pairs are 0x0EB5/0x0EB7 (with music) and 0x0EB6/0x0EB8 (without).
+- `.split` is off until a player switches it on, and only counts for the coins that player picks up.
+- Coins from a monster's corpse or a chest in the wild are shared equally with the party members within 12 tiles as soon as they land in the pack. Never coins from a player's corpse, a pet's corpse, a house, a bank box or a bag.
+- A share is taken out of the pack before it is made in the other one. When somebody's pack is full, the share stays with the one who looted.
 
 Expected impact:
-- All eight stands and six boards can be told apart and picked.
+- No more counting coins after a fight. Nothing changes for players who don't use it.
 
-### 12. Omega Caches in static houses
+### 12. Dangerous spots in dungeons
 
 Files involved:
-- `scripts/include/omegacache_utils.inc`, `pkg/opt/omegacache/omegacache.inc`, `pkg/opt/omegacache/cachestore.inc` (new)
-- `pkg/opt/omegacache/placecache.src`, `pkg/opt/omegacache/destroycache.src`, `scripts/textcmd/admin/destroyomegacache.src`
-- `pkg/multis/staticHousing/include/housereset.inc`, `pkg/multis/staticHousing/sign/use.src`
+- New package `pkg/opt/hazards`
+- `pkg/std/removetrap/removetrap.src`
 
 Notable functional changes:
-- A static house has no multi, so `who.multi` was 0 and the deed was refused. Its sign stands in for the house now: `houseserial` on the cache, `numomegacache`/`maxnumomegacache` and the DataFile `house_<serial>` all use the sign's serial. `IsStaticOmegaCacheHouse( house )` tells the two apart.
-- `GetMaxOmegaCacheSlots( house )`: a static house goes by `MaxSecures`, 0-4 = 1, 5-19 = 2, 20 and up = 3. Every other house still uses `GetMaxOmegaCacheForHouse( objtype )`.
-- `ListPlacedOmegaCaches( house )` replaces three separate loops over `house.items`. It counts only caches that carry this house's serial.
-- `FindAccessibleContainer`, `ValidateDepositTarget` and `ValidateWithdrawDestination` ask `IsInOmegaCacheHouse` and `IsThingInOmegaCacheHouse`, which use the sign's footage for a static house. Crafting, alchemy, `.cache` and `.cachecount` follow from that.
-- `FindAccessibleContainer` lists only caches (`ListItemsNearLocationOfType`), because it no longer returns early for a player who stands in no house multi.
-- `MayUseSecureAround` also knows `:statichousing:securecontainer/staticSecureCont` and its `SecuredLevel` ("O" owner, "C" co-owners).
-- `placecache.src` checks the rights and the free slots a second time after the direction menu, for every house type. Two people placing at once could go over the limit. A static house that is for sale or being emptied is refused.
-- Giving up, decay and removal by staff: `STH_PackCache` moves the store to escrow stack by stack, each stack debited and created in one critical step, then turns the cache into its deed. If something is left the cache stays and is tried again with the rest of the house. Leases of a running craft are dropped. An entry whose objtype no longer exists is deleted with a line in `pol.log`.
-- `cachestore.inc` holds the debit and recreate functions, moved out of `omegacache.inc` unchanged, so the static house scripts do not need the window code.
+- Five kinds: falling rocks, steam, swamp gas, fire and lightning. The ground gives a warning about two seconds before it goes off. A hit takes 12% of full health, less with the matching protection, and never the last hit point. Gas only poisons.
+- Players and pets are hit, monsters and staff are not.
+- A thief can switch a spot off for 10 minutes with Remove Trap, by clicking the ground near it. A failed try sets it off. Trapped chests work as before.
+- One keeper script for all spots. `config/spots.cfg` has 254 spots. `.hazards` lists them and places the missing ones, `.hazard` makes a new one.
 
 Expected impact:
-- Caches work in static houses. In other houses only the second check when placing is new.
+- Dungeons ask for some care where people stand. There are no spots until staff open `.hazards` and press "Place missing".
 
-### 13. Boats
+### 13. Halloween
 
 Files involved:
-- `pkg/multis/boat/boat/use.src`, `pkg/multis/boat/include/boatHelpers.inc`, `pkg/multis/boat/multi/listener.src`
-- `pkg/items/containers/config/itemdesc.cfg`, `pkg/items/keys/include/key.inc`
-- `scripts/ai/main/mainloopbarker.inc`, `scripts/ai/main/mainloopcat.inc`
+- New package `pkg/opt/halloween`, new `scripts/include/season.inc` and `config/seasons.cfg`
+- `scripts/ai/merchant.src`, `scripts/items/bladed.src`
 
 Notable functional changes:
-- Row boat: the owner was put on tile (1,1), the side of the hull. Nothing can be stood on there, so the engine did not count them as aboard and the boat left without them. It is (0,0) now, the middle seat.
-- Cargo hold: `GetPreferredHoldOffset` was a fixed 3 or 4 tiles east of the wheel, right only for a ship facing east. It counts towards the bow now (`GetPreferredHoldSpot`). `MoveMisplacedHold` puts existing holds on the deck when the ship's listener starts.
-- Script-made cargo holds (Orc, Gargoyle, Tokuno) are `0x303D8` (`boatcargohold`) now and cannot be moved. They were `0x1F01A`, which the engine loads as a built-in ship part at start and then refuses to register, so after any restart the ship sailed off without its hold. Players could also pick the whole hold up. `ConvertOldHold` swaps an existing one when the ship's listener starts and keeps the contents and the lock. `KP_HasKeyToHold` lists the new type.
-- `GetMobileBoat` loops over `boat.mobiles`. It searched near the ship with `ListMobilesNearLocation`, which missed anybody 19 or more above the water, more than 12 tiles from the middle, or hidden, so the ship stopped after every tile.
-- Wild animals (`barker` and `cat`) make their greeting noise at most once every 10 seconds. At a ship move the engine compares the old position of a player with the new one of the animal, so anybody exactly at the edge of its range (5 tiles) entered it again at every step. Measured on a test shard before the change: 175 noises in 81 ship moves with nobody walking.
+- `SN_IsOn( name )` tells whether a season is on. Halloween runs from October 24 to November 15. `.season halloween on`, `off` or `auto` overrides the dates and survives a restart.
+- Say "trick or treat" within 3 tiles of a shopkeeper, once a day for each: a sweet, or a trick one time in four. Every tenth shopkeeper gives a decoration. A shopkeeper still hears everything else only from 1 tile.
+- Up to 30 pumpkins lie in the fields around Shandalaar. A blade makes a light out of a picked one.
+- The Pumpkin King stands in those fields. He throws burning pumpkins that burst after 3 seconds, and comes back 2 to 4 hours after his death. Everybody who fought him has a 25% chance of a decoration.
 
 Expected impact:
-- Nobody is left behind by a row boat, holds stand on the deck and stay with the ship after a restart, and ships keep sailing. Animals on deck are no longer noisy the whole trip.
+- Nothing until October 24, unless staff switch the season on.
 
-### 14. Trapped boxes and Dispel
+### 14. Item insurance (switched off)
 
 Files involved:
-- `pkg/std/spells/magictrap.src`, `pkg/std/tinkering/tinkeringfunctions.inc`, `pkg/std/traps/traps.src`
-- `pkg/std/spells/dispel.src`
+- New package `pkg/opt/insurance`
+- `scripts/misc/chrdeath.src`
 
 Notable functional changes:
-- `Trap_Type` was stored as text, which matched none of the numbered cases in `traps.src`, so every trap ended in "You narrowly avoid the trap!". It is stored as a number, and `traps.src` reads old boxes with `CInt`.
-- `dispel.src` multiplied by the Mage class bonus after `ModifyWithMagicEfficiency` had already done so. The second one is gone, for summoned and animated creatures. The Paladin bonus stays; it is not in that function.
+- `.insure` keeps up to three worn or held pieces at death, for 200 to 2,000 gold each by their magic, out of the bank box. A player who kills gets half. A piece that can't be paid drops.
+- `Enabled 0` in `config/settings.cfg`. `.insurance on`, `off` or `status` overrides it in game.
 
 Expected impact:
-- Traps go off. Summons can resist a Mage's Dispel.
+- None while it is off: deaths work as before, and `.insure` says it is not available. Left out of the player notes for that reason.
 
-### 15. Loot lists
+### 15. Bug reports (`.bug`)
 
 Files involved:
-- `config/nlootgroup.cfg`
+- New package `pkg/opt/bugreports`
+- `pkg/std/help/help.src`
 
 Notable functional changes:
-- Loot groups 202 and 302 asked for the item group `MagicWeapon`, which does not exist; it is `MagicWeapons`. Group 302 fills one in five of the chests placed by spawnpoints and area spawners, so those never held magic weapons. No NPC uses 202 or 302.
-- `MassShuriken` and `ArtisansHammerofSignus` are out of `GMWeapon`: neither item exists any more, so a roll on one of them gave nothing.
-- Every loot group an NPC template asks for exists. Templates without one are mounts, summons, townsfolk, helpers, and four first forms (`kappa`, `theratking`, `phoenix`, `emberphoenix`) whose second form carries the loot.
+- `.bug`, or "Report a bug" in the help window: five lines of text and, if wanted, the thing it is about. Five open reports a day for each account, one a minute.
+- `.bugs` (counselor): the open and the done ones, go there, mark as done with a note, open again. The player hears it at once or at the next login. Done reports go after 90 days.
 
 Expected impact:
-- A few more magic weapons from chests.
+- Reports reach staff with the place and the thing in them.
 
-### 16. One fight file and one main loop
+### 16. The Wisp maze
 
 Files involved:
-- `scripts/ai/combat/fightcore.inc` (new), `fight.inc`, `chaosfight.inc`
-- `scripts/ai/main/killpcsloopcore.inc` (new), `killpcsloop.inc`, `chaoskillpcsloop.inc`
+- `scripts/items/dungtele.src`
 
 Notable functional changes:
-- `fight.inc` and `chaosfight.inc` were two copies that had drifted apart, and so were the two main loops. The code is in the two `core` files now; the old names set one constant and include it, so no AI script had to change.
-- `FIGHT_LOOKS_AGAIN` (chaos 1): now and then the monster drops its target and looks for another. `LOOP_CALM_IN_SAFE_AREA` (chaos 1): in a safe area it attacks nobody who comes near, but answers a hit.
-- The chaos scripts gain what only the other copy had: rival sides (`Feud`), flying up to a target (`Flies`), monsters marked `NPCAttack`, and no console error when the target vanishes during a step. No chaos template uses the first two today.
-- `dumbkillpcsloop.inc` and the animal loops are not part of this.
+- The short wait after a teleport let a running player cross the tiles that should send them back. The 129 tiles of the maze skip that wait now (`DungTele_IsWispMaze`). None of them lands on another teleporter.
 
 Expected impact:
-- No direct gameplay change expected.
+- A wrong step in the maze sends a player back every time.
 
-### 17. Snooping, stolen goods, carving, wand of identification
+### 17. Quest rewards
 
 Files involved:
-- `pkg/std/snooping/snooping.src`, `pkg/std/stealing/stealing.src`, `scripts/items/bladed.src`, `pkg/opt/shilitems/wandofid.src`
+- `pkg/opt/quests/include/queststate.inc`, `pkg/opt/quests/questlogs/FishingQuests.md`
 
 Notable functional changes:
-- Snooping added its bonus (skill / 10, plus 4 for a Thief) to a roll that had to be low, so skill lowered the loot. The bonus raises each item's chance by that many percent now.
-- A stolen item keeps only the `stolen` property (merchants pay half for it). The other marks differed from one victim to the next and kept stacks apart.
-- `bladed.src` asked `IsFish` about the picture number, which fits 13 of the 98 fish. It asks the item itself now.
-- The wand of identification says "That's not an item!" for a creature; the reach check in front of it answered first.
+- `QP_TakeBackRewards`: when a quest could not be handed in because the pack was full or something was missing, only the reward goes back. It destroyed the whole pile the reward had joined, the player's own coins with it.
 
 Expected impact:
-- Better snooping pays off, stolen goods stack, and every fish can be carved.
+- Nobody loses coins at a quest giver.
 
-### 18. Staff command `.gospot`
+### 18. The record book (`.records`)
 
 Files involved:
-- `pkg/opt/alryc/textcmd/test/gospot.src` (new), `pkg/opt/alryc/config/itemdesc.cfg`, `config/command_synopses.cfg`
+- New package `pkg/opt/records`, new `scripts/include/trashcount.inc`
+- `config/fileaccess.cfg`, `.gitignore`, `scripts/textcmd/player/showclasse.src`, `scripts/misc/death.src`, `scripts/misc/chrdeath.src`
+- One line each in `pkg/multis/house/multiDeed/use.src`, `pkg/multis/customhousing/scripts/customhousedeed.src`, `pkg/opt/champspawns/include/rewards.inc`, `pkg/std/fishing/fishing.inc`, `pkg/std/fishing/crustaceantrap.inc`, `pkg/std/taming/taming.src`, `pkg/std/treasuremap/digtreasure.src`, `pkg/systems/paragon/include/paragondeath.inc`
+- Trash: `pkg/opt/shilitems/trashcanofwonders.src`, `scripts/control/trashControl.src`, `trashInsert.src`, `trashRemove.src`, `scripts/textcmd/player/trashlb.src`, `scripts/textcmd/gm/cleartrashlb.src`
 
 Notable functional changes:
-- `.gospot` puts a flag, invisible to players, where `.go` should arrive in the region you stand in; `list` and `remove` manage the flags. It does not change `.go` by itself.
+- Seven groups: class levels, skill masters, gold, boss slayers, shard firsts, best ever and right now. Everybody who reaches a class level, a skill step, a gold step or a boss is kept with the date. New entries are announced.
+- Class levels count trained skill only, gear doesn't help. `.showclasse` says so when the two differ. Its own list of firsts is gone; the names went into the book.
+- `keeper.src` looks at everybody online every 5 minutes, and at karma and fame every 30 seconds. `event.src` takes everything that happens: kills, catches, chests, houses, champions, tamed bosses, Gold Paragons.
+- `.recordsadmin`: hide, fix or remove an entry, and close the beta book at launch.
+- The public part is written to `records.json` for the website. `server/ZHO-RecordsUpload.ps1` sends it, and runs outside the game.
+- Trashed items are counted now (`CountTrashed`). Nothing ever wrote that number, so `.trashlb` was always empty.
 
 Expected impact:
-- No direct gameplay change expected.
+- Players see who was first, who is best and what they did themselves. `.trashlb` works.
 
-### 19. Monster scripts that ended in a long fight
+### 19. Accounts, bans, character slots and the staff log
 
 Files involved:
-- `scripts/ai/combat/fightcore.inc`
+- `pkg/systems/accounts`: `start.src` (new), `acctWatcher/acctWatcher.src`, `config/settings.cfg`, `hook/onLogin.src`, `include/accounts.inc`
+- `pkg/systems/adminpanel/include/adminactions.inc`, `textcmd/coun/adminpanel.src`
+- `scripts/textcmd`: `admin/mkaccount.src`, `test/unbanacc.src`, `seer/info.src`, `player/setemail.src` (deleted)
+- `scripts/include/constants/propids.inc`, `pkg/multis/staticHousing/logoff.src`, `pkg/opt/townstones/textcmd/admin/cleartownmembers.src`
+- `pkg/opt/Staff`: `include/staff.inc`, `logon.src`, `logoff.src`, `logbackup.src`, `RecordXYZ.src`; `pkg/packethooks/speech/receivespeechhook.src`
 
 Notable functional changes:
-- Every change of target nests `Fight`, `post_combat` and `look_around` once more, and the engine ends a script at `MaxCallDepth` (100). After about 31 changes in one fight the monster had no script left and stood there until a restart.
-- `Fight` restarts the monster's script when the call depth is over 60, with the short start `flee()` already uses, so health, gear and name stay as they are.
+- Ban account asks for 1 to 365 days or "forever", and the admin panel shows the end date (`BanRelease`, real time). `acctWatcher.src` lifts the ban when it is over.
+- `acctWatcher.src` is new and runs every 15 minutes. It also deletes accounts without characters after 60 unused days. Never one with a character, a staff account or a banned one.
+- Ban in `.info` and `.unbanacc` go through the admin panel's own functions: the highest staff level on the account counts, and there is an account note and a log line. `.mkaccount` writes a log line too.
+- Commands that go through all characters read all 7 slots.
+- The last login in the admin panel is right again; static housing wrote the game clock over it at every logout.
+- Household addresses are kept once, in the one file every script reads.
+- The email address is gone from the shard, `.setemail` with it.
+- The staff log keeps every line of one second, also after a world save: its keys have no spaces any more, because the engine cuts a saved name at the first space. The backup of the log finds the right file after version 9.
 
 Expected impact:
-- Monsters and bosses keep fighting, however long it takes.
+- No gameplay change. Staff can give a ban with an end date.
 
-### 20. Faults from the Ranger, Powerplayer and Bard tests
+### 20. Ropes and gangplanks of ships
 
 Files involved:
-- `scripts/ai/tamed.src`, `scripts/ai/animaltrainer.src`, `scripts/include/npccast.inc`
-- `pkg/std/training/archery_butte.src`, `pkg/std/fishing/magicfish.src`
-- `pkg/std/cooking/eat.src`, `cooking.src`, `cookspots.inc` (new), `itemdesc.cfg`
-- `pkg/opt/versebook/explode_corpse.src`, `pkg/opt/versebook/include/versefunctions.inc`, `pkg/opt/songbook/songofsalvation.src`
-- `scripts/include/spelldata.inc`
+- `pkg/multis/boat`: `include/boatSight.inc` and `include/boatClick.inc` (new), `config/itemdesc.cfg`, `rope/use.src`, `plank/use.src`
+- `pkg/packethooks/doubleclick/doubleclick.src`
 
 Notable functional changes:
-- **Pets.** `EVID_ALL_GUARD_CMD` set `guarding` but not `following`, so the pet stood still and dropped the order beyond 15 tiles. The three `following` lines of ZH2.5 are in now, `Guard()` included. "Come" clears `following` and `guarding`; said during a fight it sets `comecalled`, so `Fight()` does not bring the old target back (`FollowAfterFight()`). `AllCommand()` no longer sends the order to the pet itself twice.
-- **Casting pets** (from ZH2.5 1.1.6). The caster branch of `Fight()` tests `#lastbreath`, so a tamed caster waits 2 seconds after a spell; it tested `nextbreath`, which nothing sets there, and could cast on every turn. `castspell()` charges mana for the special spells of a tamed caster (`PaysForSpecialSpells()`, `NpcSpecialSpellManaID()`): Phoenix, Phoenix Reborn and Water Dragon. Wild monsters still cast those for free.
-- **Butte.** The ammunition, swing and flying picture come from the weapon's own `ProjectileType`, `Anim` and `ProjectileAnim`; three weapon types were hard-coded. Arrows and bolts still come back by half, other ammunition does not. `NonConsumingProjectile` weapons need none.
-- **Cooking.** Wine (recipe 62), green tea (69) and the pitcher of cider (72) had no ingredient whose script is `cooking`. Green tea leaves use it now. Grapes (0x09D1) and apples keep `eat`, which asks "Eat it" or "Cook with it" when the rest of the recipe is in the pack and a fire or oven is next to the player. The fire and oven search moved from `cooking.src` to `cookspots.inc`. `cooking.src` unpacks its first parameter when it is an array, because `Run_Script()` hands both values over as one.
-- **Bard.** Corpse Distention skips its own caster; `SmartSongAoE` is unchanged, since other verses use it. Song of Salvation checks the lost health after the wind-up instead of before it. `InterruptedPlaying()` checks for death first.
-- **Scrolls.** `TryToCast()` checks the hands before it clears the casting options when a scroll is used, so `ScrollSpellReachedCast()` keeps the scroll. The check is one function now, `HandsBlockCasting()`.
-- **Texts.** `SendBoostMessage()` shows minutes with one decimal at most. The buff scrolls from fishing no longer say "dex fish".
-- **Animal trainer.** Listens for "stable" within 3 tiles, in any letters. Buying, selling and training still need the player next to the trainer.
+- Both work from 20 tiles. Ropes worked from 9 (3 to 6 to get aboard), planks from 4 (3 to get aboard).
+- A rope puts a player ashore on high ground too. It looked no higher than 10 above the rope.
+- A gangplank puts a player on deck, halfway to the middle of the ship, and no longer on the plank itself.
+- Neither works through a wall or a closed door (`BoatWayBlocked`).
+- The engine drops a double-click from more than 8 tiles across the border of a 64 by 64 map block, without a message. `BoatClickOutOfReach` in the double-click hook takes those for ropes and planks.
 
 Expected impact:
-- Guarding pets keep up with the one they guard, and "come" brings a pet back for good.
-- Tamed casters cast less often than before and can run out of mana.
-- Every bow and crossbow trains at a butte, and three recipes can be cooked at last.
-- Song of Salvation can be interrupted by damage, like the other songs.
+- Getting on and off a ship works along cliffs and high islands.
 
-### 21. Houses, boats and player vendors: faults from the test round
+### 21. Poison console error
 
 Files involved:
-- `pkg/multis/house` (`multiSign`, `multiDeed`, `secureCont.src`, `include/househeight.inc` new), `pkg/multis/customhousing` (`include/housedeed.inc` new), `pkg/multis/staticHousing`
-- `pkg/opt/guilds`, `pkg/opt/omegacache/omegacache.inc`, `scripts/include/housing.inc`, `omegacache_utils.inc`
-- `pkg/items/containers`, `pkg/items/keys/include/key.inc`, `pkg/items/curtains/curtains`, `pkg/items/deed/deed/use.src`, `pkg/items/interiordecoratortool/decoratorpanel.inc`, `pkg/packethooks/doubleclick/doubleclick.src`, `pkg/packethooks/packethook/packethook.src`, `pkg/std/tinkering/itemdesc.cfg`
-- `pkg/multis/boat` (`boat/use.src`, `multi/listener.src`, `config/worldWrap.cfg`), `whereboat.src`, `findboat.src`
-- `pkg/systems/playervendor/playermerchant.src`, `askowner.src` (new)
+- `pkg/opt/summoning/processpoisonmod.src` (commit `e299043`)
 
 Notable functional changes:
-- **Permissions.** Six keys: `secure_view`, `secure_add`, `secure_remove`, `travel_recall`, `travel_gateto`, `travel_gatefrom`, on the sign as `perm_secview`, `perm_secadd`, `perm_secremove`, `perm_recall`, `perm_gateto`, `perm_gatefrom`. The old group permission still counts as all three, so nobody loses a right. `HouseSecureAccessAllowed()` takes the key as its third parameter. Guild ranks have the same six. Without `secure_remove`, a double-click on a non-container item in a secure is refused, and so is every target click on anything in it (`OnTarget` in `packethook.src`, the click counts as cancelled). So nobody crafts from a secure or casts on its contents with View only.
-- **Custom house deed.** `housedeed.inc` puts a 0x14EF deed in the owner's bank (sign property `builtdeed`), at building or with the owner's next use of the sign. `changeOwner.src` accepts custom signs, and only the deed the sign knows. A transfer moves the deed first and is refused when it does not fit; demolishing and decay destroy it. Changing the owner by deed wipes the permission lists too.
-- **Sign picture.** `GetSignPictures()` holds 64 pairs, one picture per facing. A static house gets its first picture back when it goes on sale.
-- **Height.** `HouseHeight_WhyNot()` checks each part at its own spot: 20 above the floor below it, no roof tile between, not floating. `HouseHeight_NextStorey()` also stops it below the floor of the storey above. House boxes that end too low are raised once (`AreaRaised`).
-- **Omega Cache.** `IsLastFilledOmegaCache()`: only the last cache of a house has to be empty to be removed.
-- **Boats.** Dry dock also searches holds, deck items and the secures of the owner's houses. `KP_DestroyKeysForLockIDsInContainer()` destroys keys only; it used to destroy a box with the same `LockID`, contents included. A new hold never contains a key. `KP_HasKeyToHold()` lets the holder of the boat key add and take without unlocking. World wrap has an entry for britannia_alt.
-- **Player vendors.** `SendTextEntryGump` gets no answer when the client's window is closed with a right-click, so the vendor's script waited until the owner logged out. `AskOwner()` runs `askowner.src`, a normal window that answers when closed and closes after 60 seconds, as do the vendor's Yes and No windows.
-- **Curtains, sconces, Turn Item, names.** See the fix log.
+- `PoisonTick` stops when the tick killed the monster. It read the health of a creature that was gone.
 
 Expected impact:
-- House owners decide exactly what a friend may do. Vendors keep listening. Ships have no spare keys lying about.
+- No gameplay change.
 
----
-
-### 22. Random colours
+### 22. Old files out of the repository
 
 Files involved:
-- `scripts/include/randomhue.inc` (new)
-- `pkg/opt/Events/include/bag.inc`, `pkg/opt/Events/textcmd/seer/createEventBag.src`, `pkg/opt/champspawns/include/rewards.inc`, `pkg/opt/shrinelords/shrinewindow.src`
-- `scripts/ai/combat/soulwhispererfight.inc`, `pkg/opt/alryc/textcmd/test/createinbag.src`
+- 42 old .zip and .rar archives, the packages `pkg/packethooks/OpenDoor` and `pkg/packethooks/SingleClick`, the older developer changelogs, one comment in `config/npcdesc.cfg`
 
 Notable functional changes:
-- `Random( 3000 )` was written when the client had 3,000 colours. Since patch 3.2.2 there are 5,997: 564 of the first 3,000 are empty slots that show as black, and our own colours start at 3001. So about one random colour in five was black, and ours never came up.
-- `RandomHue( low, high )` picks from the whole table and skips the black slots. The list of black slots is in the include and has to follow `hues.mul`.
-- The event, champion and shrine reward bags use every colour. The colour shared by the Soul Whisperer (or Sutek) and the bosses called up uses 3001 and up, and so does the chest of `.createinbag`.
-- It also leaves out the colours in `config/badhues.cfg` (section 42).
+- The archives were old copies of scripts. `ConfigPath.zip` stays, a new install needs it.
+- Both packages were switched off, nothing used them.
+- The older changelogs had wording changes only. The folders with working notes are no longer in the repository and are left out of the inventory.
+- `pkg/opt/champspawns`: the items `0x9B09` and `0x9B0A` (Pad of champ rejection) and their two scripts are gone. Nothing placed them.
 
 Expected impact:
-- Reward bags are no longer black by accident, and can have any colour of the client.
+- No gameplay change.
 
----
-
-### 23. Gathering checks the real map tile
+### 23. Platinum Coins
 
 Files involved:
-- `scripts/include/harvesttiles.inc` (new), `scripts/include/itemutil.inc`
-- `pkg/std/lumberjacking/lumberjack.src`, `pkg/std/mining/mining.src`, `scripts/items/bladed.src`
-- `pkg/std/fishing/fishing.src`, `pkg/std/fishing/fishing.inc`, `pkg/std/healing/cleanbandages.src`, `pkg/std/cooking/fillpitcher.src`, `pkg/opt/farming/seed.src`
+- New in `pkg/items/currency`: `include/platinum.inc`, `config/syshook.cfg`, `syshook/tradeplatinum.src`, `commands/gm/makePlatinum.src`
+- `pkg/items/currency`: `config/itemdesc.cfg`, `include/cheque.inc`, `chequepay.src`, `coins/methods.src`
+- `scripts/ai/banker.src`, `bankerorder.src`, `bankerbalancegump.src`, `scripts/textcmd/player/movebankcoin.src`
+- `config/servspecopt.cfg`, `config/command_synopses.cfg`, `pkg/opt/records/config/settings.cfg`
 
 Notable functional changes:
-- Chopping, kindling, mining, fishing, cleaning bandages, filling pitchers and glasses, and planting seeds read the tile from the map: `IsRealTree()`, `RealCaveFloor()`, `IsRealWater()`, `IsWaterHolder()` and `IsRealDirt()`. The lists of trees, ore, water and dirt are the same as before.
-- Trees, troughs, tubs and barrels placed as items still work. An item counts by its own picture and only where it stands.
-- The tree is found at any height on the tile. The axe and the blade searched one and two steps up and down, and went on without a word when nothing was there; they say so now.
-- One water check replaces the three copies of `check_for_water()`. `IsWater()` in `itemutil.inc` is about land tiles only now.
-- A blade carves a corpse only when the item is a corpse.
+- New item `0x305D0` (`platinumcoin`), worth 100,000 gold (`PLATINUM_WORTH`), colour 5049. It has no melt script and no `VendorBuysFor`, and it is in no loot group.
+- Banker: "convert gold" makes 1 to 100 coins from gold in the bank box, for a fee of 10 gold. "convert platinum" gives a gold cheque without a fee. Deposit, withdraw, balance, the vault and `.movebankcoin` know the coin.
+- `GoldCheque_Pay` and `GoldCheque_ToCoins` take gold first, then cheques, then platinum. Platinum is only used for a price of 100,000 or more, and what is left over comes back as gold. When the change has no room, nothing is taken.
+- `chequepay.src` also covers player vendors, so they take gold cheques now, and platinum by the same rule.
+- Trade window: `TradePlatinum_Balance` and `TradePlatinum_Complete` count and move platinum offered in its own box. This needs the core of 2026-12-27 or newer and `EnableTradeCurrency=1`. Both are in this patch. An older core prints two lines "Unknown SystemHook" at the start and goes on.
+- `.makeplatinum` for game masters. The record book looks for the first Platinum Coin.
 
 Expected impact:
-- Clicking a tile without a tree gives a message. No other change for normal play.
+- Large sums fit in one small pile. Insurance paid from the bank box does not count platinum.
 
----
-
-### 24. Element prizes of the Shrine Lords
+### 24. The mouse-over of house signs
 
 Files involved:
-- `pkg/opt/shrinelords/include/shrinepieces.inc`, `pkg/opt/shrinelords/shrinewindow.src`
-- `pkg/systems/combat/config/itemdesc.cfg`, `scripts/include/itemutil.inc`
+- `pkg/multis/house`: `include/signtooltip.inc` (new), `include/signcommon.inc`, `multiDeed/changeOwner.src`, `multiSign/control.src`, `multiSign/use.src`
+- `pkg/multis/customhousing`: `decaywatcher.src`, `include/house.inc`
+- `pkg/multis/staticHousing/sign/control.src`
+- `pkg/packethooks/megacliloc`: `toolTips.src`, `itemdata.src`
 
 Notable functional changes:
-- `ShrineSetData()` returns `prizes`, four single prizes per element with their label, picture and text, in place of `weapon`. The window shows a regular weapon, a ranged weapon, a shield, a cloak, the leather set and the plate set. One pick per full pentagram, as before. Stygian still gives its bag.
-
-| Element | Regular weapon | Ranged weapon | Cloak |
-|---|---|---|---|
-| Water | War Fork (as before) | Harpoon, Archery, 4d6+25 | +4 dexterity |
-| Earth | War Hammer (as before) | Halberd, reaches 2 tiles, 5d8+25 | +4 strength |
-| Air | Radiant Scimitar, 4d6+25 | Bow (as before) | +4 dexterity |
-| Fire | War Cleaver, 1d20+25 | Composite Bow, 4d6+35 | +4 strength |
-| Shadow | Skull Axe, 4d6+30 | Skull Crossbow, 4d6+35 | +4 intelligence |
-| Poison | Kryss (as before) | Throwing Dagger, 2d6+24, poison level 4 | +4 intelligence |
-| Holy | Paladin Sword, 4d6+30 | Heavy Crossbow, 4d6+35 | +4 intelligence |
-
-- 23 new items, 0x303D9 to 0x303EF. Every element has a shield like the one of Holy: armour 40 and 65% of its element, poison immunity level 4 for Poison.
-- Every element has one colour: Water 4123, Earth 4183, Air 5681, Fire 5636, Shadow 5998, Poison 4716, Holy 4054. The plate of Shadow, Poison and Holy and the Holy shield have new pictures.
-- The Fire Katana (0xf096) and the Shadow Pitchfork (0xf118) stay defined for their owners, but are no prizes any more.
-- The new element plate (0xB923 to 0xB949) and kite shields were in none of the lists in `itemutil.inc`. They are in the plate, shield and metal lists now.
-- **Needs the client:** colour 5998 is new in `hues.mul` (client update of 2026-12-24, the only slot that changed). Shadow items have no colour in an older client. The local `mul/hues.mul`, which is not in the repo, is still the one of 2026-12-22.
+- One text a line for deed, custom and static houses: name, "Owner:", "Guild house:" if it is one, "Condition:" in five colours, "Vendors:" if there are any, and what the house is to the one who looks (`HouseTip_ViewerLine`). A static house for sale shows price, lockdowns and secures. The general item lines are left out for house signs.
+- It was one line with the condition in brackets behind the name. Custom and static signs had no owner line.
+- The owner is looked up by serial, so a renamed owner shows right. The stored name is only for an owner that no longer exists.
+- After a transfer of a deed house `lastownername` kept the old owner. It holds the new one now.
+- `HouseTip_Refresh` tells the clients to ask for the tooltip again when something on it changed. The sign loops call it every 2 minutes; a new name or a transfer calls it at once.
+- `GetGuildHouseName` moved from `signcommon.inc` to `signtooltip.inc`. The name of the sign item itself still carries the condition.
 
 Expected impact:
-- Four new kinds of choice at the Shrine Lords. Items already owned keep their picture and colour.
-- Bards, Mages, Mystic Archers, Rangers and Thieves can't wear the new element plate any more. They never should have.
-- The launcher notes ask players to delete `TazUO\ExternalImages` and start the launcher again: loose pictures in it (`gumps/61999.png` to `62026.png`) covered the women's paperdoll pictures of the Earth, Water and Fire plate. The client update has them under other numbers, but the old files stay until the folder is deleted.
+- Players read on the sign whose house it is and what state it is in. New vendors, friends, bans, guild houses and a changed condition can take 2 minutes to show.
 
----
-
-### 25. 31 new weapons, and swords that slash
+### 25. The message window at every login
 
 Files involved:
-- `pkg/systems/combat/config/itemdesc.cfg`, `pkg/systems/combat/config/enchantableitems.cfg`
-- `config/nlootgroup.cfg`, `config/animxlate.cfg`
-- `scripts/include/classes.inc`, `scripts/include/itemutil.inc`
+- `pkg/packethooks/chathook/ChatHook.src`
 
 Notable functional changes:
-- 31 weapons, each as plain, Mystical, Swift and Stygian: 124 entries. The numbers above the pictures are 0x303F0 to 0x3044D. All of them can be enchanted.
-
-| Skill | One hand | Two hands |
-|---|---|---|
-| Swords | Radiant Scimitar, War Cleaver, Wakizashi, Elven Machete, Bone Harvester, Tachi, Bladed Whip (reach 2) | Rune Blade, Scythe |
-| Fencing | Leafblade, Assassin Spike, Tanto, Skull Blade, Lance, Spiked Whip (reach 2) | Elven Spellblade, Bladed Staff (reach 2), Double Bladed Staff, Pike (reach 2), Javelin, Kama, Tekagi |
-| Mace | Scepter, Diamond Mace, Skull Mace, Escrima, Barbed Whip (reach 2) | Wild Staff, Tessen, Nunchaku, Bo Staff |
-
-- The Pike is called `PikeWeapon` inside, because a fish is called `Pike`. The plain Tekagi is 0x3043B; 0x27AB is the Omega one.
-- They are in the `NormalWeapons`, `MagicWeapons` and `StygianShrine` lists. The plain ones have recipes, see section 30.
-- The Wild Staff and the Bo Staff are in the weapon list of the Mage class.
-- `animxlate.cfg`: `NewAnim9` of humans was 0, the punch, so every one-handed sword punched. It is `0 4` now, the slash. Bare hands and the Omega Tekagi moved to `Anim 0x1f` and still punch.
+- `HandleChatPacket` ignores packet 0xB5 without a chat name. TazUO sends one by itself at every login, and since v3.1.8 that opened the `.msg` window.
+- The Chat button of TazUO opens the client's own chat window and sends nothing, so the note of v3.1.8 about it was wrong for TazUO.
 
 Expected impact:
-- More kinds of weapons in loot, for all three melee skills.
+- No window at login. `.msg` and the alert for a new message work as before.
 
----
-
-### 26. Weapon chances in loot
+### 26. Town invasions (`.invasion`)
 
 Files involved:
-- `config/nlootgroup.cfg`
+- `pkg/opt/invasion` (new)
+- `pkg/opt/townlife/include/townlife.inc`, `keeper.src`, `ai/adventurer.src`, `config/talk.cfg`, `pkg.cfg`
+- `scripts/include/damages.inc`, `scripts/misc/death.src`, `scripts/ai/merchant.src`, `scripts/ai/animaltrainer.src`
+- `pkg/std/healing/healing.src`, `pkg/std/spells/heal.src`, `gheal.src`, `pkg/opt/holybook/angelicaura.src`, `pkg/opt/earth/naturestouch.src`, `pkg/opt/songbook/songoflife.src`, `pkg/opt/versebook/include/versefunctions.inc`, `pkg/opt/versebook/Life_Balance.src`
 
 Notable functional changes:
-- The number behind an item is the chance that it drops once its line is picked; a miss gives nothing. In `NormalWeapons` and `MagicWeapons` it follows one rule now: average damage times speed of the plain weapon, the stronger the rarer. A Stygian weapon with speed 80 or more is one step rarer.
-- On average a roll gives a weapon 65% of the time in `NormalWeapons` (was 70%) and 51% in `MagicWeapons` (was 57%).
-- `StygianShrine` has 94 weapons instead of 63 and still always gives one.
-- A new weapon has to get its number from the same rule.
+- `.invasion` (admin): choose the town, the attackers and a strength from 1 to 5, start, watch and stop. The first version has one town (Delmere). Only one invasion at a time.
+- `config/families.cfg` has 16 kinds of attackers, one for each slay type (`SlayType`), each fought by one clan where the type has clans: the orc clans, the dragons of Destard, the terathans, the daemons of the horde, the dead of the crypts, the gargoyle usurpers, the Longtooth trolls, the Bonecrusher ogres (Valley giants from strength 4), the brigands, the golems, the treefolk, the giant spiders, the ratmen, the elementals, the slimes and the gazers. Only the orc clans have been tested so far.
+- `director.src` runs it: a warning to everybody online (2 minutes), scouts, 3 to 5 waves, the leader. The next wave comes when a fifth of the last one is left, or after 5 minutes. The waves and the health of the leader grow with the number of players in town. Never more than 40 invaders at once.
+- The leader dead = the town is saved. The leader alive an hour after the scouts came = the town falls: the invaders leave and the merchants there do no business for an hour (`InvasionShut`, asked by `merchant.src` and `animaltrainer.src`). Bankers and stables stay open; an animal trainer only stops buying, selling and teaching.
+- The invaders are the normal monsters. On the road they run `ai/march.src`, which walks the points of `config/towns.cfg`; when one meets somebody, is hit or arrives, its own AI goes on. The director sends an idle one further and brings a stray one back. They can't be tamed or provoked, `.guards` leaves them alone, and they leave only a few silver coins.
+- A town watch (`ai/militia.src`, 4 to 8 guards) fights along; the fallen are replaced with every wave.
+- The pot goes into the bank boxes when the town is saved: 2,000 gold and 500 more for each defender (10 at most), times the strength. A fifth is split evenly, the rest by damage and half of the healing done to others; whoever is in town at the end gets a fifth more points. 100 points are the least. `damages.inc` counts the damage, `INV_Healed` the healing by bandages, spells, the Song of Life and the verses Lesser Healing and Life Balance (what somebody gains by it). Staff don't count.
+- The townlife people of the town go inside (`TL_SetInside`) and come back when it is over.
+- The weekly timer is built and off. When it is on: 6 to 8 days apart, at least 5 players online, the strength by the number of players, never the same town twice in a row once there are more.
+- Nothing of an invasion is saved: after a restart it is over. Only the timer and the closed shops are kept.
 
 Expected impact:
-- A few weapons less in total, spread over 31 more kinds, so most of the old ones come up less often. No-Dachis, Tetsubos and Daishos come up about a quarter as often as before, Krysses a third, Fire and Ice Bows and Ornate Axes under half. Battle axes, staves, cleavers and most throwing weapons stay about the same.
+- Nothing happens until staff start one. All numbers are in `config/settings.cfg`.
 
----
-
-### 27. Faults from the Economy, Magic items and Hirelings tests
+### 27. Three small spell faults
 
 Files involved:
-- `pkg/opt/rituals/include/rituals.inc`, `pkg/opt/rituals/rituals/demonstration.src`
-- `pkg/opt/crafterboost/refinement_gump.src`
-- `pkg/opt/sunshine/itemdesc.cfg`, `pkg/opt/sunshine/silverhit.src`, `pkg/systems/combat/config/itemdesc.cfg`
-- `pkg/std/begging/begging.src`, `pkg/std/snooping/snooping.src`, `pkg/systems/playervendor/commands/test/migratevendorstorage.src`
-- `pkg/opt/warriorforhire/warrior.src`, `scripts/ai/merchant.src`, `pkg/items/commcrystals/commCrystal.src`, `pkg/opt/ArtifactSystem/artifact.inc`, `pkg/opt/townstones/tstone.inc`
+- `pkg/opt/holybook/astralstorm.src`, `apocalypse.src`, `removecurse.src`
 
 Notable functional changes:
-- **Rituals.** A number plus a missing config value is an error since the September core, so the chant ended at the first step without `Xmod` or `Ymod`. Both are read with `CInt()` now. `CheckRitualEquip()` looked for the oak staff in the second hand only; the young oak staff is in the first.
-- **Refinement Generator.** `RefinementMaterialQuality()` gives Refining Alloy, Varnish and Compound and all Mending Oils the quality of their ingot, log or hide. They always came out at quality 1. What was made before stays as it is.
-- **`Damage 1`** can't be read by the core, so the Silver Bow and the Wand of Wonders could not be created. The bow has the dice of an ordinary one (4d4+6), the wand `1d1`. `silverhit.src` left out the armour when it called `RecalcDmg()`, so the bow never did any damage either; it hits like an ordinary bow now.
-- **Player vendors.** Begging, snooping and `.migratevendorstorage` knew only the human vendor. They ask `IsPlayerVendorNpc()` now.
-- **Hireling.** After "stop" he looks every 5 seconds whether his master needs healing; it was every 4 minutes.
-- **Merchants** do not buy items marked as made by staff when they are offered one by one either. The sell window left them out already.
-- **Communication crystal.** Counts the linked receivers without the empty mark of a new crystal: the number shown was one low, and an 11th receiver was accepted.
-- **Artifact box.** An empty store gives nothing instead of an error.
-- **Townstones.** Mines are cities for the guards since 3.2.2, and are left out of the list of towns that can be run, like the test beds, Race Plaza, Prison of Alcatraz, the bank of Shandalaar and the places of The Dark Brotherhood (`TownCanBeRun()`).
+- Astral Storm asked whether the target was held already before a reflection could change the target. It asks afterwards now.
+- Apocalypse: the damage of the meteors is worked out as an area spell, like its other hits.
+- Remove Curse only works on things in reach: your own, on the ground within two tiles, or worn by somebody within two tiles.
 
 Expected impact:
-- Rituals can be finished again, good material gives good mending oil, and the Silver Bow does damage.
+- A reflected Astral Storm goes by the one it really hits.
+- The meteors of Apocalypse do less damage than before: an area spell counts as three circles lower.
+- Remove Curse on something in a bank box or in another player's pack is refused.
 
----
-
-### 28. Doors and the way home for NPCs
+### 28. Astronomy
 
 Files involved:
-- `scripts/misc/npcdoor.src`, `scripts/include/anchors.inc`
+- `pkg/opt/astronomy` (new)
+- `pkg/items/celestial/config/itemdesc.cfg`, `telescope/telescopeUse.src` (deleted)
+- `pkg/packethooks/doubleclick/doubleclick.src`, `config/equip.cfg`, `pkg/opt/achievements/config/goals.cfg`
 
 Notable functional changes:
-- `npcdoor.src` handed the door script only the door, where it expects the user first, so no NPC ever opened one. It passes both now and leaves sound and closing to the door script. Left out: locked and secret doors, doors of player houses, and hidden monsters.
-- `EnforceTownBounds()` used `CInt()` on the struct of `GetStandingHeight()`, which is 0. Townsfolk could not be put back in any town above height 0. `PlaceAtHome()` reads the height, and refuses a spot more than 10 above home.
+- The telescope (0xA12C, 0xA12D) opens a window with two dials, 0 to 24 and 0.0 to 90.0 in steps of 0.2. It showed one fixed picture before. It works locked down in a house and in the public observatory.
+- 1,000 constellations without a name, 250 for each quarter of the night (22:00 to 6:00, 5 real minutes a quarter). `makesky.src` makes them at the first start of the server and saves them (`sky`); after that it only makes what is missing. By day there is nothing to see.
+- Within three steps on the second dial the telescope shows a glimmer. One empty look in five shows a comet, a moon, a galaxy or a planet.
+- Drawing a constellation takes a blank scroll and gives a star chart (0x305E0). Its owner writes a name on it: 3 to 30 letters, digits, spaces, ' and -, and no name twice.
+- The astronomer takes the charts. The first chart of a constellation goes into the book of stars (0x305E1, saved in `names`) with the name and the finder; a later one is given back. The book also shows the dials, so only first finds count.
+- The sky refills. When a constellation gets a name, `AST_Refill` makes a new one without a name in the same quarter of the night, so the titles stay in reach for new players. If it finds no free spot, `makesky.src` makes it at the next start. Named ones keep their place. The glimmer and the distance between two constellations only look at those without a name, which leaves room for tens of thousands.
+- The first find gives a copy of the book, the 50th an orrery (0x305E2) that can't be crafted. Goal `stars.named` in `.goals` has titles at 1, 10, 50 and 100.
+- `.astronomy` (admin): `place` builds the public observatory on the east coast of Arcanus (1963 550): a marble house of two floors in the style of the lighthouse there. The astronomer and the book, on a golden dragon stand (0xA588), are on the ground floor. Stairs go up to the top floor, which is open to the sky and holds the big telescope of 65 pieces (0x305E3), used from its rim. Red, blue, green and purple lamps with light of the same colour stand on both floors; nobody can put them out (0x305E4). The house is 744 placed pieces (0x305E5), the map is not changed. Spots and pieces are in `config/observatory.cfg`. `place here` asks for other spots and builds no house, `remove` takes it all away, `go`, `book`, and `rename <number> <new name>`.
 
 Expected impact:
-- Monsters follow through closed doors. Townsfolk who strayed go home.
+- Telescopes that stand in houses already work like the new ones.
+- Nobody can record a constellation before `.astronomy place` was used: there is no astronomer until then.
+- The numbers are in `config/settings.cfg`. `Constellations` is the number without a name. More are added at the next start; fewer take none away.
 
----
-
-### 29. Town adventurers
+### 29. Loose doors
 
 Files involved:
-- `pkg/opt/townlife` (new package), `config/command_synopses.cfg`
-- `pkg/opt/spawnpoint/include/nospawner.inc` (new), `pkg/opt/spawnpoint/spawnpoint.src`, `checkpoint.src`
-- `pkg/opt/areaspawner/include` (`areaspawner.inc`, `areaspawnergump.inc`, `areaspawnerwindow.inc`, `spawnplans.inc`)
+- `pkg/opt/decoratefacets/decorations/britannia_alt/doors.cfg`
+- `pkg/opt/decoratefacets/commands/test/removeloosedoors.src` (new)
 
 Notable functional changes:
-- Adventurers walk between the bank, the tavern and the shops of a town, greet players, answer simple questions and talk with each other. They call a guard on whoever hits them, are never saved, and nothing they wear can be looted.
-- 20 towns, 222 adventurers with all of them on: Khaz Darak, Shandalaar, Nexus, Hathor, Winterwyn, Faymoor, Mountain Town, Zento City, Dracham, Arcanus, Umbra, Luna, Wintercoast, Aelcoast, Sanctuary, Delmere, Icewind Ridge, Janacres, Royal City and Holy City. Each has its own network of stops in `towns.cfg`. `Race Any` = all races alike (Luna, Umbra, Aelcoast, Janacres, Zento City).
-- Royal City (14 adventurers) and Holy City (10) have 22 stops each and are three quarters gargoyles. Zento City got six more stops. The stops of Umbra and Luna were worked out again after their shopkeepers moved (section 43). **When shopkeepers of a town move, its stops in `towns.cfg` have to follow.**
-- Gargoyles: a race in `races.cfg` with 60 names. `TL_LooksBlock()` in `looks.inc` takes the outfit `<name>_gargoyle` when there is one, `TL_Piece()` the man's or the woman's piece. The guard they call is dressed the same way. The package's own `itemdesc.cfg` has 17 gargish plate pieces and weapons, plain items for these NPCs only.
-- Horns 0x42ad to 0x42b1 are left out of `outfits.cfg`: they use the hair layer, so nobody with head horns can wear them.
-- 1,046 lines in `talk.cfg` and 247 conversations in `scenes.cfg`. `TLA_SayFrom()` adds the lines of `<block>_<town>` and `<block>_<town>_<race>` to those of the block.
-- Walking: they get past an open door that stands in the way, go around shopkeepers, and tell floors apart.
-- `.townlife` (Administrator) opens a window with a row per town: number of adventurers, on, off, refresh and go, and the same for all towns at once (`include/townlifemenu.inc`). The typed forms `on`, `off`, `refresh`, `go`, `size <number>` and `list` do the same. **Off until staff switch a town on.**
-- The package includes nothing from outside its folder.
-- A template with `NoSpawner 1` can't be used by spawnpoints, area spawners or spawn plans (`SpawnerBarred()`). All templates of the package have it.
+- 54 of the 2,857 doors on the list of the Britannia map are gone. They stood where there is no building: 41 in the black void, 8 gates in a graveyard with no fence, 3 on bare rock, 1 on the pier of Arcanus, and 1 of two in the same doorway (6113 3794). The other one there stays.
+- `.removeloosedoors` takes the same doors out of a world that has them already. It only touches doors placed by `.decoratefacets`.
 
 Expected impact:
-- No direct gameplay change expected until a town is switched on.
+- Run it once on every server. A second run finds nothing.
 
----
-
-### 30. Recipes for the new weapons, armor and clothes
+### 30. Texas hold'em (`.poker`)
 
 Files involved:
-- `pkg/std/blacksmithy/blacksmithy.cfg`, `blacksmithgump.inc`, `repair_table_use.src`
-- `pkg/std/carpentry/carpentry.cfg`, `carpentry.src`, `pkg/std/tailoring/tailoring.cfg`, `tailoringfunctions.inc`, `pkg/std/tailoring/itemdesc.cfg`
-- `pkg/opt/alryc/config/itemdesc.cfg`, `pkg/systems/combat/config/itemdesc.cfg`, `pkg/systems/combat/config/enchantableitems.cfg`
-- `scripts/include/itemutil.inc`, `scripts/util/repair.inc`, `pkg/systems/crafting/include/craftingfunctions.inc`
-- `pkg/opt/guilds/include/guildlists.inc`, `config/nlootgroup.cfg`
-- `pkg/std/bulkorders/bulkorders.cfg`, `bulkorder.inc`
+- `pkg/opt/poker` (new)
+- `pkg/packethooks/doubleclick/doubleclick.src`, `config/equip.cfg`, `config/command_synopses.cfg`
+- `pkg/opt/achievements/config/goals.cfg`, `pkg/opt/records/include/reccatalog.inc`, `pkg/opt/records/event.src`
 
 Notable functional changes:
-- 53 weapon recipes, 49 in Blacksmithy and 4 in Carpentry. The numbers are ingots or logs @ skill.
-
-| Category | Recipes |
-|---|---|
-| Weapons - Elven (Soulforge) | Machete 16@73, Radiant Scimitar 12@75, Leafblade 9@76, Assassin Spike 18@77, War Cleaver 17@80, Spellblade 15@81, Diamond Mace 10@82, Rune Blade 19@88, Ornate Axe 27@104 |
-| Weapons - Skull and Bone (plus bones) | Bone Harvester 18@63, Skull Blade 10@68, Skull Axe 12@69, Skull Mace 13@72 |
-| Weapons - Throwing | Hatchet 5@48, Cleaver 9@53, Executioner's Axe 11@55, Sai 7@62, Ornate Axe 5@63, Short Spear 11@65, Dagger 8@68, Axe 7@70, Battle Axe 7@72, Large Battle Axe 7@83, Skull Glaive 6@101 (plus bones) |
-| Weapons - Tokuno | Wakizashi 15@45, Lajatang 11@55, Sai 9@57, Tanto 17@60, Kama 22@68, Tessen 18@71, Tachi 16@72, Nunchaku 24@73, Tekagi 14@82, Daisho 30@95, No-Dachi 24@150, Tetsubo 27@150 |
-| Weapons - Whips (plus hides) | Barbed 15@53, Bladed 18@62, Spiked 11@63 |
-| Existing categories | Pitchfork 20@45, Scepter 12@61, Javelin 17@67, Lance 18@69, Bladed Staff 16@70, Pike 17@71, Double Bladed Staff 22@76, Crescent Blade 23@77, Paladin Sword 11@80, Scythe 23@81 |
-| Log: Weaponry (Carpentry) | Wild Staff 9@65, Escrima 6@67, Bo Staff 8@73, Bokuto 12@81 |
-
-- 108 armor and clothing recipes: 30 in Blacksmithy (new categories Armor - Samurai 14 and Armor - Elven 10, two shields, three chain and ring pieces, Winged Plate Helm), 78 in Tailoring (new categories Samurai Armor 11, Ninja Clothes 9, Elven Armor 13, Tiger Fur Armor 8, Arcane Armor 5; the other 32 in the old ones).
-- 104 of them were test clothing in `pkg/opt/alryc`. They moved to `pkg/systems/combat` (28 metal) and `pkg/std/tailoring` (76 leather and cloth) with the numbers of their family. The other 40 test pieces stay there: virtue, Dark Dragon, Chaos Reaver, event pieces and element cloaks have no recipe and are in no loot list.
-- The new pieces are in the class, metal, wood and leather lists of `itemutil.inc`, in the hat and helm lists for Fortify, in the guild uniform list and in `enchantableitems.cfg`.
-- Loot: 70 armor names in `NormalArmor`, 34 in `Clothes`. The nine shields stand in `NormalArmor` three times on purpose: they are 19% of the armor picks now, 18% before, and would have dropped to 7%. Every other older armor piece comes up about a third as often as before, an older piece of clothing about two thirds.
-- "Weapons - Elven" and "Armor - Elven" need a Soulforge within 2 tiles, checked when the item is made. `NearASoulforge()` knows the standalone Soulforge (0x2DB0) now.
-- Only the category "Bone Armor" gives the undead ward. Skull weapons and whips have a second material too and would have got it.
-- A failure takes the same share of the second material as of the ingots. It took the number of ingots, so a failed whip could cost more hides than the recipe asks for.
-- `CanRepairFrom()` in `repair.inc` finds the recipe by the picture or by the item type. Items whose picture has another number than their recipe (Tekagi, throwing weapons) were not found by the picture alone.
-- Bulk orders: the elven weapons, the woodland, leaf and hide sets and the Elven Cloak are left out. `BOD_CanBeExceptional` never asks for an exceptional item from a blacksmith recipe at skill 150.
+- No-limit Texas hold'em for 2 to 10 players at a table that stands in the world: 8 table pieces (0x305E6), 10 chairs (0x305E7), the deck and the pile of the pot (0x305E8), and a dealer (template `pokerdealer`). A double-click on any of them, or a word to the dealer, opens the window.
+- Three kinds in `config/tables.cfg`, all with other blinds and amounts to bring: low 10/20 with 400 to 2,000 gold, middle 100/200 with 4,000 to 20,000, high 1,000/2,000 with 40,000 to 200,000.
+- `table.src` runs one table and is the only script that knows the deck. `seat.src` is the window of one person and only gets what that person may see. `include/engine.inc` has the rules without any window or gold in it: blinds, raises, side pots, the odd chip and the 5% of each pot for the house, which leaves the game. A bet that nobody called goes back whole.
+- Turns take 20 seconds, with a warning at 10. No answer checks, or folds if there is a bet. Two in a row and the player sits out. Sitting out for 5 minutes, or being away for 60 seconds (more than 8 tiles, dead or logged out), gives the seat up and pays the chips out.
+- When the last card is out and more than one player is still in, all their hands are shown for 20 seconds with the five winning cards marked. Folded hands are never shown. Up to 6 people can watch, and they see no player's cards before that.
+- Gold is taken with the shared payment code (coins, cheques, platinum) and paid into the bank box. What does not fit there stays in the datafile until the player talks to a dealer. The datafile also holds what everybody had before the hand, so after a restart in the middle of one `payback.src` pays that back, to people who are offline too.
+- One person has one seat at a table, also with a second character. A character has chips at one table only.
+- Every hand has to add up to the gold that came in. If it does not, the table stops, pays what everybody had before the hand and prints it on the console.
+- `.poker` (admin): a window with all tables: go there, read the last 50 hands, close the game, take the table away. `.poker place low|middle|high` asks for the corner of the table top. It needs 6 by 4 tiles.
+- Goal `poker.won` in `.goals` has titles at 10, 100 and 1,000 hands won. The biggest pot is a line in the record book (`best.pot`), announced from 10,000 gold.
 
 Expected impact:
-- At recipe skill 150 an exceptional comes about 1 time in 100 finished pieces without skill gear, in any ingot. New Zulu ingots bring every recipe of skill 100 or more to the same odds.
+- Nothing changes in the world until staff place a table.
+- The times, the distances and the share of the house are in `config/settings.cfg`.
 
----
-
-### 31. The crafting window
+### 31. The race plaza on Malas, and the size of the map
 
 Files involved:
-- `pkg/systems/crafting/include/craftmenu.inc`, `pkg/systems/crafting/previewpieces.cfg` (new, generated)
-- `pythonscripts/_gen_craft_preview_art_cfg.py`
-- `blacksmithgump.inc`, `tailoringfunctions.inc`, `carpentry.src`, `tinkeringfunctions.inc`, `bowcraft.src`, `alchemyfunctions.inc`, `alchemyplus.inc`, `refinement_gump.src`
+- `pkg/opt/raceplaza`: `pkg.cfg`, `config/guides.cfg`, `include/guides.inc`, `include/placing.inc`, `include/raceplaza.inc`, `textcmd/admin/raceplaza.src`
+- `pkg/packethooks/mapsize` (new)
+- `regions/regions.cfg`, `regions/light.cfg`, `pkg/opt/areas/areas.cfg`, `config/golocs_by_id.cfg`
 
 Notable functional changes:
-- Categories and recipes are sorted by name; smelting keeps the order of the config file.
-- When every category reads "Material: Category" (Carpentry, Tinkering), the menu lists the materials first (`CraftMenu_GetGroups()`).
-- The last category and page of each craft are kept in the property `#CraftMenuSpot` until the server restarts.
-- Every craft opens its menu again afterwards (`CraftMenu_StayOpen()`), not when the crafter died, logged out or moved. Moving is also how a loop is stopped.
-- `CraftMenu_PackDefault()`: the material page starts with what the backpack holds, if that is enough for one item: the plain material first, otherwise the biggest pile the crafter is skilled enough for. If not, the old rules for backpack and Omega Cache decide.
-- The preview of a deeded add-on draws every piece from its build config. The sizes are in `previewpieces.cfg`; run the Python script again after adding an add-on of several pieces, until then the preview shows one piece.
+- The plaza has its own square of 232 by 240 tiles at 136 1192 on Malas. Every spot is the old one on Britannia with x + 112 and y - 2400. The start stone is at 249 1312.
+- `.raceplaza build` also clears the old plaza on Britannia. Without the new map, or before the build, new characters use the old race room.
+- `mapsize` sends packet 0x3F, command 0x10, when a character is chosen or made: map 3 is 7168 by 4096. Map files hold no size, and without the packet the client reads the new Malas as 2560 by 2048. A server with the small Malas sends nothing.
 
 Expected impact:
-- Same recipes and costs, fewer clicks.
+- Nothing the shard needs is left on Britannia for new characters.
 
----
-
-### 32. Furniture deeds and looting
+### 32. Tokuno, Ter Mur and the new land on the Malas map
 
 Files involved:
-- `pkg/items/deed/built/smallTable.cfg`, `yewStyleTablePieces.cfg`, `rusticBench.cfg`, `shadowBanner.cfg`
-- `pkg/opt/loot/antiloot.inc`
+- New: `scripts/include/lands.inc`, `scripts/textcmd/admin/clearoldmaps.src`
+- Coordinates: `regions/*.cfg`, `pkg/opt/areas/areas.cfg`, `config/golocs_by_id.cfg`, `golocstokuno.cfg`, `gorealm.cfg`, `pkg/opt/decoratefacets/decorations/tokuno` and `termur`, `pkg/opt/areaspawner/config/spawnplans.cfg`, `pkg/opt/townlife/config/towns.cfg` and `shady.cfg`, `pkg/opt/quests/config/thiefjobs.cfg` and `townboards.cfg`, `pkg/std/treasuremap/treasure.cfg`, `pkg/mobiles/npcs/config/specialNPCs.cfg`, `scripts/include/teleporters.inc`
+- Scripts: `pkg/opt/moongates`, `pkg/opt/areaspawner/include`, `pkg/opt/decoratefacets/commands/test`, `pkg/opt/townlife/include`, `pkg/opt/vendorsearch`, `pkg/opt/earth/earthportal.src`, `pkg/opt/spawnpoint/spawnpointmanager.src`, `pkg/std/cartography`, `daynight`, `fishing`, `runebook`, `spells` and `treasuremap`, `scripts/include/mapfacets.inc`, `realmcolors.inc`, `scripts/textcmd/coun/go.src`, `scripts/textcmd/seer/mark.src`
 
 Notable functional changes:
-- The small table and the yew-style table (East) and the shadow banner (South) had their two halves in each other's place. The halves of the rustic bench (South) stood side by side along the wrong axis: 0x0E52 is at 0 1 now instead of 1 0.
-- `antiloot.inc` compared an unset RPer property with 0, which is never equal, so an RPer could loot a non-RPer. Both sides go through `CInt()` now, and looting is refused both ways.
+- Realm `malas` is 7168 by 4096. Malas itself keeps its coordinates. Tokuno is x + 2600 with the same y. Ter Mur came over in 11 pieces with their own shifts; the table is in `OldSpotToNew` in `lands.inc`. Everything from y 2048 and from x 6048 on is the new land.
+- `LandAt( realm, x, y )` says which land a spot is on: `malas`, `tokuno`, `termur` or `newland`. Scripts that looked at the realm for the name of the land, the rune colour or the kind of fish ask it now. `tokuno` and `termur` stay as names of lands in the fish tables, `shady.cfg` and the spawn plans.
+- `OldMarksToNew` changes old runes and runebooks on first use, `OldSpotToNew` old treasure maps. A spot in a part that did not come along becomes the moongate of Royal City.
+- Not taken over: a few empty dungeon parts of Ter Mur, so 9 areas without a name and 16 teleporter lines (encounter rooms 2 and 3 of the Stygian Dragon) are gone.
+- The new land has daylight, mining, wood, sand, clay and fish with the numbers of Malas, the areas `newland` and `newlandislands`, a row in `.go` and moongate 19 at 2600 3096.
+- `.clearoldmaps` (admin) counts what the old maps hold. `.clearoldmaps yes` moves characters, pets and hirelings to the same spot on Malas, copies the area rules, and deletes area spawners, houses, boats, items and NPCs there, and teleporters elsewhere that lead there.
+
+Steps for staff, once on every server:
+1. With the old files still running: undecorate Tokuno and Ter Mur.
+2. Stop the server. Put the three new files of map 3 into `mul`, run the three malas lines of `uoconvert.txt`, compile everything, start.
+3. `.raceplaza build`, then `.clearoldmaps`, then `.clearoldmaps yes`.
+4. `.createdungteles`, `.decoratefacets` for Tokuno and Ter Mur, the Tokuno plans in `.spawnplans`, `.townboards place`, and the townstone of Zento City again.
 
 Expected impact:
-- Furniture that is already placed stays as it is until its owner takes it up and places it again.
+- The client needs the new map files, and `facet03.mul` for the pictures of treasure maps and vendor search maps.
+- The map slots of Tokuno and Ter Mur are free.
 
----
-
-### 33. Live review: spells, combat and creatures
-
-Sections 33 to 38 are one round: faults known from the live shard were checked against this code, and 120 of them changed here. The list per item is in `ainotes/live-review-fixlog-20261224.md`.
+### 33. New core
 
 Files involved:
-- `scripts/include/spelldata.inc`, `npccast.inc`, `damages.inc`, `pvpcleanup.inc` (new), `dismount.inc`, `pkg/opt/summoning/processpoisonmod.src`, `summoning.src`
-- `pkg/std/spells/massdispel.src`, `blade_spirit.src`, `vortex.src`, `pkg/opt/songbook/songofcloaking.src`, `pkg/opt/versebook/include/versefunctions.inc`, `pkg/opt/holybook/astralstorm.src`
-- `pkg/systems/combat`: `manadrainonhit.src`, `staminadrainonhit.src`, `dualplanarscript.src`, `dualplanaronhit.src`, `trielementalonhit.src`
-- `scripts/ai`: `tamed.src`, `humuc.src`, `menogguard.src`, `soulwhisperer.src`, `combat/soulwhispererfight.inc`, `townperson.src`, `main/vortexloopkill.inc`, `main/dumbkillpcsloop.inc`, `setup/modsetup.inc`, `setup/spellsetup.inc`
-- `pkg/opt/spawnpoint`, `pkg/opt/champspawns/scripts/control.src`, `pkg/opt/warriorforhire`
+- `pol.exe`, `poltool.exe`, `uoconvert.exe`, `uotool.exe`, `scripts/ecompile.exe`, `scripts/runecl.exe`, `core-changes.txt`, `pol.cfg.example`, `uoconvert.txt`, `scripts/modules/uo.em`
+- `config/servspecopt.cfg`
 
 Notable functional changes:
-- **Interruption.** `TryToCast` compared the caster's health with itself. `HurtWhileCasting()` compares it with the last look, in every step of the wind-up, for players and for every spell except Recall and Gate, which keep their own rule. `PoisonTick()` adds up what poison took in `#PoisonLoss`, which is left out.
-- **Mass Dispel** had `ClasseBonus` on top of `ModifyWithMagicEfficiency`. The second one is gone.
-- **Summoning** asks `FindHouseAtSpot` instead of the multi under the tile, so static houses and courtyards count. This goes for NPC summons too.
-- **Song of Cloaking** stamps `#InvisPid` and only reveals when the stamp is still its own. `SmartSongAoE` skips the pets of party members.
-- **On-hit scripts.** The two drains run on `absorbed > 0`. `ApplyPlanarDamage` gets the attacker first. `trielementalonhit` rolls `Random( 3 )`, so the water spell can come up.
-- **Holds after a restart.** Astral Storm and Wind's Breath mark a held NPC with `AbilityHeld` = 2, and `modsetup` lets it go at a full AI start.
-- **Guild wars.** `damages.inc` compares the real guilds (`by_who.guild`, `who.guild`) instead of a property nothing sets.
-- **Arena.** `PvP_ClearMatchState()` was in `logoff.src` only. `logon.src` calls it too, for a match cut off by a restart.
-- **Pets.** "Stay" ends following and guarding, also when said in a fight. An attack order on the owner is obeyed idle or in a fight. `freetime` is copied on dismount while it lies in the future. The totem no longer resets its Dexterity mod, moves its items instead of making plain copies, and drops what it carries when released.
-- **NPCs.** Castle guards fight (`ev.source`, tamed pets left out), and warn for two minutes. The Soul Whisperer's search lists hidden players, and it is named once. `ResProtection` is respected by the vortex and dumb loops. Ammunition is given at the first start only. A townsperson dresses once. `runrandom` of the hireling uses both axes.
-- **Spawn points.** 100 tries for a spot, then the point is switched off with "Invalid spawning location". Item points stop as well. The number limit counts real spawns. The hours work with frequency 0 and past midnight. `.createspawntrigger` and `.forcespawnarea` remove the old tiles.
-- **Champion altars** recount only creatures with their own `sAltarSerial`, on all heights, hidden ones too.
-- **Hireling gear.** A swap that fails puts the old weapon back on. `WFH_EscrowCorpseGear` opens more packs when one is full, under one fee.
+- Core of 2026-12-27. `EnableTradeCurrency` is 1: the trade window has its boxes for gold and platinum.
+- The core update had brought the stock `config/animxlate.cfg`, without 810 bodies of ours. Our file is back, the same as in v3.2.3.
 
 Expected impact:
-- Casting while being hit is harder. Fewer things go wrong after a restart, and a spawn point can't hang the server.
-
----
-
-### 34. Live review: planted trees
-
-Files involved:
-- `pkg/opt/botanik`: `awake.src`, `botanik.inc`, `harvest.src`, `maketree.src`, `felltree.src` (new); `regrow.src` and `treedeath.src` deleted
-- `pkg/std/lumberjacking/lumberjack.src`
-
-Notable functional changes:
-- Fruit is worked out from the time since the last pick, one per `regrown` seconds up to `maxamount` (225 or 450 seconds in `tree.cfg`), so it needs no running script and survives a restart.
-- `NextStage()` puts each size in place of the last. Banana trees reach their last size.
-- `felltree.src`, started by the axe, removes every piece of a planted tree, or the three parts of a grapevine, after one question. It needs `PlacedBy`, so trees of the map and of staff are left alone.
-
-Expected impact:
-- A planted tree is worth keeping, and one that is in the way goes with one cut, by anybody.
-
----
-
-### 35. Live review: items, crafting and merchants
-
-Files involved:
-- `pkg/systems/playervendor/playermerchant.src`, `scripts/ai/merchant.src`, `gambler.src`, `titlemaster1.src`
-- `pkg/std`: `alchemy`, `blacksmithy`, `bowcraft`, `carpentry`, `healing/cleanbandages.src`, `herding/herd.src`, `inscription/inscription.src`, `musicianship`, `salvage`, `tailoring`, `tinkering`, `training/archery_butte.src`, `traps/traps.src`
-- `pkg/opt`: `alchemyplus`, `christmas/giftopen.src`, `loot/lootgump.src`, `roleplaying`, `shilitems` (`itemdestroyer.src` new), `shrink`
-- `scripts/control`: `skilladvancerequip.src`, `skilladvancerunequip.src`, `trashControl.src`; `scripts/include`: `itemutil.inc`, `namingbyenchant.inc`, `furnituredeed.inc`, `drinkpotion.inc`, `starteqp.inc`; `config/stacking.cfg`
-
-Notable functional changes:
-- **Vendor stock.** `StockItem` adds the amount to a stack that `CanStack` accepts, with `MergeStackAmount`, instead of building a new stack. `GiveBackToOwner` returns the rest to the pack or the owner's feet. The branch that hid the vendor for 90 seconds is gone.
-- **Half cost.** Goods made in the half-cost hour carry `HalfCost`, and smelting, unstitching and salvaging give back half for them.
-- **Full pack.** Presents, sand and ore, merchant gold and blackjack winnings go to the feet when the pack refuses them. `cleanbandages.src` makes the clean ones first.
-- **Corpse window.** `LootCorpse` counts what could not be moved, says so, and leaves the window on. Hair and beard don't count.
-- **Merchants** pay for what they took. The blackjack dealer pays out of its own gold, and an empty bet keeps the old one.
-- **Potions** do nothing when the potion could not be taken. A pile on the ground runs one blast at a time (`#Exploding`). The Rebirth Potion checks the corpse again.
-- **Kegs and vats** that are locked down ask `KegVat_MayTake`.
-- **Scroll writing** makes its material request after the loop box.
-- **Charged items.** Taking one off looks for another worn item with the same protection.
-- **Names.** `RenamebySkill` turns a shield's 2 to 15 into the name levels 1 to 6. `IsLeatherEquipment` has shoes and masks again.
-- **RPer start.** Bags for Paladin, Mystic Archer and Bladesinger, at the stone and in `.fixstartgear`. The hammer's bonus is stored where the skill code reads it. The food is a cooked fish steak.
-- Savage Kin Paint is removed; its use script never existed.
-
-Expected impact:
-- Fewer lost items. Breaking down goods from the half-cost hour returns less.
-
----
-
-### 36. Live review: guilds, towns and houses
-
-Files involved:
-- `pkg/opt/guilds/commands/player/guilds.src`, `guild_uniform.src`
-- `pkg/opt/townstones`: `tstone.inc`, `citizens.inc`, `electionwatch.src`, `start.src`, `ondelete.src` (new), `resetpoll.src`
-- `pkg/multis/house` (`include/recount.inc` new, `multiSign/control.src`, `multiSign/use.src`), `pkg/multis/staticHousing`, `pkg/items/houseExtras/hteleporter/walkOn.src`, `pkg/items/deed`
-
-Notable functional changes:
-- **Guild windows.** They called each other and grew deeper with every click. `GuildQueueScreen` queues the next one and one loop opens it. The browsing mark holds the script's pid, so it only blocks while that script runs. A recruit gets one question.
-- **Towns.** A poll needs two options and closes at its deadline with a winner, a tie or no votes. `start.src` starts the election watcher. `ondelete.src` takes a deleted character off every town stone, and `LoadCitizenList` drops characters that no longer exist. `.resetpoll` refuses while an election runs.
-- **Houses.** `recount.inc` is shared by static and deed houses: a deed house recounts its free lockdowns and secures when its sign starts. The teleporter limit is counted again right before the pair is made. A pet uses its owner's teleporter access. `.redeed` looks at the owner again after the cursor.
-
-Expected impact:
-- The first start on the beta server can change the free lockdowns and secures shown on some signs.
-
----
-
-### 37. Live review: staff commands
-
-Files involved:
-- `scripts/textcmd`, `pkg/opt/msg/include/message.inc`, `pkg/systems/adminpanel/include/adminactions.inc`, `pkg/opt/alryc/textcmd/test/editcharacter.src`, `pkg/opt/karmafame`, `pkg/opt/Events`, `scripts/misc/death.src`, `deathgate.src`
-
-Notable functional changes:
-- **Rank rule.** The name, prefix, suffix and gender buttons of `.info`, and `.setname`, follow the rule of `.changename`: not on staff of your own level or higher, yourself is fine. `.setprop` follows it too. `.changename` and the panel also check a player's new name.
-- **`.info`.** Escape cancels the gender question. The cage is the panel's cage, so `.uncage` takes it down. An empty account note clears the old one. The jail text says character.
-- **`.reducephysical`** works: the number set, else 0.5, for blows between players, pets included.
-- **`.chatglobaltimeout`** stores the end time, so chat opens again after the stated minutes, also over a restart.
-- **`.silence`** has a box for `.msg` and `.reply`. The box for `.barter` is gone.
-- **`.page`** has previous and next buttons.
-- **Death gates** open for a creature without a spawn point too, and remember the map of their destination.
-- **`.wipemods`** asks for a target. `.setobjproperty`, `.setglobal` and the event bag stop when they get no answer or can't make the item. `.setkf` without a number shows its usage. `.editcharacter` writes the body and colour only when they were changed. `.dress` lists the classes for an unknown word.
-- **`.resetpw`** is written to the staff log, without the password. `.hungry` and `.makestaff` have small text fixes.
-- `.cwstone` is removed.
-
-Expected impact:
-- Staff only.
-
----
-
-### 38. Live review: server work and logs
-
-Files involved:
-- `pkg/opt/Staff` (`logbackup.src`, `start.src` new), `config/fileaccess.cfg`
-- `scripts/include/starteqp.inc`, `NameChecker.inc`, `pkg/opt/vanityshop/vanityshop.src`, `scripts/textcmd/test/unloadcfg.src`, `scripts/textcmd/player/trashlb.src`, `pkg/systems/adminpanel/include/adminpanel.inc`, `pkg/systems/onlineCount`
-- `pkg/packethooks/packethook` (`packethook.src`, `ForceMove.src`, `uopacket.cfg`), `pkg/packethooks/wearitem`, `pkg/packethooks/megacliloc/mobiledata.src`, `scripts/misc/chrdeath.src`
-
-Notable functional changes:
-- **Staff logs.** Every server start moves them to `log/staff/<date>_<time>_<account>.log`, so writes stay quick. The panel's Staff Log then shows the time since the last start. The first line of a new staff account is written too.
-- **Loot list.** `MakeLoot` no longer reads `nlootgroup.cfg` from disk for every corpse. After an edit, use `.unloadcfg ::nlootgroup`.
-- **Vanity shop.** The item list is built once and kept until a restart or any `.unloadcfg`.
-- **Logins.** The name is compared with all characters only when it changed (`NameChecked`).
-- **Poison history.** The same poisoner on the same victim is written at most once a minute.
-- **`.trashlb`** sorts when the list is built.
-- **Targets.** [RPer]s and others are only kept apart for harmful targets. Checks on targets, on equipping and on dropped items were tidied.
-- Dropping one pile on another compares the properties only above 60,000. Dropping an item on a person no longer logs a script error.
-- The "Paralyzed" tooltip and the death music have the right values.
-
-Expected impact:
-- Less work for the server at logins, kills and staff commands.
-
-### 39. Prices, coins and merchants that pay silver
-
-Files involved:
-- 32 `itemdesc.cfg` files (`VendorBuysFor`), `config/nlootgroup.cfg`, `pkg/std/snooping/stealme.cfg`
-- `scripts/ai/merchant.src`, `scripts/include/mrcspawn.inc`
-- `pkg/opt/champspawns/include/rewards.inc`, `pkg/std/begging/begging.src`
-
-Notable functional changes:
-- **Silver prices.** New `itemdesc.cfg` line `VendorBuysForSilver`: what a merchant pays for one, in silver. It goes before `VendorBuysFor`, which is 0 on those 227 items. `BuyAll` and `BuyBag` count in silver (`SilverPrice`), pay gold and silver (`PaySale`) and name both (`SaleText`). The limit of 50,000 gold for each command is the same.
-- **The "sell" window** belongs to the engine and knows whole gold only. `ModifyPCSellList` leaves silver goods out, and the merchant points to "sell all" and "sell bag" when nothing is left.
-- **Raw goods.** Ore, ingots, logs, hides, cloth, clay, sand and glass: the old number, in silver. Fish, crabs, lobsters and the cooked fish steak 2 silver, the ten fished-up scrolls 4 silver.
-- **Crafted goods.** 672 items sell for at most their materials plus about 10 gold for the work. Six dishes come down too (garlic bread 45 to 21, baked ham 18 to 15, cookies 32 to 28, the cake and pies by 1 to 3).
-- **Loot.** The nine gemstones a fifth, Ebon Sapphire, Dark Ruby and Radiant Diamond a tenth, bones and vials of blood 3 to 1, taxidermy kit 20,000 to 1,000. Artifacts: 20,000 (Shield of Alryc 16,667, Codex Damnorum 25,000) to 2,000, and 6,667 to 1,000.
-- **Coins.** Every gold, silver and copper stack in the loot groups and every pocket in `stealme.cfg` has half its old average. Loot group 206, the level 6 treasure chest, goes from 2d2000+7500 to 2d260+980.
-- **Champion gold rain** 34 to 170 a pile, about 45,000 gold a champion. **Begging** pays a quarter.
-- The Tambourine 0x0E9E has a shop price, 100 gold like the other instruments.
-- No drop chance changed. Shop prices, house, boat and vendor deeds, the teleporter kit, bulk orders, quests, merchant jobs and pet sales are as before.
-
-Expected impact (worked out with a model of loot, respawn and loop times, best gear):
-- Work that can be repeated in a loop: about 200 to 4,000 gold an hour, up to 45,000 before. Endgame hunting 80,000 to 33,000, bosses 59,000 to 25,000, super bosses 81,000 to 37,000, level 6 treasure maps 96,000 to 26,500.
-- Money hunting can bring into the world: about 7.6 to 2.9 million gold an hour.
-
----
-
-### 40. PvP matches in the Grand Arena
-
-Files involved:
-- `scripts/items/pvp.src`, `scripts/include/pvparena.inc` (new), `pvprule.inc` (new), `pvpcleanup.inc`, `scripts/start.src`, `config/itemdesc.cfg`
-- `scripts/include/damages.inc`, `spelldata.inc`, `nohealing.inc`, `pkg/opt/versebook/include/versefunctions.inc`
-- `pkg/opt/moongates/moongates.inc`, `systemmoongate.src`
-- `regions/regions.cfg`, `pkg/opt/areas/areas.cfg`, `config/golocs_by_id.cfg`, `pkg/opt/areaspawner/config/spawnplans.cfg`
-
-Notable functional changes:
-- The fighters started on 775 1467 and 775 1492 in Ilshenar, two teleporters of the Wisp Dungeon, so every match was cancelled at once. Matches are in the Grand Arena now (Malas 940 637). All spots are constants in `pvparena.inc`.
-- `start.src` places the stone 0xa394 at 955 633 -90 at every server start; it has `SaveOnExit 0`.
-- `CloseArena()` puts invisible walls (0x21a3) around the pit for the match, `MakeFence()` the two cages. Neither is saved. `EmptyPit()` sends everybody but the fighters and staff to the exit, animals too before the start.
-- `PvP_KeepsOut( by, who )` is 1 when exactly one of two players is in a match. Damage, spells, healing and Bard songs ask it. **Every new way for one player to hurt or heal another has to ask it too.** NPCs are not covered, so a fighter's own summons can be fought.
-- `PvP_ClearMatchState()` is the one way out of a match: at its end, at logout and at login.
-- The referee is gone. Both fighters see the countdown above themselves.
-- Main moongate destination 18, "Grand Arena", at 973 643 -90.
-- Areas in Malas: Luna ends at y 603. The Grand Arena is its own City area (872 604 to 1107 679), without guards. The Moonward Fields, the Crystal Fens and Broken Mountains were moved to fit.
-- The spawn plan of the Coliseum was removed. Spawners already made from it stay until staff delete them.
-
-Expected impact:
-- PvP matches work again, and nobody outside can interfere.
-
----
-
-### 41. One Shady Vendor
-
-Files involved:
-- `pkg/opt/townlife/include/shady.inc`, `ai/shadyvendor.src`, `config/shady.cfg` (new), `npcdesc.cfg`, `keeper.src`, `include/townlifemenu.inc`, `textcmd/admin/townlife.src`
-- `config/npcdesc.cfg`, `config/mrcspawn.cfg`, `pkg/opt/areaspawner/config/areagroups.cfg`, `pkg/opt/townstones/upgrades.cfg`, `upgrades.xlsx`, `scripts/ai/merchant.src`, `scripts/misc/dressme.src`, `pkg/std/snooping/snooping.src`
-
-Notable functional changes:
-- The keeper of the package sees to it that there is exactly one. He stays 6 hours on one map and 30 to 45 minutes at one of 168 places, then moves on. The places are in the wild and in dungeons, at least 45 tiles from any city or mine, and he turns back 8 tiles before a city.
-- State in the global property `TownLifeShady`, so a restart changes neither his place nor his time. His stock (2 tomes, 50 scrolls) is filled up every hour.
-- `.townlife shady on`, `off`, `go`, `place`, `map`, and a row in the window. **Off until staff switch him on.**
-- Removed: the eight `...merchantmysteryvendor` templates, their spawn group lines, the merchant type `Shady`, the product group `powertomes` and the town upgrade.
-
-Expected impact:
-- No Shady Vendor in any city. One in the wild, once staff switch him on.
-- A save that still holds one of the old vendors, a minstrel or a referee has to be cleaned before the server starts with these files.
-
----
-
-### 42. Townsfolk clothes, minstrel and referee
-
-Files involved:
-- `scripts/include/fixedsuit.inc` (new), `config/equip.cfg`, `scripts/ai/titlemaster1.src`, `vanityvendor.src`, `townguard.src`, `merchant.src`, `scripts/misc/dressme.src`, `pkg/opt/warriorforhire/warrior.src`
-- `scripts/include/randomhue.inc`, `config/badhues.cfg` (new)
-- `scripts/ai/minstrel.src` (deleted), `config/npcdesc.cfg`, `pkg/opt/areaspawner/config/areagroups.cfg`, `spawnplans.cfg`, `pkg/opt/townstones/upgrades.cfg`
-
-Notable functional changes:
-- `WearFixedSuit( who, set )` dresses an NPC once in one set of `equip.cfg`, also one that was already in the world. The Title Master and the Vanity Vendor wear `titlevanity`.
-- Town guards wear the same breastplate, men and women.
-- `dressme` style `hireling`: a Warrior for Hire starts in an undyed shirt, long pants and boots, without a weapon. It was random leather and a weapon.
-- `badhues.cfg` lists 384 colours that come out dotted on cloth and 130 that look black. `RandomHue()` skips them, and `dressme` uses it for clothes and hair in place of `Random( 3000 )`.
-- The templates `minstrel` and `referee`, the minstrel's script and town upgrade, and the referee's equipment are gone.
-
-Expected impact:
-- Townsfolk no longer wear black or dotted clothes, and a new hireling has to be equipped.
-
----
-
-### 43. Shopkeepers and healers
-
-Files involved:
-- `pkg/opt/decoratefacets/decorations` (`malas`, `tokuno`, `termur`: `spawnpoints.cfg`), `pkg/opt/spawnpoint/config/groups.cfg`, `pkg/opt/spawnpoint/checkpoint.src`
-
-Notable functional changes:
-- Spawnpoints: Malas 46 to 72, Tokuno 48 to 60, Ter Mur 1 to 77. 47 of the new ones are healers in the open (25, 14 and 8), the rest mostly Royal City (43) and Holy City (26). Ilshenar and Sosaria are as before.
-- 43 new groups, 4001 to 4043, one per trade with all eight races. 81 points use them, and roll a new race at every spawn.
-- `CreateSpawnPointNpcFromGroup()` makes the stock boxes of a vendor too. Vendors from a group had nothing to sell.
-- A point that uses a height nobody can stand at switches itself off. On a slope that height is lower than the map height of the tile.
-- `.undecoratefacets` finds what it removes by the spots in the file. **On a decorated world: undecorate Malas, Tokuno and Ter Mur with the old files, then restart with the new ones and decorate again.**
-
-Expected impact:
-- Shopkeepers in both cities of Ter Mur, and healers near dungeons, forts and other places with many monsters.
-
----
-
-### 44. Every npcdesc.cfg
-
-Files involved:
-- `scripts/include/npcdesc.inc`, `npcdescnames.inc` (new)
-- `pkg/systems/attributes/include/npcvitals.inc`, `hooks/vitalInit.src`
-- About 65 more scripts that read a template: combat, AI setup, taming and pets, Bard skills, tracking, veterinary, karma and fame, death, paragons, quests, area spawner, spawnpoints, test bed, `.npclist`, `.npcpanel`, `.info`
-- `pkg/opt/townlife/npcdesc.cfg`
-
-Notable functional changes:
-- An NPC from a package has the template name `:package:name`. Scripts looked it up in `config/npcdesc.cfg`, where it isn't, so it had no vitals, no karma and no skill difficulties, and the console got a warning for each one.
-- `NpcDescElem( template )` returns the block from the right file, or an error. `NpcDescNames()` lists every template of every file. Use these two in place of `ReadConfigFile( "::npcdesc" )`.
-- The three townlife templates have `HITS`, `MANA` and `STAM` now. Town adventurers can't be provoked.
-- `.npclist` and `.npcpanel` show package NPCs too. The area spawner still leaves out templates with `NoSpawner 1`.
-
-Expected impact:
-- Killing a town adventurer costs karma and fame, and area spells of monsters and pets leave them alone. No other gameplay change expected.
-
----
-
-### 45. Console errors, and two places in Ter Mur and Tokuno
-
-Files involved:
-- `scripts/include/damages.inc`, `npccastspells.inc`, `pkg/opt/necro/sorcerersbane.src`
-- `pkg/opt/decoratefacets/include/decorate.inc`
-- `regions/regions.cfg`, `config/golocs_by_id.cfg`
-- `pkg/std/cartography/itemdesc.cfg`, `makemap.src`
-
-Notable functional changes:
-- Damage to somebody who died a moment before returns 0 (`damages.inc`). The poison hit script asked for the health of a target that was gone.
-- Sorcerer's Bane steals no mana when the caster or the target died on the way, for players and for NPCs.
-- `decorate.inc` names a decoration only when its block has a `Name` line. The old test, `!= ""`, was also true without one.
-- The go spot of Royal City is 790 3455 -13. It was 755 3423 -73.
-- The cartographer's map is called "Map of Zento City", in the item and in the map window.
-
-Expected impact:
-- No more console errors from these scripts. Players only see the new name of the map.
-
----
-
-### 46. Townsfolk wear the clothes of their job
-
-Files involved:
-- `config/townsuits.cfg`, `scripts/include/townsuits.inc` (new)
-- `scripts/misc/dressme.src`, `scripts/include/townsfolkrace.inc`
-- `scripts/ai/animaltrainer.src`, `banker.src`, `daves_healer.src`, `gambler.src`, `highpriest.src`, `meek.src`, `merchant.src`, `noble.src`, `performer.src`, `person.src`, `townperson.src`
-- `pkg/systems/combat/config/itemdesc.cfg`
-- `scripts/include/vetement.inc`, `config/equip2.cfg`, `cloths.cfg`, `colors.cfg` (deleted)
-
-Notable functional changes:
-- `townsuits.cfg` holds 510 suits, ten for each of 51 jobs. A suit is for a man, a woman, either, or a gargoyle, and each piece has a colour of its own, a random one, or the colour of the first coloured piece. The format is explained at the top of the file.
-- `TS_Wear( who )` finds the job by the template name without the race word (`humanmerchantbaker` and `elfmerchantbaker` are both `merchantbaker`) and puts on one of the suits that fit, picked at random. `dressme` calls it first; a job without suits still gets the old style.
-- `TFR_CheckSuit( who )`: townsfolk that are already in the world change into a suit once, when their script starts, and keep their hair (CProp `TownSuit`). Player vendors that are already placed keep their clothes.
-- The animal trainer, banker, gambler, noble and performer had one fixed outfit each; they use the suits now.
-- 11 pieces only NPCs carry (0x39184 to 0x3918E: staffs, books, a garland, a bottle, gargoyle tools), all marked noloot.
-- `vetement.inc` and its three config files were not used by anything any more.
-- The first version (PR #142) did not compile: a variable and a parameter in `townsuits.inc` had the names of its functions `TS_Lines` and `TS_Objtype`. They are `ts_found` and `ts_type` now.
-- `TS_Wear()` runs in one go (`set_critical`). A new actor or artist starts two dressings, its own and the check, and on a busy server start both worked on the same person: 14 pieces were refused because the other suit was already on that layer.
-
-Expected impact:
-- A baker looks like a baker and a smith like a smith, in different clothes from one shop to the next. The six NPCs with a fixed suit (section 42) do not change.
-
-### 47. The mines of Sosaria
-
-Files involved:
-- `regions/regions.cfg`, `pkg/opt/areas/areas.cfg`, `config/golocs_by_id.cfg`
-- `pkg/opt/areaspawner/config/spawnplans.cfg`
-- `pkg/opt/townstones/tstone.inc`
-
-Notable functional changes:
-- Eight working mines have no monsters any more: Khaz Darak, Winterwyn, Dracham, Fangwood (`needsaname5`), Shandalaar, Faymoor, Stonemoor and Icewind Ridge. Their PlanArea blocks are gone from the plan `sosaria_dungeons`. The mine behind Rime (`needsaname47`) keeps its monsters.
-- The big mine (`needsaname48`, 5728 1912 to 6127 2247) was one region over 27 rooms with no way between them on foot. Each room is a place of its own now, 70 boxes in all: 15 rooms open into Tartarus, 2 into the Underworld, 8 onto Rime, and 2 belong to Nexus. A room of several boxes has the same name and texts in each, with the ids x, x2, x3.
-- Nexus Mine and Outpost Passage are Type City, the other 25 rooms are Type Dungeon. The old region `needsaname48` is gone, and with it its `.go` entry; there are 70 new ones.
-- The spawn plan area `sosaria_endgame_needsaname48` uses a Box in place of the old Area, skips the two Nexus rooms, and has about 12% fewer monsters (170 to 185, it was 193 to 210), so the other rooms are as full as before.
-- `TownCanBeRun()`: Outpost Passage counts as a city for the guards, but is not a town players can run.
-
-Expected impact:
-- Miners are left alone in the working mines and in the mine of Nexus.
-- `.go`, `.areas` and the entry message name the room. Rules ticked in `.areas` for the old Mine do not carry over to the rooms.
-- On a running shard: a restart for the regions, then in `.spawnplans` "Reload the file" and Rebuild for "Sosaria: dungeons and mines" and "Sosaria: the Underworld and Tartarus".
-
-### 48. The guard message inside one place
-
-Files involved:
-- `pkg/opt/areas/EnterArea.src`, `EnterAreaDelay.src`
-
-Notable functional changes:
-- A place made of several boxes ran the enter script again at every border between its own boxes, so "This is NOT a guarded area." (or the SAFE or NO-PK line) came again and again. 94 places in the region file are made that way, before the rooms of section 47.
-- `EnterArea` hands the name of the region left to `EnterAreaDelay`. When name and rules are the same, no message is sent; the SAFE and NO-PK marks are still set. The last rules are kept in the CProp `#AreaRules`, which is not saved.
-
-Expected impact:
-- The message comes when a player enters another place, logs in, or crosses into a part with other rules.
-
-### 49. A mace blow on a target that is gone
-
-Files involved:
-- `pkg/systems/combat/include/hitscriptinc.inc`
-
-Notable functional changes:
-- `MaceHit()` stops when the target died and vanished in the middle of the blow. It wrote "Operator / not supported for Error and Integer" to the console.
-
-Expected impact:
-- No direct gameplay change expected.
+- Every script has to be compiled again with the new `ecompile.exe`.
 
 ---
 
 ## Validation Notes
 
-- Diff range: `git diff --name-status 0ce18f6` on Patch-3.2.3, plus `git ls-files -o --exclude-standard`. Written from the working tree. The first commit holds all of it but these documents and the fix logs.
-- Sections 1 to 3: `pkg/systems/combat` (60 scripts) and `pkg/packethooks` (22 scripts) compiled in a copy of the server, 0 errors, 0 warnings. The numbers were measured there with scripted players. Not tried: thief against player, and nobody has seen it in the real client.
-- Section 4: on a copy, Throwing went from 100 to 0 before the fix.
-- Section 5: on a copy all 4,007 NPC templates were spawned, saved and loaded again: 3 refusals before the fix, 0 after.
-- Section 6: tested on a copy with a scripted client.
-- Section 7: a player using an add-on deed on a spot without a height has not been tried in game.
-- Section 8: 1,566 scripts compiled in a copy, 0 errors. House signs, both portal bosses and 13 monster scripts were played on a test shard. Digging, fishing, lockpicking, two rituals and the shrine window were not.
-- Section 9: played in a real TazUO (`dev` build 33e07eb2) on a test shard. Before the change the client still said it was mounted after the resurrection; after it, five deaths out of five ended on foot (three on a horse, two on Omega Mounts). `.clearmount` was tried on a client that wrongly thought it was riding.
-- Section 10: twelve of the sixteen good creatures were killed on a test shard: the unicorn, the kirin and both heavenly ostards cost karma and fame, the eight neutral ones cost none. The 84 that were evil are not tested in game.
-- Section 11: both windows opened and several choices placed on the test shard, before the labels; the labelled music stand window was then looked at in TazUO.
-- Section 12: played on a test shard with a scripted owner, friend and stranger, in static houses and in one small classic house: placing, limits, depositing, withdrawing, secure levels, crafting stock, removing, giving up, decay with the owner offline, and removal by staff. About 2.5 million stored items came back from escrow to the last one. The first run packed gold one coin at a time (30 seconds for 250,000); fixed, now 0.1 seconds. Not looked at in the real client.
-- Section 13: the row boat was tried on all four facings with a scripted player: 12 of 12 checks passed, and all 12 failed with the old spot put back. The cargo holds were tried on the three ship types on all four facings, with sailing, turning, the key, dry dock and two server restarts, old holds included. The ship that stopped after every tile sailed on. A locked hold was opened, filled and emptied with the boat key in the pack, a bag inside it too, and refused without the key: 11 of 11 checks. The limit on animal noises is not tested.
-- Section 14: the code was read for these notes, nothing was run for them.
-- Section 15: every group and item name in the file was checked against the item lists. Not tested in game.
-- Section 16: 1,566 scripts compiled in a copy, 0 errors. 1,551 of them, every normal monster included, were byte for byte what they had been (before section 19, which changes the 57 scripts that use the fight). The other 15 only gained the code named above. 12 bosses that use them were played on a test shard with two scripted players: each attacked on sight, did damage, went for the second player when the first hid, and died, with a clean console. `chaosexplosionkillpcs`, `newbiemultikillpcs`, `formationleader` and `waterdragonking` have no template and were only compiled.
-- Section 17: compiled and tried on a test shard with scripted players.
-- Section 18: listed from its own description, not tested for these notes.
-- Section 19: measured on a test shard. Before, a monster's script ended after 31 changes of target. After, a normal monster went through 68 and a boss through 71, and both kept fighting with the same health. All scripts compiled again, 0 errors.
-- Section 20: all scripts compiled in a copy, 0 errors. Played on a test shard with scripted players, all passed: guarding a friend who walks off or is attacked, "come" after following, guarding and in a fight, three pets on one order; 12 bows and crossbows at a butte; the three recipes at a fire and an oven; Song of Salvation (7 of 7 interrupted when hurt, 4 of 4 sung when not); Corpse Distention alone and in a party; the scrolls; the trainer. A tamed Water Dragon cast 9 times in 60 seconds, never less than 2.8 seconds apart, and not at all without mana. Not tried: a weapon with ammunition that never runs out, and nothing was looked at in the real client.
-- Section 21: all 1,587 scripts compiled in a copy, 0 errors. Played on a test shard with a scripted owner and customer: the human, elf and gargoyle vendor obeyed every order, also after a window was closed or left open (31 of 31 checks), and paid out to the bank when released. Eleven ship types were placed: no key in any hold, one key named "A boat key" in the pack. Then the rest, all passed: the six friend permissions in a classic, a custom and a static house, and the six for a guild rank; the deed of a custom house at building, use, transfer, demolishing and decay; the sign pictures; two Omega Caches in all three kinds of house; raising items in five houses; curtains, sconces, Turn Item and names; dry dock keys, `.whereboat`, `.findboat` and all four edges of britannia_alt. Target clicks into a secure: classic house 29 of 29, custom house 16 of 16, static house 22 of 22, guild rank 16 of 16. Nothing was looked at in the real client.
-- Section 22: all 1,568 scripts compiled in a copy, 0 errors. The colours of townsfolk clothes were tested with section 42; the reward bags were not tried in game.
-- Section 23: all 1,601 scripts compiled in a copy, 0 errors. Played on a test shard with a scripted client: trees, cave floor, rock, sand, swamp, sea, water and dirt laid on the map, trees placed as items, troughs, tubs, barrels, a cow and a corpse all work, and plain grass is refused by all eight actions. Three rounds of chopping, mining and fishing put logs, ore and fish in the pack. Not tried: fishing from a boat, water and trees that are part of a house, and the real client.
-- Sections 24 to 29: all 1,601 scripts compiled in a copy on 2026-12-24, 0 errors, and the server started with them; the loot list was changed once more after that.
-- Section 24: the weapons were measured on a test shard in 70 fights. The final Throwing Dagger of Poison, the prize window, the shields, the cloaks and the class rules are not tested, and nothing was looked at in the real client.
-- Sections 25 and 26: not tested in game.
-- Section 27: the changed scripts compiled in a copy, 0 errors, 0 warnings. Played on a test shard with scripted players, all passed: every ritual and the practice one done by an ordinary player with robe and staff worn, the robe and staff messages, the Silver Bow, the Wand of Wonders (created), three ways of selling a staff-made item, twelve of the sixteen creatures killed, the warrior's healing in five situations, begging and snooping on every kind of vendor, 11 crystal receivers, the empty artifact store and the town list. `.migratevendorstorage` was only compiled, and the mending oil is not tested. Nothing was looked at in the real client.
-- Section 28: the way home was proven on a test shard, with the old code as control. The doors are not tested.
-- Section 29: all 18 towns were on at once on a test shard: 2,552 walks, 2 of them failed, the server at 1.2 GB of memory. The three templates are refused by the spawners. `.townlife size` is not tested.
-- Section 29, evening of 2026-12-25: all 1,605 scripts compiled in a copy, 0 errors. All 20 towns were on at once for 8 minutes: 3,212 walks arrived, 3 failed. Everybody wore the whole outfit, and nothing on them could be looted. Guards came when called in Royal City, Holy City and Zento City. 155 of the 247 conversations were heard, none in the wrong town; the other 92 only passed a check of the file. The window was opened and leafed through. Nothing was looked at in the real client.
-- Sections 30 and 31: 1,593 scripts compiled in a copy, 0 errors. Played on a test shard with scripted players: all 108 pieces put on by a man and by a woman, nine classes against every kind of armor, 161 of 161 recipes made through the window at the right cost, the Soulforge refusal, a failed whip, six repairs, two fortified hats, the bulk order pools and the loot groups. In the window: sorting, material lists, Back, opening again, walking away, and the backpack against an Omega Cache in four cases. The drawings of 21 previews were looked at. Nothing was looked at in the real client.
-- Section 32: the four deeds were drawn from the client art before and after; not placed in game. The looting rule was compiled in a copy, not played.
-- Sections 33 to 38: all 1,611 scripts compiled in a copy on 2026-12-24, 0 errors. Every item was played on a test shard with scripted players and passed, the full backpack cases with a pack limited for the test. Read only: the spell number of the summon shout and a totem that can't be made. Partly: the end of Song of Cloaking while hidden by skill, castle courtyards for summoning, and the hireling's sidestep. The rank rule on the gender button of `.info` was added after that: not compiled, not tested. Nothing was looked at in the real client.
-- Section 39: the old and the new files were compared line by line: only prices and coin lines changed, and all 3,273 coin stacks average half of before (group 206 less). All 1,610 scripts compiled in a copy of the shard without errors (2026-12-25). Tested there in game: "sell all" and "sell bag" with silver and gold goods, the 50,000 gold limit, the "sell" window at two merchants, coins from 360 real kills (six monsters, half of before), a level 6 map (1,215 gold, 150 filled chests average 1,235), champion gold (44,537 in 441 piles), begging, and the Tambourine in the Bard's shop. Pickpocket coins are checked in the file only.
-- Section 40: played on a test shard with scripted players: countdown, cages, walls, win, draw, leaving, disconnecting, a restart during a match, outsiders and their pets, own pets, karma, fame and score, and the moongate both ways. Not looked at in the real client.
-- Section 41: played on a test shard: all 168 places, walking, change of map, shop, attack, snooping, the window and a restart.
-- Section 42: played on a test shard, with NPCs from an old save and a restart.
-- Section 43: all 43 trades were spawned and bought from on a test shard. Malas, Tokuno and Ter Mur were decorated there: all 209 points have the right NPC with its script running, and the merchants have stock. A healer in the open country brought a dead player back.
-- Section 44: all 1,592 scripts compiled in a copy on 2026-12-25; the one mistake found was fixed and compiled again. All 4,000 templates were spawned there: hits, mana and stamina as in the file (only `animationtest` asks for more than the limit of 100,000). Provoking, tracking, karma and fame with a town adventurer, `.npclist`, `.npcpanel` and the search of the area spawner were tried. The other changed scripts were compiled only.
-- Section 45: played on a test shard with a dead and a living target: no console errors, and a living target still loses its mana. The go spot and the names of decorations were tried there too. The name of the map was only compiled.
-- Section 46, 2026-12-26: all 1,576 scripts compiled in a copy, 0 errors. On two server starts there 816 townsfolk wore a whole suit and no piece was refused (14 before the fix). Nothing was looked at in the real client.
-- Section 47: played on a copy with the world of the local server. Both plans were rebuilt through the window: the eight mines and the two Nexus rooms were empty, every other room had monsters, and it stayed so after a restart. The server was asked for the region and the area of every tile a player can reach in the 27 rooms and 11 other mines: one place each, the same in both files. The copy held only the two dungeon plans.
-- Section 48: a scripted player entered all 42 places and crossed 46 inner borders back and forth: 184 extra lines before the change, none after. New place, login, guarded and unguarded places and a box with other rules still give the message.
-- Section 49: compiled only.
+- Diff range: `git diff --name-status d9e2257` on Patch-3.2.4, plus `git ls-files -o --exclude-standard`. Written from the working tree on 2026-12-27, before the commit. The inventory is the whole tree.
+- Section 1: all 1,601 scripts compiled in a copy on 2026-12-27, 0 errors. Played on a test shard with scripted players, all passed: classes and gear of both bands, trips to all five places with nobody near, one trip with somebody watching, the healer's work, players attacking, a player just resurrected, loot with and without help, the pet of a player, both tabs of the window, and a restart. The brigand camps and the outpost cost no members. At the full orc fort (46 orcs) the band killed about 20, lost three and went home. Not provoked on purpose: a road fight of more than 4 minutes, and a healer meeting the same foe again. Nothing was looked at in the real client.
+- Sections 2 and 3: compiled in a copy on 2026-12-27, 0 errors in the files of these sections, and played there with scripted staff, all passed. All 21 roads can be walked both ways. All seven bands went to all three of their camps and came home, with one death in total. One trip was watched through a teleporter in both directions. A band without monsters at its camps stayed at home. A band whose last monster was behind a cave wall went home. Luna and Umbra each made a trip too. For `.spawnplans`: ticks, "All on", "All off", "Rebuild", gates, a changed file, a broken line and a restart. Not tested: a real player walking through a teleporter or moongate with a band. Nothing was looked at in the real client.
+- Sections 4 to 17: compiled in a copy on 2026-12-27, 0 errors, and played on a test shard with scripted players, a restart included. What was found there is fixed. Not tested: how the windows, boards and items look in the real client, moving a placed distillery and the age of a barrel over a restart, insurance in the arena and in areas without looting, and most of the wrong tiles of the Wisp maze (about 10 of 113 were walked, they share one script).
+- Section 18: compiled and played in a copy on 2026-12-26 and again on 2026-12-27 after a review. Not tested: records from crab and lobster traps, deaths in the arena, treasure chests of level 2 to 7, the platinum first (the coin came later, section 23), and sending to the real website.
+- Section 19: 1,602 scripts compiled in a copy on 2026-12-27, 0 errors, and every item tried there.
+- Section 20: compiled and played in a copy on 2026-12-27, and filmed in the real client. Not tested: a town building between the player and the rope, and the messages while frozen or paralyzed.
+- Section 21: seen on the console, not reproduced in a test.
+- Changed after those tests and played again in a copy on 2026-12-27, all passed: `.split` leaves coins from the bank box and the vault alone (section 11), and "Rebuild" leaves out an area whose spawner was deleted or switched off by hand (section 3). The old code failed the same tests.
+- Section 23: compiled in a copy on 2026-12-27 with the core of that day, 0 errors, and played there with scripted players, all passed: trades with platinum (lowered, cancelled, full pack), 600 random payments with every coin counted, the banker with odd amounts, house and player vendors, a death, a save and a restart. The trade window was looked at in the real client. After that only the colour, the text of `.makeplatinum` and the switch in `servspecopt.cfg` changed. Not tested: the coin on the older core, and the platinum first of the record book.
+- Section 24: compiled in a copy on 2026-12-27, 0 errors, and played there with scripted players, all passed: the three kinds of house, all five conditions, friend, co-owner, banned and owner, the three kinds of vendor, a guild house, a new name, a transfer, taking over with the deed, a static house for sale and bought, and the refresh. The tooltip of a deed house and of a static house for sale was looked at in the real client. Not tested: a custom house in the real client.
+- Section 25: compiled in a copy on 2026-12-27, 0 errors. Not tested; the cause was found by reading the source of TazUO.
+- Section 26: compiled in a copy on 2026-12-27, 0 errors, and played there with scripted players, all passed: strengths 1, 2, 3 and 5, all three roads, scouts, waves and leader, a town saved and a town that fell, the shares of three defenders with one of them offline, healing by bandage, spells, song and both verses, closed shops, the people going inside and coming back, stopping it, a broken-off script and a restart in the middle. Filmed in the real client. Not tested: the weekly timer starting one by itself, strength 4, and a fight with many real players.
+- Section 27: compiled in the same copy, 0 errors, and tried there against the old scripts. The whole of Apocalypse does about 14% less damage at circle 8.
+- Section 28: compiled in a copy on 2026-12-28 with the whole tree, 0 errors, and played there with scripted players, all passed: the sky at the first and the second start, `place` twice, `place here`, `remove`, `go`, `book` and `rename`, the walk from the town square to both floors with every tile of the top floor stepped on, the telescope from six sides and refused from the ground floor, both dials to their ends, daylight and the four parts of the night, the glimmer, drawing without a scroll, refused and taken names, two finders of one constellation, charts and other things dropped on the astronomer, the gifts at 1 and 50, and a save with a restart. Filmed in the real client. Found and fixed there: the astronomer wore nothing, the portrait could not be seen on the dark window, a message ran over a button, and the text of the first goal. Not tested: a telescope locked down in a house. The refill of the sky was written after that: compiled with the whole tree, 1,647 scripts, 0 errors, but not tested in the game.
+- Section 29: tried in the same copy: all 54 doors gone, one left at 6113 3794, an open door taken too, a door that was not placed by `.decoratefacets` left alone, and nothing left for a second run.
+- Section 30: compiled in a copy on 2026-12-28 with the whole tree, 1,667 scripts, 0 errors. The judging of hands was compared with a separate program on 20,000 random hands, and the betting with side pots on 5,614 random hands: no difference. Played there with scripted players, all passed: 12 people at ten seats for 7 minutes without one gold too much or too little, both misses and the warning, sitting out and back, more gold, standing up in a hand, walking off, logging out, dying, a full bank box, a second character of the same person, the limit of watchers, the dealer by word and by double-click, every button of the staff window, a restart in the middle of a hand, the record and the counting of the goal. The windows were looked at in the real client. Found and fixed there: a player whose connection was lost was never paid out. Not tested: the stop when a hand does not add up, which never happened, the titles at 10 and more hands won, the high table, and real people.
+- The town invasion families added on 2026-12-28 (section 26): compiled in the same copy, 0 errors, not played.
+- The sections were tested at different moments of the same day. The whole tree together was compiled once more after section 27, 0 errors; the few files changed after that were compiled one by one.
+- Sections 31 to 33: the whole tree compiled in a copy on 2026-12-28 with the new `ecompile.exe`, 1,658 scripts, 0 errors. Section 31 was played on an earlier copy with the new map: the plaza was built and a new character started there. Section 32 was only compared by script: 2,905 moved spots have the same ground tile and height as on the old maps. Not tested: `.clearoldmaps` on a real world, walking through the moved teleporters and moongates, old runes, and the new core with this tree.

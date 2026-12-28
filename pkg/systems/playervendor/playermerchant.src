@@ -15,6 +15,7 @@ include "include/myutil";
 include "include/npcboosts";
 include "include/escrow";
 include ":containers:storageAreas";
+include ":vendorsearch:include/vsindex";	// 2026-12-27: the list behind the vendor search boards
 
 const CID_ELF_MALE := 0x025d;
 const CID_ELF_FEMALE := 0x025e;
@@ -83,6 +84,8 @@ program merchant()
 	foreach stocked in ListRootItemsInContainer(inv_fs)
 		priced_stock[stocked.serial] := CInt(stocked.sellprice);
 	endforeach
+
+	VS_VendorChanged(me);	// 2026-12-27: vendor search
 
 	SetObjProperty(me, "serial", me.serial);
 
@@ -503,9 +506,22 @@ function ProcessSpeech(byref ev);
 		if(myname and evtext [myname])
 			Say("Lead the way!");
 			Follow(ev.source);
+			VS_VendorChanged(me);	// 2026-12-27: vendor search, the new spot
 		else
 			Say("If you're talking to me, say " + myname + " follow me.");
 		endif
+
+	// 2026-12-27: the owner keeps the vendor out of the search boards, or lets it in again
+	elseif((cmdtext["search"]) and (ev.source.serial == master))
+		TurnToward( ev.source );
+		if(GetObjProperty(me, VS_PROP_HIDDEN))
+			EraseObjProperty(me, VS_PROP_HIDDEN);
+			Say("People can find my goods at the search boards again.");
+		else
+			SetObjProperty(me, VS_PROP_HIDDEN, 1);
+			Say("I will keep my goods off the search boards.");
+		endif
+		VS_VendorChanged(me);
 
 	elseif(cmdtext["log"])
 		TurnToward( ev.source );
@@ -519,7 +535,7 @@ function ProcessSpeech(byref ev);
 		sleep(2);
 		Say("wear, undress, strip, follow, stop,");
 		sleep(2);
-		Say("status, log and purchase");
+		Say("status, log, search and purchase");
 	endif
 
 endfunction
@@ -612,6 +628,7 @@ function HandleSale(byref ev)
 		PrintTextAbovePrivate( me, "The total of your purchase is " + ev.amount, ev.source );
 		TakeSale(ev.amount, ev.source);
 	endif
+	VS_VendorChanged(me);	// 2026-12-27: vendor search
 endfunction
 
 function HandleGivenItem(byref ev)
@@ -652,6 +669,7 @@ function StockItem(byref item, byref seller)
 		if(merged)
 			Say("I'll just sell this at the same price as the others.");
 			RecordNewStock();
+			VS_VendorChanged(me);	// 2026-12-27: vendor search
 			if(move_amount >= given_amount)
 				return;
 			endif
@@ -712,6 +730,7 @@ function StockItem(byref item, byref seller)
 		Say( "I will sell " + item.desc + " for " + item.sellprice);
 		priced_stock[item.serial] := cost;
 		RecordNewStock();
+		VS_VendorChanged(me);	// 2026-12-27: vendor search
 	endif
 
 endfunction
@@ -1088,6 +1107,7 @@ endfunction
 
 function HandleMerchantClosure(reason, force_escrow := 0)
 	reason := reason;
+	VS_VendorGone(me.serial);	// 2026-12-27: vendor search
 	CashOut(force_escrow);
 
 	// Explicitly destroy all merchant storage containers to prevent reference leaks
@@ -1174,6 +1194,7 @@ exported function ForceCashOut(byref who, force_escrow := 0)
 endfunction
 
 function HandleMasterlessMerchantCleanup()
+	VS_VendorGone(me.serial);	// 2026-12-27: vendor search
 	PerformAction(me, ANIM_CAST_DIR);
 	Say("Kal Ort Por");
 	sleep(2);
@@ -1305,6 +1326,8 @@ function StripItems(byref mmaster)
 			kept := kept + 1;
 		endif
 	endforeach
+
+	VS_VendorChanged(me);	// 2026-12-27: vendor search
 
 	if(kept)
 		Say("You can't carry it all, so I still have " + kept + " of your items.");

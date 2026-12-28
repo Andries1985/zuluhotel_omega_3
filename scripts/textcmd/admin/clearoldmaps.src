@@ -1,0 +1,304 @@
+// Synopsis: One time, for the big Malas map: moves everybody off the old Tokuno and Ter Mur maps, keeps their area rules and wipes everything else there. .clearoldmaps counts, .clearoldmaps yes does it
+//
+// 2026-12-28. Tokuno and Ter Mur stand on the Malas map now (scripts/include/lands.inc). What the old maps still hold:
+//   characters, online or not, and their pets and hirelings go to the same spot on the big map
+//   the area rules (.areas) go to the same areas there
+//   houses, boats, area spawners, monsters, townsfolk and all items are deleted
+// System teleporters on the other maps that lead to an old map are deleted too; .createdungteles puts the new ones down.
+// It needs the big Malas map on the server. It can run again: a second time it finds what is left.
+
+use uo;
+use os;
+use basic;
+use polsys;
+use datafile;
+use guilds;
+
+include ":areaspawner:areaspawner";	// its spawners, KillMobile and :areas:include/areapolicy
+include ":guilds:include/guildconstants";
+include ":staff:include/staff";	// LogCommand
+include "include/lands";
+
+const COM_STEP := 128;	// tiles of one look at the map
+const COM_TELEPORTER := 0x6200;
+
+program textcmd_clearoldmaps( who, text )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+
+	var com_malas := Realms( "malas" );
+	if( com_malas.width != 7168 )
+		SendSysMessage( who, "The server still has the small Malas map. Put the new map files in and run the three malas lines of UOCONVERT.bat first.", color := 33 );
+		return 0;
+	endif
+
+	var com_do := ( Lower( Trim( CStr( text ) ) ) == "yes" );
+	var com_maps := array{ "tokuno", "termur" };
+	foreach com_realm in com_maps
+		var com_info := Realms( com_realm );
+		if( com_info == error )
+			SendSysMessage( who, com_realm + ": the server has no such map any more." );
+			continue;
+		endif
+		var com_max_x := com_info.width - 1, com_max_y := com_info.height - 1;
+
+		if( !com_do )
+			COM_Count( who, com_realm, com_max_x, com_max_y );
+			continue;
+		endif
+
+		SendSysMessage( who, com_realm + ": working..." );
+		var com_moved := COM_MovePeople( com_realm );
+		var com_rules := COM_CopyRules( com_realm, who.name );
+		var com_spawners := COM_DeleteSpawners( com_realm );
+		var com_multis := COM_DestroyMultis( com_realm, com_max_x, com_max_y );
+		// twice: a monster that dies can leave something behind
+		var com_gone := COM_Clear( com_realm, com_max_x, com_max_y, com_moved );
+		com_gone := com_gone + COM_Clear( com_realm, com_max_x, com_max_y, com_moved );
+		EraseGlobalProperty( com_realm + "_Decorated" );
+		SendSysMessage( who, com_realm + ": " + com_moved + " characters and pets moved, " + com_rules + " area rules taken along, " + com_spawners + " area spawners, " + com_multis + " houses and boats and " + com_gone + " other things deleted." );
+		COM_Count( who, com_realm, com_max_x, com_max_y );
+	endforeach
+
+	if( com_do )
+		SendSysMessage( who, COM_DeleteTeleporters() + " teleporters to the old maps deleted on the other maps." );
+		LogCommand( who, GetProcess( GetPid() ).name, "", "cleared the old Tokuno and Ter Mur maps" );
+		SendSysMessage( who, "Next: .createdungteles, .decoratefacets (Tokuno and Ter Mur), .spawnplans (Tokuno), .townboards place." );
+	else
+		SendSysMessage( who, "Nothing is changed yet. .clearoldmaps yes moves the characters and deletes the rest.", color := 53 );
+	endif
+	return 1;
+
+endprogram
+
+function COM_Count( who, com_realm, com_max_x, com_max_y )
+
+	var com_people := ListOfflineMobilesInRealm( com_realm ).size(), com_npcs := 0, com_items := 0;
+	var com_x, com_y;
+	for( com_x := 0; com_x <= com_max_x; com_x := com_x + COM_STEP )
+		for( com_y := 0; com_y <= com_max_y; com_y := com_y + COM_STEP )
+			var com_things := COM_ListSquare( com_realm, com_x, com_y, com_max_x, com_max_y );
+			foreach com_thing in com_things
+				if( com_thing.isa( POLCLASS_NPC ) )
+					com_npcs := com_npcs + 1;
+				elseif( com_thing.isa( POLCLASS_MOBILE ) )
+					com_people := com_people + 1;
+				else
+					com_items := com_items + 1;
+				endif
+			endforeach
+			SleepMS( 2 );
+		endfor
+	endfor
+	var com_multis := ListMultisInBox( 0, 0, -128, com_max_x, com_max_y, 127, com_realm ).size();
+	SendSysMessage( who, com_realm + " holds " + com_people + " characters, " + com_npcs + " NPCs, " + com_multis + " houses and boats and " + com_items + " items." );
+	return 1;
+
+endfunction
+
+// Everything in one square of the map. The edge belongs to one square only.
+function COM_ListSquare( com_realm, com_x, com_y, com_max_x, com_max_y )
+
+	var com_to_x := com_x + COM_STEP - 1, com_to_y := com_y + COM_STEP - 1;
+	if( com_to_x > com_max_x )
+		com_to_x := com_max_x;
+	endif
+	if( com_to_y > com_max_y )
+		com_to_y := com_max_y;
+	endif
+	return ListObjectsInBox( com_x, com_y, -128, com_to_x, com_to_y, 127, com_realm );
+
+endfunction
+
+// Puts somebody on the same spot of the big map.
+function COM_Move( com_mob )
+
+	var com_x := com_mob.x, com_y := com_mob.y, com_z := com_mob.z, com_realm := com_mob.realm;
+	if( !OldSpotToNew( com_x, com_y, com_z, com_realm ) )
+		return 0;
+	endif
+	var com_done := MoveObjectToLocation( com_mob, com_x, com_y, com_z, com_realm, MOVEOBJECT_FORCELOCATION );
+	if( !com_done )
+		SysLog( "clearoldmaps: " + com_mob.name + " (" + Hex( com_mob.serial ) + ") could not be moved: " + com_done.errortext );
+		return 0;
+	endif
+	return 1;
+
+endfunction
+
+function COM_MovePeople( com_realm )
+
+	var com_moved := 0;
+	var com_online := EnumerateOnlineCharacters();
+	foreach com_player in com_online
+		if( com_player.realm == com_realm )
+			com_moved := com_moved + COM_Move( com_player );
+		endif
+	endforeach
+	var com_offline := ListOfflineMobilesInRealm( com_realm );
+	foreach com_sleeper in com_offline
+		com_moved := com_moved + COM_Move( com_sleeper );
+	endforeach
+	return com_moved;
+
+endfunction
+
+// The rules of every area that is still in areas.cfg, now under malas. A rule that somebody has set there already stays.
+function COM_CopyRules( com_realm, com_by )
+
+	var com_file := OpenAreaPolicyFile( com_realm, DF_NO_CREATE );
+	if( !com_file )
+		return 0;
+	endif
+	var com_ids := DFGetElemNames( com_file );
+	var com_masks := dictionary;
+	foreach com_id in com_ids
+		var com_mask := CInt( GetPolicyMaskFromElement( com_file, com_id ) );
+		if( com_mask )
+			com_masks[com_id] := com_mask;
+		endif
+	endforeach
+	UnloadDataFile( GetRealmPolicyDescriptor( com_realm ) );
+
+	var com_known := dictionary;
+	var com_lines := GetRealmAreaLines( "malas" );
+	foreach com_line in com_lines
+		com_known[BuildAreaKey( com_line )] := 1;
+	endforeach
+
+	var com_done := 0;
+	var com_found := com_masks.keys();
+	foreach com_id in com_found
+		if( com_known.exists( com_id ) )
+			if( !CInt( GetPolicyMask( "malas", com_id ) ) )
+				if( SetPolicyMask( "malas", com_id, com_masks[com_id], com_by ) )
+					com_done := com_done + 1;
+				endif
+			endif
+		endif
+	endforeach
+	return com_done;
+
+endfunction
+
+function COM_DeleteSpawners( com_realm )
+
+	var com_done := 0;
+	var com_kinds := AreaSpawnerKinds();
+	var com_flags := array{ 0, 1 };
+	foreach com_kind in com_kinds
+		foreach com_event in com_flags
+			var com_prefix := AreaSpawnerKindPrefix( com_kind, com_event );
+			var com_names := GetAreaSpawnerNames( com_realm, com_prefix );
+			foreach com_name in com_names
+				DeleteAreaSpawner( com_realm, com_name, com_prefix );
+				com_done := com_done + 1;
+				SleepMS( 5 );
+			endforeach
+		endforeach
+	endforeach
+	return com_done;
+
+endfunction
+
+function COM_DestroyMultis( com_realm, com_max_x, com_max_y )
+
+	var com_done := 0;
+	var com_multis := ListMultisInBox( 0, 0, -128, com_max_x, com_max_y, 127, com_realm );
+	foreach com_multi in com_multis
+		var com_text := com_multi.name + " at " + com_multi.x + " " + com_multi.y + " " + com_realm;
+		var com_gone := DestroyMulti( com_multi );
+		if( com_gone )
+			com_done := com_done + 1;
+		else
+			SysLog( "clearoldmaps: " + com_text + " could not be destroyed: " + com_gone.errortext );
+		endif
+		SleepMS( 5 );
+	endforeach
+	return com_done;
+
+endfunction
+
+// Deletes every item and NPC. Pets and hirelings, and a character who is still logging out, are moved instead and counted in com_moved.
+function COM_Clear( com_realm, com_max_x, com_max_y, byref com_moved )
+
+	var com_done := 0;
+	var com_x, com_y;
+	for( com_x := 0; com_x <= com_max_x; com_x := com_x + COM_STEP )
+		for( com_y := 0; com_y <= com_max_y; com_y := com_y + COM_STEP )
+			var com_things := COM_ListSquare( com_realm, com_x, com_y, com_max_x, com_max_y );
+			// items first: a spawn point must not fill up again while its monsters go
+			foreach com_thing in com_things
+				if( !com_thing.isa( POLCLASS_MOBILE ) )
+					com_done := com_done + COM_Destroy( com_thing );
+				endif
+			endforeach
+			foreach com_thing in com_things
+				if( com_thing.isa( POLCLASS_MOBILE ) )
+					if( !com_thing.isa( POLCLASS_NPC ) or COM_IsOwned( com_thing ) )
+						com_moved := com_moved + COM_Move( com_thing );
+					else
+						KillMobile( com_thing, 1 );
+						com_done := com_done + 1;
+					endif
+				endif
+			endforeach
+			SleepMS( 5 );
+		endfor
+	endfor
+	return com_done;
+
+endfunction
+
+function COM_IsOwned( com_npc )
+
+	if( !GetObjProperty( com_npc, "master" ) )
+		return 0;
+	endif
+	return ( com_npc.script == "tamed" or com_npc.npctemplate == "warriorforhire" );
+
+endfunction
+
+function COM_Destroy( com_item )
+
+	if( com_item.objtype == GUILDSTONE_OBJTYPE )
+		var com_guilds := ListGuilds();
+		foreach com_guild in com_guilds
+			if( com_guild.getprop( GUILD_STONE ) == com_item.serial )
+				com_guild.eraseprop( GUILD_STONE );
+			endif
+		endforeach
+	endif
+	if( DestroyItem( com_item ) )
+		return 1;
+	endif
+	com_item.destroyscript := "";	// its own script said no
+	if( DestroyItem( com_item ) )
+		return 1;
+	endif
+	return 0;
+
+endfunction
+
+function COM_DeleteTeleporters()
+
+	var com_done := 0;
+	var com_maps := array{ "britannia", "britannia_alt", "ilshenar", "malas" };
+	foreach com_realm in com_maps
+		var com_info := Realms( com_realm );
+		if( com_info == error )
+			continue;
+		endif
+		var com_items := ListItemsInBoxOfObjType( COM_TELEPORTER, 0, 0, -128, com_info.width - 1, com_info.height - 1, 127, com_realm );
+		foreach com_item in com_items
+			var com_goal := GetObjProperty( com_item, "DestRealm" );
+			if( com_goal == "tokuno" or com_goal == "termur" )
+				if( DestroyItem( com_item ) )
+					com_done := com_done + 1;
+				endif
+			endif
+		endforeach
+	endforeach
+	return com_done;
+
+endfunction

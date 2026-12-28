@@ -16,7 +16,13 @@ program ChatHook()
 	return 1;
 endprogram
 
-exported function HandleChatPacket( character, byref unused packet )
+exported function HandleChatPacket( character, byref packet )
+
+	// 2026-12-27: TazUO sends this packet by itself at every login, with an empty chat name (byte 2 on). Its Chat
+	// button never sends one, so without a name the window only popped up at login.
+	if( !packet.GetInt16( 2 ) )
+		return 1;
+	endif
 
 	// 2026-12-10: the client's Chat button opens the .msg message log (same call as msgalert.src)
 	Start_Script(":msg:commands/player/msg", character);

@@ -183,7 +183,7 @@ endfunction
 function ShowRealmPicker(who, title := "Area Spawner - Choose Realm")
 
 	var realm_list := AreaSpawnerRealms();	// 2026-12-06: was "realms", which clashes with polsys.em Realms() once damages.inc brings polsys in (combatlog.inc)
-	var labels := array{ "Britannia", "Britannia Alt", "Malas", "Tokuno", "Ilshenar", "Termur" };
+	var labels := array{ "Britannia", "Britannia Alt", "Malas", "Ilshenar" };
 
 	var gumpwidth := 260;
 	var layout := array{ "page 0",

@@ -1,0 +1,164 @@
+// Synopsis: Insure up to three things you wear or hold, so they stay with you when you die
+// 2026-12-27: new, pkg/opt/insurance. The window only; death.src does the work.
+use uo;
+use os;
+
+include ":mdgumps:gumps";
+include ":mdgumps:yesNo";
+include ":insurance:include/insurance";
+
+const INSW_WIDTH     := 520;
+const INSW_HUE_TEXT  := 1152;
+const INSW_HUE_NOTE  := 2101;
+const INSW_HUE_GOLD  := 53;
+const INSW_BTN_ADD   := 11;
+const INSW_BTN_STOP  := 100;		// + the row
+
+program textcmd_insure( who )
+
+	var insw_note := "";
+	while( who )
+		if( !INS_IsOn() )
+			SendSysMessage( who, "Insurance is not available." );
+			return;
+		endif
+		var insw_list := INS_List( who );
+		var insw_height := 210 + insw_list.size() * 26;
+		var insw_gump := GFCreateGump( 80, 60, INSW_WIDTH, insw_height );
+		GFPage( insw_gump, 0 );
+		GFResizePic( insw_gump, 0, 0, 9270, INSW_WIDTH, insw_height );
+		GFTextLine( insw_gump, 24, 16, INSW_HUE_GOLD, "Item Insurance" );
+		GFTextLine( insw_gump, 24, 44, INSW_HUE_NOTE, "An insured thing goes to your backpack when you die." );
+		GFTextLine( insw_gump, 24, 62, INSW_HUE_NOTE, "The price is taken from your bank box at each death." );
+		GFTextLine( insw_gump, 24, 92, INSW_HUE_GOLD, "Insured (" + insw_list.size() + " of " + INS_Number( "MaxPieces", 3 ) + ")" );
+		GFTextLine( insw_gump, 320, 92, INSW_HUE_GOLD, "Gold per death" );
+
+		var insw_y := 118;
+		foreach insw_serial in insw_list
+			var insw_item := SystemFindObjectBySerial( insw_serial );
+			var insw_label := "a thing that can't be found", insw_price := "-";
+			if( insw_item )
+				insw_label := CStr( insw_item.desc );
+				if( !INS_IsMine( who, insw_item ) )
+					insw_price := "not yours now";
+				elseif( INS_WhyNot( insw_item ) != "" )
+					insw_price := "not covered";
+				else
+					insw_price := CStr( INS_Price( insw_item ) );
+				endif
+			endif
+			GFTextCrop( insw_gump, 24, insw_y, 290, 20, INSW_HUE_TEXT, insw_label );
+			GFTextCrop( insw_gump, 320, insw_y, 100, 20, INSW_HUE_TEXT, insw_price );
+			GFAddButton( insw_gump, 430, insw_y, 4017, 4019, GF_CLOSE_BTN, INSW_BTN_STOP + _insw_serial_iter );
+			GFTextLine( insw_gump, 465, insw_y, INSW_HUE_TEXT, "Stop" );
+			insw_y := insw_y + 26;
+		endforeach
+
+		GFAddButton( insw_gump, 24, insw_height - 66, 4005, 4007, GF_CLOSE_BTN, INSW_BTN_ADD );
+		GFTextLine( insw_gump, 60, insw_height - 64, INSW_HUE_TEXT, "Insure an item" );
+		GFTextCrop( insw_gump, 24, insw_height - 36, INSW_WIDTH - 48, 20, INSW_HUE_GOLD, insw_note );
+
+		var insw_answer := GFSendGump( who, insw_gump );
+		if( !insw_answer )
+			return;
+		endif
+		var insw_button := CInt( insw_answer[0] );
+		if( !insw_button )
+			return;
+		endif
+
+		if( insw_button == INSW_BTN_ADD )
+			insw_note := INSW_Add( who );
+		else
+			insw_note := INSW_Stop( who, insw_button - INSW_BTN_STOP );
+		endif
+	endwhile
+
+endprogram
+
+// 1 when the piece is worn by the player or in their backpack.
+function INSW_Has( who, insw_item )
+
+	if( insw_item.container )
+		if( insw_item.container.serial == who.serial )
+			return 1;
+		endif
+	endif
+	foreach insw_thing in ( EnumerateItemsInContainer( who.backpack ) )
+		if( insw_thing.serial == insw_item.serial )
+			return 1;
+		endif
+	endforeach
+	return 0;
+
+endfunction
+
+function INSW_Add( who )
+
+	if( who.dead )
+		return "You can't do that while dead.";
+	endif
+	var insw_list := INS_List( who );
+	var insw_most := INS_Number( "MaxPieces", 3 );
+	if( insw_list.size() >= insw_most )
+		return "You have " + insw_most + " already. Stop one first.";
+	endif
+	SendSysMessage( who, "What do you want to insure?" );
+	var insw_item := Target( who );
+	if( !insw_item )
+		return "Nothing changed.";
+	endif
+	var insw_reason := INS_WhyNot( insw_item );
+	if( insw_reason != "" )
+		return insw_reason;
+	endif
+	if( !INSW_Has( who, insw_item ) )
+		return "Wear it or put it in your backpack first.";
+	endif
+	if( insw_item.serial in insw_list )
+		if( INS_IsMine( who, insw_item ) )
+			return "That is insured already.";
+		endif
+	endif
+	var insw_price := INS_Price( insw_item );
+	if( !YesNo( who, "Insuring this costs " + insw_price + " gold at each death. Insure it?" ) )
+		return "Nothing changed.";
+	endif
+	// the question took a while: look again
+	if( !insw_item )
+		return "Nothing changed.";
+	endif
+	if( !INS_IsOn() or INS_WhyNot( insw_item ) != "" )
+		return "Nothing changed.";
+	endif
+	if( !INSW_Has( who, insw_item ) )
+		return "Wear it or put it in your backpack first.";
+	endif
+	insw_list := INS_List( who );
+	if( !( insw_item.serial in insw_list ) )
+		if( insw_list.size() >= insw_most )
+			return "You have " + insw_most + " already. Stop one first.";
+		endif
+		insw_list.append( insw_item.serial );
+		INS_SaveList( who, insw_list );
+	endif
+	SetObjProperty( insw_item, INS_PROP_OWNER, who.serial );
+	return "Insured.";
+
+endfunction
+
+function INSW_Stop( who, insw_row )
+
+	var insw_list := INS_List( who );
+	if( insw_row < 1 or insw_row > insw_list.size() )
+		return "Nothing changed.";
+	endif
+	var insw_item := SystemFindObjectBySerial( insw_list[insw_row] );
+	if( INS_IsMine( who, insw_item ) )
+		EraseObjProperty( insw_item, INS_PROP_OWNER );
+	endif
+	insw_list.erase( insw_row );
+	INS_SaveList( who, insw_list );
+	return "No longer insured.";
+
+endfunction

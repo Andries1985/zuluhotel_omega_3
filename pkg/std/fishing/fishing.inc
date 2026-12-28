@@ -7,11 +7,13 @@ use polsys;
 include "include/client";
 include "include/random";
 include "include/itemutil";
+include "include/lands";	// 2026-12-28: LandAt
 include "include/harvesttiles";	// 2026-12-24: IsRealWater() replaces check_for_water()
 include "include/attributes";
 include "include/skillpoints";
 include ":quests:questfishing";
 include ":fishing:fishsteaks";
+include ":achievements:include/achcount";	// 2026-12-27: achievements
 
 // 2026-12-21 (review): IsDeepWater's land checks so far, by spot (a dictionary, made on first use)
 var g_open_water := 0;
@@ -175,7 +177,10 @@ endfunction
 function PickCaughtFish(character, location, rare_divisor, legendary_divisor)
 
 	var skill := GetEffectiveSkill(character, SKILLID_FISHING);
-	var realm := character.realm;
+	var realm := LandAt(character.realm, character.x, character.y);	// 2026-12-28: Tokuno and Ter Mur are on the Malas map
+	if (realm == "newland")
+		realm := "malas";
+	endif
 
 	var tier := "Regular";
 	if (Random(legendary_divisor) == 0)
@@ -258,6 +263,7 @@ function ResolveFishCatch(character, fish_amount, equipped, location, tool_bon, 
 	//0 if createfish() carved the catch into steaks instead of handing it over - no name
 	//message in that case.
 	var caughtitem := createfish(character, caught_objtype, fish_amount, equipped, location, caught_tier);
+	ACH_Count( character, "gather.fish", fish_amount );	// 2026-12-27: achievements
 
 	if (caught_tier == "Rare")
 		AwardSkillPoints(character, SKILLID_FISHING, Cint(thepoints * 2));
@@ -286,6 +292,7 @@ function ResolveFishCatch(character, fish_amount, equipped, location, tool_bon, 
 			trophy_weight := Max(trophy_weight, RollTrophyWeight());
 		endif
 		SetObjProperty(caughtitem, "TrophyWeight", trophy_weight);
+		Start_Script(":records:event", array{"fish", character.serial, caught_objtype, caught_tier, trophy_weight}); // 2026-12-26: .records
 	endif
 
 	Print("[Fishing] "+character.name+" caught tier="+caught_tier+" objtype="+CStr(caught_objtype)+" weight="+CStr(trophy_weight)+" big_lure="+CStr(big_lure));

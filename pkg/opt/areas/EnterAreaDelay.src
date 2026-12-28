@@ -12,11 +12,18 @@ use basic;
 
 include "include/areas";
 include ":areas:include/areafunctions";
+include ":achievements:include/achcount";	// 2026-12-27: achievements
 
 program EnterAreaDelay(params)
 
 	var who := params[1];
 	var left_name := params[2];
+
+	// 2026-12-27: achievements, a place is found when the region name changes
+	var here_name := CStr( GetRegionName( who ) );
+	if( here_name != CStr( left_name ) )
+		ACH_Visit( who, here_name );
+	endif
 
 	set_critical(1);
 

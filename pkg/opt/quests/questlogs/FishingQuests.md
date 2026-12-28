@@ -1,7 +1,7 @@
 # Fishing Quests — Quest 100-107
 
-This is the user's own separate quest-line (not built by Claude) —
-documented here so it isn't lost, same as the ritual quest doc. Lives in
+A quest line of its own, documented here so it isn't lost, same as the
+ritual quest doc. Lives in
 the same `quests.cfg` file as the ritual quests (id range `100-199`
 reserved for fishing per the file's own header doc: "100-103 fish line,
 104-107 crustacean line").

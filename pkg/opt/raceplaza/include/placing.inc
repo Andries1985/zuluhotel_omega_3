@@ -10,13 +10,21 @@ include ":areas:include/areapolicy";
 
 const PLAZA_AREA_ID := "raceplaza";	// its line in pkg/opt/areas/areas.cfg
 
+// 2026-12-28: where the plaza was before it moved. A save from then still has its things there.
+const PLAZA_OLD_REALM := "britannia";
+const PLAZA_OLD_X1 := 25;
+const PLAZA_OLD_Y1 := 3600;
+const PLAZA_OLD_X2 := 250;
+const PLAZA_OLD_Y2 := 3825;
+const PLAZA_OLD_BUILT_PROP := "RacePlazaBuilt";
+
 // objtype, x, y, z, and for a hidden gate the guide it belongs to
 function PLAZA_Items()
 
 	var item_list := array{
-		array{ 0x06C5, 97, 3658, 0, "" },	// gate of the Winterwyn keep, left door
-		array{ 0x06C7, 98, 3658, 0, "" },	// and right door
-		array{ PLAZA_RPGATE_OBJTYPE, 172, 3747, 0, "" }	// the roleplayers' gate by the ivy wall
+		array{ 0x06C5, 209, 1258, 0, "" },	// gate of the Winterwyn keep, left door
+		array{ 0x06C7, 210, 1258, 0, "" },	// and right door
+		array{ PLAZA_RPGATE_OBJTYPE, 284, 1347, 0, "" }	// the roleplayers' gate by the ivy wall
 	};
 	var id_list := PLAZA_GuideIds();
 	foreach guide_id in id_list
@@ -33,8 +41,20 @@ endfunction
 // Removes the items and, if asked, the guides. Returns how many things that were.
 function PLAZA_Remove( guides_too := 1 )
 
+	var plaza_gone := PLAZA_RemoveListed( ListObjectsInBox( PLAZA_X1, PLAZA_Y1, -128, PLAZA_X2, PLAZA_Y2, 127, PLAZA_REALM ), guides_too );
+	// 2026-12-28: and everything at the old place
+	plaza_gone += PLAZA_RemoveListed( ListObjectsInBox( PLAZA_OLD_X1, PLAZA_OLD_Y1, -128, PLAZA_OLD_X2, PLAZA_OLD_Y2, 127, PLAZA_OLD_REALM ), 1 );
+	EraseGlobalProperty( PLAZA_OLD_BUILT_PROP );
+	if( guides_too )
+		EraseGlobalProperty( PLAZA_BUILT_PROP );	// new characters go to the old race room again
+	endif
+	return plaza_gone;
+
+endfunction
+
+function PLAZA_RemoveListed( plaza_found, guides_too )
+
 	var plaza_gone := 0;
-	var plaza_found := ListObjectsInBox( PLAZA_X1, PLAZA_Y1, -128, PLAZA_X2, PLAZA_Y2, 127, PLAZA_REALM );
 	foreach plaza_thing in plaza_found
 		if( GetObjProperty( plaza_thing, "RacePlaza" ) )
 			if( plaza_thing.isA( POLCLASS_NPC ) )
@@ -49,9 +69,6 @@ function PLAZA_Remove( guides_too := 1 )
 			endif
 		endif
 	endforeach
-	if( guides_too )
-		EraseGlobalProperty( PLAZA_BUILT_PROP );	// new characters go to the old race room again
-	endif
 	return plaza_gone;
 
 endfunction

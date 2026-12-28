@@ -8,10 +8,13 @@ use os;
 include ":mdgumps:requestGump";
 include ":mdgumps:confirmationSizable";
 include ":currency:currency";
+include ":currency:platinum";
 include ":containers:storageAreas";
 
 const CONVERT_MIN := 1000;		// coins
 const CONVERT_MAX := 1000000;
+const PLATINUM_FEE := 10;		// gold, however many coins
+const PLATINUM_NOTE_MAX := 100;	// coins: a gold cheque goes up to 10,000,000
 
 program bankerorder(params)
 
@@ -38,6 +41,10 @@ program bankerorder(params)
 			ConvertCoins(who, banker, bank_city, UOBJ_COPPER_COIN, "copper", UOBJ_SILVER_COIN, "silver");
 		"silver":
 			ConvertCoins(who, banker, bank_city, UOBJ_SILVER_COIN, "silver", UOBJ_GOLD_COIN, "gold");
+		"gold":
+			BuyPlatinum(who, banker);
+		"platinum":
+			SellPlatinum(who, banker, bank_city);
 	endcase
 
 endprogram
@@ -94,6 +101,76 @@ function ConvertCoins(who, banker, bank_city, from_coin, from_name, to_coin, to_
 	endif
 
 	return MakeNote(who, banker, bank_city, box, from_coin, amt + 10, to_coin, amt / 10);
+
+endfunction
+
+// Gold coins in the bank box into Platinum Coins in the bank box.
+function BuyPlatinum(who, banker)
+
+	var box := CP_GetStorageContainerForMobile( who, CP_DEFAULT_AREA, CP_CREATE );
+	var most := CInt((CountCoins(box, UOBJ_GOLD_COIN) - PLATINUM_FEE) / PLATINUM_WORTH);
+	if(most > PLATINUM_NOTE_MAX)
+		most := PLATINUM_NOTE_MAX;
+	endif
+	if(most < 1)
+		PrintTextAbove(banker, "One Platinum Coin costs 100,000 gold and a fee of " + PLATINUM_FEE + " gold. You don't have that many gold coins in your bank box.", 1, 39);
+		return 0;
+	endif
+
+	var amt := CInt(RequestGump(who, "How many Platinum Coins do you want? Each costs 100,000 gold from your bank box.", "From 1 to " + most + ".", CStr(most)));
+	if(amt < 1 || amt > most)
+		PrintTextAbove(banker, "Very well then. I see you've changed your mind.", 1, 39);
+		return 0;
+	endif
+	var price := amt * PLATINUM_WORTH + PLATINUM_FEE;
+	if(!confirmationSizable(who, "That is " + price + " gold, with the fee of " + PLATINUM_FEE + " gold. Do you accept?"))
+		PrintTextAbove(banker, "Very well then. Perhaps later.", 1, 39);
+		return 0;
+	endif
+
+	// 0 = the gold is gone, -1 = no room and the gold is back
+	var done := 0;
+	Set_Critical(1);
+	if(SpendCoin(who, price, box, UOBJ_GOLD_COIN))
+		done := 1;
+		if(!Platinum_Give(box, amt))
+			CreateCoins(box, UOBJ_GOLD_COIN, price);
+			done := -1;
+		endif
+	endif
+	Set_Critical(0);
+
+	if(!done)
+		PrintTextAbove(banker, "You no longer have that much gold in your bank box.", 1, 39);
+	elseif(done < 0)
+		PrintTextAbove(banker, "There is no room for the platinum in your bank box.", 1, 33);
+	else
+		PrintTextAbove(banker, amt + " platinum is in your bank box.", 1, 66);
+	endif
+	return 1;
+
+endfunction
+
+// Platinum Coins in the bank box into a gold cheque, without a fee.
+function SellPlatinum(who, banker, bank_city)
+
+	var box := CP_GetStorageContainerForMobile( who, CP_DEFAULT_AREA, CP_CREATE );
+	var most := CountCoins(box, PLATINUM_OBJTYPE);
+	if(most > PLATINUM_NOTE_MAX)
+		most := PLATINUM_NOTE_MAX;
+	endif
+	if(most < 1)
+		PrintTextAbove(banker, "You have no Platinum Coins in your bank box.", 1, 39);
+		return 0;
+	endif
+
+	var amt := CInt(RequestGump(who, "How many Platinum Coins shall I change into a gold cheque? Each is worth 100,000 gold.", "From 1 to " + most + ".", CStr(most)));
+	if(amt < 1 || amt > most)
+		PrintTextAbove(banker, "Very well then. I see you've changed your mind.", 1, 39);
+		return 0;
+	endif
+
+	return MakeNote(who, banker, bank_city, box, PLATINUM_OBJTYPE, amt, UOBJ_GOLD_COIN, amt * PLATINUM_WORTH);
 
 endfunction
 

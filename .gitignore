@@ -21,3 +21,4 @@ pkg/systems/accounts/config/uoclient.cfg
 __pycache__/
 *.pyc
 backups/
+pkg/opt/records/records.json*

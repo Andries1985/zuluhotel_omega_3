@@ -49,14 +49,15 @@ function CreateMoongates();
 		{1874,	501,	7,		"britannia_alt"},	//Arcanus
 		{5539,	1077,	0,		"britannia_alt"},	//Khaz Darak
 		{5277,	1983,	25,		"britannia_alt"},	//Nexus
-		{802,	1204,	25,		"tokuno"},			// Zento City
-		{1169,	998,	41,		"tokuno"},			// Isamu-Jima Island
-		{270,	628,	15,		"tokuno"},			// Homare-Jima Island
+		{3402,	1204,	25,		"malas"},			// Zento City. 2026-12-28: Tokuno and Ter Mur are on the Malas map
+		{3769,	998,	41,		"malas"},			// Isamu-Jima Island
+		{2870,	628,	15,		"malas"},			// Homare-Jima Island
 		{1015,	527,	-65,	"malas"},			//Luna
 		{1997,	1386,	-85,	"malas"},			//Umbra
-		{851,	3525,	-38,	"termur"},			//Royal City
+		{4643,	781,	-38,	"malas"},			//Royal City
 		{2264, 	1574,	-28,	"ilshenar"},			//Vitures Gate System
-		{973,	643,	-90,	"malas"}			//Grand Arena, 2026-12-24
+		{973,	643,	-90,	"malas"},			//Grand Arena, 2026-12-24
+		{2600,	3096,	1,		"malas"}			//The new land, 2026-12-28
     };
 
 

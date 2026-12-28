@@ -232,9 +232,7 @@ function ASW_RealmName( realm )
 		"britannia":		return "Old Britannia";
 		"britannia_alt":	return "Sosaria";
 		"malas":		return "Malas";
-		"tokuno":		return "Tokuno";
 		"ilshenar":		return "Ilshenar";
-		"termur":		return "Ter Mur";
 	endcase
 	return realm;
 endfunction
@@ -242,7 +240,7 @@ endfunction
 
 // The maps in the order of the buttons: the ones in play first.
 function ASW_Realms()
-	return array{ "britannia_alt", "malas", "tokuno", "ilshenar", "termur", "britannia" };
+	return array{ "britannia_alt", "malas", "ilshenar", "britannia" };	// 2026-12-28: Tokuno and Ter Mur are on the Malas map
 endfunction
 
 

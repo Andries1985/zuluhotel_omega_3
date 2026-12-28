@@ -19,6 +19,8 @@ use uo;
 use os;
 use cfgfile;
 
+include "include/lands";	// 2026-12-28: OldSpotToNew
+
 
 include "include/client";
 include "include/utility";
@@ -86,6 +88,7 @@ program dig_treasure( character )
 	var chesty := GetObjProperty( map , "chesty" );
 	var chestz := GetObjProperty( map , "chestz" );
 	var chestr := GetObjProperty( map , "chestr" );
+	OldSpotToNew( chestx, chesty, chestz, chestr );	// 2026-12-28: a map of the old Tokuno or Ter Mur (include/lands)
 
 	if( (!chestx) or (!chesty) )  //z might be 0!
 		SendSysmessage( character , "That is not a treasure map." );
@@ -261,6 +264,9 @@ program dig_treasure( character )
 		chest.saveonexit := 0;
 		chest.decayat	 := Cint(ReadGameClock()) + 1010;
 		chest.locked	 := 0;
+		if( chest )	// 2026-12-26: .records, the first chest of each level
+			Start_Script( ":records:event", array{ "chest", character.serial, CInt( lvl ) } );
+		endif
 	endif
 
 endprogram

@@ -1,0 +1,9 @@
+// ammosound.src -- arrows rattle into a quiver (2026-12-27).
+use uo;
+
+program quiver_oninsert( unused who, quiver, unused movetype, unused inserttype, unused adding_item, unused existing_stack, unused amount_to_add )
+
+	PlaySoundEffect( quiver, 0x3AF );
+	return 1;
+
+endprogram

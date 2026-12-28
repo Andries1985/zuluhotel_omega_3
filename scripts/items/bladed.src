@@ -12,6 +12,7 @@ include "include/harvesttiles";
 include "include/attributes";
 include "include/resourcemanager";
 include ":fishing:fishsteaks";
+include ":achievements:include/achcount";	// 2026-12-27: achievements
 
 const STARTHAIR		:= 0x2006;
 const ENDHAIR		:= 0x2079;
@@ -37,7 +38,11 @@ program use_blade( user )
 	if( use_on.item )
 		is_fish := IsFish( use_on.item.objtype );
 	endif
-	if( use_on.item.objtype == UOBJ_CORPSE )	// 2026-12-24: the item itself has to be a corpse
+	// 2026-12-27: Halloween, a blade on a picked pumpkin carves a light
+	if( use_on.item.objtype == 0x30521 )
+		Start_Script( ":halloween:carve", array{ user, use_on.item } );
+
+	elseif( use_on.item.objtype == UOBJ_CORPSE )	// 2026-12-24: the item itself has to be a corpse
 		Carve_Corpse(user, use_on.item);
 
 	elseif( is_fish )
@@ -240,6 +245,10 @@ function carve_corpse(character, cadaver)
 							amount *= forensic/100.0;
 						endif
 						if( CreateItemInContainer( character.backpack , objtype , CInt(amount) ))
+							if( objtype in array{ 0x1078, 0x1079, 0x7020, 0x7021, 0x7022, 0x7023, 0x7024, 0x7025, 0x7026, 0x7027, 0x7028, 0x7029,
+									0x702A, 0x702B, 0x702C, 0x702D, 0x702E, 0x702F, 0x7030, 0xDC0A, 0xDC13, 0xFF17, 0xFF18 } )	// 2026-12-27: achievements (hides)
+								ACH_Count( character, "gather.hide", CInt(amount) );
+							endif
 							got_one := 1;
 						endif
 					endif

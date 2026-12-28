@@ -1,0 +1,19 @@
+// Synopsis: Share the coins you loot with the party members near you, on or off
+// 2026-12-27: new. Off until a player switches it on; it stays as it was set. Only for coins this player picks up.
+use uo;
+
+include ":goldsplit:include/goldsplit";
+
+program textcmd_split( who, unused text )
+
+	if( GetObjProperty( who, GS_PROP_ON ) )
+		EraseObjProperty( who, GS_PROP_ON );
+		EraseObjProperty( who, GS_PROP_HELD );
+		SendSysMessage( who, "You keep the coins you loot." );
+		return 1;
+	endif
+	SetObjProperty( who, GS_PROP_ON, 1 );
+	SendSysMessage( who, "You now share the coins you loot from monsters and chests with your party members within 12 tiles. Say .split again to stop." );
+	return 1;
+
+endprogram

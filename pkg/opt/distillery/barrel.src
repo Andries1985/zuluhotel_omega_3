@@ -1,0 +1,161 @@
+// barrel.src -- double-click on a brewing barrel: how old the brew is, and bottling it (2026-12-27).
+use uo;
+use os;
+use basic;
+use math;
+use cfgfile;
+
+include "include/resourcemanager";
+include ":mdgumps:gumps";
+include ":mdgumps:gumps_ex";
+include ":distillery:include/dstcommon";
+
+// never 1: a right click on a window with a typing field can answer 1
+const DST_BTN_BOTTLE := 10;
+
+program barrel_use( who, barrel )
+
+	if( !DST_Left( barrel ) )
+		SendSysMessage( who, "An empty brewing barrel. Fill it at a distillery." );
+		return 1;
+	endif
+
+	var kind := GetObjProperty( barrel, "DSTKind" );
+	var age := DST_AgeOf( barrel );
+	if( age < 1 )
+		var waited := POLCore().systime - CInt( GetObjProperty( barrel, "DSTFilled" ) );
+		var hours := CInt( Ceil( ( DST_Setting( "DaySeconds", 86400 ) - waited ) / 3600.0 ) );
+		SendSysMessage( who, "The " + DST_LiquorName( kind ) + " is not ready. Come back in about " + hours + " hours." );
+		return 1;
+	endif
+	if( !DST_InPack( who, barrel ) )
+		SendSysMessage( who, DST_LiquorName( kind ) + ", " + DST_AgeWord( age ) + ", " + DST_Left( barrel ) + " bottles. Put the barrel in your backpack to bottle it." );
+		return 1;
+	endif
+	if( !ReserveItem( barrel ) )
+		return 0;
+	endif
+
+	var gump := GFCreateGump( 100, 100, 340, 190 );
+	GFPage( gump, 0 );
+	GFResizePic( gump, 0, 0, 9270, 340, 190 );
+	GFTextLine( gump, 24, 18, 53, DST_LiquorName( kind ) );
+	GFTextLine( gump, 24, 44, 1152, "Age " + age + " of 7: " + DST_AgeWord( age ) );
+	GFTextLine( gump, 24, 64, 1152, "Bottles left: " + DST_Left( barrel ) );
+	GFTextLine( gump, 24, 92, 2101, "Your own label, if you want one:" );
+	GFResizePic( gump, 24, 112, 3000, 290, 24 );
+	var label_id := GFTextEntry( gump, 30, 114, 280, 20, 0, "", 0, DST_Setting( "LabelLength", 30 ) );
+	GFAddButton( gump, 24, 151, 2117, 2118, GF_CLOSE_BTN, DST_BTN_BOTTLE );
+	GFTextLine( gump, 46, 148, 1152, "Bottle it (one empty bottle each)" );
+
+	var answer := GFSendGump( who, gump );
+	if( CInt( answer[0] ) != DST_BTN_BOTTLE )
+		return 1;
+	endif
+	DST_FillBottles( who, barrel, DST_CleanLabel( GFExtractData( answer, label_id ) ) );
+	return 1;
+
+endprogram
+
+// Letters, numbers, spaces and ' . - only.
+function DST_CleanLabel( typed )
+
+	if( TypeOf( typed ) != "String" )
+		return "";
+	endif
+	var allowed := "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 '.-";
+	var most := DST_Setting( "LabelLength", 30 );
+	var clean := "";
+	var i;
+	for( i := 1; i <= Len( typed ); i := i + 1 )
+		var letter := SubStr( typed, i, 1 );
+		if( Find( allowed, letter, 1 ) and Len( clean ) < most )
+			clean := clean + letter;
+		endif
+	endfor
+	return Trim( clean );
+
+endfunction
+
+function DST_FillBottles( who, barrel, label )
+
+	if( !barrel or who.dead )
+		return 0;
+	endif
+	if( !DST_InPack( who, barrel ) )
+		SendSysMessage( who, "The barrel has to be in your backpack." );
+		return 0;
+	endif
+	var left := DST_Left( barrel );
+	var age := DST_AgeOf( barrel );
+	if( !left or age < 1 )
+		return 0;
+	endif
+	var kind := CStr( GetObjProperty( barrel, "DSTKind" ) );
+
+	var request := struct{
+		objtype              := DST_EMPTY_BOTTLE,
+		key                  := 0,
+		color                := 0,
+		quality              := 0,
+		preferredSourceOrder := array{ BACKPACK, OMEGA_CACHE },
+		dataFileHandle       := 0,
+		houseSerial          := 0,
+		leaseKey             := 0
+	};
+	var count := CInt( GetAvailableResource( who, request ).total );
+	if( count > left )
+		count := left;
+	endif
+	if( count < 1 )
+		SendSysMessage( who, "You need empty bottles." );
+		return 0;
+	endif
+	if( !ConsumeResource( who, request, count ) )
+		return 0;
+	endif
+
+	// a new stack: it has no properties yet, so it can't join a stack of bottles that are already filled
+	var bottles := CreateItemInBackpack( who, DST_BOTTLE, count );
+	if( !bottles )
+		if( !CreateItemInBackpack( who, DST_EMPTY_BOTTLE, count ) )
+			CreateItemAtLocation( who.x, who.y, who.z, DST_EMPTY_BOTTLE, count, who.realm );
+		endif
+		SendSysMessage( who, "Your backpack is full." );
+		return 0;
+	endif
+
+	var elem := DST_Liquor( kind );
+	if( elem )
+		bottles.color := CInt( GetConfigInt( elem, "Color" ) );
+	endif
+	SetObjProperty( bottles, "LiquorKind", Lower( kind ) );
+	SetObjProperty( bottles, "LiquorAge", age );
+	var title := "bottle%s% of " + DST_AgeWord( age ) + " " + DST_LiquorName( kind );
+	if( label != "" )
+		SetObjProperty( bottles, "LiquorMaker", label );
+		title := title + " (" + label + ")";
+	endif
+	SetName( bottles, title );
+
+	left := left - count;
+	if( left > 0 )
+		SetObjProperty( barrel, "DSTLeft", left );
+		SendSysMessage( who, "You fill " + count + " bottles. " + left + " are still in the barrel." );
+	else
+		var plain := GetObjProperty( barrel, "DSTPlainName" );
+		EraseObjProperty( barrel, "DSTKind" );
+		EraseObjProperty( barrel, "DSTFilled" );
+		EraseObjProperty( barrel, "DSTLeft" );
+		EraseObjProperty( barrel, "DSTPlainName" );
+		if( plain )
+			SetName( barrel, plain );
+		else
+			SetName( barrel, "brewing barrel" );
+		endif
+		SendSysMessage( who, "You fill " + count + " bottles. The barrel is empty." );
+	endif
+	PlaySoundEffect( who, 0x0241 );
+	return 1;
+
+endfunction

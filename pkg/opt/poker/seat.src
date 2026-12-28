@@ -1,0 +1,137 @@
+// seat.src -- the window of one player or watcher at a poker table (2026-12-28). Started by table.src with array{ who, pid of the table
+// script, seat (0 = a watcher), number of the table }. A window blocks the script that opened it, so everybody has their own.
+// The table sends "view" (everything this person may see) or "quit", and then closes the window, so the new one comes up.
+use uo;
+use os;
+
+include ":poker:include/pokerwindow";
+include ":poker:include/pokertable";
+
+var st_who := 0;
+var st_game := 0;		// the pid of the table script
+var st_seat := 0;
+var st_table := 0;
+
+program poker_seat( parms )
+
+	Detach();
+	st_who := parms[1];
+	st_game := parms[2];
+	st_seat := parms[3];
+	st_table := parms[4];
+	var pk_view := 0;
+	while( st_who )
+		var pk_ev := Seat_Newest( pk_view ? 0 : 10 );
+		if( pk_ev )
+			if( pk_ev.type == "quit" )
+				return 1;
+			endif
+			pk_view := pk_ev;
+		endif
+		if( !Seat_Game() )
+			return 0;
+		endif
+		if( pk_view )
+			pk_view := Seat_Show( pk_view );
+			if( TypeOf( pk_view ) == "String" )
+				return 1;
+			endif
+		endif
+	endwhile
+	return 0;
+
+endprogram
+
+function Seat_Game()
+
+	var pk_proc := GetProcess( st_game );
+	if( !pk_proc or pk_proc.errortext )
+		return 0;
+	endif
+	return pk_proc;
+
+endfunction
+
+// The last view that is waiting; "quit" goes before everything. 0 = nothing came.
+function Seat_Newest( pk_seconds )
+
+	var pk_last := 0, pk_ev := wait_for_event( pk_seconds );
+	while( pk_ev )
+		if( pk_ev.type == "quit" )
+			return pk_ev;
+		elseif( pk_ev.type == "view" )
+			pk_last := pk_ev;
+		endif
+		pk_ev := wait_for_event( 0 );
+	endwhile
+	return pk_last;
+
+endfunction
+
+function Seat_Send( pk_event )
+
+	var pk_proc := Seat_Game();
+	if( pk_proc )
+		pk_proc.SendEvent( pk_event );
+	endif
+
+endfunction
+
+// Shows it and does what was clicked. Returns the view to show next (0 = wait for a new one), or "end".
+function Seat_Show( pk_view )
+
+	var pk_answer := GFSendGump( st_who, Poker_TableWindow( pk_view ) );
+	if( !st_who )
+		return "end";
+	endif
+	case( CInt( pk_answer[0] ) )
+		PKW_BTN_FOLD:	return Seat_Click( pk_view, "fold", 0 );
+		PKW_BTN_STAY:	return Seat_Click( pk_view, "stay", 0 );
+		PKW_BTN_ALLIN:	return Seat_Click( pk_view, "allin", 0 );
+		PKW_BTN_RAISE:	return Seat_Click( pk_view, "raise", Poker_Typed( pk_answer ) );
+		PKW_BTN_STAND:
+			if( !st_seat )
+				Seat_Send( struct{ type := "unwatch", serial := st_who.serial } );
+				return "end";
+			endif
+			if( pk_view.inside )
+				if( !Poker_AskStand( st_who ) )
+					return pk_view;
+				endif
+			endif
+			Seat_Send( struct{ type := "stand", serial := st_who.serial } );
+			return pk_view.inside ? pk_view : 0;
+		PKW_BTN_SITOUT:
+			Seat_Send( struct{ type := "sitout", serial := st_who.serial } );
+			return 0;
+		PKW_BTN_CHIPS:
+			Start_Script( ":poker:chips", array{ st_who, st_game, st_table } );
+			return pk_view;
+		PKW_BTN_RANKS:
+			Start_Script( ":poker:ranks", array{ st_who } );
+			return pk_view;
+		PKW_BTN_JOIN:
+			Start_Script( ":poker:use", array{ st_who, Poker_MainPiece( Poker_TableByNo( st_table ) ) } );
+			return pk_view;
+		default:
+			// closed by the table, which has sent something new, or by a watcher
+			var pk_new := Seat_Newest( 1 );
+			if( pk_new )
+				return pk_new.type == "quit" ? "end" : pk_new;
+			elseif( st_seat )
+				return pk_view;
+			endif
+			Seat_Send( struct{ type := "unwatch", serial := st_who.serial } );
+			return "end";
+	endcase
+	return 0;
+
+endfunction
+
+// The table always answers a click with a new view.
+function Seat_Click( pk_view, pk_what, pk_amount )
+
+	Seat_Send( struct{ type := "click", serial := st_who.serial, seq := pk_view.seq, what := pk_what, amount := pk_amount } );
+	return 0;
+
+endfunction

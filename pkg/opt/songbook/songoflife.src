@@ -1,6 +1,7 @@
 use uo;
 
 include "include/nohealing";	// 2026-12-17: HealBlocked (the Weeping Bull's wail)
+include ":invasion:include/invheal";	// 2026-12-27: INV_Healed (town invasions)
 include "include/spelldata";
 include "include/client";
 include "include/objtype";
@@ -148,6 +149,7 @@ program cast_songoflife( parms )
 				healed := 0;
 			endif
 			CLogSongHeal( player, cast_near, healed, "songoflife" );	// 2026-12-06: .combatlog
+			INV_Healed( player, cast_near, healed );	// 2026-12-27
 			HealDamage( cast_near , healed );
 		endforeach
 	endif

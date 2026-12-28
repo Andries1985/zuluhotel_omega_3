@@ -1,0 +1,252 @@
+// Synopsis: Your achievements: goals for hunting, gathering, crafting, skills and places, and the titles they give
+// 2026-12-27: new, pkg/opt/achievements.
+use uo;
+use os;
+use basic;
+use cfgfile;
+
+include ":mdgumps:gumps";
+include ":achievements:include/achcount";
+include ":achievements:include/achrecords";
+
+const ACH_WIDTH      := 640;
+const ACH_HEIGHT     := 500;
+const ACH_ROWS       := 8;
+const ACH_ROW_HEIGHT := 50;
+const ACH_RIGHT      := 170;
+
+// buttons; no typing fields, so a right click answers 0
+const ACHB_GROUP  := 10;		// + the number of the group
+const ACHB_TITLES := 20;
+const ACHB_PREV   := 30;
+const ACHB_NEXT   := 31;
+const ACHB_NONE   := 40;
+const ACHB_WEAR   := 100;		// + the number of the title on the page
+
+program textcmd_goals( who )
+
+	ACH_FromRecords( who );
+
+	var groups := array{ "hunting", "gathering", "crafting", "skills", "places" };
+	var view := 1, page := 1;		// view 6 = my titles
+	while( who )
+		var gump := GFCreateGump( 60, 40, ACH_WIDTH, ACH_HEIGHT );
+		GFPage( gump, 0 );
+		GFResizePic( gump, 0, 0, 9270, ACH_WIDTH, ACH_HEIGHT );
+		ACH_DrawLeft( gump, groups, view );
+
+		var titles := array{};
+		var count := 0;
+		if( view <= groups.size() )
+			var goals := ACH_GoalsOf( groups[view] );
+			count := goals.size();
+			ACH_DrawGoals( who, gump, goals, page );
+		else
+			titles := ACH_MyTitles( who );
+			count := titles.size();
+			ACH_DrawTitles( who, gump, titles, page );
+		endif
+
+		var pages := CInt( ( count + ACH_ROWS - 1 ) / ACH_ROWS );
+		if( pages < 1 )
+			pages := 1;
+		endif
+		if( page > 1 )
+			GFAddButton( gump, ACH_RIGHT, ACH_HEIGHT - 32, 2117, 2118, GF_CLOSE_BTN, ACHB_PREV );
+			GFTextLine( gump, ACH_RIGHT + 18, ACH_HEIGHT - 35, 1152, "Back" );
+		endif
+		if( page < pages )
+			GFAddButton( gump, ACH_RIGHT + 90, ACH_HEIGHT - 32, 2117, 2118, GF_CLOSE_BTN, ACHB_NEXT );
+			GFTextLine( gump, ACH_RIGHT + 108, ACH_HEIGHT - 35, 1152, "More" );
+		endif
+		GFTextLine( gump, ACH_WIDTH - 70, ACH_HEIGHT - 35, 2101, page + "/" + pages );
+
+		var answer := GFSendGump( who, gump );
+		var button := CInt( answer[0] );
+		if( !button )
+			return 1;
+		endif
+		if( button >= ACHB_WEAR )
+			var picked := button - ACHB_WEAR;
+			if( picked >= 1 and picked <= titles.size() )
+				who.title_suffix := ", " + titles[picked];
+				SendSysMessage( who, "You now wear the title " + titles[picked] + "." );
+			endif
+		elseif( button == ACHB_NONE )
+			ACH_TakeOff( who );
+		elseif( button == ACHB_PREV )
+			page := page - 1;
+		elseif( button == ACHB_NEXT )
+			page := page + 1;
+		elseif( button == ACHB_TITLES )
+			view := groups.size() + 1;
+			page := 1;
+		elseif( button > ACHB_GROUP and button <= ACHB_GROUP + groups.size() )
+			view := button - ACHB_GROUP;
+			page := 1;
+		endif
+	endwhile
+	return 1;
+
+endprogram
+
+function ACH_DrawLeft( byref gump, byref groups, view )
+
+	var names := array{ "Hunting", "Gathering", "Crafting", "Skills", "Places" };
+	GFTextLine( gump, 24, 18, 53, "Achievements" );
+	var i;
+	for( i := 1; i <= groups.size(); i := i + 1 )
+		var hue := 1152;
+		if( i == view )
+			hue := 53;
+		endif
+		GFAddButton( gump, 24, 55 + i * 26, 2117, 2118, GF_CLOSE_BTN, ACHB_GROUP + i );
+		GFTextLine( gump, 42, 52 + i * 26, hue, names[i] );
+	endfor
+	var title_hue := 1152;
+	if( view > groups.size() )
+		title_hue := 53;
+	endif
+	GFAddButton( gump, 24, 225, 2117, 2118, GF_CLOSE_BTN, ACHB_TITLES );
+	GFTextLine( gump, 42, 222, title_hue, "My titles" );
+
+endfunction
+
+// The words of a group's goals, in their order.
+function ACH_GoalsOf( group )
+
+	var cfg := ReadConfigFile( ":achievements:goals" );
+	var keys := GetConfigStringKeys( cfg );
+	var found := array{};
+	foreach key in keys
+		var elem := FindConfigElem( cfg, key );
+		if( GetConfigString( elem, "Group" ) == group )
+			found.append( array{ CInt( GetConfigInt( elem, "Order" ) ), key } );
+		endif
+	endforeach
+	found.sort( 1 );	// by Order; without the 1 arrays are compared by where they lie in memory
+	var goals := array{};
+	foreach pair in found
+		goals.append( pair[2] );
+	endforeach
+	return goals;
+
+endfunction
+
+function ACH_DrawGoals( who, byref gump, byref goals, page )
+
+	var counts := ACH_Dict( who, ACH_PROP_COUNT );
+	var first := ( page - 1 ) * ACH_ROWS;
+	var i;
+	for( i := 1; i <= ACH_ROWS and first + i <= goals.size(); i := i + 1 )
+		var word := goals[first + i];
+		var elem := ACH_Goal( word );
+		var have := 0;
+		if( counts.exists( Lower( word ) ) )
+			have := CInt( counts[Lower( word )] );
+		endif
+		// the step being worked on; the last one once all are reached
+		var steps := ACH_Steps( elem );
+		var wanted := 0, reached := 0;
+		foreach rung in steps
+			if( have >= rung.amount )
+				reached := reached + 1;
+			elseif( !wanted )
+				wanted := rung;
+			endif
+		endforeach
+		var done := 0;
+		if( !wanted )
+			wanted := steps[steps.size()];
+			done := 1;
+		endif
+
+		var y := 16 + ( i - 1 ) * 55;
+		var mark := 2151;
+		if( done )
+			mark := 2153;
+		endif
+		GFGumpPic( gump, ACH_RIGHT, y + 6, mark );
+		var head := CStr( GetConfigString( elem, "Title" ) );
+		if( steps.size() > 1 )
+			head := head + "  (" + reached + " of " + steps.size() + " steps)";
+		endif
+		GFTextLine( gump, ACH_RIGHT + 30, y, 53, head );
+		var shown := have;
+		if( shown > wanted.amount )
+			shown := wanted.amount;
+		endif
+		var hue := 1152;
+		if( done )
+			hue := 68;
+		endif
+		GFTextLine( gump, ACH_RIGHT + 30, y + 18, hue, ACH_GoalText( elem, wanted.amount ) + ":  " + ACH_Commas( shown ) + " / " + ACH_Commas( wanted.amount ) );
+		if( wanted.title != "" )
+			GFTextLine( gump, ACH_RIGHT + 30, y + 34, 2101, "Title: " + wanted.title );
+		endif
+	endfor
+
+endfunction
+
+// Every title of a goal step this character has reached.
+function ACH_MyTitles( who )
+
+	var done := ACH_Dict( who, ACH_PROP_DONE );
+	var cfg := ReadConfigFile( ":achievements:goals" );
+	var keys := GetConfigStringKeys( cfg );
+	var titles := array{};
+	foreach key in keys
+		var steps := ACH_Steps( FindConfigElem( cfg, key ) );
+		foreach rung in steps
+			if( rung.title != "" and done.exists( Lower( key ) + "|" + rung.amount ) )
+				titles.append( rung.title );
+			endif
+		endforeach
+	endforeach
+	titles.sort();
+	return titles;
+
+endfunction
+
+function ACH_DrawTitles( who, byref gump, byref titles, page )
+
+	var worn := CStr( who.title_suffix );
+	GFTextLine( gump, ACH_RIGHT, 18, 53, "My titles" );
+	GFAddButton( gump, ACH_RIGHT, 49, 2117, 2118, GF_CLOSE_BTN, ACHB_NONE );
+	GFTextLine( gump, ACH_RIGHT + 18, 46, 1152, "No achievement title" );
+	if( !titles.size() )
+		GFTextLine( gump, ACH_RIGHT, 80, 2101, "No titles yet. Reach a goal to get one." );
+		return 1;
+	endif
+	var first := ( page - 1 ) * ACH_ROWS;
+	var i;
+	for( i := 1; i <= ACH_ROWS and first + i <= titles.size(); i := i + 1 )
+		var title := titles[first + i];
+		var y := 80 + ( i - 1 ) * ACH_ROW_HEIGHT;
+		var hue := 1152;
+		if( worn == ", " + title )
+			hue := 68;
+		endif
+		GFAddButton( gump, ACH_RIGHT, y + 3, 2117, 2118, GF_CLOSE_BTN, ACHB_WEAR + first + i );
+		GFTextLine( gump, ACH_RIGHT + 18, y, hue, title );
+	endfor
+	return 1;
+
+endfunction
+
+// Only a title from here is taken off: a skill, champion or paragon title stays.
+function ACH_TakeOff( who )
+
+	var worn := CStr( who.title_suffix );
+	var titles := ACH_MyTitles( who );
+	foreach title in titles
+		if( worn == ", " + title )
+			who.title_suffix := "";
+			SendSysMessage( who, "You take the title off." );
+			return 1;
+		endif
+	endforeach
+	SendSysMessage( who, "You are not wearing an achievement title." );
+	return 0;
+
+endfunction

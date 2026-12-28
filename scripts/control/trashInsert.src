@@ -1,7 +1,7 @@
 use uo;
 use os;
 
-program on_insert(unused who, container, unused movetype, inserttype, adding_item, existing_stack, unused amt_to_add )
+program on_insert(who, container, unused movetype, inserttype, adding_item, existing_stack, unused amt_to_add )
 	var item;
 	if(inserttype == INSERT_INCREASE_STACK)
 		item := existing_stack;
@@ -9,6 +9,9 @@ program on_insert(unused who, container, unused movetype, inserttype, adding_ite
 		item := adding_item;
 	endif
 	SetObjProperty(item, "#DestroyAt", ReadGameClock() + 60);
+	if(who)
+		SetObjProperty(item, "#TrashedBy", who.serial);	// 2026-12-27: counted by trashControl when it is destroyed
+	endif
 
 	// Same material-based insert sound pkg/items/containers/container/onInsert.src
 	// uses for regular containers -- the trash can never had this at all.

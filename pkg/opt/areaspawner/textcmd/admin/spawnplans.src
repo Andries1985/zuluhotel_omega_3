@@ -1,11 +1,11 @@
-// Synopsis: Spawn plans: build, remove or rebuild whole places of area spawners and gates from the areaspawner package's spawnplans.cfg
+// Synopsis: Spawn plans: turn whole plans, or single areas and gates in them, on and off. They come from the areaspawner package's spawnplans.cfg
 
 // 2026-12-18: plans are edited outside the game; "Reload the file" in the window reads the file again without a restart.
 
 use os;
 use uo;
 
-include ":areaspawner:spawnplangump";
+include ":areaspawner:areaspawnerwindow";	// has the drawing, and includes the windows of the plans
 
 program textcmd_spawnplans( who )
 	// 2026-12-24: building a big plan is honest long work; the switch used to come from starteqp.inc, for 44 scripts

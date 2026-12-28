@@ -10,6 +10,7 @@ include "include/housing";
 include "include/furnituredeed";
 include ":statichousing:include/settings";
 include ":house:multihouse_settings";
+include ":house:signtooltip";	// 2026-12-27
 include "include/omegacache_utils";
 include ":keys:key";
 include ":houseExtras:settings";
@@ -118,6 +119,7 @@ program StaticSignListener(sign)
 			endif
 		endif
 		STH_UpdateSignName(sign);
+		HouseTip_Refresh(sign); // 2026-12-27
 		cleareventque();
 	endwhile
 endprogram

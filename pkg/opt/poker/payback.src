@@ -1,0 +1,28 @@
+// payback.src -- after a restart everybody who sat at a table gets their chips as gold in the bank box, online or not (2026-12-28). A hand
+// that was not over doesn't count: the datafile has what they had before it.
+use uo;
+use os;
+
+include ":poker:include/pokermoney";
+include ":poker:include/pokertable";
+
+program poker_payback()
+
+	set_script_option( SCRIPTOPT_CAN_ACCESS_OFFLINE_MOBILES, 1 );
+	var pk_serials := Poker_Holders( 0 ), pk_sum := 0;
+	foreach pk_serial in pk_serials
+		pk_sum := pk_sum + Poker_PayOut( pk_serial ).paid;
+	endforeach
+	if( pk_sum )
+		Print( "poker: " + pk_serials.size() + " players got " + pk_sum + " gold back for their chips." );
+	endif
+	var pk_tables := Poker_Tables();
+	foreach pk_table in pk_tables
+		var pk_pile := Poker_ThingWith( pk_table, "PokerPot" );
+		if( pk_pile )
+			pk_pile.invisible := 1;
+		endif
+	endforeach
+	return 1;
+
+endprogram

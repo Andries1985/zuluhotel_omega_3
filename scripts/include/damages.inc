@@ -274,6 +274,10 @@ function ApplyTheDamage( who, by_who, dmg, attack_type := DMGID_PHYSICAL, pvp_cu
 			// The defender is a npc
 			if( who.IsA(POLCLASS_NPC) )
 				GenerateHitlist( who, by_who.serial, factor );
+				if( GetObjProperty( who, "#Invader" ) )	// 2026-12-27: a town invasion: what the player did counts for the pot (:invasion:)
+					var inv_dealt := ( dmg > GetHP( who ) ) ? GetHP( who ) : dmg;
+					SetGlobalProperty( "#InvD_" + by_who.serial, CInt( GetGlobalProperty( "#InvD_" + by_who.serial ) ) + CInt( inv_dealt ) );
+				endif
 			else
 				// 2026-12-24: the two players' real guilds (nothing sets "guild_id")
 				var guild1 := by_who.guild;

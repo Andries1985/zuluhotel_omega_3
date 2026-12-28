@@ -40,14 +40,14 @@ Legend: A = added, M = modified, D = deleted, R = renamed.
 
 | Status | File |
 |---|---|
-| A | `ainotes/code-review-fixlog-20261219.diff` |
-| A | `ainotes/code-review-fixlog-20261219.md` |
-| A | `ainotes/code-review-fixlog-20261221-full-review.diff` |
-| A | `ainotes/code-review-fixlog-20261221-full-review.md` |
-| A | `ainotes/code-review-fixlog-20261221.diff` |
-| A | `ainotes/code-review-fixlog-20261221.md` |
-| M | `.claude/skills/escript-gotchas/SKILL.md` |
-| M | `.claude/subagent-briefing.md` |
+| A | `code-review-fixlog-20261219.diff` |
+| A | `code-review-fixlog-20261219.md` |
+| A | `code-review-fixlog-20261221-full-review.diff` |
+| A | `code-review-fixlog-20261221-full-review.md` |
+| A | `code-review-fixlog-20261221.diff` |
+| A | `code-review-fixlog-20261221.md` |
+| M | EScript developer notes |
+| M | developer briefing |
 | M | `config/colors.cfg` |
 | M | `config/command_synopses.cfg` |
 | M | `config/corpses.cfg` |
@@ -821,7 +821,7 @@ Notable functional changes:
 - `dressme.src`: `DressGargoyle()` and `GargPiece()` give every dress style a gargish outfit (poor, mage, healer, warrior, weakwarrior, rich and the rest); `pickFrom()` fixed (it used `Random(n)` as a 1-based index, so 1 pick in n came back empty and the last entry never came up); a 0 at the front of the human beard and gargoyle facial horn lists keeps some men clean-shaven on purpose.
 - `tailoring/itemdesc.cfg`: 27 gargish pieces (cloth and leather kilt, chest, arms and legs, robe, fancy robe, sash, glasses, men's and women's graphics; earrings 0x4213, gnarled staff 0x48B8, talwar 0x0908). The men's and women's pairs follow the ServUO convention.
 - `stealme.cfg`: the 36 old merchant packs copied to every race's copy; `townstones/upgrades.cfg`: the 39 upgrade blocks spawn the `human...` names; test bed services spawn the renamed templates.
-- Code review fixes (log: `ainotes/code-review-fixlog-20261219.md`): the decoration spawnpoints of Sosaria (447) and Tokuno (40) name the `human...` templates instead of the deleted ones (packed `S<len>:` strings rewritten with their lengths); `banker.src` sets a random gender and the race body, and gargoyle bankers wear one fixed outfit (dressme style "banker": fancy robe 0x2F1, sash 0x2); begging and both thieves' guard calls accept any human, elf or gargoyle body (`RB_FamilyOfBody`), and begging reads "Lady" and "Poor woman" from `.gender`; `person.src` dresses a gargoyle only on its first spawn.
+- Code review fixes (log: `code-review-fixlog-20261219.md`): the decoration spawnpoints of Sosaria (447) and Tokuno (40) name the `human...` templates instead of the deleted ones (packed `S<len>:` strings rewritten with their lengths); `banker.src` sets a random gender and the race body, and gargoyle bankers wear one fixed outfit (dressme style "banker": fancy robe 0x2F1, sash 0x2); begging and both thieves' guard calls accept any human, elf or gargoyle body (`RB_FamilyOfBody`), and begging reads "Lady" and "Poor woman" from `.gender`; `person.src` dresses a gargoyle only on its first spawn.
 - `.gargwardrobe` (developer): lines up gargoyles in every gargish piece and every dress style to check them in the client; a second run removes them. They stand still (`wardrobestand.src`) and are never saved.
 
 Expected impact:
@@ -1110,7 +1110,7 @@ Notable functional changes:
 - The area spawner's custom NPC editor shows rolled values instead of 1.
 
 Expected impact:
-- Nine renamed monsters and five older ones spawn again; no more console errors when a monster dies in the middle of a cast, curse or poison. Details: `ainotes/code-review-fixlog-20261221.md`.
+- Nine renamed monsters and five older ones spawn again; no more console errors when a monster dies in the middle of a cast, curse or poison. Details: `code-review-fixlog-20261221.md`.
 
 ---
 
@@ -1503,7 +1503,7 @@ Notable functional changes:
 - Shared includes do less work when a script starts and read each config once. The backpack walk per craft (E09) is only partly done: the shortcuts left weren't clearly safe.
 
 Expected impact:
-- More loot and stronger new effect weapons. The balance of both is to be looked at later. Every item of sections 23 to 31, with what it was and what it is: `ainotes/code-review-fixlog-20261221-full-review.md`.
+- More loot and stronger new effect weapons. The balance of both is to be looked at later. Every item of sections 23 to 31, with what it was and what it is: `code-review-fixlog-20261221-full-review.md`.
 
 ---
 
@@ -1868,7 +1868,7 @@ What changed
 - `pkg/std/traps/include/traps.inc`: `RemoveTrap( object, "all" )` empties the list; it removed nothing. `RunTraps()` stores the traps that are left once, through the new `StoreTrapList()`; the second of two traps went off again.
 - `pkg/items/containers/container/use.src`, `pkg/items/containers/backPack/use.src`: no `RemoveTrap()` after `RunTraps()`.
 - `pkg/std/bulkorders/bulkorder_matching.inc`: glassware that can't be exceptional (empty bottles) counts as glass in `BOD_TryFill()`. Every bottle was refused.
-- Log: `ainotes/code-review-fixlog-20261221.md`, section 16.
+- Log: `code-review-fixlog-20261221.md`, section 16.
 
 ### 50. The Storm Beast's three wolves
 
@@ -1951,7 +1951,7 @@ What changed
 - `scripts/ai/combat/dragonabilities.inc`: new `DragonPartner()` and `DragonNewMount()`. The Endless Coil and the Dragoon General remember their partner by serial and bring it back when it is more than 14 tiles away. They looked within 20 tiles only, and made a second one when the first was lured off.
 - `scripts/ai/combat/broodabilities.inc`: new `BroodKept()` does the same for a group of helpers, and `BroodFetch()` brings one back. Used for Yarra's wolf, the Serpents of Order and Chaos, the Orc High King's clan champions, and the voice copies of the Kobold Underlord and the Prismatic Horde Daemon. Leading them away ended the boss's protection, and a voice copy more than 20 tiles away stayed in the world after its time.
 - `scripts/include/orcdamage.inc`, `scripts/ai/combat/orcabilities.inc`: `OrcHpFloor()` also reads the new CProp `#HpFloorBy`, the serial of Yarra's wolf, and she can't die while that wolf lives. The timer alone (`#HpFloor`, 4 seconds) ran out when she chased somebody or when everybody left her for a while; the next blow killed her. `dragonabilities.inc` sets the same for the Dragoon General and his dragon.
-- Log: `ainotes/code-review-fixlog-20261221.md`, sections 18 to 21.
+- Log: `code-review-fixlog-20261221.md`, sections 18 to 21.
 
 Expected impact
 - A new script that stuns a monster for a while should use `OrcStunMark()` and erase `#Dazed` at the end.
@@ -1968,7 +1968,7 @@ What changed
 - `pkg/opt/zulugames/chessboard.src`: Quit works for both players, New Game sets up the board again, Offer Draw asks the other player, and both are told how a game ends. Clicking a piece's own square is a skipped turn; it used to take the piece off the board.
 - `pkg/std/spells/recall.src`, `gate.src`: a blank rune (0x1F17) reaches the "blank rune" message.
 - `redeed.src`, `serverTime.src`: `// Synopsis:` lines, so `.commands` lists both. `config/command_synopses.cfg` regenerated.
-- Log: `ainotes/code-review-fixlog-20261221-full-review.md`, "Cities and seven faults".
+- Log: `code-review-fixlog-20261221-full-review.md`, "Cities and seven faults".
 
 Expected impact
 - Fruit trees are refused and explosion potions are one step weaker in every region of type City. That includes farm areas such as Shandalaar Farmlands.
@@ -1986,7 +1986,7 @@ What changed
 - `scripts/include/findcity.inc`: `WhatCityAmIIn()` asks the engine for the region and looks at the map. `scripts/ai/banker.src`: a Banker's Order from any part of Shandalaar says Shandalaar.
 - `scripts/textcmd/player/hairshop.src`: `HAIRSHOP_OPEN := 0`. `.hairshop` says it is disabled for now. Its spot was on the old map and it has no new one yet. `config/command_synopses.cfg` regenerated.
 - `scripts/textcmd/seer/info.src`: Goto/Send opens the `.go` window. Its own list, `config/golocs.cfg`, only had places on the old map and is deleted.
-- Log: `ainotes/code-review-fixlog-20261221-full-review.md`, "Leftovers of the old map".
+- Log: `code-review-fixlog-20261221-full-review.md`, "Leftovers of the old map".
 
 Expected impact
 - An area refuses Recall or Gate only when its ticks in `.areas` say so. Tick every place that should refuse them.

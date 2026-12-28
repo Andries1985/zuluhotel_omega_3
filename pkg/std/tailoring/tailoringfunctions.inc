@@ -44,6 +44,7 @@ include ":karmafame:karmafame";
 include ":crafting:craftingfunctions";
 include "include/resourcemanager";
 include ":crafting:craftmenu";
+include ":achievements:include/achcount";	// 2026-12-27: achievements
 
 const SCISSORS_SOUND    := 0x0249;
 const DIVIDER           := 3;
@@ -420,6 +421,7 @@ function TryToMakeItem( character, resourceRequest, item, station := 0 )
 				SendSysmessage( character, "Your backpack is full." );
 				break;
 			endif
+			ACH_Count( character, "craft.tailoring" );	// 2026-12-27: achievements
 
 			theitem.hp := theitem.maxhp;
 			theitem.color := resourceRequest.color;
@@ -510,6 +512,7 @@ function CraftClothBulk( character, item, element, resourceRequest, qty )
 			theitem.hp := theitem.maxhp;
 			IncRevision(theitem);
 			SendSysmessage( character, "You place " + qty + " " + element.Name + " in your pack." );
+			ACH_Count( character, "craft.tailoring" );	// 2026-12-27: achievements
 		else
 			// Used to charge the whole batch here and say nothing.
 			SendSysmessage( character, "Your backpack is full." );

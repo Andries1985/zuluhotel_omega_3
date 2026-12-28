@@ -93,6 +93,7 @@ exported function LoginHook( connection, byref packet )
 			if( !ACCT_CheckAccountLoginPolicy( username ))
 				return RefuseLogin( connection, 6 );
 			endif
+			ACCT_SetLastLogin( username );	// 2026-12-27: before the first character exists, so acctWatcher sees the account is used
 			ACCT_DebugPrint( "LoginHook: credentials accepted for user=" + username );
 			return 0;
 			break;
@@ -211,6 +212,18 @@ exported function GameLoginHook( connection, byref packet )
 		// plain refusal packet would not be readable. The login screen gives the reason.
 		DisconnectClient( connection );
 		return 1;
+	endif
+
+	// 2026-12-27: the login block counts here too, not only on the login screen.
+	if( GetGlobalProperty( "blockLogin" ))
+		if( !ACCT_AccountHasStaffAccess( username ))
+			DisconnectClient( connection );
+			return 1;
+		endif
+	endif
+
+	if( theft_level == ACCT_LOGIN_OKAY )
+		ACCT_SetLastLogin( username );
 	endif
 
 	return 0;

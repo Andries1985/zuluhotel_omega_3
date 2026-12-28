@@ -1,0 +1,278 @@
+// death.src -- 2026-12-27: what insurance does when a player dies. scripts/misc/chrdeath.src runs it to completion, so
+// nothing else runs in between. An insured piece goes from the corpse back into the backpack and is paid for from the
+// bank box. Params: { ghost, corpse, serial of the killer or 0 }.
+use uo;
+use os;
+use basic;
+use cfgfile;
+use storage;
+
+include "include/areas";
+include ":currency:include/cheque";
+include ":insurance:include/insurance";
+
+const INSD_BANK_AREA   := "World Bank";
+const INSD_BANK_PREFIX := "[Root Container] Bankbox of ";		// :containers:storageAreas
+const INSD_GOLD        := 0x0EED;
+const INSD_SILVER      := 0x0EF0;
+const INSD_COPPER      := 0x0EEA;
+const INSD_STACK       := 60000;
+
+program insurance_death( insd_params )
+
+	if( !INS_IsOn() )
+		return 0;
+	endif
+	var insd_who := insd_params[1];
+	var insd_corpse := insd_params[2];
+	var insd_killer_serial := CInt( insd_params[3] );
+	if( !insd_who or !insd_corpse )
+		return 0;
+	endif
+	if( insd_who.isa( POLCLASS_NPC ) )
+		return 0;
+	endif
+	var insd_list := INS_List( insd_who );
+	if( !insd_list.size() )
+		return 0;
+	endif
+	// nothing is lost where nobody else may loot
+	if( IsInSafeArea( insd_corpse ) or IsInAntiLootingArea( insd_who ) )
+		return 0;
+	endif
+
+	var insd_slayer := INSD_Killer( insd_who, insd_killer_serial );
+	if( !insd_slayer and !INS_Number( "ChargeOnNpcKill", 1 ) )
+		return 0;
+	endif
+
+	// the insured pieces on the corpse, the dearest first
+	var insd_prices := dictionary;
+	foreach insd_item in ( EnumerateItemsInContainer( insd_corpse, ENUMERATE_IGNORE_LOCKED ) )
+		if( !( insd_item.serial in insd_list ) or !INS_IsMine( insd_who, insd_item ) )
+			continue;
+		endif
+		// an unmovable worn piece is only a copy here, the real one stayed on the character
+		if( !insd_item.movable )
+			continue;
+		endif
+		if( INS_WhyNot( insd_item ) != "" )
+			continue;
+		endif
+		var insd_price := INS_Price( insd_item );
+		if( !insd_prices.exists( insd_price ) )
+			insd_prices[insd_price] := array{};
+		endif
+		insd_prices[insd_price].append( insd_item );
+	endforeach
+
+	var insd_order := insd_prices.keys();
+	var insd_box := INSD_BankBox( insd_who );
+	var insd_paid := 0;
+	var insd_n;
+	for( insd_n := insd_order.size(); insd_n >= 1; insd_n := insd_n - 1 )
+		var insd_cost := insd_order[insd_n];
+		var insd_group := insd_prices[insd_cost];
+		foreach insd_piece in insd_group
+			var insd_label := CStr( insd_piece.desc );
+			if( !INSD_CanPay( insd_box, insd_cost ) )
+				SendSysMessage( insd_who, "Your bank has not the " + insd_cost + " gold to insure " + insd_label + ". It stays on your corpse.", color := 33 );
+				continue;
+			endif
+			// move first, pay after: a piece that will not move is not paid for
+			if( !MoveItemToContainer( insd_piece, insd_who.backpack ) )
+				SendSysMessage( insd_who, insd_label + " could not be saved. It stays on your corpse.", color := 33 );
+				continue;
+			endif
+			var insd_taken := INSD_Pay( insd_box, insd_cost );
+			insd_paid := insd_paid + insd_taken;
+			SendSysMessage( insd_who, "Insurance: " + insd_label + " is in your backpack. " + insd_taken + " gold taken from your bank.", color := 66 );
+		endforeach
+	endfor
+
+	if( insd_paid and insd_slayer )
+		INSD_PayKiller( insd_slayer, CInt( insd_paid * INS_Number( "KillerShare", 50 ) / 100 ) );
+	endif
+	if( insd_paid )
+		SysLog( "Insurance: " + insd_who.name + " (" + insd_who.serial + ") paid " + insd_paid + " gold, killer serial " + insd_killer_serial );
+	endif
+	return 1;
+
+endprogram
+
+// The player who gets a share, or 0: not a monster, not yourself, not a character of your own account.
+function INSD_Killer( insd_who, insd_serial )
+
+	if( !insd_serial or insd_serial == insd_who.serial )
+		return 0;
+	endif
+	var insd_slayer := SystemFindObjectBySerial( insd_serial, SYSFIND_SEARCH_OFFLINE_MOBILES );
+	if( !insd_slayer )
+		return 0;
+	endif
+	if( insd_slayer.isa( POLCLASS_NPC ) or !insd_slayer.acctname )
+		return 0;
+	endif
+	if( Lower( CStr( insd_slayer.acctname ) ) == Lower( CStr( insd_who.acctname ) ) )
+		return 0;
+	endif
+	return insd_slayer;
+
+endfunction
+
+function INSD_BankBox( insd_who )
+
+	var insd_area := FindStorageArea( INSD_BANK_AREA );
+	if( !insd_area )
+		return 0;
+	endif
+	var insd_box := FindRootItemInStorageArea( insd_area, INSD_BANK_PREFIX + Hex( insd_who.serial ) );
+	if( !insd_box )
+		return 0;
+	endif
+	return insd_box;
+
+endfunction
+
+// Everything in the bank box that is money, each piece reserved so it can be taken for certain. Gold coins and gold
+// cheques, silver coins and copper coins (10 copper = 1 silver, 10 silver = 1 gold).
+function INSD_Money( insd_box )
+
+	var insd_coins := struct{ "gold" := array{}, "cheque" := array{}, "silver" := array{}, "copper" := array{}, "total" := 0 };
+	if( !insd_box )
+		return insd_coins;
+	endif
+	foreach insd_thing in ( EnumerateItemsInContainer( insd_box, ENUMERATE_IGNORE_LOCKED ) )
+		var insd_worth := 0;		// in copper
+		case( insd_thing.objtype )
+			INSD_GOLD:		insd_worth := insd_thing.amount * 100;
+			INSD_SILVER:	insd_worth := insd_thing.amount * 10;
+			INSD_COPPER:	insd_worth := insd_thing.amount;
+			default:		insd_worth := GoldCheque_Amount( insd_thing ) * 100;
+		endcase
+		if( !insd_worth )
+			continue;
+		endif
+		if( !ReserveItem( insd_thing ) )
+			continue;
+		endif
+		case( insd_thing.objtype )
+			INSD_GOLD:		insd_coins.gold.append( insd_thing );
+			INSD_SILVER:	insd_coins.silver.append( insd_thing );
+			INSD_COPPER:	insd_coins.copper.append( insd_thing );
+			default:		insd_coins.cheque.append( insd_thing );
+		endcase
+		// capped, so a very rich bank box cannot run the number over
+		if( insd_coins.total < 100000000 )
+			if( insd_worth > 100000000 )
+				insd_worth := 100000000;
+			endif
+			insd_coins.total := insd_coins.total + insd_worth;
+		endif
+	endforeach
+	return insd_coins;
+
+endfunction
+
+function INSD_Release( insd_coins )
+
+	var insd_piles := array{ insd_coins.gold, insd_coins.cheque, insd_coins.silver, insd_coins.copper };
+	foreach insd_pile in insd_piles
+		foreach insd_thing in insd_pile
+			if( insd_thing )
+				ReleaseItem( insd_thing );
+			endif
+		endforeach
+	endforeach
+
+endfunction
+
+// Copper left to pay after taking whole coins of one worth from a pile.
+function INSD_TakeCoins( insd_pile, insd_each, insd_left )
+
+	foreach insd_thing in insd_pile
+		var insd_count := CInt( insd_left / insd_each );
+		if( insd_count < 1 )
+			break;
+		endif
+		if( insd_count > insd_thing.amount )
+			insd_count := insd_thing.amount;
+		endif
+		if( SubtractAmount( insd_thing, insd_count ) )
+			insd_left := insd_left - insd_count * insd_each;
+		endif
+	endforeach
+	return insd_left;
+
+endfunction
+
+function INSD_TakeCheques( insd_pile, insd_left )
+
+	foreach insd_cheque in insd_pile
+		var insd_want := CInt( insd_left / 100 );
+		if( insd_want < 1 )
+			break;
+		endif
+		var insd_worth := GoldCheque_Amount( insd_cheque );
+		if( insd_worth <= insd_want )
+			if( DestroyItem( insd_cheque ) )
+				insd_left := insd_left - insd_worth * 100;
+			endif
+		else
+			GoldCheque_Write( insd_cheque, insd_worth - insd_want );
+			insd_left := insd_left - insd_want * 100;
+		endif
+	endforeach
+	return insd_left;
+
+endfunction
+
+// 1 when the bank box can pay this much gold in whole coins. Takes nothing.
+function INSD_CanPay( insd_box, insd_cost )
+
+	var insd_coins := INSD_Money( insd_box );
+	var insd_left := insd_cost * 100;
+	var insd_can := 0;
+	if( insd_coins.total >= insd_left )
+		insd_can := 1;
+	endif
+	INSD_Release( insd_coins );
+	return insd_can;
+
+endfunction
+
+// Takes the price and returns the gold really taken. Gold first, then cheques, silver, copper. A silver or copper pile
+// only ever pays its own whole coins, so nothing has to be given back.
+function INSD_Pay( insd_box, insd_cost )
+
+	var insd_coins := INSD_Money( insd_box );
+	var insd_left := insd_cost * 100;
+	insd_left := INSD_TakeCoins( insd_coins.gold, 100, insd_left );
+	insd_left := INSD_TakeCheques( insd_coins.cheque, insd_left );
+	insd_left := INSD_TakeCoins( insd_coins.silver, 10, insd_left );
+	insd_left := INSD_TakeCoins( insd_coins.copper, 1, insd_left );
+	INSD_Release( insd_coins );
+	return insd_cost - CInt( insd_left / 100 );
+
+endfunction
+
+function INSD_PayKiller( insd_slayer, insd_share )
+
+	if( insd_share < 1 )
+		return 0;
+	endif
+	var insd_box := INSD_BankBox( insd_slayer );
+	var insd_amount := insd_share;
+	if( insd_amount > INSD_STACK )
+		insd_amount := INSD_STACK;
+	endif
+	if( insd_box )
+		if( CreateItemInContainer( insd_box, INSD_GOLD, insd_amount ) )
+			SendSysMessage( insd_slayer, "Insurance money: " + insd_amount + " gold is in your bank box.", color := 66 );
+			return 1;
+		endif
+	endif
+	SendSysMessage( insd_slayer, "Your bank box could not take the " + insd_share + " gold insurance money. It is lost.", color := 33 );
+	return 0;
+
+endfunction

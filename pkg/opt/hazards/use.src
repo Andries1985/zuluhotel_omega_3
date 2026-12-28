@@ -1,0 +1,16 @@
+// use.src -- staff double-click a hazard spot: its window (2026-12-27).
+use uo;
+
+include ":hazards:include/hzwindow";
+
+program hz_use( who, hz_item )
+
+	if( who.cmdlevel < 2 )
+		return 0;
+	endif
+	// a spot made with .create joins the list here
+	HZ_Register( hz_item );
+	HZ_Window( who, hz_item );
+	return 1;
+
+endprogram

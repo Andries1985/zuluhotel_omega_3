@@ -1,0 +1,40 @@
+// Synopsis: Place a hazard spot where you click, and set it: .hazard [rocks|steam|gas|fire|lightning]
+// 2026-12-27: new. Double-click a spot to change or remove it later.
+use uo;
+use os;
+use basic;
+
+include ":hazards:include/hzwindow";
+
+program textcmd_hazard( who, text )
+
+	var hz_kind_v := Lower( CStr( Trim( CStr( text ) ) ) );
+	if( hz_kind_v == "" )
+		hz_kind_v := "rocks";
+	endif
+	var hz_known := 0;
+	var hz_kinds_v := HZ_Kinds();
+	foreach hz_name in hz_kinds_v
+		if( hz_name == hz_kind_v )
+			hz_known := 1;
+		endif
+	endforeach
+	if( !hz_known )
+		SendSysMessage( who, "Kinds: rocks, steam, gas, fire, lightning." );
+		return 0;
+	endif
+
+	SendSysMessage( who, "Where should the hazard be?" );
+	var hz_spot := TargetCoordinates( who );
+	if( !hz_spot )
+		return 0;
+	endif
+	var hz_item := HZ_Place( hz_spot.x, hz_spot.y, hz_spot.z, who.realm, hz_kind_v, HZ_Setting( "Percent", 12 ), HZ_Setting( "Range", 1 ), HZ_Setting( "Seconds", 20 ), "" );
+	if( !hz_item )
+		SendSysMessage( who, "Nothing could be placed there." );
+		return 0;
+	endif
+	HZ_Window( who, hz_item );
+	return 1;
+
+endprogram

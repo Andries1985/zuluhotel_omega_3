@@ -27,6 +27,7 @@ include "include/difficulty";
 include "include/skillpoints";
 include ":crafting:craftmenu";
 include ":crafting:craftingfunctions";
+include ":achievements:include/achcount";	// 2026-12-27: achievements
 
 const DIVIDER			:= 4;
 const APPEAR_AT		:= -10;
@@ -255,6 +256,7 @@ function CraftLogRecipe( character, what, element, logRequest, reagentRequest )
 				SendSysMessage( character, "Your backpack is full." );
 				break;
 			endif
+			ACH_Count( character, "craft.bowcraft" );	// 2026-12-27: achievements
 			if( element.Bulk )
 				SendSysmessage( character, "You create the item and place it in your pack." );
 			elseif( theitem )
@@ -421,6 +423,7 @@ function CraftAmmoRecipe( character, what, element, shaftsRequest, feathersReque
 			var made := CreateItemInBackpack( character, what, 1 );
 			if( made )
 				SendSysMessage( character, "You create " + element.Name + " and put it in your pack." );
+				ACH_Count( character, "craft.bowcraft" );	// 2026-12-27: achievements
 			else
 				SendSysMessage( character, "Your backpack is full." );
 				break;
@@ -526,6 +529,7 @@ function CraftLogBulk( character, what, element, logRequest, reagentRequest, qty
 			SetObjProperty( theitem, "BaseName", itemname );
 			SetName( theitem, itemname );
 			SendSysMessage( character, "You place " + qty + " " + itemname + " in your pack." );
+			ACH_Count( character, "craft.bowcraft" );	// 2026-12-27: achievements
 		else
 			SendSysMessage( character, "Your backpack is full." );
 		endif
@@ -613,6 +617,7 @@ function CraftAmmoBulk( character, what, element, shaftsRequest, feathersRequest
 		var made := CreateItemInBackpack( character, what, qty );
 		if( made )
 			SendSysMessage( character, "You create " + qty + " " + element.Name + " and put them in your pack." );
+			ACH_Count( character, "craft.bowcraft" );	// 2026-12-27: achievements
 		else
 			SendSysMessage( character, "Your backpack is full." );
 		endif

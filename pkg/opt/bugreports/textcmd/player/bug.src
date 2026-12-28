@@ -1,0 +1,12 @@
+// Synopsis: Report a bug: write what went wrong and, if you like, point at the thing
+// 2026-12-27: new, pkg/opt/bugreports.
+use uo;
+use os;
+
+include ":bugreports:include/bugwindow";
+
+program textcmd_bug( who )
+
+	BRW_ReportWindow( who );
+
+endprogram

@@ -1,0 +1,64 @@
+// thiefbuyer.src -- the buyer of stolen goods (2026-12-27). Made by thiefkeeper.src when a thief with goods for this town comes near, gone again
+// when nobody with goods is left. He asks; nothing is taken before the thief says yes (thiefdeal.src).
+use uo;
+use os;
+use npc;
+use util;
+
+include "include/eventid";
+include ":townlife:looks";
+include ":quests:thiefjobs";
+
+const TJB_LOOK := 25;		// stays while a thief with goods for him is this near
+const TJB_ASK := 3;
+
+var me := Self();
+
+program quests_thiefbuyer()
+
+	SleepMS( 100 );	// the keeper writes the town on him right after making him
+	var tjb_town := CStr( GetObjProperty( me, "TJTown" ) );
+	if( !TJ_Cfg( tjb_town ) )
+		TJB_Go();
+		return 0;
+	endif
+	TL_Become( me, "Human", RandomInt( 2 ), "buyer", array{} );
+	TL_Wear( me, 0x2683, 1109 );	// the hooded robe of the Shady Vendor
+	TL_Wear( me, 0x170B, 1109 );
+	SetWarMode( 0 );
+
+	var tjb_leave_at := ReadGameClock() + 60, tjb_asked := dictionary;
+	while( ReadGameClock() < tjb_leave_at )
+		var tjb_people := ListMobilesNearLocationEx( me.x, me.y, me.z, TJB_LOOK, LISTEX_FLAG_NORMAL + LISTEX_FLAG_HIDDEN + LISTEX_FLAG_PLAYERS_ONLY, me.realm );
+		foreach tjb_who in tjb_people
+			if( GetObjProperty( tjb_who, "QJobCarry" ) != tjb_town )
+				continue;
+			endif
+			tjb_leave_at := ReadGameClock() + 60;
+			if( tjb_who.dead or tjb_who.hidden or Distance( me, tjb_who ) > TJB_ASK )
+				continue;
+			endif
+			if( CInt( tjb_asked[tjb_who.serial] ) > ReadGameClock() )
+				continue;
+			endif
+			tjb_asked[tjb_who.serial] := ReadGameClock() + 30;
+			TurnToward( tjb_who );
+			Say( "Psst. Is that for me?" );
+			Start_Script( ":quests:thiefdeal", array{ me, tjb_who } );
+		endforeach
+		Sleep( 2 );
+	endwhile
+	Say( "*looks around and slips away*" );
+	Sleep( 1 );
+	TJB_Go();
+	return 1;
+
+endprogram
+
+function TJB_Go()
+
+	PlayStationaryEffect( me.x, me.y, me.z, 0x3728, 10, 10, 0, me.realm );
+	SetObjProperty( me, "guardkill", 1 );	// no body, no loot
+	me.kill();
+
+endfunction

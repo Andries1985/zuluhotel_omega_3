@@ -8,6 +8,7 @@ use cfgfile;
 include ":mdgumps:gumps_ex";
 include ":quests:queststate";
 include ":quests:questpkg_gumpstyle";
+include ":quests:jobboardgump";	// 2026-12-27: the jobs of the town boards and the Shady Vendor
 
 const QJ_BTN_CLOSE := 0;
 const QJ_BTN_STOPTRACK := 1;
@@ -18,6 +19,7 @@ const QJ_ACTIVE_PER_PAGE := 3;
 const QJ_DONE_PER_PAGE := 17;
 const QJ_TRACK_OFFSET := 1000;
 const QJ_ABANDON_OFFSET := 2000;
+const QJ_JOB_OFFSET := 500;	// 2026-12-27: giving up a town job; quest ids never use 501 to 999
 
 function ShowQuestJournal(who)
 
@@ -30,6 +32,13 @@ function ShowQuestJournal(who)
 
 		var active_pages := CInt((active_ids.size() + QJ_ACTIVE_PER_PAGE - 1) / QJ_ACTIVE_PER_PAGE);
 		var pages := active_pages + CInt((completed_ids.size() + QJ_DONE_PER_PAGE - 1) / QJ_DONE_PER_PAGE);
+		// 2026-12-27: the town jobs come last, on a page of their own
+		var job_person := QJB_Load(who);
+		var job_page := 0;
+		if(job_person.jobs.size())
+			pages := pages + 1;
+			job_page := pages;
+		endif
 		if(pages < 1)
 			pages := 1;
 		endif
@@ -48,7 +57,7 @@ function ShowQuestJournal(who)
 
 		var y := 90;
 
-		if(!active_ids.size() && !completed_ids.size())
+		if(!active_ids.size() && !completed_ids.size() && !job_person.jobs.size())
 			GFTextLine(gump, 95, y, 999, "You have no active quests.");
 			y := y + 25;
 		endif
@@ -129,6 +138,19 @@ function ShowQuestJournal(who)
 			y := y + 20;
 		endforeach
 
+		if(page == job_page)
+			var job_nr;
+			for(job_nr := 1; job_nr <= job_person.jobs.size(); job_nr := job_nr + 1)
+				var town_job := job_person.jobs[job_nr];
+				GFTextLine(gump, 95, y, 1152, town_job.title);
+				GFTextLine(gump, 115, y + 20, 999, QJB_StateText(town_job));
+				GFAddButton(gump, 115, y + 42, 4005, 4007, GF_CLOSE_BTN, QJ_JOB_OFFSET + job_nr);
+				GFTextLine(gump, 150, y + 44, 33, "Give up");
+				y := y + 80;
+			endfor
+			GFTextLine(gump, 95, 425, 999, "Hand jobs in at the job board of any town.");
+		endif
+
 		if(page > 1)
 			GFAddButton(gump, 95, 457, 4014, 4016, GF_CLOSE_BTN, QJ_BTN_PREV);
 			GFTextLine(gump, 130, 459, 999, "Previous");
@@ -155,6 +177,15 @@ function ShowQuestJournal(who)
 			continue;
 		elseif(data[0] == QJ_BTN_NEXT)
 			page := page + 1;
+			continue;
+		endif
+
+		if(data[0] > QJ_JOB_OFFSET && data[0] < QJ_TRACK_OFFSET)	// 2026-12-27
+			var given_up := job_person.jobs[data[0] - QJ_JOB_OFFSET];
+			if(given_up)
+				QJB_GiveUp(who, given_up.id);
+				QJB_Tell(who, "You gave up: " + given_up.title + ".");
+			endif
 			continue;
 		endif
 

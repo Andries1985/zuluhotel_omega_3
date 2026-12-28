@@ -1,0 +1,12 @@
+// Synopsis: Look after the record book: hide, fix or remove an entry; close the beta book (everything becomes a beta legend) and open the new one at launch
+// 2026-12-26: new, pkg/opt/records. Every change is written to records.log in that folder.
+use uo;
+use os;
+
+include ":records:include/recwindow";
+
+program textcmd_recordsadmin( who )
+
+	RecWin_Open( who, 1 );
+
+endprogram

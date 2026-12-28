@@ -1745,31 +1745,32 @@ var teleporters := {
     ////////////////////////////////
     ////////////////////////////////
     // Malas and Tokuno
+    // 2026-12-28: Tokuno stands on the big Malas map now (x + 2600). Old numbers in the notes are from its own map.
     // Sorted But Incomplete
     ///////////////////////////////
     ///////////////////////////////
 
     //Yomotsu Mines
-    { 3, 128, -1, 259, 785, 64, "malas", "tokuno" }, //Yomotsu Mines To Tokuno
-    { 4, 128, -1, 259, 785, 64, "malas", "tokuno" }, //Yomotsu Mines To Tokuno
-    { 5, 128, -1, 259, 785, 64, "malas", "tokuno" }, //Yomotsu Mines To Tokuno
-    { 6, 128, -1, 259, 785, 64, "malas", "tokuno" }, //Yomotsu Mines To Tokuno
-    { 7, 128, -1, 259, 785, 64, "malas", "tokuno" }, //Yomotsu Mines To Tokuno
-    { 8, 128, -1, 259, 785, 64, "malas", "tokuno" }, //Yomotsu Mines To Tokuno
-    { 257, 783, 63, 5, 127, -1, "tokuno", "malas" }, //Tokuno To Yomotsu Mines // 2026-12-19 was 5, 128 (18 Dec fix landed on the Yomotsu -> Tokuno row 3-8 128); 5, 129 was wall
-    { 258, 783, 63, 5, 127, -1, "tokuno", "malas" }, //Tokuno To Yomotsu Mines // 2026-12-19 was 5, 128 (18 Dec fix landed on the Yomotsu -> Tokuno row 3-8 128); 5, 129 was wall
-    { 259, 783, 63, 5, 127, -1, "tokuno", "malas" }, //Tokuno To Yomotsu Mines // 2026-12-19 was 5, 128 (18 Dec fix landed on the Yomotsu -> Tokuno row 3-8 128); 5, 129 was wall
-    { 260, 783, 63, 5, 127, -1, "tokuno", "malas" }, //Tokuno To Yomotsu Mines // 2026-12-19 was 5, 128 (18 Dec fix landed on the Yomotsu -> Tokuno row 3-8 128); 5, 129 was wall
+    { 3, 128, -1, 2859, 785, 64, "malas", "malas" }, //Yomotsu Mines To Tokuno
+    { 4, 128, -1, 2859, 785, 64, "malas", "malas" }, //Yomotsu Mines To Tokuno
+    { 5, 128, -1, 2859, 785, 64, "malas", "malas" }, //Yomotsu Mines To Tokuno
+    { 6, 128, -1, 2859, 785, 64, "malas", "malas" }, //Yomotsu Mines To Tokuno
+    { 7, 128, -1, 2859, 785, 64, "malas", "malas" }, //Yomotsu Mines To Tokuno
+    { 8, 128, -1, 2859, 785, 64, "malas", "malas" }, //Yomotsu Mines To Tokuno
+    { 2857, 783, 63, 5, 127, -1, "malas", "malas" }, //Tokuno To Yomotsu Mines // 2026-12-19 was 5, 128 (18 Dec fix landed on the Yomotsu -> Tokuno row 3-8 128); 5, 129 was wall
+    { 2858, 783, 63, 5, 127, -1, "malas", "malas" }, //Tokuno To Yomotsu Mines // 2026-12-19 was 5, 128 (18 Dec fix landed on the Yomotsu -> Tokuno row 3-8 128); 5, 129 was wall
+    { 2859, 783, 63, 5, 127, -1, "malas", "malas" }, //Tokuno To Yomotsu Mines // 2026-12-19 was 5, 128 (18 Dec fix landed on the Yomotsu -> Tokuno row 3-8 128); 5, 129 was wall
+    { 2860, 783, 63, 5, 127, -1, "malas", "malas" }, //Tokuno To Yomotsu Mines // 2026-12-19 was 5, 128 (18 Dec fix landed on the Yomotsu -> Tokuno row 3-8 128); 5, 129 was wall
 
     //Fan Dancer Dojo
-    { 64, 336, 11, 983, 195, 24, "malas", "tokuno" }, //Fan Dancer Dojo to Tokuno
-    { 64, 337, 11, 983, 195, 24, "malas", "tokuno" }, //Fan Dancer Dojo to Tokuno
-    { 64, 338, 11, 983, 195, 24, "malas", "tokuno" }, //Fan Dancer Dojo to Tokuno
-    { 64, 339, 11, 983, 195, 24, "malas", "tokuno" }, //Fan Dancer Dojo to Tokuno
-    { 987, 196, 15, 67, 337, -1, "tokuno", "malas" }, //Tokuno to Fan Dancer Dojo
-    { 988, 194, 15, 67, 337, -1, "tokuno", "malas" }, //Tokuno to Fan Dancer Dojo
-    { 988, 195, 15, 67, 337, -1, "tokuno", "malas" }, //Tokuno to Fan Dancer Dojo
-    { 988, 197, 18, 67, 337, -1, "tokuno", "malas" }, //Tokuno to Fan Dancer Dojo
+    { 64, 336, 11, 3583, 195, 24, "malas", "malas" }, //Fan Dancer Dojo to Tokuno
+    { 64, 337, 11, 3583, 195, 24, "malas", "malas" }, //Fan Dancer Dojo to Tokuno
+    { 64, 338, 11, 3583, 195, 24, "malas", "malas" }, //Fan Dancer Dojo to Tokuno
+    { 64, 339, 11, 3583, 195, 24, "malas", "malas" }, //Fan Dancer Dojo to Tokuno
+    { 3587, 196, 15, 67, 337, -1, "malas", "malas" }, //Tokuno to Fan Dancer Dojo
+    { 3588, 194, 15, 67, 337, -1, "malas", "malas" }, //Tokuno to Fan Dancer Dojo
+    { 3588, 195, 15, 67, 337, -1, "malas", "malas" }, //Tokuno to Fan Dancer Dojo
+    { 3588, 197, 18, 67, 337, -1, "malas", "malas" }, //Tokuno to Fan Dancer Dojo
     { 66, 351, -7, 63, 524, -1, "malas", "malas" }, //Fan Dancer Dojo Lvl 1 to 2
     { 66, 352, -7, 63, 524, -1, "malas", "malas" }, //Fan Dancer Dojo Lvl 1 to 2
     { 66, 353, -7, 63, 524, -1, "malas", "malas" }, //Fan Dancer Dojo Lvl 1 to 2
@@ -1807,8 +1808,8 @@ var teleporters := {
     { 355, 745, -1, 384, 733, -1, "malas", "malas" },
     { 389, 704, -1, 384, 733, -1, "malas", "malas" },
     { 426, 780, -1, 384, 733, -1, "malas", "malas" },
-    { 391, 777, -1, 770, 1209, 25, "malas", "tokuno" }, //Back to Zento
-    { 375, 802, 1, 770, 1209, 25, "malas", "tokuno" }, //Back to Zento
+    { 391, 777, -1, 3370, 1209, 25, "malas", "malas" }, //Back to Zento
+    { 375, 802, 1, 3370, 1209, 25, "malas", "malas" }, //Back to Zento
     { 384, 810, -1, 403, 1167, 0, "malas", "malas" },  //Ninja Event Area to Dungeon
 
     //Ninja Cave of Ninja Event Area (Need to fix how to get to area 3)
@@ -2361,120 +2362,96 @@ var teleporters := {
     ////////////////////////////////
     ////////////////////////////////
     // Termur
+    // 2026-12-28: Ter Mur stands on the big Malas map now, in pieces. Old numbers in the notes are from its own map.
+    // The lines of the parts that did not come along (encounter rooms 2 and 3 of the dragon lair) are gone.
     // Incomplete
     ///////////////////////////////
     ///////////////////////////////
 
     //Tomb of Kings
-    { 33, 241, 7, 996, 3842, -41, "termur", "termur" },     //Holy City to Tomb of Kings
-    { 34, 241, 7, 997, 3842, -41, "termur", "termur" },
-    { 35, 241, 7, 998, 3842, -41, "termur", "termur" },
-    { 36, 241, 7, 999, 3842, -41, "termur", "termur" },
-    { 37, 241, 7, 1000, 3842, -41, "termur", "termur" },
-    { 996, 3841, -41, 33, 240, 5, "termur", "termur" },     //Tomb of Kings to Holy City
-    { 997, 3841, -41, 34, 240, 5, "termur", "termur" },
-    { 998, 3841, -41, 35, 240, 5, "termur", "termur" },
-    { 999, 3841, -41, 36, 240, 5, "termur", "termur" },
-    { 1000, 3841, -41, 37, 240, 5, "termur", "termur" },
+    { 4121, 1929, 7, 4788, 1098, -41, "malas", "malas" },     //Holy City to Tomb of Kings
+    { 4122, 1929, 7, 4789, 1098, -41, "malas", "malas" },
+    { 4123, 1929, 7, 4790, 1098, -41, "malas", "malas" },
+    { 4124, 1929, 7, 4791, 1098, -41, "malas", "malas" },
+    { 4125, 1929, 7, 4792, 1098, -41, "malas", "malas" },
+    { 4788, 1097, -41, 4121, 1928, 5, "malas", "malas" },     //Tomb of Kings to Holy City
+    { 4789, 1097, -41, 4122, 1928, 5, "malas", "malas" },
+    { 4790, 1097, -41, 4123, 1928, 5, "malas", "malas" },
+    { 4791, 1097, -41, 4124, 1928, 5, "malas", "malas" },
+    { 4792, 1097, -41, 4125, 1928, 5, "malas", "malas" },
 
     //Stygian Dungeon Lair
     //Encounter Room 1
-    { 79, 379, 5, 52, 388, 62, "termur", "termur" },        //Tele A Bottom Level // 2026-12-18 was 52,389,65: landed on its partner teleporter (endless bounce froze the server)
-    { 52, 389, 65, 78, 379, 2, "termur", "termur" },        //Tele A Top Level // 2026-12-18 was 79,379,5: landed on its partner teleporter (endless bounce froze the server)
-    { 52, 343, 65, 79, 338, 82, "termur", "termur" },       //Tele B Bottom Level // 2026-12-18 was 80,338,85: landed on its partner teleporter (endless bounce froze the server)
-    { 80, 338, 85, 52, 344, 62, "termur", "termur" },       //Tele B Top Level // 2026-12-18 was 52,343,64: landed on its partner teleporter (endless bounce froze the server)
-    { 45, 366, 85, 80, 399, 102, "termur", "termur" },      //Tele C Bottom Level // 2026-12-18 was 81,399,105: landed on its partner teleporter (endless bounce froze the server)
-    { 81, 399, 105, 45, 365, 82, "termur", "termur" },      //Tele C Top Level // 2026-12-18 was 45,366,85: landed on its partner teleporter (endless bounce froze the server)
-    { 79, 353, 5, 40, 365, 102, "termur", "termur" },       //Tele D Bottom Level // 2026-12-18 was 40,366,105: landed on its partner teleporter (endless bounce froze the server)
-    { 40, 366, 105, 78, 353, 2, "termur", "termur" },       //Tele D Top Level // 2026-12-18 was 79,353,5: landed on its partner teleporter (endless bounce froze the server)
-
-    //Encounter Room 2
-
+    { 4495, 1467, 5, 4468, 1476, 62, "malas", "malas" },        //Tele A Bottom Level // 2026-12-18 was 52,389,65: landed on its partner teleporter (endless bounce froze the server)
+    { 4468, 1477, 65, 4494, 1467, 2, "malas", "malas" },        //Tele A Top Level // 2026-12-18 was 79,379,5: landed on its partner teleporter (endless bounce froze the server)
+    { 4468, 1431, 65, 4495, 1426, 82, "malas", "malas" },       //Tele B Bottom Level // 2026-12-18 was 80,338,85: landed on its partner teleporter (endless bounce froze the server)
+    { 4496, 1426, 85, 4468, 1432, 62, "malas", "malas" },       //Tele B Top Level // 2026-12-18 was 52,343,64: landed on its partner teleporter (endless bounce froze the server)
+    { 4461, 1454, 85, 4496, 1487, 102, "malas", "malas" },      //Tele C Bottom Level // 2026-12-18 was 81,399,105: landed on its partner teleporter (endless bounce froze the server)
+    { 4497, 1487, 105, 4461, 1453, 82, "malas", "malas" },      //Tele C Top Level // 2026-12-18 was 45,366,85: landed on its partner teleporter (endless bounce froze the server)
+    { 4495, 1441, 5, 4456, 1453, 102, "malas", "malas" },       //Tele D Bottom Level // 2026-12-18 was 40,366,105: landed on its partner teleporter (endless bounce froze the server)
+    { 4456, 1454, 105, 4494, 1441, 2, "malas", "malas" },       //Tele D Top Level // 2026-12-18 was 79,353,5: landed on its partner teleporter (endless bounce froze the server)
 
     //Unsorted
-    { 40, 564, 105, 78, 551, 2, "termur", "termur" }, // 2026-12-18 was 79,551,5: landed on its partner teleporter (endless bounce froze the server)
-    { 40, 772, 105, 78, 759, 2, "termur", "termur" }, // 2026-12-18 was 79,759,5: landed on its partner teleporter (endless bounce froze the server)
-    
-    { 45, 564, 85, 80, 597, 102, "termur", "termur" }, // 2026-12-18 was 81,597,105: landed on its partner teleporter (endless bounce froze the server)
-    { 45, 772, 85, 80, 805, 102, "termur", "termur" }, // 2026-12-18 was 81,805,105: landed on its partner teleporter (endless bounce froze the server)
-    
-   
-    { 52, 541, 65, 79, 536, 82, "termur", "termur" }, // 2026-12-18 was 80,536,85: landed on its partner teleporter (endless bounce froze the server)
-    { 52, 587, 65, 78, 577, 2, "termur", "termur" }, // 2026-12-18 was 79,577,5: landed on its partner teleporter (endless bounce froze the server)
-    { 52, 749, 65, 79, 744, 82, "termur", "termur" }, // 2026-12-18 was 80,744,85: landed on its partner teleporter (endless bounce froze the server)
-    { 52, 795, 65, 78, 785, 2, "termur", "termur" }, // 2026-12-18 was 79,785,5: landed on its partner teleporter (endless bounce froze the server)
-   
-    
-    { 79, 551, 5, 40, 563, 102, "termur", "termur" }, // 2026-12-18 was 40,564,105: landed on its partner teleporter (endless bounce froze the server)
-    { 79, 577, 5, 52, 586, 62, "termur", "termur" }, // 2026-12-18 was 52,587,65: landed on its partner teleporter (endless bounce froze the server)
-    { 79, 759, 5, 40, 771, 102, "termur", "termur" }, // 2026-12-18 was 40,772,105: landed on its partner teleporter (endless bounce froze the server)
-    { 79, 785, 5, 52, 794, 62, "termur", "termur" }, // 2026-12-18 was 52,795,65: landed on its partner teleporter (endless bounce froze the server)
-    
-    { 80, 536, 85, 52, 542, 62, "termur", "termur" }, // 2026-12-18 was 52,541,64: landed on its partner teleporter (endless bounce froze the server)
-    { 80, 744, 85, 52, 750, 62, "termur", "termur" }, // 2026-12-18 was 52,749,64: landed on its partner teleporter (endless bounce froze the server)
-    
-    { 81, 597, 105, 45, 563, 82, "termur", "termur" }, // 2026-12-18 was 45,564,85: landed on its partner teleporter (endless bounce froze the server)
-    { 81, 805, 105, 45, 771, 82, "termur", "termur" }, // 2026-12-18 was 45,772,85: landed on its partner teleporter (endless bounce froze the server)
-    { 317, 136, 65, 310, 159, 85, "termur", "termur" },
-    { 317, 182, 65, 346, 192, 105, "termur", "termur" },
-    { 344, 146, 5, 349, 138, 60, "termur", "termur" },
-    { 344, 172, 5, 349, 180, 60, "termur", "termur" },
-    { 345, 131, 85, 345, 128, 100, "termur", "termur" },
-    { 442, 152, -38, 850, 272, -11, "termur", "termur" },
-    { 442, 153, -38, 850, 273, -11, "termur", "termur" },
-    { 442, 166, -38, 850, 286, -11, "termur", "termur" },
-    { 442, 167, -38, 850, 287, -11, "termur", "termur" },
+    { 4365, 1752, 65, 4358, 1775, 85, "malas", "malas" },
+    { 4365, 1798, 65, 4394, 1808, 105, "malas", "malas" },
+    { 4392, 1762, 5, 4397, 1754, 60, "malas", "malas" },
+    { 4392, 1788, 5, 4397, 1796, 60, "malas", "malas" },
+    { 4393, 1747, 85, 4393, 1744, 100, "malas", "malas" },
+    { 4490, 1768, -38, 5610, 1264, -11, "malas", "malas" },
+    { 4490, 1769, -38, 5610, 1265, -11, "malas", "malas" },
+    { 4490, 1782, -38, 5610, 1278, -11, "malas", "malas" },
+    { 4490, 1783, -38, 5610, 1279, -11, "malas", "malas" },
     // 2026-12-19: Ter Mur <-> Sosaria lines removed for good (user): their Sosaria ends (6992 1367, 4194 3260-3261, 7149-7153 756) are on map that no longer exists.
-    { 519, 919, 39, 1125, 1075, -117, "termur", "termur" },
-    // { 519, 919, 39, 1125, 1076, -117, "termur", "termur" }, // 2026-12-18 taken out: same tile as line 2343; only the first line for a tile is ever built (it would land on the teleporter at 1125 1076)
-    { 520, 919, 39, 1125, 1075, -117, "termur", "termur" },
-    // { 520, 919, 39, 1126, 1076, -117, "termur", "termur" }, // 2026-12-18 taken out: same tile as line 2345; only the first line for a tile is ever built (it would land on the teleporter at 1126 1076)
-    { 521, 919, 39, 1126, 1075, -117, "termur", "termur" },
-    { 522, 919, 36, 1126, 1075, -117, "termur", "termur" },
-    { 594, 3846, -31, 643, 3857, -43, "termur", "termur" }, // 2026-12-18 was 644,3857,-43: landed on its partner teleporter (endless bounce froze the server)
-    { 644, 3857, -43, 594, 3845, -31, "termur", "termur" }, // 2026-12-18 was 594,3846,-31: landed on its partner teleporter (endless bounce froze the server)
-    { 841, 272, 30, 434, 152, 0, "termur", "termur" },
-    { 841, 273, 30, 434, 153, 0, "termur", "termur" },
-    { 841, 287, 30, 433, 167, 0, "termur", "termur" },
-    { 843, 286, 22, 433, 166, 0, "termur", "termur" },
+    { 5279, 1911, 39, 4245, 1523, -117, "malas", "malas" },
+    // { 5279, 1911, 39, 4245, 1524, -117, "malas", "malas" }, // 2026-12-18 taken out: same tile as line 2343; only the first line for a tile is ever built (it would land on the teleporter at 1125 1076)
+    { 5280, 1911, 39, 4245, 1523, -117, "malas", "malas" },
+    // { 5280, 1911, 39, 4246, 1524, -117, "malas", "malas" }, // 2026-12-18 taken out: same tile as line 2345; only the first line for a tile is ever built (it would land on the teleporter at 1126 1076)
+    { 5281, 1911, 39, 4246, 1523, -117, "malas", "malas" },
+    { 5282, 1911, 36, 4246, 1523, -117, "malas", "malas" },
+    { 4386, 1102, -31, 4435, 1113, -43, "malas", "malas" }, // 2026-12-18 was 644,3857,-43: landed on its partner teleporter (endless bounce froze the server)
+    { 4436, 1113, -43, 4386, 1101, -31, "malas", "malas" }, // 2026-12-18 was 594,3846,-31: landed on its partner teleporter (endless bounce froze the server)
+    { 5601, 1264, 30, 4482, 1768, 0, "malas", "malas" },
+    { 5601, 1265, 30, 4482, 1769, 0, "malas", "malas" },
+    { 5601, 1279, 30, 4481, 1783, 0, "malas", "malas" },
+    { 5603, 1278, 22, 4481, 1782, 0, "malas", "malas" },
    
-    { 1006, 1110, -42, 1011, 1071, -32, "termur", "termur" }, // 2026-12-18 was 1012,1071,-32: landed on its partner teleporter (endless bounce froze the server)
-    { 1006, 1127, -42, 1009, 1144, -65, "termur", "termur" }, // 2026-12-18 was 1010,1144,-65: landed on its partner teleporter (endless bounce froze the server)
-    { 1010, 1144, -65, 1005, 1127, -42, "termur", "termur" }, // 2026-12-18 was 1006,1127,-42: landed on its partner teleporter (endless bounce froze the server)
-    { 1012, 1071, -32, 1005, 1110, -42, "termur", "termur" }, // 2026-12-18 was 1006,1110,-42: landed on its partner teleporter (endless bounce froze the server)
-    { 1042, 1047, -33, 1140, 951, -42, "termur", "termur" }, // 2026-12-21 (review) was 1238,1151,-42: landed on another teleporter, which the 800 ms guard now leaves standing; straight to where that one sends
-    { 1079, 882, 0, 1080, 977, -21, "termur", "termur" },
-    { 1079, 883, 0, 1080, 977, -21, "termur", "termur" },
-    { 1079, 884, 0, 1080, 977, -21, "termur", "termur" },
-    // { 1079, 885, 0, 1080, 977, -21, "termur", "termur" }, // 2026-12-18 taken out: stuck in the wall, nobody can step on it (the rest of its row works)
-    { 1080, 974, -20, 1081, 883, -5, "termur", "termur" },
-    { 1080, 975, -20, 1081, 883, -5, "termur", "termur" },
-    { 1081, 974, -20, 1081, 883, -5, "termur", "termur" },
-    { 1081, 975, -20, 1081, 883, -5, "termur", "termur" },
-    { 1125, 1076, -117, 520, 920, 39, "termur", "termur" },
-    { 1126, 1076, -117, 521, 920, 39, "termur", "termur" }, // 2026-12-18 was { 1126, 1076, 15: the floor is at -120, nobody could trigger it at 15
-    { 1162, 1120, -42, 1147, 1089, -42, "termur", "termur" },
-    { 1180, 885, 0, 1187, 1127, -42, "termur", "termur" },
-    { 1183, 1180, -45, 1183, 1183, -45, "termur", "termur" }, // 2026-12-18 was 1183,1182,-47: landed on its partner teleporter (endless bounce froze the server)
-    { 1183, 1182, -47, 1183, 1179, -45, "termur", "termur" }, // 2026-12-18 was 1183,1180,-45: landed on its partner teleporter (endless bounce froze the server)
-    { 1183, 1187, -45, 1183, 1190, -46, "termur", "termur" }, // 2026-12-18 was 1183,1189,-44: landed on its partner teleporter (endless bounce froze the server)
-    { 1183, 1189, -44, 1183, 1186, -45, "termur", "termur" }, // 2026-12-18 was 1183,1187,-45: landed on its partner teleporter (endless bounce froze the server)
-    { 1184, 1177, -47, 1186, 1176, -45, "termur", "termur" }, // 2026-12-18 was 1186,1177,-45: landed on its partner teleporter (endless bounce froze the server)
-    { 1186, 1177, -45, 1183, 1177, -45, "termur", "termur" }, // 2026-12-18 was 1184,1177,-47: landed on its partner teleporter (endless bounce froze the server)
-    { 1186, 1183, -40, 1184, 1183, -43, "termur", "termur" },
-    { 1187, 1126, -42, 1180, 884, 0, "termur", "termur" },
-    { 1187, 1173, -47, 1187, 1176, -45, "termur", "termur" }, // 2026-12-18 was 1187,1175,-45: landed on its partner teleporter (endless bounce froze the server)
-    { 1187, 1175, -45, 1187, 1172, -47, "termur", "termur" }, // 2026-12-18 was 1187,1173,-47: landed on its partner teleporter (endless bounce froze the server)
-    { 1190, 1185, -40, 1190, 1183, -40, "termur", "termur" },
-    { 1192, 1186, -40, 1190, 1186, -41, "termur", "termur" },
-    { 1197, 1189, -58, 1195, 1189, -56, "termur", "termur" },
-    { 1198, 1187, -45, 1196, 1187, -45, "termur", "termur" },
-    { 1200, 1187, -66, 1200, 1190, -64, "termur", "termur" },
-    { 1201, 1189, -71, 1201, 1186, -68, "termur", "termur" },
-    { 1202, 1183, -45, 1202, 1185, -45, "termur", "termur" },
-    { 1203, 1190, -74, 1201, 1190, -73, "termur", "termur" },
-    { 1206, 1181, -47, 1204, 1181, -45, "termur", "termur" },
-    { 1238, 1151, -42, 1140, 951, -42, "termur", "termur" }
+    { 4126, 1558, -42, 4131, 1519, -32, "malas", "malas" }, // 2026-12-18 was 1012,1071,-32: landed on its partner teleporter (endless bounce froze the server)
+    { 4126, 1575, -42, 4129, 1592, -65, "malas", "malas" }, // 2026-12-18 was 1010,1144,-65: landed on its partner teleporter (endless bounce froze the server)
+    { 4130, 1592, -65, 4125, 1575, -42, "malas", "malas" }, // 2026-12-18 was 1006,1127,-42: landed on its partner teleporter (endless bounce froze the server)
+    { 4132, 1519, -32, 4125, 1558, -42, "malas", "malas" }, // 2026-12-18 was 1006,1110,-42: landed on its partner teleporter (endless bounce froze the server)
+    { 4162, 1495, -33, 4260, 1399, -42, "malas", "malas" }, // 2026-12-21 (review) was 1238,1151,-42: landed on another teleporter, which the 800 ms guard now leaves standing; straight to where that one sends
+    { 4479, 1626, 0, 4200, 1425, -21, "malas", "malas" },
+    { 4479, 1627, 0, 4200, 1425, -21, "malas", "malas" },
+    { 4479, 1628, 0, 4200, 1425, -21, "malas", "malas" },
+    // { 4479, 1629, 0, 4200, 1425, -21, "malas", "malas" }, // 2026-12-18 taken out: stuck in the wall, nobody can step on it (the rest of its row works)
+    { 4200, 1422, -20, 4481, 1627, -5, "malas", "malas" },
+    { 4200, 1423, -20, 4481, 1627, -5, "malas", "malas" },
+    { 4201, 1422, -20, 4481, 1627, -5, "malas", "malas" },
+    { 4201, 1423, -20, 4481, 1627, -5, "malas", "malas" },
+    { 4245, 1524, -117, 5280, 1912, 39, "malas", "malas" },
+    { 4246, 1524, -117, 5281, 1912, 39, "malas", "malas" }, // 2026-12-18 was { 1126, 1076, 15: the floor is at -120, nobody could trigger it at 15
+    { 4282, 1568, -42, 4267, 1537, -42, "malas", "malas" },
+    { 4332, 1925, 0, 4307, 1575, -42, "malas", "malas" },
+    { 4303, 1628, -45, 4303, 1631, -45, "malas", "malas" }, // 2026-12-18 was 1183,1182,-47: landed on its partner teleporter (endless bounce froze the server)
+    { 4303, 1630, -47, 4303, 1627, -45, "malas", "malas" }, // 2026-12-18 was 1183,1180,-45: landed on its partner teleporter (endless bounce froze the server)
+    { 4303, 1635, -45, 4303, 1638, -46, "malas", "malas" }, // 2026-12-18 was 1183,1189,-44: landed on its partner teleporter (endless bounce froze the server)
+    { 4303, 1637, -44, 4303, 1634, -45, "malas", "malas" }, // 2026-12-18 was 1183,1187,-45: landed on its partner teleporter (endless bounce froze the server)
+    { 4304, 1625, -47, 4306, 1624, -45, "malas", "malas" }, // 2026-12-18 was 1186,1177,-45: landed on its partner teleporter (endless bounce froze the server)
+    { 4306, 1625, -45, 4303, 1625, -45, "malas", "malas" }, // 2026-12-18 was 1184,1177,-47: landed on its partner teleporter (endless bounce froze the server)
+    { 4306, 1631, -40, 4304, 1631, -43, "malas", "malas" },
+    { 4307, 1574, -42, 4332, 1924, 0, "malas", "malas" },
+    { 4307, 1621, -47, 4307, 1624, -45, "malas", "malas" }, // 2026-12-18 was 1187,1175,-45: landed on its partner teleporter (endless bounce froze the server)
+    { 4307, 1623, -45, 4307, 1620, -47, "malas", "malas" }, // 2026-12-18 was 1187,1173,-47: landed on its partner teleporter (endless bounce froze the server)
+    { 4310, 1633, -40, 4310, 1631, -40, "malas", "malas" },
+    { 4312, 1634, -40, 4310, 1634, -41, "malas", "malas" },
+    { 4317, 1637, -58, 4315, 1637, -56, "malas", "malas" },
+    { 4318, 1635, -45, 4316, 1635, -45, "malas", "malas" },
+    { 4320, 1635, -66, 4320, 1638, -64, "malas", "malas" },
+    { 4321, 1637, -71, 4321, 1634, -68, "malas", "malas" },
+    { 4322, 1631, -45, 4322, 1633, -45, "malas", "malas" },
+    { 4323, 1638, -74, 4321, 1638, -73, "malas", "malas" },
+    { 4326, 1629, -47, 4324, 1629, -45, "malas", "malas" },
+    { 4358, 1599, -42, 4260, 1399, -42, "malas", "malas" }
     // 2026-12-19: Ter Mur <-> Sosaria lines removed for good (user): their Sosaria ends (6992 1367, 4194 3260-3261, 7149-7153 756) are on map that no longer exists.
     
 

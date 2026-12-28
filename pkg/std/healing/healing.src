@@ -2,6 +2,7 @@ use uo;
 use os;
 
 include "include/nohealing";	// 2026-12-17: HealBlocked (the Weeping Bull's wail)
+include ":invasion:include/invheal";	// 2026-12-27: INV_Healed (town invasions)
 include "include/client";
 include "include/dotempmods";
 include "include/classes";
@@ -340,6 +341,7 @@ function TryToHeal( character , patient , bandages )
 	endif
 	if( heal_ok )
 		CLogHeal( character, patient, healed, count );	// 2026-12-06: .combatlog
+		INV_Healed( character, patient, healed );	// 2026-12-27
 		HealDamage( patient , healed );
 		SendSysMessage( character , "You healed " + healed + " damage." );
 		if( character != patient )
@@ -352,6 +354,7 @@ function TryToHeal( character , patient , bandages )
 	elseif(CheckSkill( character, SKILLID_HEALING, CInt(diff/2.5), CInt(points/2.5) ) )
 		healed:=Cint(healed/2.5);
 		CLogHeal( character, patient, healed, count );	// 2026-12-06: .combatlog
+		INV_Healed( character, patient, healed );	// 2026-12-27
 		HealDamage( patient, healed );
 		SendSysMessage( character, "You healed " +healed + " damage." );
 		SendSysMessage( patient, character.name + " healed " + healed + " damage." );

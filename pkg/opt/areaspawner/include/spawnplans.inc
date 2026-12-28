@@ -5,8 +5,11 @@
 //	A plan's spawners are ordinary area spawners named "plan_<block name>" (the .areaspawner gump shows and edits them),
 //	with two extra record fields, plan and plan_area. Its gates are blue moongates (0x7010, the staff gate in the Zento
 //	plaza) with the CProps scripts/items/moongate.src reads, plus SpawnPlan / SpawnPlanGate. What a plan built is kept
-//	in the datafile :areaspawner:spawnplans (one element per plan: Spawners, Gates, Sig, BuiltAt, BuiltBy), so Remove
+//	in the datafile :areaspawner:spawnplans (one element per plan: spawners, gates, built_at, built_by), so All off
 //	takes away exactly that, even after the plan file changed.
+//
+//	2026-12-27: every area and gate is switched by itself. On = its spawner exists, off = it does not. Nothing else has to
+//	remember it: a restart changes nothing, and Rebuild only makes the ones again that are on.
 //
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -24,6 +27,8 @@ const SPAWNPLANS_CFG		:= ":areaspawner:spawnplans";
 const SPAWNPLANS_DF		:= ":areaspawner:spawnplans";
 const SPAWNPLAN_GATE_OBJTYPE	:= 0x7010;	// bluemoongate2 (config/itemdesc.cfg), WalkOnScript moongate
 const SPAWNPLAN_NAME_PREFIX	:= "plan_";
+
+var sp_area_boxes := 0;		// SP_AreaBox fills it the first time it is asked
 
 
 // A cfg property as text, "" when the block has none (a missing property is an error, not "").
@@ -43,6 +48,7 @@ endfunction
 
 // Throws away the engine's cached copy, so the next read sees the file as it is on disk now.
 function SP_ReloadCfg()
+	sp_area_boxes := 0;
 	UnloadConfigFile( SPAWNPLANS_CFG );
 	return SP_Cfg();
 endfunction
@@ -83,6 +89,36 @@ function SP_PlanTitle( plan )
 endfunction
 
 
+// 2026-12-27: the box of an areas.cfg area, 0 for none. LookupAreaCfgBox reads the whole list of the realm for every area, which made the
+// window of a big plan take two seconds; here every realm is read once.
+function SP_AreaBox( realm, area_id )
+	if( !sp_area_boxes )
+		sp_area_boxes := dictionary;
+	endif
+	if( !sp_area_boxes.Exists( realm ) )
+		var boxes := dictionary;
+		var lines := GetRealmAreaLines( realm );
+		if( lines != error )
+			foreach line in lines
+				var info := ParseAreaLine( line );
+				if( info != error )
+					var id := Lower( info.area_id );
+					if( !boxes.Exists( id ) )
+						boxes[id] := struct{ minx := info.min_x, maxx := info.max_x, miny := info.min_y, maxy := info.max_y, label := info.name };
+					endif
+				endif
+			endforeach
+		endif
+		sp_area_boxes[realm] := boxes;
+	endif
+	var wanted := Lower( area_id );
+	if( !sp_area_boxes[realm].Exists( wanted ) )
+		return 0;
+	endif
+	return sp_area_boxes[realm][wanted];
+endfunction
+
+
 function SP_SpawnerName( area_key )
 	return SPAWNPLAN_NAME_PREFIX+area_key;
 endfunction
@@ -105,7 +141,7 @@ function SP_ReadArea( elem, key )
 	var box_text := SP_Str( elem, "Box" );
 	var point_text := SP_Str( elem, "Point" );
 	if( area_id != "" )
-		var found := LookupAreaCfgBox( area.realm, area_id );
+		var found := SP_AreaBox( area.realm, area_id );
 		if( !found )
 			area.problems.append( "areas.cfg has no area id="+area_id+" in "+area.realm );
 		else
@@ -233,32 +269,19 @@ function SP_PlanAreas( plan )
 	if( !cfg )
 		return found;
 	endif
+	// a dictionary keeps its keys sorted
+	var blocks := dictionary;
 	foreach elem in cfg
 		if( SP_Str( elem, "Plan" ) == plan )
 			if( SP_Str( elem, "At" ) == "" )
-				found.append( SP_ReadArea( elem, _elem_iter ) );
+				blocks[CStr( 100000 + CInt( SP_Str( elem, "Order" ) ) )+" "+_elem_iter] := elem;
 			endif
 		endif
 	endforeach
-
-	// a short insertion sort: plans hold a handful of areas
-	var i;
-	var j;
-	for( i := 2; i <= found.size(); i := i + 1 )
-		var moving := found[i];
-		j := i - 1;
-		while( j >= 1 )
-			var here := found[j];
-			if( here.order < moving.order )
-				break;
-			elseif( here.order == moving.order && here.key <= moving.key )
-				break;
-			endif
-			found[j + 1] := here;
-			j := j - 1;
-		endwhile
-		found[j + 1] := moving;
-	endfor
+	var names := blocks.keys();
+	foreach name in names
+		found.append( SP_ReadArea( blocks[name], SubStr( name, 8, Len( name ) - 7 ) ) );
+	endforeach
 	return found;
 endfunction
 
@@ -280,40 +303,6 @@ function SP_PlanGates( plan )
 endfunction
 
 
-// Everything the plan file says about the plan, as one string: a built plan whose file text changed shows "changed".
-function SP_PlanSignature( plan )
-	var sig := "";
-	var cfg := SP_Cfg();
-	if( !cfg )
-		return sig;
-	endif
-	var props := array{ "Title", "Order", "Realm", "Area", "Box", "Point", "Name", "At", "To", "Color" };
-	foreach elem in cfg
-		var key := _elem_iter;
-		if( SP_Str( elem, "Plan" ) == plan || key == plan )
-			sig := sig+"["+key;
-			foreach prop in props
-				sig := sig+"|"+SP_Str( elem, prop );
-			endforeach
-			var raw_lines := GetConfigStringArray( elem, "Line" );
-			if( raw_lines )
-				foreach raw in raw_lines
-					sig := sig+"|"+raw;
-				endforeach
-			endif
-			var raw_skips := GetConfigStringArray( elem, "Skip" );
-			if( raw_skips )
-				foreach raw in raw_skips
-					sig := sig+"|skip "+raw;
-				endforeach
-			endif
-			sig := sig+"]";
-		endif
-	endforeach
-	return sig;
-endfunction
-
-
 // ------------------------------------------------------------------------------------------------ what was built
 
 function SP_OpenDF( create )
@@ -321,9 +310,9 @@ function SP_OpenDF( create )
 endfunction
 
 
-// struct{ spawners := array of struct{realm, name, prefix}, gates := dictionary gate key -> serial, sig, built_at, built_by }
+// struct{ spawners := array of struct{realm, name, prefix}, gates := dictionary gate key -> serial, built_at, built_by }
 function SP_LoadBuilt( plan )
-	var built := struct{ spawners := array{}, gates := dictionary{}, sig := "", built_at := "", built_by := "" };
+	var built := struct{ spawners := array{}, gates := dictionary{}, built_at := "", built_by := "" };
 	var df := SP_OpenDF( DF_NO_CREATE );
 	if( !df || df == error )
 		return built;
@@ -361,6 +350,12 @@ function SP_SaveBuilt( plan, built )
 endfunction
 
 
+function SP_Stamp( byref built, who )
+	built.built_at := StrFormatTime( "%Y-%m-%d %H:%M" );
+	built.built_by := who.name;
+endfunction
+
+
 function SP_AreaRecord( area )
 	return LoadAreaSpawner( area.realm, SP_SpawnerName( area.key ), AreaSpawnerKindPrefix( area.kind, 0 ) );
 endfunction
@@ -388,8 +383,18 @@ function SP_BuildArea( who, plan, area )
 	endif
 	var name := SP_SpawnerName( area.key );
 	var prefix := AreaSpawnerKindPrefix( area.kind, 0 );
-	if( LoadAreaSpawner( area.realm, name, prefix ) )
-		return "";	// already there
+	var there := LoadAreaSpawner( area.realm, name, prefix );
+	if( there )
+		if( !there.enabled )	// 2026-12-27: stopped by itself or in .areaspawner; it keeps what staff changed on it
+			set_critical( 1 );
+			there := LoadAreaSpawner( area.realm, name, prefix );
+			there.enabled := 1;
+			there.disabled_reason := "";
+			SaveAreaSpawner( area.realm, name, there, who, prefix );
+			set_critical( 0 );
+			Start_Script( ":areaspawner:areaspawnerfullrespawn", array{ area.realm, name, prefix } );
+		endif
+		return "";
 	endif
 	if( !CreateAreaSpawner( area.realm, name, who, prefix ) )
 		return area.title+": the spawner could not be made";
@@ -423,6 +428,7 @@ function SP_BuildArea( who, plan, area )
 	if( !known )
 		built.spawners.append( struct{ realm := area.realm, name := name, prefix := prefix } );
 	endif
+	SP_Stamp( built, who );
 	SP_SaveBuilt( plan, built );
 	set_critical( 0 );
 
@@ -466,7 +472,7 @@ function SP_BuildGate( plan, gate )
 endfunction
 
 
-// Builds whatever of the plan is missing. Nothing at all when any part has a problem. Returns the list of problems.
+// Switches everything of the plan on that is off. Nothing at all when any part has a problem. Returns the list of problems.
 function SP_BuildPlan( who, plan )
 	var areas := SP_PlanAreas( plan );
 	var gates := SP_PlanGates( plan );
@@ -505,9 +511,7 @@ function SP_BuildPlan( who, plan )
 
 	set_critical( 1 );
 	var built := SP_LoadBuilt( plan );
-	built.sig := SP_PlanSignature( plan );
-	built.built_at := StrFormatTime( "%Y-%m-%d %H:%M" );
-	built.built_by := who.name;
+	SP_Stamp( built, who );
 	SP_SaveBuilt( plan, built );
 	set_critical( 0 );
 	return problems;
@@ -534,6 +538,129 @@ function SP_RemoveArea( plan, area )
 	SP_SaveBuilt( plan, built );
 	set_critical( 0 );
 	return 1;
+endfunction
+
+
+// 2026-12-27: one gate, whether it still stands there or not.
+function SP_RemoveGate( plan, gate_key )
+	var built := SP_LoadBuilt( plan );
+	var item := SP_GateItem( built, gate_key );
+	if( item )
+		if( GetObjProperty( item, "SpawnPlan" ) == plan )
+			if( !DestroyItem( item ) )
+				return 0;
+			endif
+		endif
+	endif
+	set_critical( 1 );
+	built := SP_LoadBuilt( plan );
+	built.gates.Erase( gate_key );
+	SP_SaveBuilt( plan, built );
+	set_critical( 0 );
+	return 1;
+endfunction
+
+
+// 2026-12-27: makes everything that is on again, as the file says now. What is off stays off, also a spawner that staff switched
+// off in .areaspawner. Returns struct{ done, problems }.
+function SP_RebuildPlan( who, plan )
+	var result := struct{ done := 0, problems := array{} };
+	var areas := SP_PlanAreas( plan );
+	var gates := SP_PlanGates( plan );
+	var built := SP_LoadBuilt( plan );
+	var made := dictionary;		// the names of the spawners it built, also one that is an area in the file now and was one spot before
+	var spawners := built.spawners;
+	foreach spawner in spawners
+		// 2026-12-27: only one that still stands and is on; the list also holds what staff deleted by hand in .areaspawner
+		var standing := LoadAreaSpawner( spawner.realm, spawner.name, spawner.prefix );
+		if( standing )
+			if( standing.enabled || standing.disabled_reason )
+				made[spawner.name] := 1;
+			endif
+		endif
+	endforeach
+
+	foreach area in areas
+		var record := SP_AreaRecord( area );
+		if( record )
+			if( !record.enabled && !record.disabled_reason )
+				continue;
+			endif
+		elseif( !made.Exists( SP_SpawnerName( area.key ) ) )
+			continue;
+		endif
+		if( area.problems.size() )
+			result.problems.append( area.title+": "+area.problems[1] );
+			continue;	// better the old one than none
+		endif
+		SP_RemoveArea( plan, area );
+		var why := SP_BuildArea( who, plan, area );
+		if( why == "" )
+			result.done := result.done + 1;
+		else
+			result.problems.append( why );
+		endif
+	endforeach
+
+	SP_RemoveLeftovers( plan, areas );
+
+	foreach gate in gates
+		if( !SP_GateItem( built, gate.key ) )
+			continue;
+		endif
+		if( gate.problems.size() )
+			result.problems.append( "gate "+gate.name+": "+gate.problems[1] );
+			continue;
+		endif
+		SP_RemoveGate( plan, gate.key );
+		var why := SP_BuildGate( plan, gate );
+		if( why == "" )
+			result.done := result.done + 1;
+		else
+			result.problems.append( why );
+		endif
+	endforeach
+	return result;
+endfunction
+
+
+// Spawners the plan built whose block is gone from the file, or has become another kind or another map since.
+function SP_Leftovers( byref built, byref areas )
+	var known := dictionary;
+	foreach area in areas
+		known[area.realm+" "+SP_SpawnerName( area.key )+" "+AreaSpawnerKindPrefix( area.kind, 0 )] := 1;
+	endforeach
+	var found := array{};
+	var spawners := built.spawners;
+	foreach spawner in spawners
+		if( !known.Exists( spawner.realm+" "+spawner.name+" "+spawner.prefix ) )
+			found.append( spawner );
+		endif
+	endforeach
+	return found;
+endfunction
+
+
+function SP_RemoveLeftovers( plan, byref areas )
+	set_critical( 1 );
+	var built := SP_LoadBuilt( plan );
+	var old := SP_Leftovers( built, areas );
+	foreach spawner in old
+		DeleteAreaSpawner( spawner.realm, spawner.name, spawner.prefix );
+	endforeach
+	if( old.size() )
+		var kept := array{};
+		var spawners := built.spawners;
+		foreach spawner in spawners
+			if( LoadAreaSpawner( spawner.realm, spawner.name, spawner.prefix ) )
+				kept.append( spawner );
+			endif
+		endforeach
+		built.spawners := kept;
+		SP_SaveBuilt( plan, built );
+	endif
+	set_critical( 0 );
+	return old.size();
 endfunction
 
 
@@ -570,7 +697,7 @@ function SP_RemovePlan( plan )
 	endforeach
 
 	set_critical( 1 );
-	SP_SaveBuilt( plan, struct{ spawners := array{}, gates := dictionary{}, sig := "", built_at := "", built_by := "" } );
+	SP_SaveBuilt( plan, struct{ spawners := array{}, gates := dictionary{}, built_at := "", built_by := "" } );
 	set_critical( 0 );
 	return removed;
 endfunction
@@ -578,41 +705,114 @@ endfunction
 
 // ------------------------------------------------------------------------------------------------ state
 
-// struct{ areas, areas_built, alive, target, gates, gates_built, problems, changed, built_at, built_by }
-function SP_PlanState( plan )
-	var state := struct{ areas := 0, areas_built := 0, alive := 0, target := 0, gates := 0, gates_built := 0,
-		problems := 0, changed := 0, built_at := "", built_by := "" };
+// 2026-12-27: is the spawner something else than what the file says now? Either the file was edited since, or staff changed the spawner.
+function SP_AreaDiffers( byref area, byref record )
+	if( record.minx != area.minx || record.maxx != area.maxx || record.miny != area.miny || record.maxy != area.maxy )
+		return 1;
+	endif
+
+	var skips := record.skip;
+	if( TypeOf( skips ) != "Array" )
+		skips := array{};
+	endif
+	var wanted_skips := area.skips;
+	if( skips.size() != wanted_skips.size() )
+		return 1;
+	endif
+	var i;
+	var j;
+	for( i := 1; i <= skips.size(); i := i + 1 )
+		for( j := 1; j <= 4; j := j + 1 )
+			if( CInt( skips[i][j] ) != CInt( wanted_skips[i][j] ) )
+				return 1;
+			endif
+		endfor
+	endfor
+
+	var entries := record.entries;
+	var lines := area.lines;
+	if( entries.size() != lines.size() )
+		return 1;
+	endif
+	for( i := 1; i <= lines.size(); i := i + 1 )
+		var entry := entries[i];
+		var line := lines[i];
+		if( entry.source != line.source || CStr( entry.ref ) != CStr( line.ref ) )
+			return 1;
+		elseif( entry.min != ClampEntryCount( line.min ) || entry.max != ClampEntryCount( line.max ) )
+			return 1;
+		elseif( entry.frequency != line.minutes * 60 || ClampEntryBatch( entry.per_spawn ) != ClampEntryBatch( line.per ) )
+			return 1;
+		endif
+	endfor
+	return 0;
+endfunction
+
+
+function SP_GateDiffers( byref gate, item )
+	if( !gate.spot || !gate.dest )
+		return 1;
+	elseif( item.x != gate.spot.x || item.y != gate.spot.y || item.z != gate.spot.z || item.realm != gate.spot.realm )
+		return 1;
+	elseif( GetObjProperty( item, "GateDestX" ) != gate.dest.x || GetObjProperty( item, "GateDestY" ) != gate.dest.y )
+		return 1;
+	elseif( GetObjProperty( item, "GateDestZ" ) != gate.dest.z || GetObjProperty( item, "GateDestRealm" ) != gate.dest.realm )
+		return 1;
+	endif
+	return 0;
+endfunction
+
+
+// 2026-12-27: the plan as the windows show it, everything read once.
+//   rows    one struct per area, then one per gate: kind (area or gate), key, title, part (the area or gate), record (the spawner, 0 for none),
+//           on, up, wanted, differs (from the file)
+//   and the sums: areas, areas_on, gates, gates_on, up, wanted, differs, problems, leftovers, built_at, built_by
+function SP_PlanView( plan )
+	var view := struct{ rows := array{}, areas := 0, areas_on := 0, gates := 0, gates_on := 0, up := 0, wanted := 0, differs := 0,
+		problems := 0, leftovers := 0, built_at := "", built_by := "" };
 	var built := SP_LoadBuilt( plan );
+	view.built_at := built.built_at;
+	view.built_by := built.built_by;
+
 	var areas := SP_PlanAreas( plan );
 	foreach area in areas
-		state.areas := state.areas + 1;
-		state.problems := state.problems + area.problems.size();
+		var row := struct{ kind := "area", key := area.key, title := area.title, part := area, record := 0, on := 0, up := 0, wanted := 0, differs := 0 };
 		var record := SP_AreaRecord( area );
 		if( record )
-			state.areas_built := state.areas_built + 1;
+			row.record := record;
+			row.on := record.enabled;
+			row.differs := SP_AreaDiffers( area, record );
 			var entries := record.entries;
 			foreach entry in entries
-				state.alive := state.alive + LiveAreaSpawnerSerials( entry.serials ).size();
-				state.target := state.target + CInt( entry.target );
+				row.up := row.up + LiveAreaSpawnerSerials( entry.serials ).size();
+				row.wanted := row.wanted + CInt( entry.target );
 			endforeach
 		endif
+		view.areas := view.areas + 1;
+		view.areas_on := view.areas_on + ( row.on ? 1 : 0 );
+		view.up := view.up + row.up;
+		view.wanted := view.wanted + ( row.on ? row.wanted : 0 );
+		view.differs := view.differs + row.differs;
+		view.problems := view.problems + area.problems.size();
+		view.rows.append( row );
 	endforeach
+
 	var gates := SP_PlanGates( plan );
 	foreach gate in gates
-		state.gates := state.gates + 1;
-		state.problems := state.problems + gate.problems.size();
-		if( SP_GateItem( built, gate.key ) )
-			state.gates_built := state.gates_built + 1;
+		var row := struct{ kind := "gate", key := gate.key, title := "Gate: "+gate.name, part := gate, record := 0, on := 0, up := 0, wanted := 0, differs := 0 };
+		var item := SP_GateItem( built, gate.key );
+		if( item )
+			row.on := 1;
+			row.differs := SP_GateDiffers( gate, item );
 		endif
+		view.gates := view.gates + 1;
+		view.gates_on := view.gates_on + row.on;
+		view.differs := view.differs + row.differs;
+		view.problems := view.problems + gate.problems.size();
+		view.rows.append( row );
 	endforeach
-	if( state.areas_built || state.gates_built )
-		if( built.sig != "" && built.sig != SP_PlanSignature( plan ) )
-			state.changed := 1;
-		endif
-	endif
-	state.built_at := built.built_at;
-	state.built_by := built.built_by;
-	return state;
+	view.leftovers := SP_Leftovers( built, areas ).size();
+	return view;
 endfunction
 
 

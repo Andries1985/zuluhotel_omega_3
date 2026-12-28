@@ -35,6 +35,12 @@ program stealing(who)
 		return;
 	endif
 
+	// 2026-12-27: the money boxes and dungeon treasures of the Shady Vendor's jobs (:quests:thiefjobs)
+	if (itemtaken.objtype == 0x305C0 || itemtaken.objtype == 0x305C1)
+		Start_Script(":quests:thiefsteal", array{who, itemtaken});
+		return;
+	endif
+
 	if(!getobjproperty(itemtaken,"cansteal"))
 	sendsysmessage(who, "this item can not be stolen.");
 	return;

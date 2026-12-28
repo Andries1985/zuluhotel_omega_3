@@ -1,4 +1,4 @@
-// Synopsis: Adventurers who fill a town with life. .townlife opens the window with every town: how many there are, on, off, refresh and go. Typed: .townlife on, off, refresh or go [town], .townlife size <number> [town], .townlife list. The Shady Vendor: .townlife shady on, off, go, place or map
+// Synopsis: Adventurers who fill a town with life. .townlife opens the window with every town: how many there are, on, off, refresh and go. Typed: .townlife on, off, refresh or go [town], .townlife size <number> [town], .townlife list. The Shady Vendor: .townlife shady on, off, go, place or map. The war bands: .townlife band <its id, like luna or khazdarak> on, off, send, home, refresh or go
 //
 // 2026-12-24. The town may be left out while there is only one. The window and the work are in include/townlifemenu.inc.
 // See pkg/opt/townlife/pkg.cfg.
@@ -21,6 +21,9 @@ program textcmd_townlife( who, text )
 	endif
 	if( tlt_words[1] == "shady" )
 		return TLT_Shady( who, tlt_words );
+	endif
+	if( tlt_words[1] == "band" or tlt_words[1] == "bands" )
+		return TLT_Band( who, tlt_words );	// 2026-12-27
 	endif
 	if( tlt_words[1] == "list" )
 		return TLT_ShowTowns( who );
@@ -87,6 +90,39 @@ function TLT_Shady( who, tlt_words )
 
 endfunction
 
+// .townlife band <id> [on|off|send|home|refresh|go]. Without a band: all of them (2026-12-27).
+function TLT_Band( who, tlt_words )
+
+	var tlt_bands := TLB_Ids();
+	var tlt_id := "";
+	if( tlt_words.size() > 1 )
+		tlt_id := tlt_words[2];
+	endif
+	if( !TLB_Load( tlt_id ) )
+		foreach tlt_one in tlt_bands
+			SendSysMessage( who, tlt_one + ": " + TLN_Where( tlt_one ) );
+		endforeach
+		SendSysMessage( who, "Usage: .townlife band <name> on, off, send, home, refresh or go" );
+		return 1;
+	endif
+
+	var tlt_what := "";
+	if( tlt_words.size() > 2 )
+		tlt_what := tlt_words[3];
+	endif
+	case( tlt_what )
+		"on":		SendSysMessage( who, TLN_DoOn( tlt_id ) );
+		"off":		SendSysMessage( who, TLN_DoOff( tlt_id ) );
+		"send":		SendSysMessage( who, TLN_DoSend( tlt_id ) );
+		"home":		SendSysMessage( who, TLN_DoHome( tlt_id ) );
+		"refresh":	SendSysMessage( who, TLN_DoRefresh( tlt_id ) );
+		"go":		SendSysMessage( who, TLN_DoGo( who, tlt_id ) );
+		default:	SendSysMessage( who, TLN_Where( tlt_id ) );
+	endcase
+	return 1;
+
+endfunction
+
 function TLT_ShowTowns( who )
 
 	var tlt_all := TL_TownIds();
@@ -109,6 +145,7 @@ function TLT_Usage( who )
 	SendSysMessage( who, "Usage: .townlife opens the window. Typed: .townlife on, off, refresh or go [town], .townlife list" );
 	SendSysMessage( who, ".townlife size <1 to " + TLC_MOST + "> [town] sets how many, .townlife size default [town] goes back to towns.cfg" );
 	SendSysMessage( who, ".townlife shady says where the Shady Vendor is; .townlife shady on, off, go, place (next place) or map (next map)" );
+	SendSysMessage( who, ".townlife band shows the war bands; .townlife band <name> on, off, send (leave now), home, refresh or go" );
 	return 1;
 
 endfunction

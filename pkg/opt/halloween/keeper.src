@@ -1,0 +1,124 @@
+// keeper.src -- the pumpkins in the Shandalaar fields and the one pumpkin boss (2026-12-27).
+// The fields are swept for pumpkins each round, so nothing is remembered about them. The boss is remembered in the
+// global property HW_Boss (saved with the world, like the boss itself), so there is never a second one.
+use uo;
+use os;
+use util;
+
+include ":halloween:include/hwcore";
+
+const HW_BOSS_PROP := "HW_Boss";
+
+program hw_keeper()
+
+	while( 1 )
+		sleep( 30 );
+		var hw_on := HW_IsOn();
+		var hw_realm := HW_Text( "Realm", "britannia_alt" );
+		var hw_fields_v := HW_Fields();
+		HW_TendPumpkins( hw_on, hw_fields_v, hw_realm );
+		HW_TendBoss( hw_on, hw_fields_v, hw_realm );
+	endwhile
+
+endprogram
+
+function HW_TendPumpkins( hw_on, hw_fields_v, hw_realm )
+
+	var hw_found := array{};
+	foreach hw_box in hw_fields_v
+		var hw_here := ListItemsInBoxOfObjType( HW_FIELD_PUMPKIN, hw_box[1], hw_box[2], -128, hw_box[3], hw_box[4], 127, hw_realm );
+		foreach hw_item in hw_here
+			hw_found.append( hw_item );
+		endforeach
+	endforeach
+
+	if( !hw_on )
+		foreach hw_item in hw_found
+			DestroyItem( hw_item );
+		endforeach
+		return 0;
+	endif
+
+	var hw_missing := HW_Setting( "Pumpkins", 30 ) - hw_found.size();
+	// an empty field is filled at once, after that only a few grow back each round
+	if( hw_found.size() and hw_missing > HW_Setting( "Refill", 3 ) )
+		hw_missing := HW_Setting( "Refill", 3 );
+	endif
+	while( hw_missing > 0 )
+		hw_missing := hw_missing - 1;
+		var hw_spot := HW_FreeSpot( hw_fields_v, hw_realm );
+		if( hw_spot )
+			var hw_new := CreateItemAtLocation( hw_spot.x, hw_spot.y, hw_spot.z, HW_FIELD_PUMPKIN, 1, hw_realm );
+			if( hw_new )
+				hw_new.movable := 0;
+			endif
+		endif
+	endwhile
+	return 1;
+
+endfunction
+
+function HW_TendBoss( hw_on, hw_fields_v, hw_realm )
+
+	var hw_state := GetGlobalProperty( HW_BOSS_PROP );
+	var hw_boss := 0;
+	if( hw_state )
+		if( hw_state.serial )
+			hw_boss := SystemFindObjectBySerial( hw_state.serial );
+		endif
+	endif
+
+	if( !hw_on )
+		if( hw_boss )
+			// guardkill: no loot, no rewards
+			SetObjProperty( hw_boss, "guardkill", 1 );
+			hw_boss.kill();
+		endif
+		EraseGlobalProperty( HW_BOSS_PROP );
+		return 0;
+	endif
+
+	if( !hw_state )
+		hw_state := struct{ serial := 0, due := 0 };
+	endif
+
+	if( hw_state.serial )
+		if( hw_boss )
+			if( !hw_boss.dead )
+				// "#" properties are not saved: after a restart the fight script starts again
+				if( !GetObjProperty( hw_boss, "#HW_Fight" ) )
+					SetObjProperty( hw_boss, "#HW_Fight", 1 );
+					Start_Script( ":halloween:bossfight", array{ hw_boss } );
+				endif
+				return 1;
+			endif
+		endif
+		var hw_min := HW_Setting( "BossMinMinutes", 120 );
+		var hw_max := HW_Setting( "BossMaxMinutes", 240 );
+		hw_state.serial := 0;
+		hw_state.due := ReadGameClock() + ( hw_min + RandomInt( hw_max - hw_min + 1 ) ) * 60;
+		SetGlobalProperty( HW_BOSS_PROP, hw_state );
+		return 1;
+	endif
+
+	if( ReadGameClock() < hw_state.due )
+		return 0;
+	endif
+	var hw_spot := HW_FreeSpot( hw_fields_v, hw_realm );
+	if( !hw_spot )
+		return 0;
+	endif
+	var hw_new := CreateNpcFromTemplate( HW_Text( "BossTemplate", "evilpumpkin" ), hw_spot.x, hw_spot.y, hw_spot.z, 0, hw_realm );
+	if( !hw_new )
+		return 0;
+	endif
+	hw_new.name := "the Pumpkin King";
+	SetObjProperty( hw_new, "guardignore", 1 );
+	SetObjProperty( hw_new, "HW_Home", array{ hw_spot.x, hw_spot.y, hw_spot.z } );
+	SetObjProperty( hw_new, "#HW_Fight", 1 );
+	hw_state.serial := hw_new.serial;
+	SetGlobalProperty( HW_BOSS_PROP, hw_state );
+	Start_Script( ":halloween:bossfight", array{ hw_new } );
+	return 1;
+
+endfunction

@@ -8,6 +8,7 @@ include "include/omegacache_utils";
 include "include/housesigngump";
 include "include/housedesign";
 include ":house:multihouse_settings";
+include ":house:signtooltip";
 
 program change_owner(who, deed)
 
@@ -50,7 +51,7 @@ program change_owner(who, deed)
 	// Begin sign CProps (sign resolved above, before the cap check)
 	var old_owner_serial := GetObjProperty(sign, "ownerserial");
 	var old_owner := SystemFindObjectBySerial(old_owner_serial, SYSFIND_SEARCH_OFFLINE_MOBILES);
-	SetObjProperty(sign, "lastownername", old_owner.name);
+	SetObjProperty(sign, "lastownername", who.name); // 2026-12-27: was the old owner's name
 	if(old_owner and old_owner.acctname)
 		UnregisterAccountHouseSign(sign, old_owner.acctname);
 	endif
@@ -95,6 +96,7 @@ program change_owner(who, deed)
 	SetObjProperty(home, "ownerserial", who.serial);
 	EraseObjProperty(home, "Public");
 	// End multi CProps
+	HouseTip_Refresh(sign); // 2026-12-27
 	// 2026-12-21 (review): a sign window left open by the seller could still demolish or transfer the house.
 	HouseSign_CloseOthers(sign, 0, "This house has a new owner, so its sign was closed.");
 	MoveItemToContainer(deed, new_owner_bank);

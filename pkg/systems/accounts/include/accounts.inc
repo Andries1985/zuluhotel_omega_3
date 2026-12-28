@@ -31,6 +31,10 @@ CONST ACCT_DEFAULT_MAX_DISCORDS_ONLINE		:= 2;	// characters online per DiscordID
 CONST ACCT_DEFAULT_MAX_ACCOUNTS_PER_DISCORD	:= 2;	// accounts one DiscordID may hold
 CONST ACCT_DEFAULT_HOUSEHOLD_CAP		:= 2;	// DiscordIDs a new household lets share an IP
 
+// 2026-12-27: named in full. Without "::" the file belongs to the package of the running script, so the admin panel and
+// acctWatcher looked in files of their own and found no household.
+CONST ACCT_HOUSEHOLD_FILE	:= "::AccountsHouseholds";
+
 function ACCT_IsDebugEnabled()
 
 	var settings := ACCT_GetSettingsCfgElem( "Settings" );
@@ -170,41 +174,25 @@ function ACCT_GetNumCharacters( account )
 	return count;
 endfunction
 
-function ACCT_DeleteAllCharacters( account )
+// 2026-12-27: deletes an account that has no characters; the engine refuses one that has. It replaces ACCT_DeleteAccount,
+// which deleted the characters first. The household's member list follows.
+function ACCT_DeleteEmptyAccount( account )
 
-	if( TypeOf( account ) != "AccountRef" )
-		account := FindAccount( account );
-		if( account.errortext )
-			return account;
-		endif
+	var info := ACCT_GetAccountDiscordInfo( account );
+	if( info.errortext )
+		return info;
 	endif
 
-	var count := 0;
-	for i:=1 to ACCT_MAX_CHARACTERS
-		account.DeleteCharacter( i );
-		SleepMS(2);
-	endfor
-
-	return count;
-endfunction
-
-function ACCT_DeleteAccount( account )
-
-	if( TypeOf( account ) != "AccountRef" )
-		account := FindAccount( account );
-		if( account.errortext )
-			return account;
-		endif
+	var result := account.Delete();
+	if( result == error )
+		return result;
 	endif
 
-	foreach package in ( POLCore().packages )
-		Run_Script_To_Completion( ":"+package+":acctDelete/acctDelete", account );
-		SleepMS(2);
-	endforeach
+	if( info["HouseholdId"] )
+		ACCT_SyncHouseholdMembers( info["HouseholdId"] );
+	endif
 
-	ACCT_DeleteAllCharacters( account );
-
-	return account.Delete();
+	return 1;
 endfunction
 
 function ACCT_TrimDiscordID( byref discord_id )
@@ -374,9 +362,9 @@ function ACCT_GetHouseholdStore( create_if_missing:=1 )
 
 	var store;
 	if( create_if_missing )
-		store := DFOpenDataFile( "AccountsHouseholds", DF_CREATE );
+		store := DFOpenDataFile( ACCT_HOUSEHOLD_FILE, DF_CREATE );
 	else
-		store := DFOpenDataFile( "AccountsHouseholds", DF_NO_CREATE );
+		store := DFOpenDataFile( ACCT_HOUSEHOLD_FILE, DF_NO_CREATE );
 	endif
 
 	// Unloading here (before the caller ever uses the returned handle)
@@ -404,7 +392,7 @@ function ACCT_GetHouseholdById( household_id, create_if_missing:=0 )
 	else
 		elem := DFFindElement( store, household_id, DF_NO_CREATE );
 	endif
-	UnloadDataFile( "AccountsHouseholds" );
+	UnloadDataFile( ACCT_HOUSEHOLD_FILE );
 	return elem;
 endfunction
 
@@ -517,9 +505,14 @@ function ACCT_UpsertHouseholdKnownIP( household_id, ip )
 		known_ips := array;
 	endif
 
-	if( !known_ips.contains( ip ))
-		known_ips.append( ip );
-		household.SetProp( "KnownIPs", known_ips );
+	// 2026-12-27: contains() never found an address, so every login added it again. The set also clears the doubles.
+	var ip_set := dictionary{};
+	foreach known_ip in known_ips
+		ip_set[CStr( known_ip )] := 1;
+	endforeach
+	if( !ip_set.exists( ip ) || ip_set.size() != known_ips.size() )
+		ip_set[ip] := 1;
+		household.SetProp( "KnownIPs", ip_set.keys() );
 		household.SetProp( "UpdatedAt", NowString() );
 	endif
 
@@ -1120,6 +1113,15 @@ endfunction
 // starts (the check used to run later, from this package's own logon.src). Returns 1 when
 // the character may stay.
 function ACCT_AdmitCharacter( who )
+
+	// 2026-12-27: the login block (.setglobal blockLogin) also stops somebody who was already choosing a character.
+	if( GetGlobalProperty( "blockLogin" ))
+		if( !ACCT_IsStaffCharacter( who ))
+			SysLog( "LoginAccount(): " + who.name + " refused, logins are blocked." );
+			DisconnectClient( who );
+			return 0;
+		endif
+	endif
 
 	if( CheckForMaxClientsOnline( who ))
 		return 1;

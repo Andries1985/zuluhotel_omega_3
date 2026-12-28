@@ -1,0 +1,44 @@
+// tradeplatinum.src -- Platinum Coins in the secure trade window (needs EnableTradeCurrency 1). The server counts and
+// moves the gold itself; platinum is counted and moved here. Both functions must run through without a pause.
+use uo;
+use os;
+
+include ":currency:platinum";
+
+program install_trade_platinum()
+	return 1;
+endprogram
+
+// What the character may offer. Gold is left out, so the server counts that.
+exported function TradePlatinum_Balance(who)
+	return struct{ "platinum" := Platinum_Count(who.backpack) };
+endfunction
+
+// Both sides have accepted. 1 = go on (the server moves the gold), 0 = cancel the trade.
+exported function TradePlatinum_Complete(first, second, first_offer, second_offer)
+	// only the difference changes hands
+	var coins := CInt(first_offer.platinum) - CInt(second_offer.platinum);
+	if (!coins)
+		return 1;
+	endif
+	var giver := first;
+	var taker := second;
+	if (coins < 0)
+		giver := second;
+		taker := first;
+		coins := 0 - coins;
+	endif
+
+	var held := Platinum_Hold(giver.backpack, coins);
+	if (!held.size())
+		return 0;
+	endif
+	if (!Platinum_Give(taker.backpack, coins))
+		Platinum_Take(held, 0);
+		SendSysMessage(giver, "There is no room for the platinum in the other backpack, so the trade was cancelled.", color := 33);
+		SendSysMessage(taker, "There is no room for the platinum in your backpack, so the trade was cancelled.", color := 33);
+		return 0;
+	endif
+	Platinum_Take(held, coins);
+	return 1;
+endfunction

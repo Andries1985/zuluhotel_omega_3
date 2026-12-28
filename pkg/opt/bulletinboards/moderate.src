@@ -1,0 +1,37 @@
+// moderate.src -- the small "remove this post" window for staff and house owners (2026-12-27).
+use uo;
+use os;
+
+include ":mdgumps:gumps";
+include ":bulletinboards:include/boards";
+
+const BB_BTN_REMOVE := 2;
+
+program BB_ModeratePost( bb_args )
+
+	var who := bb_args[1];
+	var bb_board := bb_args[2];
+	var bb_id := CInt( bb_args[3] );
+	if( !who or !bb_board )
+		return 0;
+	endif
+	var bb_post := BB_FindPost( BB_Load( BB_BoardKey( bb_board ) ), bb_id );
+	if( !bb_post )
+		return 0;
+	endif
+
+	var bb_gump := GFCreateGump( 20, 60 );
+	GFPage( bb_gump, 0 );
+	GFResizePic( bb_gump, 0, 0, 9270, 260, 130 );
+	GFTextLine( bb_gump, 20, 16, 53, "Post by " + bb_post.name );
+	GFTextCrop( bb_gump, 20, 40, 220, 20, 1152, bb_post.subject );
+	GFAddButton( bb_gump, 20, 80, 4017, 4019, GF_CLOSE_BTN, BB_BTN_REMOVE );
+	GFTextLine( bb_gump, 56, 82, 1152, "Remove this post" );
+
+	var bb_answer := GFSendGump( who, bb_gump );
+	if( CInt( bb_answer[0] ) == BB_BTN_REMOVE )
+		BB_Remove( who, bb_board.serial, bb_id );
+	endif
+	return 1;
+
+endprogram
