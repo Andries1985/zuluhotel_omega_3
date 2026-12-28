@@ -32,7 +32,7 @@ Malas, Tokuno, Ter Mur and the New Land are one big map now.
 ### Player Impact
 
 - **Nothing moved inside the lands.** Towns, dungeons, shops and monsters are where you know them. The moongates still have a button for each of them.
-- **What is gone:** all houses and boats in the old Tokuno and Ter Mur, and everything that lay on the ground there. You, your pets and your hirelings are moved to the same place on the new map.
+- **Your house** in Tokuno moved along, with everything in it. So did you, your pets and your vendors. All stand in the same place on the new map.
 - **Runes, runebooks and treasure maps** of Tokuno and Ter Mur still work. They change to the new map the first time you use them.
 - **A few empty rooms** in the dungeons of Ter Mur are gone.
 - **The race plaza,** where new characters start, stands on the Malas map too.
@@ -320,7 +320,7 @@ From October 24 to November 15.
 ## Summary
 
 - **The New Land:** a new continent and many islands with room for hundreds of houses, the biggest ones too. Every moongate takes you there.
-- **One big Malas map:** Tokuno, Ter Mur and the race plaza stand on the Malas map now. Houses, boats and things left on the ground in the old Tokuno and Ter Mur are gone.
+- **One big Malas map:** Tokuno, Ter Mur and the race plaza stand on the Malas map now. The houses of Tokuno moved along with everything in them.
 - **War bands:** Luna, Umbra and the seven starting towns each have a band of five that marches to a monster camp every 6 hours. You can go with them, and monsters you help to kill have their normal loot.
 - **Kobold camps:** two new camps on the Isle of Vernix, one in the north and one in the east.
 - **Town invasions:** the orc clans attack Delmere, in waves and with a leader. Help to save the town and you get a share of the gold.

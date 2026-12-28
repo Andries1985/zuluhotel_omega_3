@@ -20,7 +20,7 @@ Always check Discord announcements for all the patch notes.
 ## Summary
 
 - **The New Land:** a new continent and many islands with room for hundreds of houses, the biggest ones too. Every moongate takes you there.
-- **One big Malas map:** Tokuno, Ter Mur and the race plaza stand on the Malas map now. Houses, boats and things left on the ground in the old Tokuno and Ter Mur are gone.
+- **One big Malas map:** Tokuno, Ter Mur and the race plaza stand on the Malas map now. The houses of Tokuno moved along with everything in them.
 - **War bands:** Luna, Umbra and the seven starting towns each have a band of five that marches to a monster camp every 6 hours. You can go with them, and monsters you help to kill have their normal loot.
 - **Kobold camps:** two new camps on the Isle of Vernix, one in the north and one in the east.
 - **Town invasions:** the orc clans attack Delmere, in waves and with a leader. Help to save the town and you get a share of the gold.
