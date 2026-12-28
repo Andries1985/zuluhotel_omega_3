@@ -1,6 +1,6 @@
 // keeper.src -- the keeper of the test bed (2026-12-15), started by start.src. Every 3 seconds, and only in squares with a player in them:
 //   - a monster outside its pen (it dug, teleported or was called up by another one) goes back inside
-//   - once at the start every moongate gets the colour of where it leads (TB_PaintGate)
+//   - once at the start every moongate back to the main center becomes a white ring (TB_PaintGate)
 //   - the name of a moongate shows above it when you are close, and the name of a monster above the pad of its pen when you walk by
 
 use uo;
@@ -48,8 +48,7 @@ program testbed_keeper()
 
 endprogram
 
-// Once at every start (2026-12-17): gates from before the colours, and a family whose colour was changed, get the right look without
-// building anything again.
+// Once at every start (2026-12-17): the moongates back to the main center get their look without building anything again.
 function TB_PaintAllGates()
 
 	var tk_all := TB_Squares();
@@ -82,7 +81,7 @@ function TB_KeepSquare( tk_key )
 	var tk_all := TB_Squares();
 	var tk_square := tk_all[tk_key];
 	if( CInt( tk_square.layout ) != TB_LAYOUT )
-		return 0;	// 2026-12-16: built the old way, its pens are somewhere else
+		return 0;	// built before layout 3 (2026-12-22), its pens are somewhere else
 	endif
 	var tk_corner := TB_CornerOf( tk_key );
 	foreach tk_mob in ListMobilesInBox( tk_corner.x, tk_corner.y, -128, tk_corner.x + TB_SIZE - 1, tk_corner.y + TB_SIZE - 1, 127, TB_REALM )
@@ -131,12 +130,12 @@ function TB_KeepInside( tk_mob, tk_key, tk_square )
 	endif
 	if( !tk_home )
 		// nobody's: it belongs to the pen it stands in front of
-		var tk_stall := TB_StallAt( tk_key, tk_mob.x, tk_mob.y );
+		var tk_stall := TB_StallAt( tk_key, tk_square.small, tk_mob.x, tk_mob.y );
 		if( tk_stall )
 			var tk_pens := tk_square.pens;
 			foreach tk_pen in tk_pens
 				if( tk_pen.col == tk_stall.col and tk_pen.row == tk_stall.row )
-					tk_home := TB_PenMiddle( tk_key, tk_stall.col, tk_stall.row );
+					tk_home := TB_PenMiddle( tk_key, tk_square.small, tk_stall.col, tk_stall.row );
 					break;
 				endif
 			endforeach
@@ -147,11 +146,7 @@ function TB_KeepInside( tk_mob, tk_key, tk_square )
 			return 0;
 		endif
 	endif
-	var tk_low := TB_PEN_LOW, tk_high := TB_PEN_HIGH;
-	if( tk_home.half )
-		tk_low := tk_home.half;		// 2026-12-17: a champion roams its whole arena
-		tk_high := tk_home.half - 1;
-	endif
+	var tk_low := tk_home.half, tk_high := tk_home.half - 1;	// the pen, or the whole arena of a champion
 	if( tk_mob.x >= tk_home.x - tk_low and tk_mob.x <= tk_home.x + tk_high )
 		if( tk_mob.y >= tk_home.y - tk_low and tk_mob.y <= tk_home.y + tk_high )
 			return 0;

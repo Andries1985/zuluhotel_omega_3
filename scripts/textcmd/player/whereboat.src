@@ -4,16 +4,17 @@ use uo;
 
 program fb( who )
 	var boat;
-	var boatser := GetObjProperty( who , "BoatOwned" );
+	var boatser := GetObjProperty( who , "HasBoat" ); // 2026-12-24: was "BoatOwned", which nothing writes any more
 	if (!boatser)
 		SendSysmessage( who , "You have no boat." );
 		return;
 	endif
 	boat := SystemFindObjectBySerial( boatser );
-	if (!boat or !boat.x)
+	if (!boat)
+		EraseObjProperty( who, "HasBoat" ); // 2026-12-24: the boat is gone
 		SendSysmessage( who , "You have no boat." );		
 		return;
 	endif
-	SendSysmessage( who , "You boat is at : "+boat.x+", "+boat.y+", "+boat.z+", "+boat.realm+".");	
+	SendSysmessage( who , "Your boat is at: "+boat.x+", "+boat.y+", "+boat.z+", "+boat.realm+".");	
 endprogram
 

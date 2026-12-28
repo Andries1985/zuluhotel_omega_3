@@ -9,6 +9,7 @@ include "include/client";
 include ":karmafame:karmafame";
 include ":areaspawner:areaspawner";
 include "include/dotempmods";
+include "include/onlinetime";	// 2026-12-23: StartOnlineTime
 //include "util/bank";
 include "include/constants/locations";
 include ":adminpanel:include/adminpanel";
@@ -29,6 +30,7 @@ program logon( who )
 	acc.setprop("IP", who.ip);
 	RecordAccountLoginIP(acc, who.ip);
 	SetObjProperty(who, "#logontime", ReadGameClock() );
+	StartOnlineTime( who );
 	var hunger := GetObjProperty( who, "hunger" );
 
 	// 2026-09-14: ceiling raised from 9 to 15 along with the rest of the
@@ -138,7 +140,7 @@ program logon( who )
 							var timers := (((release - ReadGameClock())%86400)%3600)%60;
 								
 							MoveObjectToLocation( who, DEFAULT_LOCATION_JAIL_X, DEFAULT_LOCATION_JAIL_Y, DEFAULT_LOCATION_JAIL_Z, DEFAULT_LOCATION_JAIL_R, MOVEOBJECT_FORCELOCATION);
-							SendSysmessage(who, "You have " + timeremaining + " day(s) "+ timerh +" hour(s) "+ timerm +" minute(s) and "+ timers +" second(s) left in jail.", FONT_NORMAL, 2595 );
+							SendSysmessage(who, "You have " + timeremaining + " day(s) "+ timerh +" hour(s) "+ timerm +" minute(s) and "+ timers +" second(s) left in jail.", FONT_NORMAL, 4372 );
 						else
 							acc.setprop("Release",0);
 		 					MoveObjectToLocation( who, 1433, 1861, 36, "britannia_alt", MOVEOBJECT_FORCELOCATION);

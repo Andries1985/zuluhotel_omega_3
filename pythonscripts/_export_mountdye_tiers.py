@@ -23,7 +23,7 @@ import datetime
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(REPO, "data")
 CFG = os.path.join(REPO, "pkg", "opt", "omegamounts", "mountdyes.cfg")
-MAX_HUE = 3000  # OM_MAX_HUE in include/omegamounts.inc
+MAX_HUE = 5997  # OM_MAX_HUE in include/omegamounts.inc
 DESCRIPTOR = ":omegamounts:dyerarity"
 
 

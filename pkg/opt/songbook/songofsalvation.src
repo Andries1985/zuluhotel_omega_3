@@ -5,8 +5,6 @@ include "include/client";
 include "include/objtype";
 include "include/skillpoints";
 include "include/bard";
-include "include/eventid";
-include "include/checkcity";
 include "include/res";
 const SPELL_EFFECT_TYPE_MOVING 	:= MOVING_SPELL_REVIVE;
 const SPELL_EFFECT_ID		:= FX_SPELL_REVIVE;
@@ -95,15 +93,14 @@ program cast_songofsalvation( parms )
 			SetStamina( player, ps );
 		endif
 
+		sleep(1);	// 2026-12-24: before the check, as in the other songs; damage during the song never stopped it
 		if (!npc_cast and GetHp( player ) < singinghp)  // 2026-10-25: NPCs can't be interrupted (ZH2.5 1.1.5 port)
-			sleep(1);
 			PrintTextAbove(player,"*"+player.name+" plays a song poorly*");
 			PrintTextAbovePrivate( player, "You were interrupted!",player );
 			PlaySoundEffect( player , sfx_failure );
 			EraseObjProperty( player , "#Casting" );
 			return;
 		else
-			sleep(1);
 			if (!spec)
 				spec := 0;	
 			endif

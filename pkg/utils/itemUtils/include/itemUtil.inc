@@ -32,7 +32,8 @@ function useItem_check( mobile, item, option := DEFAULT_ITEM, temp_dist := 0 )
     if( !item.movable )
       SendSysMessage( mobile, "That item is not movable." );
       return 0;
-    elseif( !CheckLosAt( mobile, item.x, item.y, item.z ))
+    // 2026-12-22: was CheckLosAt on the item's own tile, which the item itself blocks
+    elseif( !CheckLineOfSight( mobile, item ))
       SendSysMessage( mobile, "You cannot see that item." );
       return 0;
     elseif( temp_dist )

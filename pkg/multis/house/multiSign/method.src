@@ -810,6 +810,7 @@ exported function WipeCoOwnerList( sign )
 	EraseObjProperty( sign, "perm_eject" );
 	EraseObjProperty( sign, "perm_ban" );
 	EraseObjProperty( sign, "perm_teleporter" );
+	EraseSinglePermissions( sign ); // 2026-12-24
 	return 1;
 endfunction
 
@@ -965,6 +966,7 @@ exported function WipeFriendList( sign )
 	EraseObjProperty( sign, "perm_eject" );
 	EraseObjProperty( sign, "perm_ban" );
 	EraseObjProperty( sign, "perm_teleporter" );
+	EraseSinglePermissions( sign ); // 2026-12-24
 	return 1;
 endfunction
 
@@ -1283,8 +1285,43 @@ function GetPermPropertyName(perm_key)
 		"eject": return "perm_eject";
 		"ban": return "perm_ban";
 		"teleporter": return "perm_teleporter";
+		// 2026-12-24: the six ticks of the friends window, each its own list. "secure" and "teleporter" mean all
+		// three of theirs, which is what everybody had who was given them before.
+		"secure_view": return "perm_secview";
+		"secure_add": return "perm_secadd";
+		"secure_remove": return "perm_secremove";
+		"travel_recall": return "perm_recall";
+		"travel_gateto": return "perm_gateto";
+		"travel_gatefrom": return "perm_gatefrom";
 		default: return "";
 	endcase
+endfunction
+
+// The three single permissions under "secure" or "teleporter"; none for any other key.
+function GetSinglePermissions(group_key)
+	case(group_key)
+		"secure": return {"secure_view", "secure_add", "secure_remove"};
+		"teleporter": return {"travel_recall", "travel_gateto", "travel_gatefrom"};
+		default: return {};
+	endcase
+endfunction
+
+// "secure" for "secure_add" and so on, "" for a permission that is not one of the six.
+function GetPermGroup(perm_key)
+	foreach group_key in ({"secure", "teleporter"})
+		if(perm_key in GetSinglePermissions(group_key))
+			return group_key;
+		endif
+	endforeach
+	return "";
+endfunction
+
+function EraseSinglePermissions(sign)
+	foreach group_key in ({"secure", "teleporter"})
+		foreach single_key in (GetSinglePermissions(group_key))
+			EraseObjProperty(sign, GetPermPropertyName(single_key));
+		endforeach
+	endforeach
 endfunction
 
 function GetPermList(sign, perm_key)
@@ -1316,7 +1353,47 @@ exported function SetFriendPermission(sign, byref mobile, perm_key, enabled := 1
 		endif
 	endif
 	SetObjProperty(sign, propname, permlist);
+	// 2026-12-24: all or nothing, so no single permission is left over
+	foreach single_key in (GetSinglePermissions(perm_key))
+		SetFriendPermission(sign, mobile, single_key, 0);
+	endforeach
 	return 1;
+endfunction
+
+// 2026-12-24: the three ticks of one group ("secure": view, add, remove; "teleporter": recall, gate to, gate from).
+// All three together are the group itself. Taking things out needs looking inside, so Remove brings View with it.
+exported function SetFriendTicks(sign, byref mobile, group_key, first, second, third)
+	if(group_key == "secure" && third)
+		first := 1;
+	endif
+	if(first && second && third)
+		return SetFriendPermission(sign, mobile, group_key, 1);
+	endif
+	SetFriendPermission(sign, mobile, group_key, 0);
+	var singles := GetSinglePermissions(group_key);
+	SetFriendPermission(sign, mobile, singles[1], first);
+	SetFriendPermission(sign, mobile, singles[2], second);
+	SetFriendPermission(sign, mobile, singles[3], third);
+	return 1;
+endfunction
+
+// 2026-12-24: the six ticks of a friend: view, add, remove, recall, gate to, gate from.
+exported function GetFriendTicks(sign, byref mobile)
+	var ticks := {};
+	foreach group_key in ({"secure", "teleporter"})
+		var whole := 0;
+		if(IsACoOwner(sign, mobile) || (mobile.serial in GetPermList(sign, group_key)))
+			whole := 1;
+		endif
+		foreach single_key in (GetSinglePermissions(group_key))
+			if(whole || (mobile.serial in GetPermList(sign, single_key)))
+				ticks.append(1);
+			else
+				ticks.append(0);
+			endif
+		endforeach
+	endforeach
+	return ticks;
 endfunction
 
 exported function ClearAllFriendPermissions(sign, byref mobile)
@@ -1444,6 +1521,13 @@ function GuildRankHasHousePermission(sign, byref mobile, perm_key)
 				if(flag && !flag.errortext && CInt(flag))
 					granted := 1;
 				endif
+				// 2026-12-24: "secure" and "teleporter" include their three single permissions
+				if(!granted && GetPermGroup(perm_key))
+					flag := rank_perms[GetPermGroup(perm_key)];
+					if(flag && !flag.errortext && CInt(flag))
+						granted := 1;
+					endif
+				endif
 			endif
 		endif
 	endif
@@ -1467,8 +1551,14 @@ exported function HasHousePermission(sign, byref mobile, perm_key)
 	if(IsFullHouseManager(sign, mobile))
 		return 1;
 	endif
-	if(IsAFriend(sign, mobile) && (mobile.serial in GetPermList(sign, perm_key)))
-		return 1;
+	if(IsAFriend(sign, mobile))
+		if(mobile.serial in GetPermList(sign, perm_key))
+			return 1;
+		endif
+		// 2026-12-24: GetPermList gives an empty list for ""
+		if(mobile.serial in GetPermList(sign, GetPermGroup(perm_key)))
+			return 1;
+		endif
 	endif
 	if(GuildRankHasHousePermission(sign, mobile, perm_key))
 		return 1;
@@ -1476,10 +1566,37 @@ exported function HasHousePermission(sign, byref mobile, perm_key)
 	return 0;
 endfunction
 
+// 2026-12-23: repairs lists from before that day. An NPC (a player vendor could be banned) comes off the ban list, and
+// somebody banned comes off the friend and co-owner lists. The owner's own account is never banned and is left alone.
+function CleanBanList(sign)
+	var banned := GetObjProperty(sign, "banlist");
+	if(TypeOf(banned) != "Array")
+		return;
+	endif
+	var kept := array{};
+	foreach banned_serial in banned
+		var mob := SystemFindObjectBySerial(CInt(banned_serial), SYSFIND_SEARCH_OFFLINE_MOBILES);
+		if(mob)
+			if(mob.isA(POLCLASS_NPC))
+				continue;
+			endif
+			if(!IsOwner(sign, mob))
+				RemoveFriend(sign, mob);
+				RemoveCoOwner(sign, mob);
+			endif
+		endif
+		kept.append(banned_serial);
+	endforeach
+	if(kept.size() != banned.size())
+		SetObjProperty(sign, "banlist", kept);
+	endif
+endfunction
+
 // 2026-12-14: the invisible ban tiles are gone. Puts this sign on the list that
 // :house:banwatch checks; called by AddBan and by every sign's control script at
 // load ("#" globals are never saved). Does nothing when nobody is banned.
 exported function RegisterBanWatch(sign)
+	CleanBanList(sign);
 	var banned := GetObjProperty(sign, "banlist");
 	if(!banned)
 		return 0;

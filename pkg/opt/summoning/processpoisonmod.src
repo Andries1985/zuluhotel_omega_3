@@ -21,7 +21,7 @@ program processtempmods( parms )
 	var shuriken := parms[5];
 	var credit := parms[6];	// 2026-10-29: who gets the kill, set by SetPoison (ZH2.5 1.1.5 port)
 
-	if (IsInSafeArea(who) && !IsInBox(who, 5508, 5527, 1655, 1674))
+	if (IsInSafeArea(who))
 		return 0;
 	endif
 	
@@ -132,12 +132,19 @@ program processtempmods( parms )
 		if(!currPsnDmg || (currPsnDmg < newPsnDmg) )
 			SetObjProperty(who, "psnDmg", newPsnDmg);
 			SetPoisonCredit(who, credit);	// 2026-10-29: credit moves only when a stronger poisoning lands (ZH2.5 1.1.5 port)
+			// 2026-12-21 (review): history written here instead of in SetPoison, so only for a poisoning that took effect
+			if(caster)
+				RecordCharacterPoisoning(who, CStr(caster.name), plvl);
+			endif
 		endif
 		set_critical(0);
 		return;
 	else
 		SetObjProperty(who, "psnDmg", newPsnDmg);
 		SetPoisonCredit(who, credit);	// 2026-10-29: fresh poisoning lands (ZH2.5 1.1.5 port)
+		if(caster)
+			RecordCharacterPoisoning(who, CStr(caster.name), plvl); // 2026-12-21 (review): see above
+		endif
 	endif
 
 	var duration := Cint(30);
@@ -183,9 +190,17 @@ program processtempmods( parms )
 	
 	sleep(1);
 	
+	if( !who )
+		break;		// 2026-12-22: dead and gone, or logged out: the poison ends as it did, without a console error
+	endif
+
 	if(CInt(ReadGameClock() % 5) == 0)
 		// 2026-10-29: StoreDamage now happens inside ApplyTheDamage (LottoDrops); the dead KilledBy write below is gone (ZH2.5 1.1.5 port)
 		PoisonTick(who, Cint(GetObjProperty(who, "psnDmg")), tick_type);
+	endif
+
+	if( !who )
+		break;		// 2026-12-23: that tick killed a monster, so it is gone already
 	endif
 
 	timer := timer + 1;
@@ -241,7 +256,25 @@ endfunction
 // 2026-10-29: one tick of poison damage. With a poisoner it goes through ApplyTheDamage (kill credit,
 // hitlist, a pet's master gets it); pvp_cut 0 because newPsnDmg above already carries the PvP factor
 // (ReducePoison / 0.6), so players must not be cut twice. No poisoner or self-poison stays raw (ZH2.5 1.1.5 port)
+// 2026-12-24: adds up what the ticks took from a player (#PoisonLoss), so that poison does not interrupt a spell (TryToCast)
 function PoisonTick( who, dmg, tick_type )
+
+	var hp_before := GetHP( who );
+	var res := PoisonTickDamage( who, dmg, tick_type );
+	if( !who )
+		return res;	// 2026-12-26: the tick killed a monster and it is gone, so there is no health left to read
+	endif
+	if( !who.IsA(POLCLASS_NPC) )
+		var hp_lost := hp_before - GetHP( who );
+		if( hp_lost > 0 )
+			SetObjProperty( who, "#PoisonLoss", CInt( GetObjProperty( who, "#PoisonLoss" ) ) + hp_lost );
+		endif
+	endif
+	return res;
+
+endfunction
+
+function PoisonTickDamage( who, dmg, tick_type )
 
 	var poisoner := 0;
 	var pserial := CInt(GetObjProperty(who, "PoisonedBySerial"));

@@ -1,8 +1,6 @@
 use uo;
 use os;
 
-include "include/itemutil";
-include "include/objtype";
 
 const DELAY_BETWEEN_REFILL	:= 3600;
 const GEM_AMOUNT		:= 500;

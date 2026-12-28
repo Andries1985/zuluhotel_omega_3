@@ -28,7 +28,9 @@ program textcmd_fixstone( who )
     eraseobjproperty (stone,"Pleibicito_Result");
     eraseobjproperty (stone,"timer");
     eraseobjproperty (stone,"nextcitizenelection");
-    eraseobjproperty (stone,"populacao");
+    // 2026-12-21 (review): the citizens stay on the stone, so count them again (was erased: population 0 for good)
+    var citizens := LoadCitizenList(stone);
+    setobjproperty (stone,"populacao",citizens.size());
     eraseobjproperty (stone,"votepercent");
     eraseobjproperty (stone,"votos");
     setobjproperty (stone,"eleicao",0);

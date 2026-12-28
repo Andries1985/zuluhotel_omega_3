@@ -44,7 +44,8 @@ function MoveBackpackToCorpse(container)
   if(GetObjProperty(container, "summoned"))
     foreach thingie in EnumerateItemsInContainer(mypack)
 	  if(Distance(thingie,container) != 0)
-		MoveObjectToLocation(thingie, container.x, container.y, container.z, 0);
+		// 2026-12-23: the realm was 0, so the move failed and the load was destroyed with the corpse
+		MoveObjectToLocation(thingie, container.x, container.y, container.z, container.realm, MOVEOBJECT_FORCELOCATION);
 	  endif
     endforeach
     return 0;

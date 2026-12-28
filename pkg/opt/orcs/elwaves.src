@@ -1,0 +1,80 @@
+// elwaves.src -- what the Memory of the Deep remembers (2026-12-22, Elementals designer; elementalabilities.inc, word remembers). It shows three sides, one after another; then
+// three waves come from those sides in that order and hurt whoever is on that side of it within 12 tiles: lo-hi. Nobody caught by any:
+// it stands still for 5 seconds (#ElemLost). parms: array{ the Memory, lo, hi }
+
+use uo;
+use os;
+use util;
+use math;
+
+include "include/orchurt";
+include ":orcs:include/strikes";
+
+program elwaves( parms )
+
+	var ew_by := parms[1], ew_n, ew_last := 0, ew_caught := 0, ew_order := array{};
+	var ew_sides := array{ array{ "north", 0, -1 }, array{ "east", 1, 0 }, array{ "south", 0, 1 }, array{ "west", -1, 0 } };
+	for( ew_n := 1; ew_n <= 3; ew_n := ew_n + 1 )	// never the same side twice running
+		var ew_pick := RandomInt( 4 ) + 1;
+		if( ew_pick == ew_last )
+			ew_pick := ew_pick % 4 + 1;
+		endif
+		ew_order.append( ew_pick );
+		ew_last := ew_pick;
+	endfor
+	Sleepms( 1000 );
+	foreach ew_which in ew_order
+		if( !StrikeAlive( ew_by ) )
+			return 0;
+		endif
+		PrintTextAbove( ew_by, "*" + ew_sides[ew_which][1] + "*", _DEFAULT_TEXT_FONT, 1266 );
+		WaveShow( ew_by, ew_sides[ew_which], 0x376A );
+		Sleepms( 1300 );
+	endforeach
+	if( !StrikeAlive( ew_by ) )
+		return 0;
+	endif
+	PrintTextAbove( ew_by, "*and the waves come again*" );
+	foreach ew_which in ew_order
+		Sleepms( 2500 );
+		if( !StrikeAlive( ew_by ) )
+			return 0;
+		endif
+		var ew_side := ew_sides[ew_which];
+		WaveShow( ew_by, ew_side, 0x352D );
+		PlaySoundEffect( ew_by, 0x0026 );
+		foreach ew_mob in OrcReached( ew_by.x, ew_by.y, ew_by.z, 12, ew_by.realm, 0, 0 )
+			var ew_along := ( ew_mob.x - ew_by.x ) * ew_side[2] + ( ew_mob.y - ew_by.y ) * ew_side[3];
+			var ew_across := Abs( ( ew_mob.x - ew_by.x ) * ew_side[3] + ( ew_mob.y - ew_by.y ) * ew_side[2] );
+			if( ew_along >= 1 and ew_across <= ew_along )
+				PlayObjectCenteredEffect( ew_mob, 0x352D, 10, 20 );
+				OrcHurt( ew_mob, ew_by, parms[2], parms[3], "Water" );
+				if( !ew_mob.isA( POLCLASS_NPC ) )
+					ew_caught := 1;
+				endif
+			endif
+		endforeach
+	endforeach
+	if( StrikeAlive( ew_by ) and !ew_caught )
+		PrintTextAbove( ew_by, "*" + ew_by.name + " is lost in the memory*" );
+		PlayObjectCenteredEffect( ew_by, 0x376A, 10, 30 );
+		SetObjProperty( ew_by, "#ElemLost", ReadGameClock() + 6 );	// read on its next turn
+		return 1;
+	endif
+	return 0;
+
+endprogram
+
+// A side of it: every second tile of the quarter that opens that way, 8 tiles far.
+function WaveShow( ew_by, ew_side, ew_effect )
+
+	var ew_far, ew_across;
+	for( ew_far := 2; ew_far <= 8; ew_far := ew_far + 2 )
+		for( ew_across := 0 - ew_far; ew_across <= ew_far; ew_across := ew_across + 2 )
+			PlayStationaryEffect( ew_by.x + ew_side[2] * ew_far + Abs( ew_side[3] ) * ew_across, ew_by.y + ew_side[3] * ew_far + Abs( ew_side[2] ) * ew_across, ew_by.z, ew_effect, 10, 20, 0, ew_by.realm );
+		endfor
+	endfor
+	PlaySoundEffect( ew_by, 0x0026 );
+	return 1;
+
+endfunction

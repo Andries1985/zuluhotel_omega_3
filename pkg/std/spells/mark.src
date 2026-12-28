@@ -8,7 +8,7 @@ include "include/realmcolors";
 include "include/traveldebug";	// 2026-10-01 TEMP debug: console tracing for the recall-into-house report
 include "include/housetravel";	// 2026-10-02: FindHouseAtSpot / CanTravelIntoHouse
 //include ":housing:utility";
-include "../pkg/multis/house/include/utility";
+include ":house:utility";
 
 program cast_mark( caster, spell_id )
 
@@ -35,9 +35,12 @@ program cast_mark( caster, spell_id )
 	// saw a house under a house piece: a visitor standing in a castle courtyard or in a static
 	// house could mark it. Only someone who may travel into the house may mark inside it.
 	var here_house := FindHouseAtSpot( caster.x, caster.y, caster.z, caster.realm );
+	// 2026-12-24: Recall or Gate To, now that they are separate permissions.
 	if( !CanTravelIntoHouse( caster, here_house, GATE_TO ) )
-		SendSysMessage( caster , "You can't mark there!" );
-		return;
+		if( !CanTravelIntoHouse( caster, here_house, RECALL_TO ) )
+			SendSysMessage( caster , "You can't mark there!" );
+			return;
+		endif
 	endif
 
 	if (TryToCast( caster, spell_id ) != SUCCESS);

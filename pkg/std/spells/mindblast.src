@@ -62,6 +62,9 @@ program cast_mind_blast( parms, spell_id )
 		return;
 	endif
 	
+	if( !caster )
+		return;		// 2026-12-22: the monster died while its spell was on the way: nothing happens (as before), no console error
+	endif
 	var my_int := ModifyWithMagicEfficiency( caster , GetIntelligence(caster) );
 	var his_int := GetIntelligence(cast_on);
 	if( immunity == CURSED )

@@ -9,6 +9,7 @@ use os;
 use basic;
 use cfgfile;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include ":quests:queststate";
 include ":quests:queststanding";
 
@@ -76,7 +77,7 @@ function QP_CreditFeudKill( fk_serial, fk_template, fk_side, fk_helper )
 	endif
 
 	if( fk_side != "" and !fk_helper )
-		var fk_elem := FindConfigElem( ReadConfigFile( "::npcdesc" ), fk_template );
+		var fk_elem := NpcDescElem( fk_template );
 		var fk_worth := 1;
 		if( fk_elem )
 			if( CInt( GetConfigString( fk_elem, "MagicItemLevel" ) ) >= 8 )

@@ -43,6 +43,11 @@ program cast_meteor( parms, spell_id )
 		endif
 	endif
 
+	// 2026-12-23: as a hit script, the blow itself can have killed the target
+	if( !cast_on )
+		return 0;
+	endif
+
 	detach();
 
 	var dmg;

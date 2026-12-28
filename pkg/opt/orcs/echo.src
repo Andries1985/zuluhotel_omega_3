@@ -1,0 +1,87 @@
+// echo.src -- the Singing Widow's echo (2026-12-22, Dragonkin designer; dragonabilities.inc, word echo). A ghost (drgechoghost) stands as far on the
+// other side of her target as she does on this one. Every sec seconds both draw breath, and 1.5 seconds later everyone in front of
+// either, 8 tiles, takes lo-hi cold. Runs while she fights (#EchoOn), one at a time (#EchoBeat).
+// parms: array{ the Widow, sec, lo, hi }
+
+use uo;
+use os;
+use npc;
+use math;
+
+include "include/orchurt";
+include ":orcs:include/strikes";
+
+program echo( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var ec_by := parms[1], ec_n := 0;
+	if( !ec_by )
+		return 0;
+	endif
+	var ec_ghost := StrikeHelper( ec_by, "drgechoghost", ec_by.x, ec_by.y, ec_by.z );
+	if( ec_ghost )
+		SetObjProperty( ec_ghost, "#SleepUntil", ReadGameClock() + 36000 );	// nothing hurts it
+	endif
+	while( StrikeAlive( ec_by ) and ec_ghost )
+		if( ReadGameClock() > CInt( GetObjProperty( ec_by, "#EchoOn" ) ) or ec_ghost.dead or ec_by.realm != ec_ghost.realm )
+			break;
+		endif
+		SetObjProperty( ec_by, "#EchoBeat", ReadGameClock() );
+		var ec_who := ec_by.opponent;
+		if( ec_who )
+			var ec_x := ec_who.x * 2 - ec_by.x, ec_y := ec_who.y * 2 - ec_by.y;
+			if( ec_ghost.x != ec_x or ec_ghost.y != ec_y )
+				var ec_info := GetStandingHeight( ec_x, ec_y, ec_who.z, ec_by.realm );
+				if( ec_info )
+					MoveObjectToLocation( ec_ghost, ec_x, ec_y, ec_info.z, ec_by.realm, MOVEOBJECT_FORCELOCATION );
+				endif
+			endif
+			ec_ghost.facing := OrcCompass( ec_who.x - ec_ghost.x, ec_who.y - ec_ghost.y );
+			ec_n := ec_n + 1;
+			if( ec_n >= CInt( parms[2] ) * 2 )
+				ec_n := 0;
+				EchoBreath( ec_by, ec_ghost, ec_who, parms[3], parms[4] );
+			endif
+		endif
+		Sleepms( 500 );
+	endwhile
+	StrikeDismiss( ec_ghost );
+	return 1;
+
+endprogram
+
+function EchoBreath( ec_by, ec_ghost, ec_who, ec_lo, ec_hi )
+
+	var ec_x := ec_by.x, ec_y := ec_by.y, ec_gx := ec_ghost.x, ec_gy := ec_ghost.y;
+	var ec_dir := OrcCompass( ec_who.x - ec_x, ec_who.y - ec_y ), ec_back := OrcCompass( ec_who.x - ec_gx, ec_who.y - ec_gy );
+	PrintTextAbove( ec_by, "*both draw breath. To the side!*" );
+	PrintTextAbove( ec_ghost, "*draws breath*" );
+	PlaySoundEffect( ec_by, 0x016B );
+	Sleepms( 1500 );
+	if( !StrikeAlive( ec_by ) )
+		return 0;
+	endif
+	PlaySoundEffect( ec_by, 0x0015 );
+	foreach ec_mob in OrcReached( ec_x, ec_y, ec_by.z, 16, ec_by.realm, 0, 0 )
+		var ec_hers := EchoFaces( ec_x, ec_y, ec_dir, ec_mob ), ec_his := EchoFaces( ec_gx, ec_gy, ec_back, ec_mob );
+		if( ec_hers or ec_his )
+			PlayObjectCenteredEffectEx( ec_mob, 0x3728, 10, 20, 1154 );
+			OrcHurt( ec_mob, ec_by, ec_lo, ec_hi, "Water" );
+		endif
+	endforeach
+	return 1;
+
+endfunction
+
+// In front, 8 tiles deep: the way it breathes, not the ways beside it. That leaves both sides free.
+function EchoFaces( ec_x, ec_y, ec_dir, ec_mob )
+
+	if( ec_mob.x == ec_x and ec_mob.y == ec_y )
+		return 1;
+	endif
+	if( CoordinateDistance( ec_x, ec_y, ec_mob.x, ec_mob.y ) > 8 )
+		return 0;
+	endif
+	return ( OrcCompass( ec_mob.x - ec_x, ec_mob.y - ec_y ) == ec_dir );
+
+endfunction

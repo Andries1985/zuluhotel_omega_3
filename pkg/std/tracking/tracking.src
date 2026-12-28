@@ -2,8 +2,8 @@ use uo;
 use basic;
 use os;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/client";
-include "include/skillpoints";
 include "include/classes";
 include "include/attributes";
 include ":mdgumps:gumps_ex";
@@ -62,7 +62,6 @@ program track(who)
 		return;
 	endif
 
-	var config := ReadConfigFile("::npcdesc");
 	var who_track_skill := GetEffectiveSkill(who, SKILLID_TRACKING);
 	var untrackable_reported := dictionary;
 
@@ -81,7 +80,7 @@ program track(who)
 		if(!mobile.npctemplate)
 			continue;
 		endif
-		var elem := FindConfigElem(config, mobile.npctemplate);
+		var elem := NpcDescElem( mobile.npctemplate );
 		if(!elem)
 			if(!untrackable_reported.exists(mobile.npctemplate))
 				untrackable_reported[mobile.npctemplate] := 1;

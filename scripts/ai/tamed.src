@@ -2,6 +2,7 @@ use npc;
 use os;
 use uo;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/eventid";
 include "include/classes";
 include "../pkg/mobiles/npcs/include/NPCBackpacks";
@@ -15,8 +16,10 @@ include "include/spelldata";
 include "ai/setup/modsetup";
 include "include/random";
 include "include/attributes";
+include "include/dragonbreath";
 include ":house:utility";
 include "include/magicbind";	// 2026-12-12: Control Undead / Spellbind / Animate Dead end on time after a restart
+include "include/housetravel";	// 2026-12-21 (review): FindHouseAtSpot, for a pet that may not follow (FollowRefused)
 
 const HALT_THRESHOLD := 10;
 // 2026-10-04: gold fine to reclaim a pet confiscated in a safe area = Strength x this (min 100).
@@ -52,6 +55,9 @@ var guardattackers := array;
 var selfattackers := array;
 var following := 0;
 var staying := 0;
+var followrefusals := 0;	// 2026-12-21 (review): follow tries in a row the house rules refused
+var stopfight := 0;		// 2026-12-21 (review): "stop" was said, a running Fight() ends
+var comecalled := 0;		// 2026-12-24: "come" was said during a fight: afterwards the pet stays with its owner
 var nextwatch := ReadGameClock();
 var freetime := cint(ReadGameClock() + 2400);
 var lastspeechkey := "";
@@ -94,6 +100,10 @@ program TamedAI()
 	// would keep a stolen pet from its owner)
 	if( magicbind_ends )
 		if( !master || ReadGameClock() > magicbind_ends )
+			// 2026-12-21 (review): an animated body dies with nothing on its corpse, so it drops what it carried first
+			if( GetObjProperty( me , "animated" ) )
+				DropPackContents();
+			endif
 			MagicBind_End( me );
 			return;
 		endif
@@ -130,17 +140,16 @@ program TamedAI()
 
 	SetAnchor( me.x, me.y, 20, 0 );
 
-	var npccfg := readconfigfile("npcdesc");
-	var poison_skill := GetConfigInt( npccfg[me.npctemplate], "Poisoning" );
+	var poison_skill := GetConfigInt( NpcDescElem( me.npctemplate ), "Poisoning" );
 	// 2026-10-25: a per-NPC CustomSpells list (.newmobedit) overrides the template's spells (ZH2.5 1.1.5 port)
 	spells := GetObjProperty( me, "CustomSpells" );
 	if (spells == error)
-		spells := GetConfigStringArray( npccfg[me.npctemplate], "spell" );
+		spells := GetConfigStringArray( NpcDescElem( me.npctemplate ), "spell" );
 	endif
 	if (Len(spells))
 		caster := 1;
-		saywords := npccfg[me.npctemplate].saywords;
-	elseif ((npccfg[me.npctemplate].script == "firebreather") || (npccfg[me.npctemplate].script == "chaosfirebreather"))
+		saywords := NpcDescElem( me.npctemplate ).saywords;
+	elseif ((NpcDescElem( me.npctemplate ).script == "firebreather") || (NpcDescElem( me.npctemplate ).script == "chaosfirebreather"))
 		firebreather := 1;
 	elseif (poison_skill > 0)
 		poisoner := 1;
@@ -159,6 +168,11 @@ program TamedAI()
 	SetWarMode( 0 );
 	SetObjProperty(me, "serial", me.serial);
 
+	// 2026-12-23: pack animals marked noloot before this day, and a stabled horse that gets a pack, keep their load too
+	if( ( me.graphic == 0x123 or me.graphic == 0x124 ) and !GetObjProperty( me, "summoned" ) )
+		EraseObjProperty( me, "noloot" );
+	endif
+
 	MainAILoop();
 
 endprogram
@@ -173,7 +187,15 @@ function Fight( opponent )
 	//SetDexterityMod(me, 0);
 	following := 0;
 
-	if ( (opponent.serial == me.serial) or (opponent.serial == master.serial) )
+	// 2026-12-24: an order to attack its owner is obeyed, idle or in a fight (owners train that way). Only an order brings the
+	// owner here: the guard and self-defence lists never hold them.
+	if ( opponent.serial == me.serial )
+		following := oldfollowing;
+		return;
+	endif
+	// 2026-12-22: no fight with a player in a No-PK or safe area
+	if( IsSpellPvPBlockedByArea( me, opponent ) )
+		following := oldfollowing;
 		return;
 	endif
 
@@ -203,12 +225,15 @@ function Fight( opponent )
 
 		case (ev.type)
 			EVID_ALL_ATTACK_CMD:
-				opponent := ev.target;
-				SetOpponent( ev.target );
+				if (ev.target.serial != me.serial)	// 2026-12-24
+					opponent := ev.target;
+					SetOpponent( ev.target );
+				endif
 			EVID_ALL_FOLLOW_CMD:
 				following := ev.target;
 			EVID_ALL_GUARD_CMD:
 				guarding := ev.target;
+				following := ev.target;	// 2026-12-24: from ZH2.5, see Guard()
 				guardinghp := GetHP(ev.target);
 				PrintTextAbove(me,"*guarding " + guarding.name + "*");
 			SYSEVENT_SPEECH:
@@ -240,9 +265,29 @@ function Fight( opponent )
 			EVID_PEACEMADE:
 				SetWarMode( 0 );
 				opponent := 0;
-				following := oldfollowing;
+				following := FollowAfterFight( oldfollowing );
 				return;
 		endcase
+
+		// 2026-12-22: its target reached a No-PK or safe area, or its owner stands in one
+		if( opponent )
+			if( IsSpellPvPBlockedByArea( me, opponent ) )
+				SendSysMessage( master, me.name + " will not fight a player in a protected area." );
+				SetWarMode( 0 );
+				opponent := 0;
+				if( !following )
+					following := FollowAfterFight( oldfollowing );
+				endif
+				return;
+			endif
+		endif
+
+		// 2026-12-21 (review): "stop" ends the fight; it used to clear the orders only and the pet fought on
+		if (stopfight)
+			SetWarMode( 0 );
+			opponent := 0;
+			return;
+		endif
 
 		if (following)
 			SetWarMode( 0 );
@@ -257,7 +302,9 @@ function Fight( opponent )
 				nextbreath := readgameclock()+Random(5)+5;
 			endif
 		elseif (caster)
-			if ( nextbreath <= readgameclock() )
+			// 2026-12-24 (ZH2.5 1.1.6): the 2 second wait of a wild caster. It asked nextbreath, which only the breath and
+			// poison branches move on, so a tamed caster cast on every turn of the fight.
+			if ( CInt(GetObjProperty(me,"#lastbreath")) <= readgameclock() )
 				if (Random(3) != 1)
 					sleep(1);
 					cast_offensive_spell( me, opponent );
@@ -277,9 +324,13 @@ function Fight( opponent )
 			endif
 			SetWarMode( 0 );
 			opponent := 0;
-			following := oldfollowing;
-			guarding := oldguarding;
-			staying := oldstaying;
+			following := FollowAfterFight( oldfollowing );
+			if (!comecalled and !staying)	// 2026-12-24
+				guarding := oldguarding;
+			endif
+			if (!staying)	// 2026-12-24: "stay" said during the fight holds
+				staying := oldstaying;
+			endif
 			return;
 		endif
 
@@ -288,9 +339,19 @@ function Fight( opponent )
 	SetWarMode( 0 );
 	opponent := 0;
 
-	following := oldfollowing;
+	following := FollowAfterFight( oldfollowing );
 
 	if (dragonspeak) dragontalk("aftercombat", targetname); endif
+
+endfunction
+
+// 2026-12-24: whom the pet follows after a fight: the same one as before, or its owner (0) when "come" was said meanwhile
+function FollowAfterFight( oldfollowing )
+
+	if (comecalled or staying)	// 2026-12-24: "stay" said during a fight holds after it too
+		return 0;
+	endif
+	return oldfollowing;
 
 endfunction
 
@@ -405,8 +466,7 @@ function Transfer()
 
 	if ( (firebreather) or (caster) or (poisoner) )
 
-		var npccfgfile := ReadConfigFile( "npcdesc" );
-		var tameskill := npccfgfile[me.npctemplate].tameskill;
+		var tameskill := NpcDescElem( me.npctemplate ).tameskill;
 		// 2026-12-11: this pet's own (rolled) tame skill beats the template's, as in taming.src
 		if( CInt( GetObjProperty( me, "tamableAt" ) ) > 0 )
 			tameskill := CInt( GetObjProperty( me, "tamableAt" ) );
@@ -459,10 +519,42 @@ function ConfiscatePet()
 
 	SendSysmessage( master , me.name + " was confiscated by the guards. Give the notice to an animal trainer and pay the fine of " + fine + " gold to get it back." );
 	PlayStationaryEffect( me.x, me.y, me.z, FX_SMOKE, 0xA, 0xA, 0, me.realm );
+	DropPackContents();	// 2026-12-21 (review): the notice brings back the animal only, not what it carried
 	MoveObjectToLocation(me, DEFAULT_LOCATION_NPC_RELOCATION_X, DEFAULT_LOCATION_NPC_RELOCATION_Y, DEFAULT_LOCATION_NPC_RELOCATION_Z, DEFAULT_LOCATION_NPC_RELOCATION_R, MOVEOBJECT_FORCELOCATION);
 	RevokePrivilege( me, "invul" );
 	me.kill();
 	return 1;
+
+endfunction
+
+
+// 2026-12-21 (review): puts everything the pet carries for its owner on the ground where it stands, before it
+// is mounted, confiscated, dispelled or goes wild. The pet is killed out of reach in most of those cases and
+// its load went with it. A pack animal carries in its own backpack too (OpenMyPack moves the load there); any
+// other creature's backpack holds only its own things and is left alone.
+function DropPackContents()
+
+	var loads := array;
+	loads.append( FindExistingPack( me.serial ) );
+	if( me.graphic == 0x123 || me.graphic == 0x124 )
+		loads.append( me.backpack );
+	endif
+
+	var dropped := 0;
+	foreach petload in loads
+		if( petload )
+			var carried := EnumerateItemsInContainer( petload , ENUMERATE_ROOT_ONLY );
+			foreach carrieditem in carried
+				if( MoveObjectToLocation( carrieditem , me.x , me.y , me.z , me.realm , MOVEOBJECT_FORCELOCATION ) )
+					dropped := dropped + 1;
+				endif
+			endforeach
+		endif
+	endforeach
+
+	if( dropped )
+		SendSysmessage( SystemFindObjectBySerial( masterserial ) , me.name + " drops what it was carrying." );
+	endif
 
 endfunction
 
@@ -476,6 +568,10 @@ function Release()
 	// 2026-12-12: a magically bound creature (Control Undead, Spellbind, Animate Dead) is released the spell's way:
 	// back to its own AI, back to the player it was taken from, or dead for an animated corpse
 	if( MagicBind_Until( me ) )
+		// 2026-12-21 (review): an animated body dies with nothing on its corpse, so it drops what it carried first
+		if( GetObjProperty( me , "animated" ) )
+			DropPackContents();
+		endif
 		MagicBind_End( me );
 		return;
 	endif
@@ -498,20 +594,24 @@ function Release()
 			it.movable := 1;
 			PlaySoundEffect( me, SFX_SPELL_DISPEL );
 			PlayStationaryEffect( me.x, me.y, me.z, FX_SMOKE, 0xA, 0xA, 0, me.realm );
+			DropPackContents();	// 2026-12-21 (review): it dies out of reach, so its load stays here
 			MoveObjectToLocation(me, DEFAULT_LOCATION_NPC_RELOCATION_X, DEFAULT_LOCATION_NPC_RELOCATION_Y, DEFAULT_LOCATION_NPC_RELOCATION_Z, DEFAULT_LOCATION_NPC_RELOCATION_R, MOVEOBJECT_FORCELOCATION);
 			RevokePrivilege( me, "invul" );
 			me.kill();
 		set_critical(0);
 		else
+			set_critical(0);	// 2026-12-24: it stayed critical when the totem could not be made
 			say("*Argh*");
 			return;
 		endif
 	elseif( summoned )
 		PlayStationaryEffect( me.x, me.y, me.z, FX_SMOKE, 0xA, 0xA, 0, me.realm );
+		DropPackContents();	// 2026-12-21 (review): it dies out of reach, so its load stays here
 		MoveObjectToLocation(me, DEFAULT_LOCATION_NPC_RELOCATION_X, DEFAULT_LOCATION_NPC_RELOCATION_Y, DEFAULT_LOCATION_NPC_RELOCATION_Z, DEFAULT_LOCATION_NPC_RELOCATION_R, MOVEOBJECT_FORCELOCATION);
 		RevokePrivilege( me, "invul" );
 		me.kill();
 	elseif( animated )
+		DropPackContents();	// 2026-12-21 (review): its corpse keeps nothing, so its load stays here
 		RevokePrivilege( me, "invul" );
 		me.kill();
 	else
@@ -624,8 +724,7 @@ function speak()
 	PetCount();
 
 	if (Random(4)==1)
-		var npccfgfile := ReadConfigFile( "npcdesc" );
-		var sound_number := npccfgfile[me.npctemplate].attackhitsound;
+		var sound_number := NpcDescElem( me.npctemplate ).attackhitsound;
 		if (sound_number)
 			PlaySoundEffect( me , sound_number );
 		endif
@@ -635,7 +734,6 @@ endfunction
 
 function PetCount()
 
-	var npccfg := ReadConfigFile("npcdesc");
 	var npctemplate := me.npctemplate;
 
 	var imfrommagic;
@@ -681,6 +779,8 @@ function PetCount()
 			else
 				if ( GetObjProperty( mob , "Boss" ) )
 					pets := pets + 3;
+				elseif( GetObjProperty( mob, "LesserBoss" ) )	// 2026-12-22: a lesser boss takes two places
+					pets := pets + 2;
 				else
 					pets := pets + 1;
 				endif
@@ -856,6 +956,7 @@ function OpenMyPack();
 				setobjproperty(mount,"hunger",CInt(GetObjProperty(me, "hunger")));
 			endif
 			setobjproperty(mount,"npctemplate",me.npctemplate);
+			DropPackContents();	// 2026-12-21 (review): a fetched item was lost when its carrier was mounted
 			MoveObjectToLocation(me, DEFAULT_LOCATION_NPC_RELOCATION_X, DEFAULT_LOCATION_NPC_RELOCATION_Y, DEFAULT_LOCATION_NPC_RELOCATION_Z, DEFAULT_LOCATION_NPC_RELOCATION_R, MOVEOBJECT_FORCELOCATION);
 			if(master.graphic != 400 && master.graphic != 401)
 				master.graphic := master.trueobjtype;
@@ -917,8 +1018,7 @@ endfunction
 
 function TakeItem(ev)
 
-	var npccfg := readconfigfile("npcdesc");
-	var foodtype := npccfg[me.npctemplate].food;
+	var foodtype := NpcDescElem( me.npctemplate ).food;
 	if (!foodtype)
 		foodtype := "all";
 	endif
@@ -994,6 +1094,8 @@ function MainAILoop()
 
 	while (1)
 		ev := os::wait_for_event( waittime );
+		stopfight := 0;	// 2026-12-21 (review): an earlier "stop" must not end the next fight
+		comecalled := 0;
 		if ( ev )
 			if (!ev.source.npctemplate)
 				waittime := 2;
@@ -1036,6 +1138,7 @@ function MainAILoop()
 					autonomous_defense := 0;
 					ClearAttackQueues();
 					guarding := ev.target;
+					following := ev.target;	// 2026-12-24: from ZH2.5, see Guard()
 					guardinghp := GetHP(ev.target);
 					PrintTextAbove(me,"*guarding " + guarding.name + "*");
 			endcase
@@ -1079,7 +1182,13 @@ function MainAILoop()
 			staying := 0;
 			loops := 0;
 			SetAnchor( me.x, me.y, 20, 0 );
-			Follow();
+			// 2026-12-21 (review): Follow() returns 0 only when the house rules refused the step; without a
+			// pause the pet then spun at full speed
+			if( Follow() )
+				followrefusals := 0;
+			else
+				FollowRefused();
+			endif
 		elseif ( (guarding) and (master) )
 			waittime := 7;
 			firstwander := 1;
@@ -1120,6 +1229,10 @@ function MainAILoop()
 		// 2026-12-12: a magic binding whose spell script is gone (a restart) ends here, 10 seconds after its time
 		if( magicbind_ends )
 			if( ReadGameClock() > magicbind_ends + 10 )
+				// 2026-12-21 (review): an animated body dies with nothing on its corpse, so it drops what it carried first
+				if( GetObjProperty( me , "animated" ) )
+					DropPackContents();
+				endif
 				MagicBind_End( me );
 				return;
 			endif
@@ -1162,6 +1275,12 @@ endfunction
 
 function Guard()
 
+	// 2026-12-24 (ZH2.5): a guard walks with the one it guards. After "all guard" it stood still, and gave up once they were
+	// more than 15 tiles away.
+	if (guarding)
+		following := guarding;
+	endif
+
 	if (guarding)
 		if (!guardinghp)
 			guardinghp := GetHP(guarding);
@@ -1190,12 +1309,40 @@ function Guard()
 
 endfunction
 
+// 2026-12-21 (review): the house rules refused a follow step. Wait a second; after 5 refusals in a row the pet
+// goes straight to the one it follows, unless that spot is in a house its owner is no friend or co-owner of:
+// then it keeps waiting where it is.
+function FollowRefused()
+
+	sleep(1);
+	followrefusals := followrefusals + 1;
+	if( followrefusals < 5 )
+		return;
+	endif
+	followrefusals := 0;
+
+	var refusedhouse := FindHouseAtSpot( following.x, following.y, following.z, following.realm );
+	if( refusedhouse )
+		if( !refusedhouse.isa( POLCLASS_BOAT ) )
+			if( !IsCowner( master, refusedhouse ) and !IsFriend( master, refusedhouse ) )
+				return;
+			endif
+		endif
+	endif
+
+	MoveObjectToLocation( me, following.x, following.y, following.z, following.realm, MOVEOBJECT_FORCELOCATION );
+	chaseloop := 0;
+
+endfunction
+
+// Returns 0 when the house rules refused the step (every bare return below), otherwise 1.
 function Follow()
 	//var multi4 := GetStandingHeight( master.x, master.y, master.z ).multi;
 
 	if(following.dead || (following.cmdlevel && !master.cmdlevel) || GetObjProperty(following, "bmPlayer"))
 		following := 0;
-		return;
+		sleep(1);	// 2026-12-21 (review): the owner is followed again at once, so this looped without a pause
+		return 1;
 	endif
 
 	var multi2 := GetStandingHeight( me.x, me.y, me.z, me.realm ).multi;
@@ -1276,7 +1423,7 @@ function Follow()
 	if ( (me.frozen) )
 		sleep(10);
 		me.frozen := 0;
-		return;
+		return 1;	// 2026-12-21 (review): not a refusal
 	endif
 
 	//SetDexterityMod(me, 5000); // := 5000;
@@ -1306,6 +1453,8 @@ function Follow()
 	if (guarding)
 		Guard();
 	endif
+
+	return 1;	// 2026-12-21 (review): see the note above Follow
 
 endfunction
 
@@ -1351,6 +1500,7 @@ function ProcessSpeech(ev)
 			endif
 		endif
 	elseif( evtext[mename + " stop"] or evtext["all stop"])
+		stopfight := 1;	// 2026-12-21 (review): a running Fight() ends too
 		autonomous_defense := 1;
 		guarding := 0;
 		guardinghp := 0;
@@ -1358,6 +1508,11 @@ function ProcessSpeech(ev)
 		ClearAttackQueues();
 	elseif ((evtext[mename + " come"]) or (evtext["all come"]))
 		autonomous_defense := 0;
+		// 2026-12-24: "come" ends following or guarding somebody else; the pet walked over and went straight back to them
+		comecalled := 1;
+		following := 0;
+		guarding := 0;
+		guardinghp := 0;
 		var done := 0;
 		chaseloop := 0;
 		while( done == 0 )
@@ -1384,13 +1539,15 @@ function ProcessSpeech(ev)
 		ClearAttackQueues();
 		if (evtext["follow me"])
 			following	:= ev.source;
+			if (dragonspeak) dragontalk("follow", following.name); endif
 		else
 			var what := AcquireTargetWithSpeechLock(TGTOPT_CHECK_LOS);
 			if (what)
+				// 2026-12-24 (ZH2.5): the dragon names whom it was just told to follow, not the one before
+				if (dragonspeak) dragontalk("follow", what.name); endif
 				AllCommand(EVID_ALL_FOLLOW_CMD, what);
 			endif
 		endif
-		if (dragonspeak and following) dragontalk("follow", following.name); endif
 	elseif (evtext[mename + " transfer"] or (evtext["all transfer"]))
 		Transfer();
 	elseif (evtext[mename + " release"] or (evtext["all release"]))
@@ -1439,6 +1596,10 @@ function ProcessSpeech(ev)
 		speak();
 	elseif (evtext[mename + " stay"]	or (evtext["all stay"]))
 		staying := 1;
+		// 2026-12-24: "stay" ends following and guarding; a following pet ignored it
+		following := 0;
+		guarding := 0;
+		guardinghp := 0;
 	endif
 
 endfunction
@@ -1579,7 +1740,7 @@ function AllCommand(evtype,what)
 	eve.+target := what;
 	SendEvent( me , eve );
 	foreach mob in mobs
-		if( GetObjProperty( mob , "master" ) == me.master.serial )
+		if( mob.serial != me.serial and GetObjProperty( mob , "master" ) == me.master.serial )	// 2026-12-24 (ZH2.5): it had its own order twice
 			SendEvent( mob , eve );
 		endif
 	endforeach
@@ -1591,12 +1752,13 @@ function cast_meteor()
 	var targets := ListMobilesInLineofSight(me, 3);
 
 	targets := SmartAoE(master, targets);
+	var breath := BreathElement( me );	// 2026-12-22: each brood breathes its own element
 
 	foreach mobile in targets
 		if (!mobile.multi.components)
-			var dmg := Cint( GetHP(me) / 15 ) + RandomDiceStr("1d15");
-			PlayMovingEffect(me, mobile ,MOVING_EFFECT_FIREBALL, 10,1,1);
-			ApplyElementalDamageNoResist( mobile , me , dmg , FIRE );
+			var dmg := BreathDamage( me, GetHP(me), 15 ) + RandomDiceStr("1d15");
+			PlayMovingEffectEx( me, mobile, MOVING_EFFECT_FIREBALL, 10, 1, breath[2], 0, 0, 1 );
+			ApplyElementalDamageNoResist( mobile , me , dmg , breath[1] );
 		endif
 	endforeach
 
@@ -1673,6 +1835,8 @@ endfunction
 
 function GoWild()
 
+	DropPackContents();	// 2026-12-21 (review): the owner can no longer reach what it carries
+
 	if( GetObjProperty( me, "OmegaMount") )
 		// 2026-12-03 Omega Mounts: a mount that goes wild is put back on its
 		// owner's whistle (state saved, not counted as a death).
@@ -1696,9 +1860,20 @@ function GoWild()
 		return;
 	endif
 
-	var npccfgfile := ReadConfigFile( "npcdesc" );
-	me.script := npccfgfile[me.npctemplate].script;
-	me.name := npccfgfile[me.npctemplate].name;
+	me.script := NpcDescElem( me.npctemplate ).script;
+	// 2026-12-22: the elemental spirits' spawn have this script as their own, so without a master they went wild again
+	// and again, with a message each time. A summoned one is gone with its master; one that staff made fights.
+	if( me.script == "tamed" )
+		if( GetObjProperty( me, "summoned" ) )
+			PlayStationaryEffect( me.x, me.y, me.z, FX_SMOKE, 0xA, 0xA, 0, me.realm );
+			MoveObjectToLocation(me, DEFAULT_LOCATION_NPC_RELOCATION_X, DEFAULT_LOCATION_NPC_RELOCATION_Y, DEFAULT_LOCATION_NPC_RELOCATION_Z, DEFAULT_LOCATION_NPC_RELOCATION_R, MOVEOBJECT_FORCELOCATION);
+			RevokePrivilege( me, "invul" );
+			me.kill();
+			return;
+		endif
+		me.script := "spellkillpcs";
+	endif
+	me.name := NpcDescElem( me.npctemplate ).name;
 	if( me.name["<random>"] )
 		SetName ( me , RandomName( me ) );
 	endif

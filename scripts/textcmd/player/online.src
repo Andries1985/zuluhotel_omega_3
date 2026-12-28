@@ -7,6 +7,7 @@ use os;
 
 include ":mdgumps:gumps";
 include ":staff:staff";
+include ":sessionUtil:session";
 
 program onlinechars( who )
 
@@ -116,7 +117,14 @@ endfunction
 
 function MakeAndProcessGumpStaff( character, found, numstaff, numplayer )
 
-	var gump := GFCreateGump(20, 20, 600, 720);
+	// 2026-12-22: test level gets one more column (:sessionUtil:), in a wider window
+	var show_session := ( character.cmdlevel >= 5 );
+	var extra := 0;
+	if( show_session )
+		extra := 160;
+	endif
+
+	var gump := GFCreateGump(20, 20, 600 + extra, 720);
 	GFDisposable(gump, 0);
 	var y := 110;
 	var perpage := 20;
@@ -126,25 +134,28 @@ function MakeAndProcessGumpStaff( character, found, numstaff, numplayer )
 	var start := 1;
 
 	// The main gump screen
-	GFResizePic(gump, 20, 20, 9250, 600, 725);
+	GFResizePic(gump, 20, 20, 9250, 600 + extra, 725);
 
 	// The area background gumps
-	GFResizePic(gump, 38, 62, 9200, 564, 40);
-	GFResizePic(gump, 38, 102, 9200, 564, 603);
+	GFResizePic(gump, 38, 62, 9200, 564 + extra, 40);
+	GFResizePic(gump, 38, 102, 9200, 564 + extra, 603);
 
 
 	// Title text
 	GFResizePic(gump, 38, 40, 9200, 155, 20);
 	GFTextLine(gump, 48, 40, 67, "Staff Online: " + numstaff );
-	GFResizePic(gump, 447, 40, 9200, 155, 20);
-	GFTextLine(gump, 457, 40, 67, "Characters Online: " + numplayer );
+	GFResizePic(gump, 447 + extra, 40, 9200, 155, 20);
+	GFTextLine(gump, 457 + extra, 40, 67, "Characters Online: " + numplayer );
 
 	// Column Titles
 	GFTextLine(gump, 40, 75, 900, "Character");
 	GFTextLine(gump, 180, 75, 900, "Account Age");
 	GFTextLine(gump, 280, 75, 900, "IP");
 	GFTextLine(gump, 380, 75, 900, "Location");
-	GFTextLine(gump, 570, 75, 900, "Goto");
+	if( show_session )
+		GFTextLine(gump, 570, 75, 900, "Session");
+	endif
+	GFTextLine(gump, 570 + extra, 75, 900, "Goto");
 
 
 	GFTextLine(gump, 290, 708, 1000, "Page 1");
@@ -177,7 +188,10 @@ function MakeAndProcessGumpStaff( character, found, numstaff, numplayer )
 		GFTextLine(gump, 180, y, 0, time);
 		GFTextLine(gump, 280, y, 0, found[i].ip);
 		GFTextLine(gump, 380, y, 0, region);
-		GFAddButton(gump, 570, y-3, 5540, 5541, GF_CLOSE_BTN, i);
+		if( show_session )
+			GFTextCrop(gump, 570, y, 155, 20, 0, Session_Label( found[i] ));
+		endif
+		GFAddButton(gump, 570 + extra, y-3, 5540, 5541, GF_CLOSE_BTN, i);
 
 		perpage := perpage - 1;
 		y := y + 25;

@@ -5,19 +5,24 @@ use uo;
 include ":adminpanel:include/adminactions";
 
 program changename( who )
-	SendSysMessage( who, "Who do you want to give a name change?", 3, 2601 );
+	SendSysMessage( who, "Who do you want to give a name change?", 3, 3871 );
 	var targ := Target( who );
 	if( !targ )
-		SendSysMessage( who, "Canceled.", 3, 2595 );
+		SendSysMessage( who, "Canceled.", 3, 4372 );
 		return;
 	endif
 	if( !targ.IsA(POLCLASS_MOBILE) )
-		SendSysMessage( who, "You must select a mobile.", 3, 2595 );
+		SendSysMessage( who, "You must select a mobile.", 3, 4372 );
+		return;
+	endif
+	// 2026-12-21 (review): the rank rule the panel applies; yourself is fine
+	if( targ.serial != who.serial && !AP_RankAllows( who, targ ) )
+		SendSysMessage( who, "You can't do that to staff of your own level or higher.", 3, 4372 );
 		return;
 	endif
 	var newname := RequestInput( who, who.backpack, "What do you want the name to be?" );
 	if( !newname )
-		SendSysMessage( who, "Canceled.", 3, 2595 );
+		SendSysMessage( who, "Canceled.", 3, 4372 );
 		return;
 	endif
 	AP_DoRename( who, targ, CStr(newname) );

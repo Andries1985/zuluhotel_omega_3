@@ -1,6 +1,7 @@
 // strip.src -- a line or strip of ground that shows first and then hits everyone standing on it, once (2026-12-17): Drozh's forge
 // hammer, the Hammer Lord's shock wave, Vessik's dragon flight.
-// parms: array{ caster, array of { x, y, z }, realm, milliseconds, lowest, highest, "Fire" or "", colour of the marks }
+// parms: array{ caster, array of { x, y, z }, realm, milliseconds, lowest, highest, "Fire" or "", colour of the marks[, push tiles] }
+// 2026-12-19 (review): optional push: each mob hit is pushed that many tiles away from the caster right after its damage, once
 
 use uo;
 use os;
@@ -35,6 +36,8 @@ program strip( parms )
 	var st_effect := FX_SPELL_FLAME_STRIKE;
 	if( st_element == "" )
 		st_effect := 0x3728;
+	elseif( st_element == "Water" )
+		st_effect := 0x352D;	// 2026-12-19: the Kin of Hydros' tide line, a splash
 	endif
 	foreach st_tile in st_tiles
 		PlayStationaryEffect( st_tile[1], st_tile[2], st_tile[3], st_effect, 10, 20, 0, st_realm );
@@ -45,6 +48,9 @@ program strip( parms )
 			if( !st_done.exists( st_mob.serial ) )
 				st_done[st_mob.serial] := 1;
 				OrcHurt( st_mob, st_by, parms[5], parms[6], st_element );
+				if( CInt( parms[9] ) > 0 and !st_mob.dead )
+					OrcPush( st_mob, st_by.x, st_by.y, CInt( parms[9] ) );
+				endif
 			endif
 		endforeach
 	endforeach

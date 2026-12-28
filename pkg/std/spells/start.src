@@ -1,0 +1,30 @@
+// 2026-12-21 (review): clears Wall of Stone pieces left behind by a restart. The north/south piece (0x0058) had no itemdesc
+// entry until today, so it was saved and nobody was left to remove it. Runs once at server start, before anyone can log in, so
+// no wall in use is touched. Only pieces the spell made: scripts/include/fields.inc marks them with "Creator" and "f".
+use uo;
+
+include "include/objtype";
+
+program spells_start()
+
+	ClearStuckWalls( "britannia", 7167, 4095 );
+	ClearStuckWalls( "britannia_alt", 7167, 4095 );
+	ClearStuckWalls( "ilshenar", 2303, 1599 );
+	ClearStuckWalls( "malas", 2559, 2047 );
+	ClearStuckWalls( "tokuno", 1447, 1447 );
+	ClearStuckWalls( "termur", 1279, 4095 );
+
+endprogram
+
+function ClearStuckWalls( realm_name, max_x, max_y )
+
+	var walls := ListItemsInBoxOfObjType( UOBJ_STONEWALL_NS, 0, 0, -128, max_x, max_y, 127, realm_name );
+	foreach wall in walls
+		if( GetObjProperty( wall, "Creator" ) )
+			if( CInt( GetObjProperty( wall, "f" ) ) == 1 )
+				DestroyItem( wall );
+			endif
+		endif
+	endforeach
+
+endfunction

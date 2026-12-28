@@ -9,7 +9,7 @@ use cfgfile;
 include "include/string";
 include "include/starteqp";
 include "include/namingbyenchant";
-include "../pkg/opt/rituals/include/rituals";
+include ":rituals:rituals";
 
 program ritual_racialTheurgy( parms )
 

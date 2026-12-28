@@ -5,16 +5,16 @@ use cfgfile;
 CONST Plain 	:= 0x0;		// Common
 CONST White 	:= 0x9C2;	// Common
 CONST Pink 		:= 0x490;	// Common
-CONST Brown 	:= 0x78D;	// Common
-CONST Navy 		:= 0xA17;	// Common
-CONST Green 	:= 0x9ED;	// Uncommon
-CONST Blue 		:= 0x5B6;	// Uncommon
-CONST Red 		:= 0x782;	// Uncommon
-CONST Purple 	:= 0xA31;	// Uncommon
-CONST Charcoal 	:= 0x776;	// Rare
+CONST Brown 	:= 0xD2F;	// Common
+CONST Navy 		:= 0xE5A;	// Common
+CONST Green 	:= 0xE36;	// Uncommon
+CONST Blue 		:= 0xCB4;	// Uncommon
+CONST Red 		:= 0xd27;	// Uncommon
+CONST Purple 	:= 0xE6F;	// Uncommon
+CONST Charcoal 	:= 0xd1d;	// Rare
 CONST Paragon 	:= 0x499;	// Rare
-CONST Rose 		:= 0xAB2;	// Mythic
-CONST Crystal 	:= 0xAA9;	// Mythic
+CONST Rose 		:= 0xED9;	// Mythic
+CONST Crystal 	:= 0xBC8;	// Mythic
 
 program create_harpsichord_deed(deed)
 	

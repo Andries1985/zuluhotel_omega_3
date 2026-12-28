@@ -55,6 +55,22 @@ function BOD_TryFill(byref deed, byref item)
 	// the reward's quality bonus stays well-defined for the whole order.
 	var material := CInt(GetObjProperty(item, "CraftedWith"));
 	var existing := BOD_GetFilledMaterial(deed);
+	// 2026-12-22 (review): plain glassware (empty bottles) records no material, or crafted ones
+	// would not stack with bought ones. It counts as glass here; every bottle was refused.
+	if( !material )
+		var requested := CInt(BOD_GetItemObjtype(deed));
+		if( BOD_OrderFamily(skillid, { requested }) == "Glass" and !BOD_CanBeExceptional(skillid, requested) )
+			material := UOBJ_GLASS;
+		endif
+	endif
+	// 2026-12-21 (review): an item with no recorded material (bought or looted) is
+	// refused where the material sets the reward. They filled the order unlocked, and
+	// one rare item at the end then paid for all of them.
+	if( BOD_HasMaterialAxis(skillid) and skillid != SKILLID_INSCRIPTION and !material )
+		BOD_Debug("BOD_TryFill: item records no material");
+		result.reason := "There's no telling what that is made of. This order needs crafted pieces.";
+		return result;
+	endif
 	if( existing and CInt(existing) != material )
 		BOD_Debug("BOD_TryFill: material mismatch, deed has " + CInt(existing) + " item is " + material);
 		result.reason := "This order requires " + BOD_MaterialName(skillid, CInt(existing)) + ".";
@@ -91,7 +107,9 @@ function BOD_TryFill(byref deed, byref item)
 		return result;
 	endif
 
-	if( !existing )
+	// 2026-12-21 (review): set by the first item only. An order begun before this fix
+	// with unmarked items keeps "none" and pays as the plainest material.
+	if( !existing and !CInt(BOD_GetAmountFilled(deed)) )
 		SetObjProperty(deed, "BODFilledMaterial", material);
 	endif
 
@@ -152,7 +170,8 @@ function BOD_TryFillLargeSlot(byref large_deed, byref small_deed)
 	endif
 
 	var has_axis := BOD_HasMaterialAxis(skillid);
-	if( has_axis and skillid != SKILLID_INSCRIPTION )
+	// 2026-12-21 (review): a Large with no material (clay, glass or mixed sets) takes any.
+	if( has_axis and skillid != SKILLID_INSCRIPTION and CInt(BOD_GetMaterial(large_deed)) )
 		if( CInt(BOD_GetFilledMaterial(small_deed)) != CInt(BOD_GetMaterial(large_deed)) )
 			BOD_Debug("BOD_TryFillLargeSlot: material mismatch, Large wants " + Hex(CInt(BOD_GetMaterial(large_deed))) + " Small has " + Hex(CInt(BOD_GetFilledMaterial(small_deed))));
 			result.reason := "That deed isn't made of the material this order calls for.";
@@ -166,7 +185,9 @@ function BOD_TryFillLargeSlot(byref large_deed, byref small_deed)
 	var slot := 0;
 	var i;
 	for( i := 1; i <= Len(items); i := i+1 )
-		if( !CInt(filled[i]) and CInt(BOD_ExpectedFillObjtype(skillid, CInt(items[i]))) == small_item )
+		// 2026-12-21 (review): both sides are recipe numbers. This compared the deed a
+		// recipe makes with the Small's recipe, so furniture slots never matched.
+		if( !CInt(filled[i]) and CInt(items[i]) == small_item )
 			slot := i;
 			break;
 		endif
@@ -322,8 +343,9 @@ function BOD_TurnIn(byref deed, byref who, merchant_type)
 	var points;
 	if( CInt(BOD_GetSize(deed)) )
 		// Large: must always outpay cashing in its consumed Smalls piecemeal.
-		gold := Cint( BOD_LARGE_REWARD_MULT * CInt(GetObjProperty(deed, "BODAccruedGold")) );
-		points := Cint( BOD_LARGE_REWARD_MULT * CInt(GetObjProperty(deed, "BODAccruedPoints")) );
+		// 2026-12-19: gold and points have their own multipliers now (1.5x gold, 3x points).
+		gold := Cint( BOD_LARGE_GOLD_MULT * CInt(GetObjProperty(deed, "BODAccruedGold")) );
+		points := Cint( BOD_LARGE_POINTS_MULT * CInt(GetObjProperty(deed, "BODAccruedPoints")) );
 	else
 		gold := BOD_GoldReward(difficulty, has_material_axis);
 		points := BOD_POINTS_PER_SMALL;

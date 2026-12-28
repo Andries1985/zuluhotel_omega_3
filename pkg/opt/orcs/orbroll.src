@@ -1,0 +1,90 @@
+// orbroll.src -- the Orb Tyrant's orb (2026-12-22, Dragonkin designer; dragonabilities.inc, word orbroll). Struck, it rolls 4 tiles away from whoever struck it. Into
+// him: he is stunned for 5 seconds. Still there after secs seconds he takes it, and everyone within 12 tiles takes lo-hi fire.
+// parms: array{ the Tyrant, array with one { x, y, z }, secs, lo, hi }
+
+use uo;
+use os;
+use npc;
+
+include "include/orchurt";
+include ":orcs:include/strikes";
+
+program orbroll( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var ob_by := parms[1], ob_spots := parms[2], ob_n, ob_blows := 0;
+	if( !ob_by or !ob_spots.size() )
+		return 0;
+	endif
+	var ob_spot := ob_spots[1];
+	var ob_orb := StrikeThing( ob_by, "a draconic orb", 0x573E, 0, ob_spot[1], ob_spot[2], ob_spot[3], CInt( parms[3] ) + 10 );
+	if( !ob_orb )
+		return 0;
+	endif
+	for( ob_n := 1; ob_n <= CInt( parms[3] ) * 5; ob_n := ob_n + 1 )
+		Sleepms( 200 );
+		if( !StrikeAlive( ob_by ) or !ob_orb.serial )
+			break;
+		endif
+		if( ob_n % 5 == 0 )
+			PlayStationaryEffect( ob_orb.x, ob_orb.y, ob_orb.z, 0x376A, 10, 20, 0, ob_orb.realm );
+		endif
+		if( StrikeBlows( ob_orb ) > ob_blows )
+			ob_blows := StrikeBlows( ob_orb );
+			var ob_who := SystemFindObjectBySerial( CInt( GetObjProperty( ob_orb, "#HitBy" ) ) );
+			if( ob_who )
+				if( OrbRolls( ob_orb, ob_who, ob_by ) )
+					PrintTextAbove( ob_by, "*the orb knocks " + ob_by.name + " off his feet*" );
+					PlayObjectCenteredEffect( ob_by, 0x36BD, 10, 20 );
+					PlaySoundEffect( ob_by, 0x0307 );
+					DestroyItem( ob_orb );
+					return StrikeStun( ob_by, 5 );
+				endif
+				ob_blows := StrikeBlows( ob_orb );	// blows on a rolling orb do not count
+			endif
+		endif
+	endfor
+	if( ob_orb.serial )
+		DestroyItem( ob_orb );
+	endif
+	if( !StrikeAlive( ob_by ) )
+		return 0;
+	endif
+	PrintTextAbove( ob_by, "*takes the orb back*" );
+	PlaySoundEffect( ob_by, 0x0208 );
+	foreach ob_mob in OrcReached( ob_by.x, ob_by.y, ob_by.z, 12, ob_by.realm, 0, 0 )
+		PlayObjectCenteredEffect( ob_mob, 0x3709, 10, 20 );
+		OrcHurt( ob_mob, ob_by, parms[4], parms[5], "Fire" );
+	endforeach
+	return 0;
+
+endprogram
+
+// Four tiles away from the blow; a wall stops it. 1 when it ends up beside him.
+function OrbRolls( ob_orb, ob_who, ob_by )
+
+	var ob_dx := OrcSign( ob_orb.x - ob_who.x ), ob_dy := OrcSign( ob_orb.y - ob_who.y ), ob_i;
+	if( !ob_dx and !ob_dy )
+		ob_dx := 1;
+	endif
+	PlaySoundEffect( ob_orb, 0x0041 );
+	for( ob_i := 1; ob_i <= 4; ob_i := ob_i + 1 )
+		var ob_info := GetStandingHeight( ob_orb.x + ob_dx, ob_orb.y + ob_dy, ob_orb.z, ob_orb.realm );
+		if( !ob_info )
+			return 0;
+		endif
+		if( !CheckLosBetween( ob_orb.x, ob_orb.y, ob_orb.z, ob_orb.x + ob_dx, ob_orb.y + ob_dy, ob_info.z, ob_orb.realm ) )
+			return 0;
+		endif
+		MoveObjectToLocation( ob_orb, ob_orb.x + ob_dx, ob_orb.y + ob_dy, ob_info.z, ob_orb.realm, MOVEOBJECT_FORCELOCATION + MOVEITEM_IGNOREMOVABLE );
+		if( !StrikeAlive( ob_by ) )
+			return 0;
+		endif
+		if( Distance( ob_orb, ob_by ) <= 1 )
+			return 1;
+		endif
+		Sleepms( 80 );
+	endfor
+	return 0;
+
+endfunction

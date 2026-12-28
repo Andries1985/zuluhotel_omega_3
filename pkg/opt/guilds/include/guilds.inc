@@ -39,6 +39,15 @@ function GuildPropInt(guild, propname)
 	return CInt(value);
 endfunction
 
+// 2026-12-21 (review): asked again after every guild master gump, right before the click is carried out. A
+// menu left open outlives a change of leadership. False for a disbanded guild too (getprop is an error then).
+function IsMasterOfGuild(who, guild)
+	if (guild.getprop("GuildMaster") == who.serial)
+		return 1;
+	endif
+	return 0;
+endfunction
+
 // External, durable mirror of each guild's house/guildstone serials, keyed
 // by guild name. guild.getprop("GuildHouse")/.getprop(GUILD_STONE) remain
 // the live values everything else reads; this datafile is a backup record
@@ -87,7 +96,9 @@ endfunction
 // including MemberRanks, across) instead of leaving an orphan behind and
 // silently losing anything not re-derived by SyncGuildRegistry().
 function MoveGuildRegistryEntry(old_name, guild)
-	if(old_name && old_name != guild.getprop(GUILD_NAME))
+	// 2026-12-21 (review): datafile keys ignore case, so for a rename that only changes capitals old and new
+	// are the same entry and the delete below would throw the ranks and house permissions away
+	if(old_name && Lower(CStr(old_name)) != Lower(CStr(guild.getprop(GUILD_NAME))))
 		var df := OpenGuildRegistryDataFile();
 		if(df)
 			var old_elem := df.FindElement(old_name);
@@ -523,13 +534,28 @@ function DisbandGuild(guild)
 		RemoveMember(person);
 	endforeach
 
+	// 2026-12-21 (review): the applicants kept their own note of this request and could not apply anywhere else
+	var applicants := guild.getprop("JoinGuildRequest");
+	if (applicants)
+		foreach entry in applicants
+			var applicant := SystemFindObjectBySerial(CInt(entry), SYSFIND_SEARCH_OFFLINE_MOBILES);
+			if (applicant.getprop("JoinGuildRequest") == guild.getprop("GuildName"))
+				applicant.eraseprop("JoinGuildRequest");
+			endif
+		endforeach
+	endif
+
 	// remove applicants requests
 		guild.eraseprop("JoinGuildRequest");
 		guild.eraseprop("BanReq");
 
 	// remove ally/enemy guilds
 	foreach other in ListGuilds()
-		ClearAllRequests(guild, other);
+		// 2026-12-21 (review): was ClearAllRequests(guild, other), which wants a player and cleared nothing
+		CancelRequest(guild, other, "RequestWar");
+		CancelRequest(guild, other, "RequestAlly");
+		CancelRequest(guild, other, "RequestPeace");
+		CancelRequest(guild, other, "RequestBreakup");
 		guild.removeallyguild(other);
 		guild.removeenemyguild(other);
 		// This most likely isn't needed, just in case.
@@ -553,7 +579,15 @@ endfunction
 ///////////////////////////////////////////////////////////////////////////////////
 function RemoveMember(who)
 
-	who.guild.removemember(who);
+	// 2026-12-21 (review): forget the rank as well, or a kicked Officer who is taken back in is an Officer again
+	var guild := who.guild;
+	var ranks := GetGuildMemberRanks(guild);
+	if (ranks.exists(CInt(who.serial)))
+		ranks.erase(CInt(who.serial));
+		SetGuildMemberRanks(guild, ranks);
+	endif
+
+	guild.removemember(who);
 	who.title_guild := "";
 
 	// unequip uniforms
@@ -608,6 +642,13 @@ function ChangeGuildMaster(who)
 		endforeach
 		return 1;
 	else
+		// 2026-12-21 (review): the list as shown; a join or leave while the gump is open shifts guild.members
+		var listed := guild.members;
+		if (listed.size() < 2)
+			SendSysMessage(who, "There is nobody else in the guild to hand it over to.", 3, 43);
+			return 0;
+		endif
+
 		var gump := GFCreateGump(20, 20, 400, 350);
 		GFResizePic(gump, 20, 20, 9260, 400, 350);
 		GFResizePic(gump, 30, 30, 9350, 380, 290);
@@ -629,7 +670,7 @@ function ChangeGuildMaster(who)
 		var page := 2;
 		GFPage(gump, 1);
 		GFTextLine(gump, 200, 295, 53, "Page 1");
-		foreach person in (guild.members)
+		foreach person in listed
 			if (count >= maxpage)
 				GFAddButton(gump, 260, 296, 5601, 5605, 0, page);
 				GFPage(gump, page);
@@ -651,16 +692,34 @@ function ChangeGuildMaster(who)
 
 		if (data[0] == 1000)
 
+			// 2026-12-21 (review): still the master, now that the gump is answered?
+			if (!IsMasterOfGuild(who, guild))
+				return 0;
+			endif
+
 			var newmaster;
 			// selected a member
 			if (data.keys[2] != 999)
-				newmaster := guild.members[data.keys[2]];
+				newmaster := listed[data.keys[2]];
 
 			// selected random member
-			elseif (data.keys[2] > 1)
-				repeat
-				newmaster := guild.members[RandomInt(guild.members.size())+1];
-				until (newmaster.serial != who.serial);			
+			// 2026-12-21 (review): drawn from the others only; the old draw-until-it-is-not-me never ended in a guild of one
+			else
+				var others := {};
+				foreach candidate in (guild.members)
+					if (candidate.serial != who.serial)
+						others.append(candidate);
+					endif
+				endforeach
+				if (others.size() > 0)
+					newmaster := others[RandomInt(others.size())+1];
+				endif
+			endif
+
+			// 2026-12-21 (review): the chosen member can have left while the gump was open
+			if (!newmaster || newmaster.serial == who.serial || !guild.ismember(newmaster))
+				SendSysMessage(who, "That player is no longer in your guild.", 3, 43);
+				return 0;
 			endif
 
 			guild.setprop("GuildMaster", newmaster.serial);
@@ -844,25 +903,25 @@ endfunction
 //////////////////////////////////////////////////////////////////////////////////////////////////////////
 function ClearJoinGuildRequest(who)
 
+	// 2026-12-21 (review): looks for the player in the lists instead of matching the stored guild name, and always
+	// erases the player's own note: after a rename or disband no name matched and they could never apply again
 	foreach guild in ListGuilds()
-		if(guild.getprop("GuildName") == who.getprop("JoinGuildRequest"))
-			var relationlist := guild.getprop("JoinGuildRequest");
-			if(relationlist.size() <= 1)
-				guild.eraseprop("JoinGuildRequest");
-				who.eraseprop("JoinGuildRequest");
-				return 0;
-			endif
-
+		var relationlist := guild.getprop("JoinGuildRequest");
+		if(relationlist)
 			var newlist := {};
 			foreach member in relationlist
 				if(member != who.serial)
 					newlist.append(member);
 				endif
 			endforeach
-			guild.setprop("JoinGuildRequest", newlist);
-			who.eraseprop("JoinGuildRequest");
+			if(!newlist.size())
+				guild.eraseprop("JoinGuildRequest");
+			elseif(newlist.size() != relationlist.size())
+				guild.setprop("JoinGuildRequest", newlist);
+			endif
 		endif
 	endforeach
+	who.eraseprop("JoinGuildRequest");
 
 endfunction
 

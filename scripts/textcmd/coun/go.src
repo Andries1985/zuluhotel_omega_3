@@ -1,7 +1,9 @@
-// Synopsis: Teleport to a named map location via location list gump
+// Synopsis: Teleport to a named map location: pick a facet and a kind of place, then the place
 // command .go  started June 19, 2000
 // Zulu (zulu@zuluhotel.com)
-// last updated June 25, 2000
+//
+// 2026-12-22: a first window with every facet and kind of place (and the Jail and the Race Plaza), then a list with
+// only those, by name. The list is as wide as its longest name.
 
 use os;
 use uo;
@@ -11,274 +13,271 @@ include ":mdgumps:gumps";
 include ":mdgumps:gumps_ex";
 include ":staff:include/staff";
 
-const TEXT_COLOR_TITLE := 52;
-const TEXT_COLOR_GATE := 1086;
-
-const GO_DEBUG := 0;
 const GO_DEBUG_VERBOSE := 0;
+
+const GO_BACKGROUND := 3500;	// white parchment
+const GO_BLACK := 0;
+const GO_DOT := 2117;
+const GO_DOT_DOWN := 2118;
+const GO_ROW := 20;
+const GO_PERPAGE := 25;
+
+// the first window's buttons are facet * GO_FACET_STEP + kind
+const GO_FACET_STEP := 10;
+const GO_BTN_JAIL := 1001;
+const GO_BTN_PLAZA := 1003;
+const GO_BTN_BACK := 30000;
 
 program textcmd_go( who )
 
-  var locs;
-  // Test to see if the user sent a location via command text.  if not show gump, else attempt travel to that location
-  //if(!text)
-  //  return;
-  //else
-    var res := GFCreateGump(50, 50, 320, 400);
-  	GFMovable(res, 1);
-
-    GFGumpPic(res, 50, 50, 1250);
-    GFTextLine(res, 175, 100, TEXT_COLOR_TITLE, "Select Your Facet");
-    GFTextLine(res, 125, 125, TEXT_COLOR_GATE, "Felucca");
-    GFAddButton(res, 225, 130, 2360, 2361, GF_CLOSE_BTN, 2);
-    GFTextLine(res, 125, 150, TEXT_COLOR_GATE, "Sosaria");
-    GFAddButton(res, 225, 155, 2360, 2361, GF_CLOSE_BTN, 4);
-    GFTextLine(res, 125, 175, TEXT_COLOR_GATE, "Malas");
-    GFAddButton(res, 225, 180, 2360, 2361, GF_CLOSE_BTN, 6);
-    GFTextLine(res, 125, 200, TEXT_COLOR_GATE, "Ilshenar");
-    GFAddButton(res, 225, 205, 2360, 2361, GF_CLOSE_BTN, 8);
-    GFTextLine(res, 125, 225, TEXT_COLOR_GATE, "Tokuno");
-    GFAddButton(res, 225, 230, 2360, 2361, GF_CLOSE_BTN, 10);
-    GFTextLine(res, 125, 250, TEXT_COLOR_GATE, "Termur");
-    GFAddButton(res, 225, 255, 2360, 2361, GF_CLOSE_BTN, 12);
-    
-    var datas := GFSendGump(who, res);
-
-    DebugGo("Facet button: " + CStr(datas[0]));
-    
-    locs := BuildGoLocations(datas[0]);
-    if(!len(locs))
-      SendSysMessage(who, "No .go locations were found for that facet.");
+  var locs := BuildLocations();
+  while( who )
+    var pick := CInt( PickerGump( who, locs )[0] );
+    if( !pick )
       return;
     endif
-  //endif
 
-  // The name of the current user of this command
-  var tname := lower(who.name);
-  var filtered_locs := FilterLocationsForUser(tname, locs);
-  if(!len(filtered_locs))
-    SendSysMessage(who, "No .go locations were found for your access level.");
-    return;
-  endif
-
-  // Keep selection indexes aligned with what is rendered in the gump.
-  var ordered_locs := ReorderLocationsForDisplay(filtered_locs);
-
-  // Display the destination list and receive selection
-  var result := SelectDestinationGump( who, ordered_locs );
-
-  // If the user canceled, quit
-  if (!result || result[0] == 0)
-    return;
-  endif
-
-  // Open files and set veriables
-  //var locs    := readconfigfile("golocs");
-  var MaxLocs := len(ordered_locs);
-  if(MaxLocs < 1)
-    SendSysMessage(who, "No .go locations are configured.");
-    return;
-  endif
-
-  var DestinationIndex := CInt(result[0]);
-  var Traveler;
-
-  DebugGo("Selection button value: " + CStr(result[0]) + " (maxlocs=" + CStr(MaxLocs) + ")");
-
-  // Determine if we are teleporting ourselves or someone other and set the traveler variable
-  if ( result[0] > MaxLocs ) // teleporting someone else
-      SendSysmessage( who , "Select a MOBILE." );
-      Traveler :=  Target( who , TGTOPT_NOCHECK_LOS );
-      DestinationIndex := result[0] - MaxLocs;
-
-      if(!Traveler)
-        SendSysmessage( who , "Invalid selection." );
-        return;
+    if( pick >= GO_BTN_JAIL )
+      // odd = go there, the next even one = send somebody
+      var shortcut := FindLocationById( locs, "jail" );
+      if( pick >= GO_BTN_PLAZA )
+        shortcut := FindLocationById( locs, "raceplaza" );
       endif
-  else
-    // Teleporting ourself
-    Traveler := who;
-  endif
+      Travel( who, shortcut, !( pick & 1 ) );
+      return;
+    endif
 
-  if(DestinationIndex < 1 || DestinationIndex > MaxLocs)
-    SendSysMessage(who, "Invalid destination selected.");
-    return;
-  endif
+    var facet := CInt( pick / GO_FACET_STEP );
+    var kind := pick % GO_FACET_STEP;
+    var chosen := SortedLocations( locs, facet, kind );
+    if( !len( chosen ) )
+      return;
+    endif
 
-  var Dest := ordered_locs[DestinationIndex];
-  DebugGo("Resolved destination: " + Dest.Name + " <" + Dest.Id + "> idx=" + CStr(DestinationIndex) + " XYZR=" + CStr(Dest.X) + "," + CStr(Dest.Y) + "," + CStr(Dest.Z) + "," + CStr(Dest.R));
-  LogCommand(who, GetProcess(GetPid()).name, Traveler.name+"/"+Traveler.serial, "Sent TO "+Dest.X+" "+Dest.Y+" "+Dest.Z+" "+Dest.R);
-
-  // Teleport moble
-  var move := MoveObjecttoLocation(Traveler, Dest.X, Dest.Y, Dest.Z, Dest.R ,MOVEOBJECT_FORCELOCATION );
-  if(!move)
-    DebugGo("MoveObjectToLocation failed: " + move.errortext);
-    SendSysMessage( who, "Unable to go there: " + move.errortext );
-  else
-    DebugGo("MoveObjectToLocation succeeded.");
-  endif
+    var button := CInt( ListGump( who, FacetNames()[facet] + ": " + KindNames()[kind], chosen )[0] );
+    if( button != GO_BTN_BACK )
+      if( button > len( chosen ) )
+        Travel( who, chosen[button - len( chosen )], 1 );
+      elseif( button )
+        Travel( who, chosen[button], 0 );
+      endif
+      return;
+    endif
+  endwhile
 
 endprogram
 
-function FilterLocationsForUser( tname, locs )
-  var filtered := {};
-  var i;
-  for(i := 1 ; i <= len(locs); i := i + 1)
-    var currloc := locs[i];
-    var access_type := currloc.Type;
-    if(currloc.Access)
-      access_type := currloc.Access;
-    endif
-
-    if ((access_type == "all") || (access_type == tname))
-      filtered.append(currloc);
-    endif
-  endfor
-  return filtered;
+function FacetRealms()
+  return array{ "britannia", "britannia_alt", "malas", "ilshenar", "tokuno", "termur" };
 endfunction
 
-function SelectDestinationGump( who, locs )
-
-  var gump := GFCreateGump(20, 20, 640, 620);
-  GFDisposable(gump, 0);
-  GFResizePic(gump, 20, 20, 9250, 640, 620);
-  GFResizePic(gump, 34, 56, 9200, 612, 34);
-  GFResizePic(gump, 34, 92, 9200, 612, 492);
-
-  GFResizePic(gump, 300, 35, 9200, 140, 20);
-  GFTextLine(gump, 350, 35, 67, "Go Menu");
-
-  GFTextLine(gump, 50, 68, 900, "Location");
-  GFTextLine(gump, 410, 68, 900, "Type");
-  GFTextLine(gump, 515, 68, 900, "Goto");
-  GFTextLine(gump, 575, 68, 900, "Send");
-
-  var y := 100;
-  var page := 1;
-  var perpage := 23;
-  var maxlocs := len(locs);
-  var i;
-
-  GFTextLine(gump, 305, 592, 1000, "Page 1");
-  GFPage(gump, 1);
-
-  for(i := 1 ; i <= maxlocs ; i := i + 1)
-    if (perpage <= 0)
-      GFAddButton(gump, 540, 589, 4005, 4006, 0, page + 1); // next page
-      GFPage(gump, page + 1);
-      GFAddButton(gump, 80, 589, 4014, 4015, 0, page); // previous page
-      page := page + 1;
-      GFTextLine(gump, 305, 592, 1000, "Page " + page);
-      y := 100;
-      perpage := 23;
-    endif
-
-    GFTextLine(gump, 50, y, 0, locs[i].Name);
-    GFTextLine(gump, 410, y, 0, GetLocationTypeLabel(locs[i]));
-    GFAddButton(gump, 520, y - 3, 5540, 5541, GF_CLOSE_BTN, i);
-    GFAddButton(gump, 580, y - 3, 5540, 5541, GF_CLOSE_BTN, i + maxlocs);
-
-    perpage := perpage - 1;
-    y := y + 20;
-  endfor
-
-  return GFSendGump(who, gump);
+function FacetNames()
+  return array{ "Felucca", "Sosaria", "Malas", "Ilshenar", "Tokuno", "Ter Mur" };
 endfunction
 
-function ReorderLocationsForDisplay( locs )
-  var ordered := {};
-
-  foreach entry in locs
-    if(GetLocationTypeLabel(entry) == "City")
-      ordered.append(entry);
-    endif
-  endforeach
-
-  foreach entry in locs
-    if(GetLocationTypeLabel(entry) == "POI")
-      ordered.append(entry);
-    endif
-  endforeach
-
-  foreach entry in locs
-    if(GetLocationTypeLabel(entry) == "Dungeon")
-      ordered.append(entry);
-    endif
-  endforeach
-
-  foreach entry in locs
-    if(GetLocationTypeLabel(entry) == "Jail")
-      ordered.append(entry);
-    endif
-  endforeach
-
-  foreach entry in locs
-    if(GetLocationTypeLabel(entry) == "None")
-      ordered.append(entry);
-    endif
-  endforeach
-
-  foreach entry in locs
-    if(!LocationAlreadyAdded(ordered, entry))
-      ordered.append(entry);
-    endif
-  endforeach
-
-  return ordered;
+function KindNames()
+  return array{ "Cities", "Places", "Dungeons", "Other" };
 endfunction
 
-function LocationAlreadyAdded( ordered, candidate )
-  foreach entry in ordered
-    if(entry.Id && candidate.Id)
-      if(entry.Id == candidate.Id)
-        return 1;
-      endif
-    elseif(entry.Name == candidate.Name && entry.X == candidate.X && entry.Y == candidate.Y && entry.Z == candidate.Z && entry.R == candidate.R)
-      return 1;
+function KindOf( region_type )
+  case( Lower( region_type ) )
+    "city":    return 1;
+    "poi":     return 2;
+    "dungeon": return 3;
+  endcase
+  return 4;	// shrines, flight towers, the whole facet, no type
+endfunction
+
+// Moves the staff member, or somebody they target
+function Travel( who, dest, send_other )
+
+  if( !dest )
+    SendSysMessage( who, "That place is not in the .go list." );
+    return;
+  endif
+
+  var traveler := who;
+  if( send_other )
+    SendSysMessage( who, "Select a MOBILE to send to " + dest.Name + "." );
+    traveler := Target( who, TGTOPT_NOCHECK_LOS );
+    if( !traveler )
+      SendSysMessage( who, "Invalid selection." );
+      return;
+    endif
+  endif
+
+  LogCommand( who, GetProcess( GetPid() ).name, traveler.name + "/" + traveler.serial, "Sent TO " + dest.X + " " + dest.Y + " " + dest.Z + " " + dest.R );
+
+  var move := MoveObjectToLocation( traveler, dest.X, dest.Y, dest.Z, dest.R, MOVEOBJECT_FORCELOCATION );
+  if( !move )
+    SendSysMessage( who, "Unable to go there: " + move.errortext );
+  endif
+
+endfunction
+
+function FindLocationById( locs, id )
+  foreach entry in locs
+    if( Lower( entry.Id ) == id )
+      return entry;
     endif
   endforeach
   return 0;
 endfunction
 
-function GetLocationTypeLabel( loc )
-  if(!loc.RegionType)
-    return "None";
+// Every facet with its kinds of places, and how many there are. Returns the pressed button.
+function PickerGump( who, locs )
+
+  var facet_realms := FacetRealms();
+  var names := FacetNames();
+  var kinds := KindNames();
+
+  var counts := array{};
+  var i;
+  for( i := 1; i <= len( facet_realms ); i += 1 )
+    counts[i] := array{ 0, 0, 0, 0 };
+  endfor
+  foreach entry in locs
+    if( entry.Kind )
+      counts[entry.Facet][entry.Kind] := counts[entry.Facet][entry.Kind] + 1;
+    endif
+  endforeach
+
+  var col := 85;	// width of a column
+  var left := 110;	// first column
+  var width := left + col * len( kinds ) + 15;
+  var y := 48 + GO_ROW * ( len( facet_realms ) + 1 );
+  var gump := GFCreateGump( 20, 20, width, y + 95 );
+  GFResizePic( gump, 0, 0, GO_BACKGROUND, width, y + 95 );
+  GFTextMid( gump, 0, 18, width, GO_BLACK, "Go Menu" );
+
+  var k;
+  for( k := 1; k <= len( kinds ); k += 1 )
+    GFTextLine( gump, left + col * ( k - 1 ), 45, GO_BLACK, kinds[k] );
+  endfor
+
+  for( i := 1; i <= len( facet_realms ); i += 1 )
+    var row_y := 48 + GO_ROW * i;
+    GFTextLine( gump, 28, row_y, GO_BLACK, names[i] );
+    for( k := 1; k <= len( kinds ); k += 1 )
+      if( counts[i][k] )
+        GFAddButton( gump, left + col * ( k - 1 ), row_y + 2, GO_DOT, GO_DOT_DOWN, GF_CLOSE_BTN, i * GO_FACET_STEP + k );
+        GFTextLine( gump, left + col * ( k - 1 ) + 20, row_y, GO_BLACK, CStr( counts[i][k] ) );
+      endif
+    endfor
+  endfor
+
+  y += 12;
+  GFTextLine( gump, 28, y, GO_BLACK, "Go" );
+  GFTextLine( gump, 58, y, GO_BLACK, "Send" );
+  AddPlaceRow( gump, y + GO_ROW, "Jail", GO_BTN_JAIL, GO_BTN_JAIL + 1 );
+  AddPlaceRow( gump, y + GO_ROW * 2, "Race Plaza", GO_BTN_PLAZA, GO_BTN_PLAZA + 1 );
+
+  return GFSendGump( who, gump );
+
+endfunction
+
+function AddPlaceRow( byref gump, y, name, go_button, send_button )
+  GFAddButton( gump, 28, y + 2, GO_DOT, GO_DOT_DOWN, GF_CLOSE_BTN, go_button );
+  GFAddButton( gump, 64, y + 2, GO_DOT, GO_DOT_DOWN, GF_CLOSE_BTN, send_button );
+  GFTextLine( gump, 98, y, GO_BLACK, name );
+endfunction
+
+// The places of one facet and kind. Returns the pressed button: n = go to the nth place, count + n = send somebody.
+function ListGump( who, title, locs )
+
+  var maxlocs := len( locs );
+  title += " (" + maxlocs + ")";
+  var pages := CInt( ( maxlocs + GO_PERPAGE - 1 ) / GO_PERPAGE );
+
+  var name_width := GFTextWidth( title ) - 40;
+  if( name_width < 130 )
+    name_width := 130;	// room for the buttons at the bottom
   endif
+  foreach entry in locs
+    var w := GFTextWidth( entry.Name );
+    if( w > name_width )
+      name_width := w;
+    endif
+  endforeach
 
-  return loc.RegionType;
-endfunction
-
-function BuildGoLocations( facetbutton )
-  var facetinfo := GetFacetInfo(facetbutton);
-  if(!len(facetinfo))
-    return {};
+  var rows := maxlocs;
+  if( rows > GO_PERPAGE )
+    rows := GO_PERPAGE;
   endif
+  var width := 98 + name_width + 35;
+  var bottom := 70 + GO_ROW * rows;
 
-  return BuildRegionLocations(facetinfo[1]);
+  var gump := GFCreateGump( 20, 20, width, bottom + 45 );
+  GFPage( gump, 0 );
+  GFResizePic( gump, 0, 0, GO_BACKGROUND, width, bottom + 45 );
+  GFTextMid( gump, 0, 18, width, GO_BLACK, title );
+  GFTextLine( gump, 28, 45, GO_BLACK, "Go" );
+  GFTextLine( gump, 58, 45, GO_BLACK, "Send" );
+  GFAddButton( gump, 28, bottom + 6, GO_DOT, GO_DOT_DOWN, GF_CLOSE_BTN, GO_BTN_BACK );
+  GFTextLine( gump, 48, bottom + 4, GO_BLACK, "Back" );
+
+  var i;
+  for( i := 1; i <= maxlocs; i += 1 )
+    var row := ( i - 1 ) % GO_PERPAGE;
+    if( !row )
+      var page := CInt( ( i - 1 ) / GO_PERPAGE ) + 1;
+      GFPage( gump, page );
+      if( pages > 1 )
+        GFTextLine( gump, width - 92, bottom + 4, GO_BLACK, CStr( page ) + " / " + CStr( pages ) );
+        if( page > 1 )
+          GFAddButton( gump, width - 115, bottom + 6, 9706, 9707, GF_PAGE_BTN, page - 1 );
+        endif
+        if( page < pages )
+          GFAddButton( gump, width - 45, bottom + 6, 9702, 9703, GF_PAGE_BTN, page + 1 );
+        endif
+      endif
+    endif
+    AddPlaceRow( gump, 68 + GO_ROW * row, locs[i].Name, i, i + maxlocs );
+  endfor
+
+  return GFSendGump( who, gump );
+
 endfunction
 
-function GetFacetInfo( facetbutton )
-  case( facetbutton )
-    2:
-      return {"britannia"};
-    4:
-      return {"britannia_alt"};
-    6:
-      return {"malas"};
-    8:
-      return {"ilshenar"};
-    10:
-      return {"tokuno"};
-    12:
-      return {"termur"};
-    default:
-      return {};
-  endcase
+// The places of one facet and kind, by name. A dictionary keeps its keys in order.
+// Places that share a name get their coordinates behind it.
+function SortedLocations( locs, facet, kind )
+  var by_name := dictionary;
+  var same_name := dictionary;
+  foreach entry in locs
+    if( entry.Facet == facet and entry.Kind == kind )
+      same_name[entry.Name] := CInt( same_name[entry.Name] ) + 1;
+      by_name[SortKey( entry.Name ) + "|" + entry.Id] := entry;
+    endif
+  endforeach
+
+  var sorted := array{};
+  foreach key in ( by_name.keys() )
+    var place := by_name[key];
+    if( same_name[place.Name] > 1 )
+      place.Name := place.Name + " (" + place.X + ", " + place.Y + ")";
+    endif
+    sorted.append( place );
+  endforeach
+  return sorted;
 endfunction
 
-function BuildRegionLocations( realm )
+// Lower case, and numbers filled up with zeroes so that "Level 2" comes before "Level 10"
+function SortKey( name )
+  var sort_key := "";
+  foreach word in ( SplitWords( Lower( name ) ) )
+    var number := CInt( word );
+    if( number > 0 )
+      word := CStr( 10000 + number );
+    endif
+    sort_key += word + " ";
+  endforeach
+  return sort_key;
+endfunction
+
+function BuildLocations()
   var locations_out := {};
-  var realm_lc := Lower(realm);
+  var facet_realms := FacetRealms();
 
   var regions_cfg := ReadConfigfile("golocs_by_id");
   if(!regions_cfg)
@@ -291,10 +290,6 @@ function BuildRegionLocations( realm )
   endif
 
   var key;
-  var realm_matches := 0;
-  var goloc_used := 0;
-  var goloc_dnp := 0;
-  var range_used := 0;
   foreach key in region_keys
     var region := FindConfigElem(regions_cfg, key);
     if(!region)
@@ -302,11 +297,16 @@ function BuildRegionLocations( realm )
     endif
 
     var region_realm := Lower(GetConfigString(region, "Realm"));
-    if(region_realm != realm_lc)
+    var facet := 0;
+    foreach known in facet_realms
+      if(known == region_realm)
+        facet := _known_iter;
+      endif
+    endforeach
+    if(!facet)
       continue;
     endif
-
-    realm_matches := realm_matches + 1;
+    var realm := region_realm;
 
     var x;
     var y;
@@ -327,7 +327,6 @@ function BuildRegionLocations( realm )
     var needs_range_fallback := 0;
     if(len(goloc_value))
       if(Lower(goloc_value) == "dnp")
-        goloc_dnp := goloc_dnp + 1;
         continue;
       endif
 
@@ -341,8 +340,6 @@ function BuildRegionLocations( realm )
         // Treat origin GoLoc as an unusable placeholder and derive from Range.
         if(x == 0 && y == 0 && z == 0)
           needs_range_fallback := 1;
-        else
-          goloc_used := goloc_used + 1;
         endif
       else
         continue;
@@ -358,7 +355,6 @@ function BuildRegionLocations( realm )
       x := CInt((CInt(range[1]) + CInt(range[3])) / 2);
       y := CInt((CInt(range[2]) + CInt(range[4])) / 2);
       z := GetMapInfo(x, y, realm).Z;
-      range_used := range_used + 1;
 
       DebugGoVerbose("Range fallback center for: " + region_name + " <" + region_id + "> XYZR=" + CStr(x) + "," + CStr(y) + "," + CStr(z) + "," + realm);
 
@@ -379,9 +375,12 @@ function BuildRegionLocations( realm )
     var loc := struct;
     loc.Name := region_name;
     loc.Id := region_id;
-    loc.Access := "all";
-    loc.Type := "all";
-    loc.RegionType := NormalizeRegionType(GetConfigString(region, "Type"));
+    loc.Facet := facet;
+    loc.Kind := KindOf(Trim(GetConfigString(region, "Type")));
+    // the first window has these two on their own
+    if(Lower(region_id) == "jail" or Lower(region_id) == "raceplaza")
+      loc.Kind := 0;
+    endif
     loc.X := x;
     loc.Y := y;
     loc.Z := z;
@@ -392,47 +391,9 @@ function BuildRegionLocations( realm )
   return locations_out;
 endfunction
 
-function NormalizeRegionType( region_type )
-  region_type := Trim(region_type);
-  if(!len(region_type))
-    return "None";
-  endif
-
-  if(Lower(region_type) == "poi")
-    return "POI";
-  endif
-
-  return region_type;
-endfunction
-
-function DebugGo( msg )
-  if(!GO_DEBUG)
-    return;
-  endif
-  Print("[.go debug] " + msg);
-endfunction
-
 function DebugGoVerbose( msg )
-  if(!GO_DEBUG || !GO_DEBUG_VERBOSE)
+  if(!GO_DEBUG_VERBOSE)
     return;
   endif
   Print("[.go debug] " + msg);
-endfunction
-
-function PreviewLocations( locs, max_items )
-  var preview := "";
-  var i;
-  for(i := 1 ; i <= len(locs) && i <= max_items; i := i + 1)
-    var loc := locs[i];
-    if(i > 1)
-      preview := preview + " | ";
-    endif
-    preview := preview + loc.Name + " <" + loc.Id + "> [" + GetLocationTypeLabel(loc) + "]";
-  endfor
-
-  if(!len(preview))
-    return "<empty>";
-  endif
-
-  return preview;
 endfunction

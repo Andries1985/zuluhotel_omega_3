@@ -104,7 +104,7 @@ function PickCrustaceanFromTier(tier, location, realm, skill)
 		endif
 	endforeach
 
-	UnloadConfigFile("crustaceantable");
+	// 2026-12-21 (review): no UnloadConfigFile, it made the next catch parse the whole file again
 
 	if (!len(candidates))
 		return 0;
@@ -183,12 +183,26 @@ function CollectTrap(character, buoy)
 		bigboosts := array{};
 	endif
 
-	var i;
-	for (i := 1; i <= len(catches); i := i + 1)
-		var objtype := catches[i];
-		var big_boost := (i <= len(bigboosts) and CInt(bigboosts[i]) == 1);
+	// 2026-12-21 (review): one catch at a time, taken off the buoy once it is in the backpack. A full backpack used
+	// to lose the catches and the trap; now the rest stays in the trap and it can be hauled in again.
+	var delivered := 0;
+	while (len(catches))
+		var objtype := catches[1];
+		var big_boost := (len(bigboosts) and CInt(bigboosts[1]) == 1);
 
 		var caughtitem := CreateItemInBackpack(character, CInt(objtype), 1);
+		if (!caughtitem)
+			SendSysmessage(character, "Your backpack is too full. "+len(catches)+" crustacean(s) stay in the trap.");
+			return;
+		endif
+		catches.erase(1);
+		SetObjProperty(buoy, PROP_TRAP_CATCHES, catches);
+		if (len(bigboosts))
+			bigboosts.erase(1);
+			SetObjProperty(buoy, PROP_TRAP_BIGBOOST, bigboosts);
+		endif
+		delivered := delivered + 1;
+
 		var fishtier := GetObjProperty(caughtitem, "FishTier");
 		var tier := "Regular";
 		var weight := 0;
@@ -213,12 +227,16 @@ function CollectTrap(character, buoy)
 
 		Print("[Fishing] "+character.name+" collected trap catch tier="+tier+" weight="+CStr(weight)+" big_boost="+CStr(big_boost));
 		QP_ProcessFishCatch(character, "CatchCrustacean", tier, weight);
-	endfor
+	endwhile
 
-	CreateItemInBackpack(character, UOBJ_CRUSTACEANTRAP, 1);
+	// 2026-12-21 (review): no room for the trap itself: it stays in the water
+	if (!CreateItemInBackpack(character, UOBJ_CRUSTACEANTRAP, 1))
+		SendSysmessage(character, "Your backpack is too full to take the trap. It stays in the water.");
+		return;
+	endif
 
-	if (len(catches))
-		SendSysmessage(character, "You haul in the trap and collect "+len(catches)+" crustacean(s).");
+	if (delivered)
+		SendSysmessage(character, "You haul in the trap and collect "+delivered+" crustacean(s).");
 	else
 		SendSysmessage(character, "You haul in the trap, but it's empty.");
 	endif

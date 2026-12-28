@@ -14,13 +14,14 @@ use uo;
 use os;
 use file;
 
-include "include/utility";
-include "include/teleporters";
 include ":containers:storageAreas";
+include "include/pvparena";	// 2026-12-24: PvP_PlaceStone
 
 //include "util/bank";
 
-start_script("blockLogin");
+// 2026-12-21 (review): blockLogin.src does not exist. A login block set by hand ends with a restart, so one left
+// behind can't keep the shard closed.
+EraseGlobalProperty("blockLogin");
 
 SetGlobalProperty("signs",{"NONE"});
 
@@ -35,8 +36,6 @@ Start_Script( ":containers:storagesweep" );
 // 2026-12-17: LogToFile can't create folders, and the corpse loot log (ITEM_ReportText) writes log/items/<account>.log.
 // An "already exists" error here is normal.
 CreateDirectory( "::log/items" );
-
-SetGlobalProperty( "#NoNpcLooting" , 1 );
 
 //OpenWorldBank();
 //find_or_create_storage("Merchant Storage");
@@ -60,3 +59,5 @@ Print( "Crustacean trap sweeper started." );
 start_script( ":house:banwatch" );
 start_script( ":customhousing:decaywatcher" );
 Print( "House ban and custom house decay watchers started." );
+
+PvP_PlaceStone();	// 2026-12-24: the challenge stone of the Grand Arena

@@ -67,10 +67,13 @@ exported function LoginHook( connection, byref packet )
 		return 0;
 	endif
 
+	// 2026-12-21 (review): refused for good (return 0 let the core log them in anyway). Staff accounts still get in,
+	// otherwise nobody could switch the flag off again.
 	if(GetGlobalProperty( "blockLogin" ))
-		ACCT_DebugPrint( "Login blocked by global flag for user=" + username + " ip=" + connection.ip );
-		DeniedMSG( connection, 8);
-		return 0;
+		if( !ACCT_AccountHasStaffAccess( Lower( username ) ) )
+			ACCT_DebugPrint( "Login blocked by global flag for user=" + username + " ip=" + connection.ip );
+			return RefuseLogin( connection, 8 );
+		endif
 	endif
 
 	username := Lower( username );

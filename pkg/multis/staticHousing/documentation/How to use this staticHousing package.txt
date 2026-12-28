@@ -1,57 +1,132 @@
-<BIG>How to use the 'staticdeed' command.</BIG>
+HOW TO PUT A STATIC HOUSE UP FOR SALE
+Staff guide, updated 2026-12-23
 
-This package is written in such a way that you can provide unattended purchasing of houses by players.
-This requires some initial set-up by staff members and is not necessary for it to be used. For servers
-with limited online staff, unattended purchasing doesn't require players to page a GM and wait around to
-buy a house. Something which caused great frustration on the server I started out playing on.
+A static house is a building that is already on the map (a town house, a shop, a room at an inn)
+that players can buy and live in. You set it up once with the .staticdeed command. After that the
+house sells itself: a player double-clicks the sign and buys it, and no staff member needs to be
+online.
 
-You must be in "GM mode", able to walk through doors, to use this command!
-Also, you should set your 'Circle of transpaency' in you client's settings to 104 or greater in order 
-to see through the South East wall for accurate targetting.
+You need GM command level for .staticdeed, .housefinder and .removestaticdeed.
 
-Creating the For Sale sign for a static house is the same whichever way you choose to implement it,
-unattended or attended. Either way the procedure for "deeding" out a static house is the same.
-Use the text command 'staticdeed'. The process is fairly well documented as you go through the steps.
 
-It's best to start from the lowest level of the house you intend to make availble for sale.
+BEFORE YOU START
 
-You will first be presented with a gump where you pick the sign type and the orientation of the sign.
-You will then be prompted to target the North West, upper, corner of the floor you are on. Once you do that
-you will be prompted to target the South East corner. After that is done you will be presented with a gump
-to select how many levels this will apply to. If the house is 1 storey pick 1. If it's 2 or more 
-storeys and they are all the same size as the first area you can pick the number of levels and go on. You may also
-choose to only make the first level available for purchase and then you would choose 1 as the number of levels.
-This is particularly useful if you have structures that have separate entrances for each level and no way,
-from the inside, to get to another level. Also you can make rooms at the inns available for sale this way.
-For example if you want to make a room on the second floor of an inn available for purchase you would
-go up to that room and enter the command staticdeed choose your sign, target the corners and select 1 for
-the numbere of levels.
+- Stand inside the building, on its ground floor if you can.
+- If you only want to look at what counts as the house, use .housefinder first. It is the same menu
+  as .staticdeed but nothing is saved.
+- Nothing is made until the very last step (hanging the sign). If you cancel or press <esc> at any
+  point before that, nothing is left behind.
 
-Now let's suppose you have a house with a large first level but the second level is half the size of the
-first level. Go ahead and do the targeting for the first level. Select 1 as the number of levels. You are
-next presented with a target and asked to target the NW corner again. Go up to the smaller second level and go though
-the targeting procedure and when you are presented with the gump asking for the number of levels choose the number
-that applies, probably 1.
 
-This system can also be used for odd shaped houses such as those 'L' shaped houses or the house in Skara Brae
-that is shaped like a plus sign, +. Just go through the targetting process for each section. Try not to overlap
-sections. I do not know if overlapped sections will cause any problems but best not to tempt fate.
+STEP 1: FIND THE HOUSE
 
-When you are laying out the first floor of a house you are not limited to just the interior of the structure.
-You may include an area around the exterior of the house as well. I used to include an extra square around the
-house by targetting just outside the North West and South East corners or, in the case of those 'L' shaped houses, 
-I would just map the 'yard area', the exterior quadrant of the exterior, as part of the house. Naturally the price was a 
-little higher because of it but the players got something in return, a yard they could use for other things.
+Type .staticdeed and click the floor of a room inside the building.
 
-Once you are done mapping out the house press <esc> at the targetting cursor. You will be presented with a gump showing the
-price per square, number of secure containers allowed, and the number of lockdowns allowed. You may be able to edit
-some or all of those values. That abiity is enabled in the settings.cfg file for this package. When you are satisfied
-with the values, assuming you have the ability to change them, click 'okay'. Next you will be asked where to place
-the sign. Pick a good location where it is easily accessible. After that you will be asked to target the exterior doors.
-Target ALL doors that allow entrance from the outside. Do not target any doors on the interior of the house!
-Once you have selected all the exterior doors press <esc> again. The house is now ready for purchase with the price
-and number of secures and lockdowns listed on the sign. Just hover your mouse over it or single cilick on it to see
-the information. To buy it the player simply double-clicks on the sign, answers "yes" to the gump, and if she has enough
-gold, either in her backpack or in her bank chest, she can buy it. She must have enough gold in one place or the other.
-The system does not combine gold in the backpack and bank box to equal the price of the house.
+The whole house is found for you: every room and every floor, up to its walls and doorways. Each
+level lights up in colour so you can see exactly what is included, and the menu shows the number of
+tiles, the price, the lockdowns and the secures.
 
+Use the menu to fix the shape if it is not right:
+
+  Light up: All / 1 / 2 / ...   Show every level, or one level at a time, to check each floor.
+  Add the house next door       Click a room in a neighbouring building to join it to this house.
+  Take a room out               Click a lit tile; that room, up to its walls and doorways, is removed.
+                                Use it for shops, stairwells or rooms that should not be part of it.
+  Draw a box                    Click two corners, then say how many stories the box covers. Use it for
+                                a yard, a porch or anything the finder missed. 60 tiles each way at most.
+  Start over                    Throw away what you have and click again.
+
+When the lit area is right, press "Use this house".
+
+Good to know:
+- Tiles that already belong to another static house are left out automatically, and the menu says so.
+- If you click outdoors, or the "room" is enormous (more than 1,500 tiles), it is treated as outside
+  and nothing is found. Click inside a room.
+- A house can have up to 8 levels.
+- An inn room or a single floor with its own outside door works too: take out the rooms you do not
+  want, or draw a box around just that room.
+
+
+STEP 2: PICK THE OUTSIDE DOORS
+
+Target every door that leads OUTSIDE, then press <esc>.
+
+Do not target doors between rooms. Only the doors you pick here are locked when the house is sold,
+and they are the doors the owner's keys open. A door that already belongs to another static house is
+refused.
+
+If you pick no doors you are asked whether to make the house without any. Only do that on purpose,
+for example for an open-fronted stall.
+
+
+STEP 3: CHECK THE DETAILS
+
+A window opens with:
+
+  Sign            Pick the sign that faces the right way: east-west or north-south.
+  Price in gold   The price of the whole house.
+  Lockdowns       How many items the owner can lock down.
+  Secures         How many secure containers the owner can have.
+
+All three are filled in for you from the number of floor tiles, the same way as every other house on
+the shard. Some examples:
+
+  Floor tiles     Price        Lockdowns   Secures
+  up to 84          200,000        25          1
+  100               250,000        30          1
+  200               590,000        61          2
+  400             1,368,000       122          3
+  800             3,188,000       245          6
+  1,500           6,846,000       460         12
+  3,260 or more  17,560,000     1,000         25
+
+You may change them here. Use the numbers the admins have agreed on; if in doubt, keep what is
+filled in. Press OK.
+
+
+STEP 4: HANG THE SIGN
+
+Target the spot where the sign should hang, usually on the wall beside the front door, where
+players can see it from the street.
+
+The sign must be within 32 tiles of every part of the house. Lockdowns, secures and house commands
+find their house through the sign, so anything further away would not work. If the house is too big
+for that you are told, and nothing is made: hang the sign nearer the middle, or make the house
+smaller.
+
+When the sign is up you see "The house is for sale" with the price, lockdowns and secures. The doors
+stay unlocked until somebody buys it.
+
+
+HOW A PLAYER BUYS IT
+
+- Hovering over the sign (or single-clicking it) shows the price, lockdowns and secures.
+- The player double-clicks the sign and answers yes. The gold is taken from the backpack (coins
+  first, then gold cheques), or from the coins in the bank if the backpack does not hold enough.
+- The buyer gets a house key in the backpack and a spare key in the bank box. Both need room; if
+  either is full the purchase stops and nothing is charged.
+- The account house limit still applies.
+- A bought static house cannot be transferred to another player later, only given up.
+
+
+TAKING A HOUSE OFF THE MAP
+
+Type .removestaticdeed and target the house sign. You are asked to confirm.
+
+The building stays where it is but is no longer a house. If somebody owns it, their things are packed
+and sent to their escrow first. If something in the house is in use at that moment you are told to
+try again in a few minutes. This cannot be undone.
+
+The price, lockdowns and secures are written on the sign when it is made. Changing the price rule
+later does not change houses that are already up. To change the shape or price of a house
+nobody owns yet, remove it and set it up again.
+
+
+QUICK CHECKLIST
+
+  1. Stand inside, type .staticdeed, click a floor.
+  2. Check every level with "Light up". Add, take out or box until it is right. "Use this house".
+  3. Target the outside doors only. <esc>.
+  4. Pick the sign direction, check price, lockdowns, secures. OK.
+  5. Target where the sign hangs (within 32 tiles of the whole house).
+  6. Hover over the sign to check it says what you expect.

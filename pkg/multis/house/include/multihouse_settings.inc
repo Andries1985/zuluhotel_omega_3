@@ -3,7 +3,7 @@ use os;
 use uo;
 use guilds;
 
-UnloadConfigFile( ":house:settings" );
+// 2026-12-23: no UnloadConfigFile here any more, every script with this include re-read the file from disk each time it ran; use .unloadcfg after an edit
 var	housing_cfg := ReadConfigFile(":house:settings");
 if(!housing_cfg)
 	Broadcast("No housing settings file found.");
@@ -132,6 +132,23 @@ function GetAccountHouseCount(acctname)
 endfunction
 
 
+
+
+// 2026-12-24: the signs of every house (of any package) the account owns
+function GetAccountHouseSigns(acctname)
+	var signs := {};
+	if (!GetAccountHouseCount(acctname))
+		return signs;
+	endif
+	var serials := GetGlobalProperty("#housing_of_" + Lower(acctname));
+	foreach signserial in serials
+		var house_sign := SystemFindObjectBySerial(signserial);
+		if (house_sign)
+			signs.append(house_sign);
+		endif
+	endforeach
+	return signs;
+endfunction
 
 
 ///////////////////

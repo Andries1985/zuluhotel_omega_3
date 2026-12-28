@@ -1,0 +1,42 @@
+// gargchampion.src -- the False King's champion (2026-12-22, Gargoyle designer; gargoyleabilities.inc, word champion). For secs seconds: while the champion stands within
+// 5 tiles of him, every other player and pet within 8 loses lo-hi a second. With no other player there the champion pays.
+// parms: array{ the King, the champion, secs, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+
+program gargchampion( parms )
+
+	var gc_by := parms[1], gc_who := parms[2], gc_n;
+	for( gc_n := CInt( parms[3] ); gc_n >= 1; gc_n := gc_n - 1 )
+		Sleep( 1 );
+		if( !gc_by or !gc_who )
+			return 0;
+		endif
+		if( gc_by.dead or gc_who.dead or gc_by.realm != gc_who.realm )
+			return 0;
+		endif
+		PlayObjectCenteredEffect( gc_who, 0x375A, 10, 15 );
+		if( Distance( gc_by, gc_who ) <= 5 )
+			var gc_others := 0;
+			foreach gc_mob in OrcReached( gc_by.x, gc_by.y, gc_by.z, 8, gc_by.realm, 0, 0 )
+				if( gc_mob.serial != gc_who.serial )
+					if( !gc_mob.isA( POLCLASS_NPC ) )
+						gc_others := 1;
+					endif
+					PlayObjectCenteredEffect( gc_mob, 0x374A, 10, 10 );
+					OrcHurt( gc_mob, gc_by, parms[4], parms[5], "" );
+				endif
+			endforeach
+			if( !gc_others and OrcReaches( gc_who ) )
+				PlayObjectCenteredEffect( gc_who, 0x374A, 10, 10 );
+				OrcHurt( gc_who, gc_by, parms[4], parms[5], "" );
+			endif
+			PrintTextAbovePrivate( gc_who, "*run! " + CStr( gc_n ) + "*", gc_who );
+		endif
+	endfor
+	return 1;
+
+endprogram

@@ -70,7 +70,7 @@ program blackrockscript(attacker, defender, weapon, armor, basedamage, rawdamage
             endif
         else
 		
-		if(GetObjProperty(defender, "InSafeArea"))
+		if( GetObjProperty(defender, "InSafeArea") || IsPvPBlockedByArea( attacker, defender ) )	// 2026-12-22: No-PK areas and pets too
 			defender := attacker;
 		endif
 

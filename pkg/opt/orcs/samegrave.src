@@ -1,0 +1,46 @@
+// samegrave.src -- Sepulchra makes everyone alike (2026-12-22, Dragonkin designer; dragonabilities.inc, word samegrave). Every player within 12
+// tiles gets the same share of health, the average of them all; 2 seconds later she breathes on everyone there: lo-hi.
+// parms: array{ She, lo, hi }
+
+use uo;
+use os;
+use vitals;
+use math;
+
+include "include/orchurt";
+include "include/attributes";
+include ":orcs:include/strikes";
+
+program samegrave( parms )
+
+	var sg_by := parms[1], sg_all := 0, sg_who := array{};
+	if( !sg_by )
+		return 0;
+	endif
+	foreach sg_mob in OrcReached( sg_by.x, sg_by.y, sg_by.z, 12, sg_by.realm, 0, 0 )
+		if( !sg_mob.isA( POLCLASS_NPC ) and GetMaxHp( sg_mob ) > 0 )
+			sg_who.append( sg_mob );
+			sg_all := sg_all + CInt( GetHp( sg_mob ) * 100 / GetMaxHp( sg_mob ) );
+		endif
+	endforeach
+	if( sg_who.size() > 1 )
+		var sg_share := CInt( sg_all / sg_who.size() );
+		foreach sg_mob in sg_who
+			SetHp( sg_mob, Max( 1, CInt( GetMaxHp( sg_mob ) * sg_share / 100 ) ) );
+			PlayObjectCenteredEffectEx( sg_mob, 0x376A, 10, 30, 1109 );
+			SendSysMessage( sg_mob, "You all have the same share of health now: " + CStr( sg_share ) + "%." );
+		endforeach
+	endif
+	PrintTextAbove( sg_by, "*draws breath. Heal everyone!*" );
+	Sleep( 2 );
+	if( !StrikeAlive( sg_by ) )
+		return 0;
+	endif
+	PlaySoundEffect( sg_by, 0x0208 );
+	foreach sg_mob in OrcReached( sg_by.x, sg_by.y, sg_by.z, 12, sg_by.realm, 0, 0 )
+		PlayMovingEffect( sg_by, sg_mob, 0x3728, 7, 0, 1 );
+		OrcHurt( sg_mob, sg_by, parms[2], parms[3], "Necro" );
+	endforeach
+	return 1;
+
+endprogram

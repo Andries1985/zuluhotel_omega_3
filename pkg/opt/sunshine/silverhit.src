@@ -1,49 +1,28 @@
+use uo;
+use os;
+
 include ":combat:hitscriptinc";
-include "include/attributes";
 
-function CalcSilverDamage( attacker, defender, weapon, armor, byref basedamage, piercing := 0 )
-	var rawdamage;
-	var absorbed;
-	var ar := CInt(armor.ar) + CInt(defender.ar_mod);
-	var anatomy := GetEffectiveSkill( attacker , SKILLID_ANATOMY );
-
-	if( defender.npctemplate )
-		if( !attacker.npctemplate )
-			basedamage := basedamage * 1.5;
-		endif
-	endif
-
-	basedamage := CalcPhysicalDamage( attacker , defender , weapon , basedamage );
-	basedamage := basedamage * ( 1 + anatomy * 0.002 );
-
-	if( !piercing )
-		rawdamage := GetShieldAbsorption( attacker , defender , weapon , basedamage );
-		absorbed  := ar * (Random(51) + 50) * 0.01;
-	else
-		rawdamage := basedamage;
-		absorbed  := 0;
-	endif
-
-	rawdamage := rawdamage - absorbed;
-	rawdamage := rawdamage * 0.5;
-
-	if( rawdamage < 0 )
-		rawdamage := 0;
-	endif
-
-	MaceHit( attacker , defender ,armor);
-
-	return CInt( rawdamage );
-endfunction
-
+// 2026-12-24: RecalcDmg was called without the armor, so the Silver Bow never did any damage. Now it hits like
+// an ordinary bow (mainhit), with 30 more against a creature that has SilverVulnerability.
 program silverarrow_hitscript(attacker, defender, weapon, armor, basedamage, rawdamage)
-	var vulnerable := GetObjProperty(defender, "SilverVulnerability");
-	if (vulnerable != error)
-	   basedamage := basedamage + 30;
-	   rawdamage := rawdamage + 30;
-	   rawdamage := CalcSilverDamage(attacker, defender, weapon, basedamage, rawdamage);
-	else
-	   rawdamage := RecalcDmg(attacker, defender, weapon, basedamage, rawdamage);
+	if (TypeOf(attacker) == "Array")
+		defender	:= attacker[2];
+		weapon		:= attacker[3];
+		armor		:= attacker[4];
+		basedamage	:= attacker[5];
+		rawdamage	:= attacker[6];
+		attacker	:= attacker[1];
 	endif
+
+	if (!attacker || !defender)
+		return;
+	endif
+
+	if (GetObjProperty(defender, "SilverVulnerability"))
+		basedamage := basedamage + 30;
+	endif
+
+	rawdamage := RecalcDmg(attacker, defender, weapon, armor, basedamage);
 	DealDamage(attacker, defender, weapon, armor, basedamage, rawdamage);
 endprogram

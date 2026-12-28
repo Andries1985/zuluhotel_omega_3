@@ -23,7 +23,7 @@ include "include/spelldata";
 include "include/areas";
 include "include/client";
 //include ":housing:utility";
-include "../pkg/multis/house/include/utility";
+include ":house:utility";
 include "include/traveldebug";	// 2026-10-01 TEMP debug: console tracing for the recall-into-house report
 include "include/housetravel";	// 2026-10-02: FindHouseAtSpot / CanTravelIntoHouse
 
@@ -148,11 +148,6 @@ function CustomRecall( caster, x, y, z, realm, from_charge := 0 )
 	var toy := y;
 	var toz := z;
 	var torealm := realm;
-
-	if( !Checkpoz(tox,toy) )
-		SendSysMessage( caster , "The destination is a magic place with protection." );
-		return 0;
-	endif
 
 	if( IsForbiddenAreaToRecallTo( caster , tox , toy, torealm ) )
 		SendsysMessage( caster , "The destination is a magic place with protection." );

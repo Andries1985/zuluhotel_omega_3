@@ -1,0 +1,26 @@
+// closedoor.src -- shuts a door that an adventurer opened, once nobody stands in it (2026-12-24).
+use os;
+use uo;
+
+program townlife_closedoor( tld_door, tld_x, tld_y )
+
+	var tld_tries := 0;
+	Sleep( 6 );
+	while( tld_door and tld_tries < 60 )
+		if( !tld_door.isopen )
+			return 0;		// somebody shut it already
+		endif
+		// where it stands open, and the doorway itself
+		var tld_there := ListMobilesNearLocation( tld_door.x, tld_door.y, tld_door.z, 0, tld_door.realm );
+		var tld_way := ListMobilesNearLocation( tld_x, tld_y, tld_door.z, 0, tld_door.realm );
+		if( !tld_there.size() and !tld_way.size() )
+			tld_door.close();
+			PlaySoundEffect( tld_door, 0xF2 );
+			return 1;
+		endif
+		tld_tries := tld_tries + 1;
+		Sleep( 1 );
+	endwhile
+	return 0;
+
+endprogram

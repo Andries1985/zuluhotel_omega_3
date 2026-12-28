@@ -12,7 +12,7 @@
 use uo;
 use os;
 
-include "../pkg/items/sysbook/include/spawnShelf";
+include ":sysbook:spawnShelf";
 include ":mdgumps:confirmationSizable";
 
 program shelfclear(who)

@@ -1,7 +1,6 @@
 use os;
 use uo;
 
-include ":OrionClient:settings";
 
 /*
 Program OrionClientLogon(who)

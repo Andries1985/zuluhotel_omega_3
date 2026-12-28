@@ -12,7 +12,6 @@ include "include/client";
 include "include/skillpoints";
 include "include/classes";
 include ":mdgumps:include/gumps";
-include ":mdgumps:include/gumps_ex";
 
 program evalint( character )
    

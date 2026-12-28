@@ -6,7 +6,6 @@ use os;
 use uo;
 use vitals;
 
-include "include/eventid";
 include "ai/setup/modsetup";
 include "include/random";
 var me := Self();

@@ -1,0 +1,18 @@
+// mimicopen.src -- double click on a mimic's treasure chest (2026-12-20): it springs. mimicchest.src does the rest.
+
+use uo;
+use os;
+
+program mimicopen( who, mo_chest )
+
+	if( who.dead )
+		return 0;
+	endif
+	if( Distance( who, mo_chest ) > 2 )
+		SendSysMessage( who, "You can't reach it." );
+		return 0;
+	endif
+	SetObjProperty( mo_chest, "OpenedBy", who.serial );
+	return 1;
+
+endprogram

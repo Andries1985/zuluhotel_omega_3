@@ -45,7 +45,7 @@ _pkg_enabled_cache = {}
 
 def in_disabled_package(path):
     """True if the nearest pkg.cfg above `path` says Enabled 0 (2026-12-10: switched-off packages
-    such as pkg/systems/oldadminpanel and pkg/opt/Donator have no commands in game)."""
+    such as pkg/opt/Donator have no commands in game)."""
     folder = os.path.dirname(os.path.abspath(path))
     pkg_root = os.path.join(ROOT, "pkg")
     while folder.startswith(pkg_root) and folder != pkg_root:

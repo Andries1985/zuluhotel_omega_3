@@ -1,0 +1,222 @@
+// barrels.src -- the Rogue King's barrels (2026-12-22, Humans designer; humanabilities.inc, word barrels). He jumps into one of three barrels (hidden and frozen; nothing
+// reaches him while #SleepUntil runs, include/orcdamage.inc), they change places four times, then for secs seconds: the right one struck, he
+// falls out stunned for 5 seconds; a wrong one does lo-hi to whoever struck it. Not found, he climbs out behind the player furthest away.
+// A barrel is item 0x4000FF: struck with a weapon (#HitBy, the attack hook) or by a double click (barreltap.src).
+// parms: array{ the Rogue King, secs, lo, hi }
+
+use uo;
+use os;
+use util;
+
+include "include/orchurt";
+
+program barrels( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var bl_by := parms[1], bl_n;
+	if( !bl_by )
+		return 0;
+	endif
+	var bl_realm := bl_by.realm, bl_row := BarrelRow( bl_by );
+	if( !bl_row )
+		return 0;	// no room for three
+	endif
+	var bl_barrels := array{};
+	foreach bl_spot in ( bl_row.spots )
+		var bl_desc := GetItemDescriptor( 0x4000FF );
+		bl_desc.CProps.Insert( "ThingKind", "barrel" );
+		bl_desc.CProps.Insert( "ThingOwner", CInt( bl_by.serial ) );
+		bl_desc.CProps.Insert( "ThingSecs", 40 );
+		bl_barrels.append( CreateItemAtLocation( bl_spot[1], bl_spot[2], bl_spot[3], bl_desc, 1, bl_realm ) );
+	endforeach
+	if( !bl_barrels[1] or !bl_barrels[2] or !bl_barrels[3] )
+		BarrelsGone( bl_barrels );
+		return 0;
+	endif
+	var bl_right := RandomInt( 3 ) + 1, bl_home := array{ bl_by.x, bl_by.y, bl_by.z };	// the barrel he is in, whatever place it stands on
+	PrintTextAbove( bl_by, "*jumps into a barrel. Which one?*" );
+	PlaySoundEffect( bl_by, 0x002F );
+	MoveObjectToLocation( bl_by, bl_barrels[bl_right].x, bl_barrels[bl_right].y, bl_barrels[bl_right].z, bl_realm, MOVEOBJECT_FORCELOCATION );
+	PrintTextAbove( bl_barrels[bl_right], "*in here!*" );
+	SetObjProperty( bl_by, "AbilityHeld", 1 );	// a restart in the middle: ai/setup/modsetup.inc lets him go
+	bl_by.frozen := 1;	// a second in sight, so that everybody sees which one
+	OrcStunMark( bl_by, 45 );	// 2026-12-22: no blows and no abilities until he is out again (orchurt.inc)
+	Sleepms( 1000 );
+	if( !bl_by )
+		BarrelsGone( bl_barrels );
+		return 0;
+	endif
+	if( bl_by.dead )
+		BarrelsGone( bl_barrels );
+		return 0;
+	endif
+	SetObjProperty( bl_by, "#SleepUntil", ReadGameClock() + 40 );
+	bl_by.hidden := 1;
+	Sleepms( 1000 );
+
+	// four changes of two places, slow enough to follow. bl_at: which barrel stands on which place
+	var bl_at := array{ 1, 2, 3 };
+	for( bl_n := 1; bl_n <= 4; bl_n := bl_n + 1 )
+		var bl_one := RandomInt( 3 ) + 1, bl_two := ( bl_one + RandomInt( 2 ) ) % 3 + 1;
+		BarrelSwap( bl_barrels[bl_at[bl_one]], bl_barrels[bl_at[bl_two]], bl_row.spots[bl_one], bl_row.spots[bl_two], bl_row.along, bl_realm );
+		var bl_kept := bl_at[bl_one];
+		bl_at[bl_one] := bl_at[bl_two];
+		bl_at[bl_two] := bl_kept;
+		Sleepms( 300 );
+	endfor
+	foreach bl_barrel in bl_barrels
+		EraseObjProperty( bl_barrel, "#HitBy" );	// what was struck while they moved does not count
+	endforeach
+	PrintTextAbove( bl_barrels[bl_at[2]], "*strike the right one!*" );
+
+	var bl_found := 0;
+	for( bl_n := 1; bl_n <= CInt( parms[2] ) * 5 and !bl_found; bl_n := bl_n + 1 )
+		Sleepms( 200 );
+		if( !bl_by )
+			break;
+		endif
+		foreach bl_which in ( array{ 1, 2, 3 } )
+			if( bl_barrels[bl_which].serial and !bl_found )
+				var bl_hitter := SystemFindObjectBySerial( CInt( GetObjProperty( bl_barrels[bl_which], "#HitBy" ) ) );
+				if( bl_hitter )
+					if( bl_which == bl_right )
+						bl_found := 1;
+					else
+						PrintTextAbove( bl_barrels[bl_which], "*powder!*" );
+						PlayStationaryEffect( bl_barrels[bl_which].x, bl_barrels[bl_which].y, bl_barrels[bl_which].z, 0x36BD, 10, 20, 0, bl_realm );
+						PlaySoundEffect( bl_barrels[bl_which], 0x0307 );
+						DestroyItem( bl_barrels[bl_which] );
+						PlayObjectCenteredEffect( bl_hitter, 0x36BD, 10, 20 );
+						if( !bl_hitter.dead )
+							OrcHurt( bl_hitter, bl_by, parms[3], parms[4], "Fire" );
+						endif
+					endif
+				endif
+			endif
+		endforeach
+	endfor
+
+	if( !bl_by )
+		BarrelsGone( bl_barrels );
+		return 0;
+	endif
+	if( bl_by.dead )
+		BarrelsGone( bl_barrels );
+		return 0;
+	endif
+	if( bl_found )
+		MoveObjectToLocation( bl_by, bl_barrels[bl_right].x, bl_barrels[bl_right].y, bl_barrels[bl_right].z, bl_realm, MOVEOBJECT_FORCELOCATION );
+	else
+		var bl_far := 0, bl_dist := -1;
+		foreach bl_mob in OrcReached( bl_home[1], bl_home[2], bl_home[3], 14, bl_realm, 0, 1 )
+			if( !bl_mob.isA( POLCLASS_NPC ) )
+				if( CoordinateDistance( bl_home[1], bl_home[2], bl_mob.x, bl_mob.y ) > bl_dist )
+					bl_dist := CoordinateDistance( bl_home[1], bl_home[2], bl_mob.x, bl_mob.y );
+					bl_far := bl_mob;
+				endif
+			endif
+		endforeach
+		MoveObjectToLocation( bl_by, bl_home[1], bl_home[2], bl_home[3], bl_realm, MOVEOBJECT_FORCELOCATION );
+		if( bl_far )
+			BarrelBehind( bl_by, bl_far );
+			SetObjProperty( bl_by, "#NewTarget", array{ bl_far.serial, ReadGameClock() + 6 } );
+		endif
+	endif
+	BarrelsGone( bl_barrels );
+	bl_by.hidden := 0;
+	EraseObjProperty( bl_by, "#SleepUntil" );
+	if( bl_found )
+		PrintTextAbove( bl_by, "*" + bl_by.name + " falls out, and sees stars*" );
+		PlaySoundEffect( bl_by, 0x0133 );
+		OrcStunMark( bl_by, 6 );
+		Sleep( 5 );
+	else
+		PrintTextAbove( bl_by, "*" + bl_by.name + " climbs out behind you*" );
+	endif
+	if( bl_by )
+		bl_by.frozen := 0;
+		EraseObjProperty( bl_by, "#Dazed" );
+		EraseObjProperty( bl_by, "AbilityHeld" );
+	endif
+	return 1;
+
+endprogram
+
+function BarrelsGone( bl_barrels )
+
+	foreach bl_barrel in bl_barrels
+		if( bl_barrel.serial )
+			DestroyItem( bl_barrel );
+		endif
+	endforeach
+	return 1;
+
+endfunction
+
+// Three places in a row round him, 3 or else 2 tiles apart, all in reach of one another: struct{ spots, along } or 0.
+function BarrelRow( bl_by )
+
+	foreach bl_apart in ( array{ 3, 2 } )
+		foreach bl_along in ( array{ 0, 1 } )
+			var bl_spots := array{};
+			foreach bl_place in ( array{ -1, 0, 1 } )
+				var bl_x := bl_by.x + bl_place * bl_apart * ( 1 - bl_along ), bl_y := bl_by.y + bl_place * bl_apart * bl_along;
+				var bl_info := GetStandingHeight( bl_x, bl_y, bl_by.z, bl_by.realm );
+				if( bl_info )
+					if( CheckLosBetween( bl_by.x, bl_by.y, bl_by.z, bl_x, bl_y, bl_info.z, bl_by.realm ) )
+						bl_spots.append( array{ bl_x, bl_y, CInt( bl_info.z ) } );
+					endif
+				endif
+			endforeach
+			if( bl_spots.size() == 3 )
+				return struct{ "spots" := bl_spots, "along" := bl_along };
+			endif
+		endforeach
+	endforeach
+	return 0;
+
+endfunction
+
+// Two barrels change places a tile at a time, one passing in front of the other.
+function BarrelSwap( bl_first, bl_second, bl_from, bl_to, bl_along, bl_realm )
+
+	var bl_dx := OrcSign( bl_to[1] - bl_from[1] ), bl_dy := OrcSign( bl_to[2] - bl_from[2] ), bl_n;
+	var bl_len := CoordinateDistance( bl_from[1], bl_from[2], bl_to[1], bl_to[2] );
+	PlaySoundEffectXYZ( bl_from[1], bl_from[2], bl_from[3], 0x0048, bl_realm );
+	for( bl_n := 0; bl_n <= bl_len; bl_n := bl_n + 1 )
+		var bl_side := 1;
+		if( bl_n == bl_len )
+			bl_side := 0;
+		endif
+		BarrelTo( bl_first, bl_from[1] + bl_dx * bl_n + bl_side * bl_along, bl_from[2] + bl_dy * bl_n + bl_side * ( 1 - bl_along ), bl_from[3], bl_realm );
+		BarrelTo( bl_second, bl_to[1] - bl_dx * bl_n - bl_side * bl_along, bl_to[2] - bl_dy * bl_n - bl_side * ( 1 - bl_along ), bl_to[3], bl_realm );
+		Sleepms( 250 );
+	endfor
+	return 1;
+
+endfunction
+
+function BarrelTo( bl_barrel, bl_x, bl_y, bl_z, bl_realm )
+
+	var bl_info := GetStandingHeight( bl_x, bl_y, bl_z, bl_realm );
+	if( bl_info )
+		bl_z := CInt( bl_info.z );
+	endif
+	// 2026-12-23: the item is Movable 0, so without the second flag it stayed where it was made
+	return MoveObjectToLocation( bl_barrel, bl_x, bl_y, bl_z, bl_realm, MOVEOBJECT_FORCELOCATION + MOVEITEM_IGNOREMOVABLE );
+
+endfunction
+
+// Behind them, or on any side that is free.
+function BarrelBehind( bl_by, bl_who )
+
+	var bl_ways := array{ array{ 0, -1 }, array{ 1, -1 }, array{ 1, 0 }, array{ 1, 1 }, array{ 0, 1 }, array{ -1, 1 }, array{ -1, 0 }, array{ -1, -1 } }, bl_n;
+	for( bl_n := 0; bl_n <= 7; bl_n := bl_n + 1 )
+		var bl_way := bl_ways[( CInt( bl_who.facing ) + 4 + bl_n ) % 8 + 1];
+		if( MoveObjectToLocation( bl_by, bl_who.x + bl_way[1], bl_who.y + bl_way[2], bl_who.z, bl_who.realm ) )
+			return 1;
+		endif
+	endfor
+	return 0;
+
+endfunction

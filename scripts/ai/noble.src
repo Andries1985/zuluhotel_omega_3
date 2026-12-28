@@ -4,9 +4,7 @@ use uo;
 include "include/eventid";
 include "include/randname";
 include "include/speech";
-include "include/vetement";
 include "include/townsfolk";
-include "include/attributes";
 
 const HALT_THRESHOLD := 2; // how close before he barks?
 
@@ -18,12 +16,14 @@ program noble()
 	endif
 
 	if (me.name["<random>"])
-		if (me.gender == 0)
-			Habille(me, "noblemale");
-		else
-			Habille(me, "noblefemale");
+		// 2026-12-19: nobles roll a race (CProp RandomRace on the template)
+		if (GetObjProperty(me, "RandomRace"))
+			TFR_RollRace(me);
 		endif
-		SetName(me, RandomName(me));
+		TFR_Dress(me, "rich");	// 2026-12-25: job suits, was the fixed noblemale and noblefemale sets
+		SetName(me, TFR_Worded(me, RandomName(me)));
+	else
+		TFR_CheckSuit(me);
 	endif
 
 	SetObjProperty(me, "serial", me.serial);

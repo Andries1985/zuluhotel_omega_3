@@ -2,8 +2,10 @@
 use uo;
 use os;
 use npc;
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/npcspawncolor";	// 2026-12-09: colorlist / colorrange spawn hue (ApplySpawnHue)
 include "include/paragonread";	// 2026-12-11: ParagonFleePoint / ParagonCasts
+include "include/townsfolkrace";	// 2026-12-19: gargoyle townsfolk (CProp Race) for the actor and artist copies
 
 
 set_critical(0);
@@ -29,8 +31,7 @@ var flee_point;
 
 	drop_anchor(me);
 
-var npccfg := readconfigfile("::npcdesc"); // 2026-10-29: "::" so a package script reads config/, not its own package config (ZH2.5 1.1.5 port)
-var speechelem := npccfg[me.npctemplate];
+var speechelem := NpcDescElem( me.npctemplate );
 speech := getconfigstring(speechelem, "speech") ;
 spells := GetConfigStringArray( speechelem, "spell" );
 cast_pct := speechelem.cast_pct;
@@ -46,28 +47,37 @@ if (!flee_point)
         flee_point := 10;
 endif
 flee_point := ParagonFleePoint( me, flee_point );	// 2026-12-11: a paragon never flees (include/paragonread)
-var mybow := npccfg[me.npctemplate].missileweapon;
+var mybow := NpcDescElem( me.npctemplate ).missileweapon;
 if (!me.backpack)
 	if( me.name["<random>"] )
-		if ((me.graphic == 400) or (me.graphic == 401))
+		if( TFR_Race( me ) )	// 2026-12-19: a townsperson with a race (CProp Race): the race's body, elf or gargoyle or human, male or female
+			me.gender := Random(2);
+			TFR_SetBody( me );
+		elseif ((me.graphic == 400) or (me.graphic == 401))
 			me.gender := Random(2);
 			me.graphic := 400 + me.gender;
 		endif
 	endif
 	var newbackpack := CreateItemAtLocation(me.x, me.y, me.z, 0xe75,1,me.realm);
 	EquipItem(me, newbackpack);
-	ApplySpawnHue( me, npccfg[me.npctemplate] );	// 2026-12-09: colorlist / colorrange, also sets truecolor (include/npcspawncolor)
-	if (npccfg[me.npctemplate].dress)
+	ApplySpawnHue( me, NpcDescElem( me.npctemplate ) );	// 2026-12-09: colorlist / colorrange, also sets truecolor (include/npcspawncolor)
+	if( TFR_IsGargoyle( me ) )	// 2026-12-19: gargish clothes in the template's dress style; a human outfit would not show on the gargoyle body
+		var tfr_style := NpcDescElem( me.npctemplate ).dress;
+		if( !tfr_style )
+			tfr_style := "rich";
+		endif
+		TFR_Dress( me, tfr_style );
+	elseif (NpcDescElem( me.npctemplate ).dress)
 		var parms := {};
 		parms[1]:= me;
-		parms[2]:= npccfg[me.npctemplate].dress;
+		parms[2]:= NpcDescElem( me.npctemplate ).dress;
 		start_script("::/misc/dressme", parms);
-	elseif (npccfg[me.npctemplate].equip)
-    		EquipFromTemplate(me, npccfg[me.npctemplate].equip);
+	elseif (NpcDescElem( me.npctemplate ).equip)
+    		EquipFromTemplate(me, NpcDescElem( me.npctemplate ).equip);
 	elseif (equipname)
         	equipfromtemplate(me, equipname);
-	elseif (npccfg[me.npctemplate].ammotype)
-		ammotype := npccfg[me.npctemplate].ammotype;
+	elseif (NpcDescElem( me.npctemplate ).ammotype)
+		ammotype := NpcDescElem( me.npctemplate ).ammotype;
 		if (ammotype)
         		if (me.backpack)
                 		destroyitem(me.backpack);
@@ -75,7 +85,7 @@ if (!me.backpack)
 				if(mybow)
         			equipfromtemplate(me, mybow);
 				endif
-        		ammoamount := npccfg[me.npctemplate].ammoamount;
+        		ammoamount := NpcDescElem( me.npctemplate ).ammoamount;
 			if (!ammoamount)
 				ammoamount := 30;
 			endif
@@ -83,11 +93,20 @@ if (!me.backpack)
 		endif
 	endif
 
+	// 2026-12-21: worn gear shows but is never looted: CProp WornNoLoot marks every worn item noloot (misc/death destroys noloot items)
+	if( GetObjProperty( me, "WornNoLoot" ) )
+		foreach wnl_item in ListEquippedItems( me )
+			if( wnl_item != me.backpack )
+				SetObjProperty( wnl_item, "noloot", 1 );
+			endif
+		endforeach
+	endif
+
 	// MagicalEquip(me);
 
 endif
 if( me.name["<random>"] )
-	if (npccfg[me.npctemplate].title)
+	if (NpcDescElem( me.npctemplate ).title)
 		var title := Random(20);
 		var ttitle := "";
 
@@ -113,8 +132,10 @@ if( me.name["<random>"] )
 	endif
 endif
 
-if ((me.graphic == 400) or (me.graphic == 401))
+if( TFR_Race( me ) )	// 2026-12-19: keeps a townsperson's race body (elf, gargoyle or human) and gender
+	TFR_SetBody( me );
+elseif ((me.graphic == 400) or (me.graphic == 401))
 	me.graphic := 400 + me.gender;
-else
+elseif( !GetObjProperty( me, "EitherSex" ) and !GetObjProperty( me, "TwoShapes" ) )	// 2026-12-22: a dressed gargoyle or human keeps the body modsetup.inc gave it, man or woman; the First Wolf the shape he is in
 	me.graphic := me.trueobjtype;
 endif

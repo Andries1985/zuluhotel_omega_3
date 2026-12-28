@@ -1,0 +1,60 @@
+// virtuebane.src -- one Virtue turned against the players (2026-12-21, Daemon designer; daemonabilities.inc, word virtuebane).
+// which 1, Compassion: whoever is healed by more than 5 loses twice as much. which 2, Valor: whoever has not left their tile for two
+// seconds is burned for lo-hi. (Humility needs no script: CProp #GuardUntil, include/orcdamage.inc.)
+// parms: array{ Virtuebane, which, secs, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include "include/attributes";
+
+program virtuebane( parms )
+
+	var vb_by := parms[1], vb_which := CInt( parms[2] );
+	var vb_hp := dictionary, vb_spot := dictionary, vb_since := dictionary, vb_n;
+	for( vb_n := 0; vb_n <= CInt( parms[3] ) * 2; vb_n := vb_n + 1 )
+		if( !vb_by )
+			return 0;
+		endif
+		if( vb_by.dead )
+			return 0;
+		endif
+		foreach vb_mob in OrcReached( vb_by.x, vb_by.y, vb_by.z, 12, vb_by.realm, 0, 0 )
+			if( !vb_mob.isA( POLCLASS_NPC ) )
+				if( vb_which == 1 )
+					var vb_now := GetHp( vb_mob );
+					if( vb_hp.exists( vb_mob.serial ) )
+						var vb_gain := vb_now - CInt( vb_hp[vb_mob.serial] );
+						if( vb_gain > 5 )
+							vb_now := Max( 1, vb_now - vb_gain * 2 );
+							SetHp( vb_mob, vb_now );
+							PlayObjectCenteredEffect( vb_mob, 0x374A, 10, 15 );
+							PrintTextAbovePrivate( vb_mob, "Compassion burns: healing hurts you!", vb_mob );
+						endif
+					endif
+					vb_hp[vb_mob.serial] := vb_now;
+				else
+					// 2026-12-21 (boss test): looks every half second; it compared places 2 seconds apart, so stepping back and forth burned too
+					var vb_here := CStr( vb_mob.x ) + " " + CStr( vb_mob.y );
+					var vb_moved := 1;
+					if( vb_spot.exists( vb_mob.serial ) )
+						vb_moved := ( vb_spot[vb_mob.serial] != vb_here );
+					endif
+					if( vb_moved )
+						vb_spot[vb_mob.serial] := vb_here;
+						vb_since[vb_mob.serial] := vb_n;
+					elseif( vb_n - vb_since[vb_mob.serial] >= 4 )
+						vb_since[vb_mob.serial] := vb_n;
+						PlayObjectCenteredEffect( vb_mob, 0x3709, 10, 15 );
+						PrintTextAbovePrivate( vb_mob, "Keep moving!", vb_mob );
+						OrcHurt( vb_mob, vb_by, parms[4], parms[5], "Fire" );
+					endif
+				endif
+			endif
+		endforeach
+		Sleepms( 500 );
+	endfor
+	return 1;
+
+endprogram

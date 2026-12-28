@@ -12,5 +12,10 @@ program changesex( who )
 		SendSysMessage( who, "Canceled." );
 		return;
 	endif
+	// 2026-12-21 (review): the rank rule the panel applies; yourself is fine
+	if( targ.serial != who.serial && !AP_RankAllows( who, targ ) )
+		SendSysMessage( who, "You can't do that to staff of your own level or higher." );
+		return;
+	endif
 	AP_DoChangeSex( who, targ );
 endprogram

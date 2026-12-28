@@ -6,6 +6,7 @@ function main_AI_loop()
     var ev;
     var wanders := 60;
     var hatelist := "bird eagle rat chicken";
+    var next_noise := 0;	// 2026-12-24: on a moving ship somebody at the edge of its range "comes near" again at every step
 
     EnableMainEvents();
 
@@ -42,7 +43,10 @@ function main_AI_loop()
 	    case (ev.type)
 		    SYSEVENT_ENTEREDAREA:
 		        if (!ev.source.npctemplate)
-		    	    PlaySoundEffect(me, 0x6B);
+		            if (ReadGameClock() >= next_noise)
+		                next_noise := ReadGameClock() + 10;
+		    	        PlaySoundEffect(me, 0x6B);
+		            endif
 		        elseif ( hatelist[ev.source.npctemplate] )
                     if(!IsInSafeArea(me))
 	            	    Fight( ev.source );

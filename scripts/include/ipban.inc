@@ -14,7 +14,63 @@ use uo;
 use os;
 use datafile;
 
-const IPBAN_DATAFILE := "bannedips";
+// 2026-12-21 (review): a datafile name without a package belongs to the package of the running script, so .ipban,
+// the admin panel and the login scripts each had their own list. Named in full it is the same file for all of them.
+const IPBAN_DATAFILE := ":ipban:bannedips";
+
+// 2026-12-21 (review): the one way to the ban list. Makes it when it is missing and takes over the bans that were
+// saved in the other two files. Returns the "BannedIPS" element, or 0; the caller unloads IPBAN_DATAFILE after.
+function IPBan_GetList()
+
+	var ipdfile := OpenDataFile( IPBAN_DATAFILE );
+	if( !ipdfile )
+		CreateDataFile( IPBAN_DATAFILE );
+		ipdfile := OpenDataFile( IPBAN_DATAFILE );
+	endif
+	if( !ipdfile )
+		return 0;
+	endif
+
+	var bannedele := ipdfile.FindElement( "BannedIPS" );
+	if( !bannedele )
+		bannedele := ipdfile.CreateElement( "BannedIPS" );
+	endif
+	if( !bannedele )
+		UnloadDataFile( IPBAN_DATAFILE );
+		return 0;
+	endif
+
+	IPBan_TakeOver( bannedele, ":adminpanel:bannedips" );
+	IPBan_TakeOver( bannedele, "::bannedips" );
+
+	return bannedele;
+
+endfunction
+
+// 2026-12-21 (review): moves the bans of an old file into the list. They leave the old file, so a ban that is
+// lifted later does not come back from it.
+function IPBan_TakeOver( bannedele, oldfile )
+
+	var olddata := OpenDataFile( oldfile );
+	if( !olddata )
+		return 0;
+	endif
+
+	var oldele := olddata.FindElement( "BannedIPS" );
+	if( oldele )
+		var oldbans := oldele.PropNames();
+		foreach ban in oldbans
+			if( !bannedele.GetProp( ban ) )
+				bannedele.SetProp( ban, oldele.GetProp( ban ) );
+			endif
+			oldele.EraseProp( ban );
+		endforeach
+	endif
+
+	UnloadDataFile( oldfile );
+	return 1;
+
+endfunction
 
 function IPBan_Matches( ban, address )
 
@@ -42,14 +98,9 @@ endfunction
 
 function IPBan_IsBanned( address )
 
-	var ipdfile := OpenDataFile( IPBAN_DATAFILE );
-	if( !ipdfile )
-		return 0;
-	endif
-
-	var bannedele := ipdfile.FindElement( "BannedIPS" );
+	// 2026-12-21 (review): through IPBan_GetList, so old bans count from the first login on
+	var bannedele := IPBan_GetList();
 	if( !bannedele )
-		UnloadDataFile( IPBAN_DATAFILE );
 		return 0;
 	endif
 

@@ -494,7 +494,8 @@ function OM_HueGallery( who, whistle, id )
 endfunction
 
 /////////////////////////////////////////////////////////////////////////////
-//  Missing Dyes (2026-12-03): every hue 1..OM_MAX_HUE the account hasn't
+//  Missing Dyes (2026-12-03): every hue a Mount Dye can have (2026-12-22, was
+//  every hue, black ones too) that the account hasn't
 //  unlocked, previewed on the mount the gallery was opened for. Browse only;
 //  a hue is unlocked by using a Mount Dye of that colour at a station.
 /////////////////////////////////////////////////////////////////////////////
@@ -520,9 +521,10 @@ function OM_MissingDyes( who, id )
 			have[CInt(h)] := 1;
 		endforeach
 		var options := array{};
+		var droppable := OM_ConfiguredTiers();
 		var hue_num;
 		for( hue_num := 1; hue_num <= OM_MAX_HUE; hue_num := hue_num + 1 )
-			if( !have.Exists(hue_num) )
+			if( droppable.Exists(hue_num) and !have.Exists(hue_num) )
 				options.append( hue_num );
 			endif
 		endfor

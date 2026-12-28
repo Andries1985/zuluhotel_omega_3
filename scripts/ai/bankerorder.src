@@ -1,0 +1,181 @@
+// 2026-12-21 (review): the banker's windows for one player: buying a Banker's Order, cashing one in and
+// converting coins. banker.src starts it, so one player's open window no longer stops the banker for
+// everyone else. The functions came out of banker.src.
+
+use uo;
+use os;
+
+include ":mdgumps:requestGump";
+include ":mdgumps:confirmationSizable";
+include ":currency:currency";
+include ":containers:storageAreas";
+
+const CONVERT_MIN := 1000;		// coins
+const CONVERT_MAX := 1000000;
+
+program bankerorder(params)
+
+	var action := params[1];
+	var who := params[2];
+	var banker := params[3];
+	var bank_city := params[4];
+	var subject := params[5];	// coin objtype, or the Banker's Order being cashed
+	var max_amt := params[6];
+	var max_text := params[7];
+
+	case(action)
+		"note":
+			PrintTextAbove(banker, "" + who.name + " one moment please.");
+			Sleep(2);
+			if(who)
+				SetObjProperty(who, "banker_making_check", 1);
+				BuyBankersNote(who, banker, bank_city, subject, max_amt, max_text);
+				EraseObjProperty(who, "banker_making_check");
+			endif
+		"cash":
+			CashBankersOrder(who, banker, subject);
+		"copper":
+			ConvertCoins(who, banker, bank_city, UOBJ_COPPER_COIN, "copper", UOBJ_SILVER_COIN, "silver");
+		"silver":
+			ConvertCoins(who, banker, bank_city, UOBJ_SILVER_COIN, "silver", UOBJ_GOLD_COIN, "gold");
+	endcase
+
+endprogram
+
+function BuyBankersNote(who, banker, bank_city, currency, max_amt, max_text)
+
+	var amt := RequestGump(who,"For what amount shall I make the Banker's Order? The coins must be in your bank box.", "The maximum is " + max_text + " coins.");
+	amt := CInt(amt);
+	if(amt <= 0 || amt > max_amt)	// 2026-12-21 (review): a negative amount was accepted
+		PrintTextAbove(banker, "Very well then. I see you've changed your mind.", 1, 39);
+		return 0;
+	endif
+
+	var box := CP_GetStorageContainerForMobile( who, CP_DEFAULT_AREA, CP_CREATE );
+	if(CountCoins(box, currency) < (amt + 10))
+		PrintTextAbove(banker, "I'm sorry. You don't have the funds available in your bank box.", 1, 39);
+		PrintTextAbove(banker, "Please come back when you can deposit the amount needed.", 1, 39);
+		return 0;
+	endif
+
+	if(!confirmationSizable(who, "There is a nominal fee of 10 coins additional charge for the Note. Do you accept?"))
+		PrintTextAbove(banker, "Very well then. Perhaps later.", 1, 39);
+		return 0;
+	endif
+
+	return MakeNote(who, banker, bank_city, box, currency, amt + 10, currency, amt);
+
+endfunction
+
+function ConvertCoins(who, banker, bank_city, from_coin, from_name, to_coin, to_name)
+
+	// 2026-12-22: 10 to 1 (was 100 to 1), and any amount from 1,000 coins up (was 60,000 at a time)
+	var box := CP_GetStorageContainerForMobile( who, CP_DEFAULT_AREA, CP_CREATE );
+	var most := CInt((CountCoins(box, from_coin) - 10) / 10) * 10;
+	if(most > CONVERT_MAX)
+		most := CONVERT_MAX;
+	endif
+	if(most < CONVERT_MIN)
+		PrintTextAbove(banker, "I'm sorry. You don't have the funds available in your bank box.", 1, 39);
+		PrintTextAbove(banker, "You need at least " + (CONVERT_MIN + 10) + " " + from_name + " coins to convert to " + to_name + ".", 1, 39);
+		return 0;
+	endif
+
+	var amt := RequestGump(who, "How many " + from_name + " coins shall I convert? Ten " + from_name + " make one " + to_name + ".", "From " + CONVERT_MIN + " to " + most + " coins.", CStr(most));
+	amt := CInt(CInt(amt) / 10) * 10;
+	if(amt < CONVERT_MIN || amt > most)
+		PrintTextAbove(banker, "Very well then. I see you've changed your mind.", 1, 39);
+		return 0;
+	endif
+
+	if(!confirmationSizable(who, "There is a nominal fee of 10 " + from_name + " coins additional charge for the Note. Do you accept?"))
+		PrintTextAbove(banker, "Very well then. Perhaps later.", 1, 39);
+		return 0;
+	endif
+
+	return MakeNote(who, banker, bank_city, box, from_coin, amt + 10, to_coin, amt / 10);
+
+endfunction
+
+// Takes price coins of pay_coin out of the bank box and hands over a note for amt coins of note_coin.
+function MakeNote(who, banker, bank_city, box, pay_coin, price, note_coin, amt)
+
+	// 2026-10-04: make the note first and take the coins second. A full backpack used to
+	// cost the coins and hand over no note.
+	var created := CreateItemInBackpack(who, "bankersorder");
+	if(!created)
+		PrintTextAbove(banker, "Your backpack is full. Make room and come back later.", 1, 33);
+		return 0;
+	endif
+
+	if(!SpendCoin(who, price, box, CInt(pay_coin)))
+		DestroyItem(created);
+		SendSysMessage(who, "There was a problem extracting the coins from your bank box.", 1, 33);
+		SendSysMessage(who, "Please page a staff member and report this.", 1, 33);
+		return 0;
+	endif
+
+	SetObjProperty(created, "Currency", note_coin);				// The ObjType of the coins being used
+	SetObjProperty(created, "Amount", amt);						// The amount of coins
+	SetObjProperty(created, "IssuingBank", bank_city);			// The city name in which the bank is located
+	SetObjProperty(created, "PurchaserSerial", who.serial);		// The serial number of the purchaser (used to offer cancel/refund)
+
+	case(note_coin)
+		UOBJ_COPPER_COIN:	created.color := 0x5DE;
+		UOBJ_SILVER_COIN:	created.color := 1154;
+		UOBJ_GOLD_COIN:		created.color := 0xbbd;
+	endcase
+	return 1;
+
+endfunction
+
+// The note is in the player's backpack while the question is open, banker.src put it back there.
+function CashBankersOrder(who, banker, note)
+
+	// Payee requirement removed: any bearer may redeem a Banker's Order.
+	var question := "Do you wish to redeem this Banker's Order for the coins?";
+	if(who.serial == CInt(GetObjProperty(note, "PurchaserSerial")))
+		question := "Do you wish to cancel this Banker's Order and get a refund?";
+	endif
+	if(!confirmationSizable(who, question))
+		PrintTextAbove(banker, "Very well then. The Banker's Order has been returned to you.", 1, 39);
+		return 0;
+	endif
+
+	var bankbox := CP_GetStorageContainerForMobile( who, CP_DEFAULT_AREA, CP_CREATE );
+	var held := 0;
+	var refund := 0;
+
+	// Nothing else runs between the look at the note, the coins and the end of the note.
+	Set_Critical(1);
+	foreach thing in EnumerateItemsInContainer(who.backpack)
+		if(thing.serial == note.serial)
+			held := ReserveItem(note);
+			break;
+		endif
+	endforeach
+	if(held)
+		refund := CreateCoins( bankbox, CInt(GetObjProperty(note, "Currency")), CInt(GetObjProperty(note, "Amount")) );
+		if(refund < 0)
+			ReleaseItem(note);
+		elseif(refund)
+			DestroyItem(note);
+		else
+			ReleaseItem(note);
+		endif
+	endif
+	Set_Critical(0);
+
+	if(!held)
+		PrintTextAbove(banker, "You no longer have that Banker's Order in your backpack.", 1, 39);
+	elseif(refund < 0)
+		SendSysMessage(who, "This note is made out for 0 coins. Stop wasting my time!", 2, 33);
+	elseif(!refund)
+		PrintTextAbove(banker, "I could not fit the coins in your bank box.", 1, 33);
+		PrintTextAbove(banker, "You might not have enough room.", 1, 33);
+	else
+		PrintTextAbove(banker, "The coins have been deposited in your bank box.", 1, 66);
+	endif
+	return 1;
+
+endfunction

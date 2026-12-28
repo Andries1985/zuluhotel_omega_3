@@ -1,0 +1,267 @@
+// Synopsis: Mark your spot as the .go destination of the region you stand in (.gospot [list|remove])
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// .gospot (2026-12-24)
+//
+// Stand where .go should arrive and type it: a flag goes down at your feet, tied to the region there. With more than
+// one region at the spot a window asks which. One flag per region: marking it again replaces the old flag.
+//   .gospot list     every flag with its region and coordinates
+//   .gospot remove   takes away the flag you target
+//
+// This does not change .go by itself. The flags are saved with the world, so they can be read out of data/items.txt
+// (ObjType 0x303ca: X, Y, Z, Realm and the CProps GoSpotId and GoSpotName) and written to regions.cfg as GoLoc lines;
+// pythonscripts/generate_golocs_by_id.py then makes the list .go reads. The flag's own position counts, not the
+// spot it was first put on. Players can't see it.
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+use uo;
+use os;
+use basic;
+use cfgfile;
+
+include ":mdgumps:gumps";
+include ":mdgumps:gumps_ex";
+include ":staff:include/staff";
+
+const GOSPOT_FLAG := 0x303CA;		// pkg/opt/alryc/config/itemdesc.cfg
+const GOSPOT_GPROP := "GoSpotFlags";	// region id -> serial of its flag
+const GOSPOT_ID_PROP := "GoSpotId";
+const GOSPOT_NAME_PROP := "GoSpotName";
+
+const GOSPOT_BACKGROUND := 3500;	// white parchment, like .go
+const GOSPOT_BLACK := 0;
+const GOSPOT_DOT := 2117;
+const GOSPOT_DOT_DOWN := 2118;
+const GOSPOT_ROW := 20;
+
+const MSG_INFO := 1153;
+const MSG_OK := 68;
+const MSG_WARN := 38;
+
+program textcmd_gospot( who, text )
+
+	var mode := Lower( CStr( text ) );
+	if( mode == "list" )
+		ShowFlagList( who );
+	elseif( mode == "remove" )
+		RemoveFlag( who );
+	elseif( text )
+		SendSysMessage( who, "Usage: .gospot, .gospot list or .gospot remove", 3, MSG_WARN );
+	else
+		MarkSpot( who );
+	endif
+	return 1;
+
+endprogram
+
+function MarkSpot( who )
+
+	// taken before the window opens, so walking on while it is open doesn't matter
+	var spot := struct{ "x" := who.x, "y" := who.y, "z" := who.z, "realm" := who.realm };
+
+	var here := RegionsAt( spot );
+	if( !here.size() )
+		SendSysMessage( who, "No region with a .go destination at "+spot.x+" "+spot.y+" in "+spot.realm+". Nothing placed.", 3, MSG_WARN );
+		return 0;
+	endif
+
+	var flags := LoadFlags();
+	var picked := 1;
+	if( here.size() > 1 )
+		picked := CInt( PickRegionGump( who, here, flags )[0] );
+		if( picked < 1 || picked > here.size() )
+			return 0;
+		endif
+		flags := LoadFlags();	// somebody else may have placed one while the window was open
+	endif
+	var place := here[picked];
+
+	var flag := CreateItemAtLocation( spot.x, spot.y, spot.z, GOSPOT_FLAG, 1, spot.realm );
+	if( !flag )
+		SendSysMessage( who, "Could not place the flag: "+flag.errortext, 3, MSG_WARN );
+		return 0;
+	endif
+	flag.name := "Go spot: "+place.name;
+	flag.movable := 0;
+	flag.invisible := 1;
+	flag.decayat := 0;
+	SetObjProperty( flag, GOSPOT_ID_PROP, place.id );
+	SetObjProperty( flag, GOSPOT_NAME_PROP, place.name );
+
+	// the old flag goes only now that the new one stands
+	var note := "";
+	if( flags.Exists( place.id ) )
+		var old_flag := SystemFindObjectBySerial( flags[place.id] );
+		if( old_flag )
+			note := " The old flag at "+old_flag.x+" "+old_flag.y+" "+old_flag.z+" is gone.";
+			DestroyItem( old_flag );
+		endif
+	endif
+	flags[place.id] := flag.serial;
+	SetGlobalProperty( GOSPOT_GPROP, flags );
+
+	LogCommand( who, GetProcess( GetPid() ).name, place.id, "Marked "+spot.x+" "+spot.y+" "+spot.z+" "+spot.realm );
+	SendSysMessage( who, "Go spot for "+place.name+": "+spot.x+" "+spot.y+" "+spot.z+" in "+spot.realm+"."+note, 3, MSG_OK );
+	return 1;
+
+endfunction
+
+// The regions .go knows that hold this spot, smallest first. DNP ones (the whole maps and a few more) are not in .go.
+function RegionsAt( spot )
+
+	var found := array{};
+	var go_cfg := ReadConfigFile( "::golocs_by_id" );
+	if( !go_cfg )
+		return found;
+	endif
+
+	var spot_realm := Lower( spot.realm );
+	var region_ids := GetConfigStringKeys( go_cfg );
+	foreach region_id in region_ids
+		var elem := FindConfigElem( go_cfg, region_id );
+		if( !elem )
+			continue;
+		endif
+		if( Lower( GetConfigString( elem, "Realm" ) ) != spot_realm )
+			continue;
+		endif
+		var box := SplitWords( GetConfigString( elem, "Range" ) );	// x1 y1 x2 y2
+		if( box.size() < 4 )
+			continue;
+		endif
+		if( spot.x < CInt( box[1] ) || spot.x > CInt( box[3] ) || spot.y < CInt( box[2] ) || spot.y > CInt( box[4] ) )
+			continue;
+		endif
+		if( Lower( CStr( GetConfigString( elem, "GoLoc" ) ) ) == "dnp" )
+			continue;
+		endif
+
+		var entry := struct{
+			"id" := CStr( region_id ),
+			"name" := GetConfigString( elem, "Name" ),
+			"kind" := GetConfigString( elem, "Type" ),
+			"tiles" := ( CInt( box[3] ) - CInt( box[1] ) + 1 ) * ( CInt( box[4] ) - CInt( box[2] ) + 1 )
+		};
+
+		var at := 1;
+		while( at <= found.size() )
+			if( found[at].tiles > entry.tiles )
+				break;
+			endif
+			at := at + 1;
+		endwhile
+		if( at > found.size() )
+			found.append( entry );
+		else
+			found.insert( at, entry );
+		endif
+	endforeach
+	return found;
+
+endfunction
+
+// Region id -> serial of its flag. Flags that somebody destroyed are left out.
+function LoadFlags()
+
+	var flags := dictionary;
+	var stored := GetGlobalProperty( GOSPOT_GPROP );
+	if( !stored )
+		return flags;
+	endif
+	var region_ids := stored.keys();
+	foreach region_id in region_ids
+		var flag := SystemFindObjectBySerial( stored[region_id] );
+		if( flag )
+			if( flag.objtype == GOSPOT_FLAG )
+				flags[region_id] := flag.serial;
+			endif
+		endif
+	endforeach
+	return flags;
+
+endfunction
+
+// Asks which of the regions the flag is for. Button n = the nth region.
+function PickRegionGump( who, here, flags )
+
+	var title := "Go spot for which region?";
+	var labels := array{};
+	var text_width := GFTextWidth( title );
+	foreach place in here
+		var label := place.name+" ("+place.kind+")";
+		if( flags.Exists( place.id ) )
+			label := label+" - has a flag";
+		endif
+		labels.append( label );
+		var label_width := GFTextWidth( label );
+		if( label_width > text_width )
+			text_width := label_width;
+		endif
+	endforeach
+
+	var width := text_width + 85;
+	var height := 80 + GOSPOT_ROW * labels.size();
+	var gump := GFCreateGump( 20, 20, width, height );
+	GFResizePic( gump, 0, 0, GOSPOT_BACKGROUND, width, height );
+	GFTextMid( gump, 0, 18, width, GOSPOT_BLACK, title );
+	var y := 48;
+	var i;
+	for( i := 1; i <= labels.size(); i := i + 1 )
+		GFAddButton( gump, 28, y + 2, GOSPOT_DOT, GOSPOT_DOT_DOWN, GF_CLOSE_BTN, i );
+		GFTextLine( gump, 50, y, GOSPOT_BLACK, labels[i] );
+		y := y + GOSPOT_ROW;
+	endfor
+	return GFSendGump( who, gump );
+
+endfunction
+
+function ShowFlagList( who )
+
+	var flags := LoadFlags();
+	var region_ids := flags.keys();
+	if( !region_ids.size() )
+		SendSysMessage( who, "No go spots marked yet.", 3, MSG_INFO );
+		return 0;
+	endif
+
+	var lines := "";
+	foreach region_id in region_ids
+		var flag := SystemFindObjectBySerial( flags[region_id] );
+		if( flag )
+			lines := lines+GetObjProperty( flag, GOSPOT_NAME_PROP )+": "+flag.x+" "+flag.y+" "+flag.z+" ("+flag.realm+")<br>";
+		endif
+	endforeach
+
+	var gump := GFCreateGump( 20, 20, 480, 400 );
+	GFResizePic( gump, 0, 0, GOSPOT_BACKGROUND, 480, 400 );
+	GFTextMid( gump, 0, 18, 480, GOSPOT_BLACK, "Go spots ("+region_ids.size()+")" );
+	GFHTMLArea( gump, 28, 48, 424, 322, lines, 0, 1 );
+	GFSendGump( who, gump );
+	return 1;
+
+endfunction
+
+function RemoveFlag( who )
+
+	SendSysMessage( who, "Target the go spot flag to take away.", 3, MSG_INFO );
+	var flag := Target( who, TGTOPT_NOCHECK_LOS );
+	if( !flag )
+		return 0;
+	endif
+	if( flag.objtype != GOSPOT_FLAG )
+		SendSysMessage( who, "That is not a go spot flag.", 3, MSG_WARN );
+		return 0;
+	endif
+
+	var region_name := GetObjProperty( flag, GOSPOT_NAME_PROP );
+	var region_id := GetObjProperty( flag, GOSPOT_ID_PROP );
+	var destroyed := DestroyItem( flag );
+	if( !destroyed )
+		SendSysMessage( who, "Could not take it away: "+destroyed.errortext, 3, MSG_WARN );
+		return 0;
+	endif
+	SetGlobalProperty( GOSPOT_GPROP, LoadFlags() );
+	LogCommand( who, GetProcess( GetPid() ).name, region_id, "Removed" );
+	SendSysMessage( who, "The go spot of "+region_name+" is gone.", 3, MSG_OK );
+	return 1;
+
+endfunction

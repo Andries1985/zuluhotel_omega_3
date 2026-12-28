@@ -13,6 +13,8 @@ use cfgfile;
 use polsys;
 use basic;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
+
 // The rituals package's own reserved itemdesc range -- every ritual altar
 // objtype lives here (pkg/opt/rituals/config/itemdesc.cfg). Scanning this
 // range with GetItemDescriptor is a cheap, local, in-memory lookup (not a
@@ -55,8 +57,7 @@ endfunction
 // "<name> <typed value>" strings that has to be split and matched by hand.
 function QuestGiverTagForTemplate(template)
 
-	var npcdesccfg := ReadConfigFile(":*:npcdesc");
-	var elem := FindConfigElem(npcdesccfg, Lower(template));
+	var elem := NpcDescElem( Lower(template) );
 	if(elem.errortext)
 		return 0;
 	endif

@@ -4,7 +4,6 @@ use polsys;
 
 include "include/spelldata";
 include "include/client";
-include "include/dotempmods";
 
 const SPELL_EFFECT_TYPE_MOVING 	:= MOVING_SPELL_ASTRAL_STORM;
 const SPELL_EFFECT_ID		:= FX_SPELL_ASTRAL_STORM;
@@ -101,6 +100,9 @@ program cast_Astral_Storm( parms )
 		if (!wasfrozen)
 			cast_on.frozen :=1;
 			IncRevision(cast_on);
+			if( cast_on.isa( POLCLASS_NPC ) )
+				SetObjProperty( cast_on , "AbilityHeld" , 2 );	// 2026-12-24: a restart in between: ai/setup/modsetup.inc lets it go
+			endif
 		endif
 		BuffOn(cast_on, "paralyze", 1, CInt(duration));
 		var fxduration := CInt(duration-2);
@@ -123,6 +125,9 @@ program cast_Astral_Storm( parms )
 	Sleep(CInt(duration));
 	if (!wasfrozen)
 		cast_on.frozen :=0;
+		if( GetObjProperty( cast_on , "AbilityHeld" ) == 2 )	// 2026-12-24: our own hold is over
+			EraseObjProperty( cast_on , "AbilityHeld" );
+		endif
 	endif
 	cast_on.SetParalyzed(0);
 	EraseObjProperty( caster , "#Casting" );

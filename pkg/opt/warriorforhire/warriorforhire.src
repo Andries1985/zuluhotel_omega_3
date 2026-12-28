@@ -1,6 +1,19 @@
 use uo;
 
 program warriorforhire (who, deed)
+	// 2026-12-21 (review): it also worked out of a snooped pack or a trade window, on the owner's deed.
+	var carried := 0;
+	foreach thing in EnumerateItemsInContainer(who.backpack)
+		if (thing.serial == deed.serial)
+			carried := 1;
+			break;
+		endif
+	endforeach
+	if (!carried)
+		SendSysMessage(who, "That has to be in your backpack.");
+		return;
+	endif
+
 	var hm := GetObjProperty(who, "henchman");
 	var hme := SystemFindObjectBySerial(hm);
 	if (hme)

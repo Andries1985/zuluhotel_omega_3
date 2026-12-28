@@ -31,7 +31,7 @@ function GetNpcSpellNames()
 		"summon_air", "summon_creature", "summon_daemon", "summon_earth", "summon_fire",
 		"summon_spirit", "summon_water", "summondrag", "summonguardian", "summonmammals",
 		"summonsgustofair", "summonsicestrike", "summonskel", "summonskelarmy",
-		"summonsrisingfire", "summonsshiftingearth", "summonsspectretouch", "superspider",
+		"summonsrisingfire", "summonsshiftingearth", "summonsspectretouch", "superspider", "lordweb",
 		"teleport", "vortex", "wallofstone", "waterspirit", "weaken", "wraithbreath",
 		"wraithform", "wrathofgod", "wyvernstrike"
 	};

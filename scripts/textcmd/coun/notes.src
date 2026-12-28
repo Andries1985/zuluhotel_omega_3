@@ -1,7 +1,6 @@
 // Synopsis: Open the staff notes gump
 use uo;
 
-include ":mdgumps:yesNo";
 include ":mdgumps:gumps_ex";
 //Include "include/gumputil";
 include ":staff:include/staff";
@@ -71,7 +70,8 @@ var subnote, i;
 
 note :="";
 
-For (i:=2; i<=12; i:=i+1)
+// 2026-12-21 (review): the text entries are 2 to 13, so the last line was dropped
+For (i:=2; i<=13; i:=i+1)
 subnote:=whataction[i];
 subnote[1, Find(subnote, ": ", 1)+1]:="";
 If (subnote<>"")
@@ -79,10 +79,9 @@ note:=note+" "+subnote;
 EndIf
 EndFor
 
-if(note)
-	acc.setprop("Notes", note);
-	RecordAccountNote(acc, note, ADMINPANEL_INITIATOR_STAFF);
-endif
+// 2026-12-24: an empty note is saved too, so a note can be cleared (RecordAccountNote skips empty ones)
+acc.setprop("Notes", note);
+RecordAccountNote(acc, note, ADMINPANEL_INITIATOR_STAFF);
 LogCommand(character, GetProcess(GetPid()).name, who.name+"/"+who.serial, "Set Note: "+note);
 return;
 

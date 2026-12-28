@@ -91,6 +91,7 @@ endfunction
 function PricePerTile(who)
 	var elem := HP_Settings();
 	case (elem.PricePerSquareDeterminedBy)
+		"Curve":	return 0; // 2026-12-22: HP_Price works it out from the size
 		"City":		return GetCityPrice(who);
 		"Market":	return GetMarketPrice();
 		default:	return CInt(elem.DefaultPricePerSquare);
@@ -131,8 +132,9 @@ endfunction
 // Sign type, price and limits. Returns struct{ graphic, price, lockdowns, secures } or 0.
 function AskDetails(who, tile_count, price_per_tile)
 	var elem := HP_Settings();
-	var lockdowns := HP_Lockdowns(tile_count);
-	var secures := HP_Secures(tile_count);
+	var price := HP_Price(tile_count, price_per_tile);
+	var lockdowns := HouseCurve_Lockdowns(tile_count);
+	var secures := HouseCurve_Secures(tile_count);
 
 	var gump := GFCreateGump(80, 80);
 	GFPage(gump, 0);
@@ -146,7 +148,7 @@ function AskDetails(who, tile_count, price_per_tile)
 	GFRadioButton(gump, 200, 60, 210, 211, 0, 102);
 	GFTilePic(gump, 225, 45, SIGN_NORTH_SOUTH);
 
-	var price_id := DetailRow(gump, 120, "Price per tile:", price_per_tile, elem.PriceEditable);
+	var price_id := DetailRow(gump, 120, "Price in gold:", price, elem.PriceEditable);
 	var lockdowns_id := DetailRow(gump, 150, "Lockdowns:", lockdowns, elem.LockDownsEditable);
 	var secures_id := DetailRow(gump, 180, "Secures:", secures, elem.SecuresEditable);
 
@@ -162,7 +164,7 @@ function AskDetails(who, tile_count, price_per_tile)
 	endif
 
 	if (price_id)
-		price_per_tile := ReadAmount(answer, price_id, price_per_tile);
+		price := ReadAmount(answer, price_id, price);
 	endif
 	if (lockdowns_id)
 		lockdowns := ReadAmount(answer, lockdowns_id, lockdowns);
@@ -174,7 +176,7 @@ function AskDetails(who, tile_count, price_per_tile)
 	if (answer[102])
 		graphic := SIGN_NORTH_SOUTH;
 	endif
-	return struct{"graphic" := graphic, "price" := tile_count * price_per_tile, "lockdowns" := lockdowns, "secures" := secures};
+	return struct{"graphic" := graphic, "price" := price, "lockdowns" := lockdowns, "secures" := secures};
 endfunction
 
 // Returns the id of the text field, or 0 when settings.cfg doesn't let staff change it.

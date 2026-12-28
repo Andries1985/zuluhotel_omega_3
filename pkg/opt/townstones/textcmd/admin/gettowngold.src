@@ -54,6 +54,8 @@ program textcmd_gettowngold(who)
 		return;
 	endif
 
+	// 2026-12-21 (review): read again after the prompt, or donations and purchases made meanwhile are undone
+	current_gold := GetTownBankGold(region_name);
 	if(withdraw_amount > current_gold)
 		SendSysMessage(who, "Not enough gold in treasury. Available: " + current_gold + ".");
 		return;
@@ -65,13 +67,26 @@ program textcmd_gettowngold(who)
 		return;
 	endif
 
+	// 2026-12-23: a banker only cashes a cheque that has these two
+	SetObjProperty(cheque, "Currency", 0x0EED);
+	SetObjProperty(cheque, "PurchaserSerial", who.serial);
 	SetObjProperty(cheque, "Amount", withdraw_amount);
 	SetObjProperty(cheque, "checkamount", withdraw_amount);
 	SetObjProperty(cheque, "CreatedBy", "Townstone Treasury");
 	cheque.color := 51;
 	cheque.name := "A Treasury Cheque for " + withdraw_amount + " Gold (" + region_name + ").";
 
+	// 2026-12-23: read and written in one step, or a donation in between was lost
+	set_critical(1);
+	current_gold := GetTownBankGold(region_name);
+	if(withdraw_amount > current_gold)
+		set_critical(0);
+		DestroyItem(cheque);
+		SendSysMessage(who, "Not enough gold in treasury. Available: " + current_gold + ".");
+		return;
+	endif
 	SetTownBankGold(region_name, current_gold - withdraw_amount);
+	set_critical(0);
 	UpdateTownstoneRegionEntry(region_name, town_id, stone.serial);
 
 	SendSysMessage(who, "Withdrew " + withdraw_amount + " gold from " + region_name + ". Remaining treasury: " + (current_gold - withdraw_amount) + " gold.");

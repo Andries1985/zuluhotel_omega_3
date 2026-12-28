@@ -1,0 +1,54 @@
+// mirrorhide.src -- the Platinum Emperor's mirrors (2026-12-22, Dragonkin designer; dragonabilities.inc, word mirrorhide). For secs seconds half of what is done to
+// him from the front comes back (#MirrorHide = array{ the front, until }, include/orcdamage.inc). The front starts where he looks and turns an eighth a second towards whoever he
+// fights; lights show it. parms: array{ the Emperor, secs }
+
+use uo;
+use os;
+use npc;
+
+include "include/orchurt";
+include ":orcs:include/strikes";
+
+program mirrorhide( parms )
+
+	var mh_by := parms[1], mh_n;
+	if( !mh_by )
+		return 0;
+	endif
+	var mh_face := CInt( mh_by.facing );
+	var mh_ways := array{ array{ 0, -1 }, array{ 1, -1 }, array{ 1, 0 }, array{ 1, 1 }, array{ 0, 1 }, array{ -1, 1 }, array{ -1, 0 }, array{ -1, -1 } };	// 0 north, clockwise
+	PlaySoundEffect( mh_by, 0x01ED );
+	for( mh_n := 1; mh_n <= CInt( parms[2] ); mh_n := mh_n + 1 )
+		if( !StrikeAlive( mh_by ) )
+			return 0;
+		endif
+		SetObjProperty( mh_by, "#MirrorHide", array{ mh_face, ReadGameClock() + 1 } );
+		foreach mh_side in ( array{ 7, 0, 1 } )
+			var mh_way := mh_ways[( mh_face + mh_side ) % 8 + 1];
+			PlayStationaryEffectEx( mh_by.x + mh_way[1], mh_by.y + mh_way[2], mh_by.z, mh_by.realm, 0x376A, 10, 25, 1153 );
+		endforeach
+		Sleep( 1 );
+		var mh_opp := 0;
+		if( StrikeAlive( mh_by ) )
+			mh_opp := mh_by.opponent;
+		endif
+		if( mh_opp )
+			if( mh_opp.x != mh_by.x or mh_opp.y != mh_by.y )
+				var mh_turn := ( OrcCompass( mh_opp.x - mh_by.x, mh_opp.y - mh_by.y ) - mh_face + 8 ) % 8;
+				if( mh_turn >= 1 and mh_turn <= 4 )
+					mh_face := ( mh_face + 1 ) % 8;
+				elseif( mh_turn > 4 )
+					mh_face := ( mh_face + 7 ) % 8;
+				endif
+			endif
+		endif
+	endfor
+	if( mh_by )
+		EraseObjProperty( mh_by, "#MirrorHide" );
+		if( !mh_by.dead )
+			PrintTextAbove( mh_by, "*the mirrors fade*" );
+		endif
+	endif
+	return 1;
+
+endprogram

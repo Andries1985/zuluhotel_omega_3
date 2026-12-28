@@ -1,0 +1,42 @@
+// judgement.src -- the Fallen Angel's judgement (2026-12-21, Daemon designer; daemonabilities.inc, word standstill). One second to stop;
+// then whoever leaves their tile in the next secs seconds is struck once for lo-hi necromantic fire. Pets are not judged.
+// parms: array{ the Fallen Angel, secs, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+
+program judgement( parms )
+
+	var jd_by := parms[1];
+	Sleep( 1 );
+	if( !jd_by )
+		return 0;
+	endif
+	var jd_spot := dictionary, jd_struck := dictionary, jd_n;
+	for( jd_n := 0; jd_n <= CInt( parms[2] ) * 4; jd_n := jd_n + 1 )
+		if( !jd_by )
+			return 0;
+		endif
+		if( jd_by.dead )
+			return 0;
+		endif
+		foreach jd_mob in OrcReached( jd_by.x, jd_by.y, jd_by.z, 14, jd_by.realm, 0, 0 )
+			if( !jd_mob.isA( POLCLASS_NPC ) and !jd_struck.exists( jd_mob.serial ) )
+				var jd_here := CStr( jd_mob.x ) + " " + CStr( jd_mob.y );
+				if( !jd_spot.exists( jd_mob.serial ) )
+					jd_spot[jd_mob.serial] := jd_here;
+				elseif( jd_spot[jd_mob.serial] != jd_here )
+					jd_struck[jd_mob.serial] := 1;
+					PrintTextAbove( jd_mob, "*" + jd_mob.name + " is judged*" );
+					PlayLightningBoltEffect( jd_mob );
+					OrcHurt( jd_mob, jd_by, parms[3], parms[4], "Necro" );
+				endif
+			endif
+		endforeach
+		Sleepms( 250 );
+	endfor
+	return jd_struck.size();
+
+endprogram

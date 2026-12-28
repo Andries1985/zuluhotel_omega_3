@@ -4,7 +4,6 @@ use uo;
 use vitals;
 
 include "include/attributes";
-include ":staff:include/staff";
 
 program unstuck( who )
 

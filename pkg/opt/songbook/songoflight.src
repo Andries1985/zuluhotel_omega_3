@@ -5,8 +5,6 @@ include "include/client";
 include "include/objtype";
 include "include/skillpoints";
 include "include/bard";
-include "include/eventid";
-include "include/checkcity";
 program cast_songoflight( parms )
 	var npc_cast := IsNpcSong( parms );  // 2026-10-25: NPCs call a song with {"#MOB", caster, target} (ZH2.5 1.1.5 port)
 	var player := GetSongSinger( parms );  // 2026-10-25: the singer, player or NPC (ZH2.5 1.1.5 port)

@@ -16,7 +16,7 @@ include ":quests:questpkg_gumpstyle";
 include ":quests:questdeath";
 include "include/objtype";
 include "include/constants/locations";
-include "../pkg/opt/rituals/include/chantbook";
+include ":rituals:chantbook";
 
 const RA_GUMP_WRAP_WIDTH := 312;
 const RA_BTN_CLOSE := 0;
@@ -140,6 +140,7 @@ function RitualAltar_Summon(who, config_item, questid)
 	endif
 
 	TagNpcForQuest(boss, questid, RA_QUEST_OBJ_INDEX);
+	SetObjProperty(boss, "QuestOwner", who.serial);	// 2026-12-21 (review): credit and skull are the summoner's, whoever kills it
 	SetObjProperty(boss, "QuestTrophyObjtype", trophy_objtype);
 	SetObjProperty(boss, "QuestTrophyName", boss.name);
 	SetObjProperty(boss, "QuestTrophyColor", RITUAL_ChantBookColor(GetObjProperty(config_item, "RitualAltarRitualId")));

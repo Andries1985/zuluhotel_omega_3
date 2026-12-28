@@ -29,7 +29,7 @@ foreach allyguild in (guild.allyguilds)
 	foreach person in (allyguild.members)
 		personchat := GetObjProperty(person, "GuildChat");
 		if (personchat[1] != HEAR_NONE && personchat[1] != HEAR_OWN)
-			SendSysMessage(person, msg, 3, 1176);
+			SendSysMessage(person, msg, 3, 2038);
 		endif
 	endforeach
 endforeach
@@ -96,11 +96,11 @@ foreach otherguild in (ListGuilds())
 			endif
 		elseif (otherguild.isallyguild(guild))
 			if (personchat[1] != HEAR_NONE && personchat[1] != HEAR_OWN)
-				SendSysMessage(person, msg, 3, 1176);
+				SendSysMessage(person, msg, 3, 2038);
 			endif
 		else
 			if (personchat[1] == HEAR_ALL)
-				SendSysMessage(person, msg, 3, 1585);
+				SendSysMessage(person, msg, 3, 1550);
 			endif
 		endif
 	endforeach

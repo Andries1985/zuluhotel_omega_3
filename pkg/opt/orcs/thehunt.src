@@ -1,0 +1,83 @@
+// thehunt.src -- Iss'leek's hunt (2026-12-22, Dragonkin designer; dragonabilities.inc, word thehunt). He goes for one player and nobody else (#Hunt) for secs seconds,
+// faster after 3 seconds and again after 9 (CProp MoveSpeed). The others end it with pct% of his health in that time, a lone player with 3%.
+// parms: array{ Iss'leek, the player, secs, pct }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include "include/attributes";
+include ":orcs:include/strikes";
+
+program thehunt( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var hu_by := parms[1], hu_who := parms[2], hu_secs := CInt( parms[3] ), hu_n, hu_alone := 1;
+	if( !hu_by or !hu_who )
+		return 0;
+	endif
+	foreach hu_mob in OrcReached( hu_by.x, hu_by.y, hu_by.z, 14, hu_by.realm, 0, 0 )
+		if( !hu_mob.isA( POLCLASS_NPC ) and hu_mob.serial != hu_who.serial )
+			hu_alone := 0;
+		endif
+	endforeach
+	var hu_need := CInt( GetMaxHp( hu_by ) * CInt( parms[4] ) / 100 ), hu_serial := CInt( hu_who.serial );
+	if( hu_alone )
+		hu_need := CInt( GetMaxHp( hu_by ) * 3 / 100 );
+	endif
+	var hu_start := HuntTally( hu_by, hu_serial, hu_alone );
+	PrintTextAbove( hu_by, "*" + hu_by.name + " hunts " + hu_who.name + ". Run!*" );
+	PlaySoundEffect( hu_by, 0x016B );
+	SetObjProperty( hu_by, "#Hunt", array{ hu_serial, ReadGameClock() + hu_secs } );
+	SetObjProperty( hu_by, "#NewTarget", array{ hu_who.serial, ReadGameClock() + 4 } );
+	var hu_gone := 0;
+	for( hu_n := 1; hu_n <= hu_secs and !hu_gone; hu_n := hu_n + 1 )
+		Sleep( 1 );
+		if( !StrikeAlive( hu_by ) or !hu_who )
+			break;
+		endif
+		if( hu_who.dead )
+			break;
+		endif
+		if( hu_n == 3 )
+			SetObjProperty( hu_by, "MoveSpeed", "Fast" );
+		elseif( hu_n == 9 )
+			SetObjProperty( hu_by, "MoveSpeed", "Fastest" );
+		endif
+		if( hu_n % 3 == 0 )
+			PlayObjectCenteredEffect( hu_who, 0x376A, 10, 20 );
+		endif
+		if( HuntTally( hu_by, hu_serial, hu_alone ) - hu_start >= hu_need )
+			hu_gone := 1;
+		endif
+	endfor
+	if( hu_by )
+		EraseObjProperty( hu_by, "MoveSpeed" );
+		EraseObjProperty( hu_by, "#Hunt" );
+		if( !hu_by.dead )
+			if( hu_gone )
+				PrintTextAbove( hu_by, "*" + hu_by.name + " loses the scent*" );
+			else
+				PrintTextAbove( hu_by, "*" + hu_by.name + " ends the hunt*" );
+			endif
+		endif
+	endif
+	return hu_gone;
+
+endprogram
+
+// What the others did to him so far; alone, what the hunted one did (#BroodTally, include/brooddamage.inc).
+function HuntTally( hu_by, hu_serial, hu_alone )
+
+	var hu_tally := GetObjProperty( hu_by, "#BroodTally" ), hu_sum := 0;
+	if( TypeOf( hu_tally ) != "Dictionary" )
+		return 0;
+	endif
+	foreach hu_key in ( hu_tally.keys() )
+		if( ( CInt( hu_key ) == hu_serial ) == hu_alone )
+			hu_sum := hu_sum + CInt( hu_tally[hu_key] );
+		endif
+	endforeach
+	return hu_sum;
+
+endfunction

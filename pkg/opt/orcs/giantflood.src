@@ -1,0 +1,39 @@
+// giantflood.src -- Hydrael's flood (2026-12-19, Giantkin designer; giantabilities.inc word tidesrise): for 10 seconds the sea rises
+// around her. Every 2 seconds everyone within the radius takes water damage and swings a third slower for 3 seconds, and she heals 2%.
+// parms: array{ caster, radius, lowest, highest }
+
+use uo;
+use os;
+use util;
+
+include "include/orchurt";
+include "include/attributes";
+
+program giantflood( parms )
+
+	var gf_by := parms[1], gf_r := CInt( parms[2] );
+	var gf_round;
+	for( gf_round := 1; gf_round <= 5; gf_round := gf_round + 1 )
+		if( !gf_by )
+			return 0;
+		endif
+		if( gf_by.dead )
+			return 0;
+		endif
+		var gf_n;
+		for( gf_n := 1; gf_n <= 8; gf_n := gf_n + 1 )
+			PlayStationaryEffect( gf_by.x + RandomInt( gf_r * 2 + 1 ) - gf_r, gf_by.y + RandomInt( gf_r * 2 + 1 ) - gf_r, gf_by.z, 0x352D, 10, 15, 0, gf_by.realm );
+		endfor
+		PlaySoundEffect( gf_by, 0x0026 );
+		foreach gf_mob in OrcReached( gf_by.x, gf_by.y, gf_by.z, gf_r, gf_by.realm )
+			OrcHurt( gf_mob, gf_by, parms[3], parms[4], "Water" );
+			OrcSlow( gf_mob, 33, 3, "The water drags at your arms." );
+		endforeach
+		if( GetHp( gf_by ) < GetMaxHp( gf_by ) )
+			HealDamage( gf_by, CInt( GetMaxHp( gf_by ) / 50 ) );
+		endif
+		Sleep( 2 );
+	endfor
+	return 1;
+
+endprogram

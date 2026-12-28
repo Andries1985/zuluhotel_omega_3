@@ -2,6 +2,7 @@ use uo;
 use os;
 
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/spelldata";
 include "include/classes";
 include "include/client";
@@ -77,8 +78,7 @@ program cast_controlundead( parms )
 		return;
 	endif
 
-	var conf	:= ReadConfigFile ("::npcdesc");
-	var elem	:= FindConfigElem(conf, cast_on.npctemplate);
+	var elem	:= NpcDescElem( cast_on.npctemplate );
 	if (!elem)
 		SendSysmessage(caster, "You cannot take the control of this!");
 		EraseObjProperty( caster , "#Casting" );

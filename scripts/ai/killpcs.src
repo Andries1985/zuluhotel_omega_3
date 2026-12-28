@@ -4,22 +4,21 @@ use uo;
 use cfgfile;
 
 include "include/myutil";
-include "../pkg/mobiles/npcs/include/NPCBackpacks";
 
 include "include/eventid";
 include "include/randname";
-include "include/npcutil";
 include "include/objtype";
 include "include/anchors";
 include "ai/main/killpcsloop";
 include "ai/combat/fight";
 include "ai/combat/defaultcombatevent";
+include "ai/combat/dragonabilities";	// 2026-12-22: the dragon super bosses, only here (see orcabilities.inc)
 include "ai/setup/modsetup";
 include "ai/setup/killpcssetup";
-include "ai/main/loot";
 include "ai/main/sleepmode";
 include "include/attributes";
 include "include/attributes";
+include "ai/combat/close_walk_killpcs";
 
 const HALT_THRESHOLD := 8; // how close before he attacks?
 
@@ -29,22 +28,9 @@ program KillPlayers()
 		me.frozen := 1;
 	endif
 
+	oa_dragon_always := @DragonAlways;	// 2026-12-22: called by ai/combat/orcabilities.inc
+	oa_dragon_timed := @DragonTimed;
 	SetWarMode( 0 );
 	main_AI_loop();
 
 endprogram
-
-function CloseDistance( opponent )
-
-	var sleepdelay := GetNpcMoveDelay(me);	// 2026-09-30: MoveSpeed template field / instance override / Dex default (attributes.inc)
-
-	if( Distance( me, opponent ) <= 1)
-		return 1;
-	else
-		WalkToward( opponent );
-		Sleepms(sleepdelay);
-		return 0;
-	endif
-
-endfunction
-

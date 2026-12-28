@@ -8,7 +8,6 @@ use unicode;
 use util;
 
 include ":staff:include/staff";
-include "include/client";
 
 Const BLOCK_ENABLED := 0;
 Const COUNSELOUR    := 1;

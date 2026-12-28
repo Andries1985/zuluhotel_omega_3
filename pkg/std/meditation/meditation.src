@@ -7,7 +7,6 @@ include "include/client";
 include "include/classes";
 include "include/spelldata";
 include "include/attributes";
-include "include/dotempmods";
 
 const SFX_MEDITATION := SFX_FA;
 const POINTS := 250;

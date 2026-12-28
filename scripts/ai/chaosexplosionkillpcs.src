@@ -5,17 +5,14 @@ use cfgfile;
 
 include "include/eventid";
 include "include/randname";
-include "include/npcutil";
 include "include/objtype";
 
 include "include/anchors";
 include "ai/main/chaoskillpcsloop";
 include "ai/combat/chaosfight";
 
-include "ai/main/defaultnoncombatevent";
 include "ai/combat/explosioncombatevent";
 include "ai/setup/archersetup";
-include "ai/main/loot";
 include "ai/main/sleepmode";
 include "include/client";
 include "../pkg/mobiles/npcs/include/NPCBackpacks";

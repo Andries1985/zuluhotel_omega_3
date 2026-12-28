@@ -15,8 +15,6 @@ use cfgfile;
 
 include ":mdgumps:include/gumps";
 include ":mdgumps:include/gumps_ex";
-include ":guilds:include/guilds";
-include ":guilds:include/guildconstants";
 include "include/classes";
 include ":versebook:include/verseinfo";
 include ":versebook:include/versefunctions";

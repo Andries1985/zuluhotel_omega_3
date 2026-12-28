@@ -9,10 +9,12 @@
 // who.location here is IN left region
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 use os;
+use uo;
 
 program EnterArea(who)
 
-    Start_Script(":areas:EnterAreaDelay", who);
+    // 2026-12-26: the name of the region left goes along, so a place made of several boxes speaks only once
+    Start_Script(":areas:EnterAreaDelay", array{ who, CStr( GetRegionName( who ) ) });
 
 endprogram
 

@@ -1,0 +1,46 @@
+// heartfire.src -- the Voice of Passion's burning hearts (2026-12-22, Gargoyle designer; gargoyleabilities.inc, word heartfire). For secs seconds every player within 12
+// tiles of her who has another player within 3 tiles burns for lo-hi a second. Pets do not count.
+// parms: array{ the Voice, secs, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+
+program heartfire( parms )
+
+	var hf_by := parms[1], hf_n;
+	for( hf_n := 1; hf_n <= CInt( parms[2] ); hf_n := hf_n + 1 )
+		Sleep( 1 );
+		if( !hf_by )
+			return 0;
+		endif
+		if( hf_by.dead )
+			return 0;
+		endif
+		var hf_players := array{};
+		foreach hf_mob in OrcReached( hf_by.x, hf_by.y, hf_by.z, 12, hf_by.realm, 0, 0 )
+			if( !hf_mob.isA( POLCLASS_NPC ) )
+				hf_players.append( hf_mob );
+			endif
+		endforeach
+		foreach hf_mob in hf_players
+			var hf_close := 0;
+			foreach hf_other in hf_players
+				if( hf_other.serial != hf_mob.serial )
+					if( Distance( hf_mob, hf_other ) <= 3 )
+						hf_close := 1;
+					endif
+				endif
+			endforeach
+			if( hf_close )
+				PlayObjectCenteredEffect( hf_mob, 0x3709, 10, 15 );
+				OrcHurt( hf_mob, hf_by, parms[3], parms[4], "Fire" );
+			else
+				PlayObjectCenteredEffect( hf_mob, 0x373A, 10, 10 );
+			endif
+		endforeach
+	endfor
+	return 1;
+
+endprogram

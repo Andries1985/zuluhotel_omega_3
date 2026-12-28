@@ -3,6 +3,7 @@ use uo;
 include "include/client";
 include "include/buffs";	// 2026-10-25: BuffOn / BuffOff (ZH2.5 1.1.5 port)
 include "include/spelldata";
+include "include/oneeye";	// 2026-12-19: a blinded Valley Cyclops swings at whoever is nearest
 
 program use_darkcloak(who, cloak)
 
@@ -25,6 +26,7 @@ program use_darkcloak(who, cloak)
 			PlaySoundEffect(mobile, SFX_SPELL_NIGHT_SIGHT);
         		PlayObjectCenteredEffect(mobile, FX_BLESS_EFFECT, 10,10);
 	        	mobile.setlightlevel(30, 60);
+	        	OneEyeBlind( mobile );
 	        	BuffOff( mobile , "nightsight" );	// 2026-10-25: blinded, any night sight is overridden (ZH2.5 1.1.5 port)
 	        	NightSightGuardEnd( mobile );	// 2026-12-14 (review): the night sight is gone, so is its blinding guard
 		endif

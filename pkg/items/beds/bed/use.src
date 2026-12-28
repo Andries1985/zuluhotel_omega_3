@@ -12,16 +12,30 @@ program change_bed (character, bed)
 		bedstate := 1;
 	endif
 
+	// 2026-12-21 (review): the pieces of the other two large beds and of the small bed added here and in the functions
+	// below. Only pieces 0x0A70-77, 0x0A5E-61 and the crude bed were known, and no deed that starts this script places those.
 	case (bed.objtype)
 		0x0A70:
 		0x0A71:
 		0x0A72:
 		0x0A73:
+		0x0A78:
+		0x0A79:
+		0x0A7A:
+		0x0A7B:
+		0x0A7C:
+		0x0A7D:
 			ChangeBedDirection1 (character, bed, bedstate);
 		0x0A74:
 		0x0A75:
 		0x0A76:
 		0x0A77:
+		0x0A7E:
+		0x0A7F:
+		0x0A80:
+		0x0A81:
+		0x0A82:
+		0x0A83:
 			ChangeBedDirection2 (character, bed, bedstate);
 		0x0A60:
 		0x0A61:
@@ -37,6 +51,12 @@ program change_bed (character, bed)
 			else
 				ChangeSmallBed2 (character, bed, bedstate);
 			endif
+		0x0A5D:
+		0x0A62:
+			ChangeSmallBed1 (character, bed, bedstate);
+		0x0A63:
+		0x0A5C:
+			ChangeSmallBed2 (character, bed, bedstate);
 		0x11e2:
 		0x11e3:
 			ChangeCrudeBed2 (character, bed, bedstate);
@@ -54,17 +74,24 @@ endprogram
 //  this function takes care of beds that are facing E/W
 ///////////////////
 
+// 2026-12-21 (review): "OtherItems", as the deed writes it. All six functions here read "otheritems", so every bed was "broken".
 function ChangeBedDirection1 (character, thebed, bedstate)
-	var otheritemserials := GetObjProperty (thebed, "otheritems");
+	var otheritemserials := GetObjProperty (thebed, "OtherItems");
 	var bed1, bed2, bed3, bed4;
 	foreach serialnum in otheritemserials
 		var otheritem := SystemFindObjectBySerial (serialnum);
 		if (otheritem)
 			case (otheritem.objtype)
 				0x0A70:	bed1 := otheritem;
+				0x0A7A:	bed1 := otheritem;
+				0x0A7C:	bed1 := otheritem;
 				0x0A71:	bed2 := otheritem;
+				0x0A78:	bed2 := otheritem;
 				0x0A72:	bed3 := otheritem;
+				0x0A79:	bed3 := otheritem;
 				0x0A73:	bed4 := otheritem;
+				0x0A7B:	bed4 := otheritem;
+				0x0A7D:	bed4 := otheritem;
 			endcase
 		endif
 	endforeach
@@ -142,16 +169,22 @@ endfunction
 ///////////////////
 
 function ChangeBedDirection2 (character, thebed, bedstate)
-	var otheritemserials := GetObjProperty (thebed, "otheritems");
+	var otheritemserials := GetObjProperty (thebed, "OtherItems");
 	var bed1, bed2, bed3, bed4;
 	foreach serialnum in otheritemserials
 		var otheritem := SystemFindObjectBySerial (serialnum);
 		if (otheritem)
 			case (otheritem.objtype)
 				0x0A74:	bed1 := otheritem;
+				0x0A81:	bed1 := otheritem;
+				0x0A82:	bed1 := otheritem;
 				0x0A75:	bed2 := otheritem;
+				0x0A7E:	bed2 := otheritem;
 				0x0A76:	bed3 := otheritem;
+				0x0A7F:	bed3 := otheritem;
 				0x0A77:	bed4 := otheritem;
+				0x0A80:	bed4 := otheritem;
+				0x0A83:	bed4 := otheritem;
 			endcase
 		endif
 	endforeach
@@ -228,14 +261,16 @@ endfunction
 ///////////////////
 
 function ChangeSmallBed1 (character, thebed, bedstate)
-	var otheritemserials := GetObjProperty (thebed, "otheritems");
+	var otheritemserials := GetObjProperty (thebed, "OtherItems");
 	var bed1, bed2;
 	foreach serialnum in otheritemserials
 		var otheritem := SystemFindObjectBySerial (serialnum);
 		if (otheritem)
 			case (otheritem.objtype)
 				0x0A60:	bed1 := otheritem;
+				0x0A5D:	bed1 := otheritem;
 				0x0A61:	bed2 := otheritem;
+				0x0A62:	bed2 := otheritem;
 			endcase
 		endif
 	endforeach
@@ -243,6 +278,10 @@ function ChangeSmallBed1 (character, thebed, bedstate)
 	if (!bed1 or !bed2)
 		SendSysMessage (character, "That bed seems to be broken.");
 		return;
+	endif
+
+	if (bedstate == 1 and bed1.graphic == 0x0A5D)	// 2026-12-21 (review): it already looks like step 1
+		bedstate := 2;
 	endif
 
 	case (bedstate)
@@ -278,7 +317,7 @@ endfunction
 ///////////////////
 
 function ChangeCrudeBed1 (character, thebed, bedstate)
-	var otheritemserials := GetObjProperty (thebed, "otheritems");
+	var otheritemserials := GetObjProperty (thebed, "OtherItems");
 	var bed1, bed2;
 	foreach serialnum in otheritemserials
 		var otheritem := SystemFindObjectBySerial (serialnum);
@@ -340,14 +379,16 @@ endfunction
 ///////////////////
 
 function ChangeSmallBed2 (character, thebed, bedstate)
-	var otheritemserials := GetObjProperty (thebed, "otheritems");
+	var otheritemserials := GetObjProperty (thebed, "OtherItems");
 	var bed1, bed2;
 	foreach serialnum in otheritemserials
 		var otheritem := SystemFindObjectBySerial (serialnum);
 		if (otheritem)
 			case (otheritem.objtype)
 				0x0A5E:	bed1 := otheritem;
+				0x0A63:	bed1 := otheritem;
 				0x0A5F:	bed2 := otheritem;
+				0x0A5C:	bed2 := otheritem;
 			endcase
 		endif
 	endforeach
@@ -355,6 +396,10 @@ function ChangeSmallBed2 (character, thebed, bedstate)
 	if (!bed1 or !bed2)
 		SendSysMessage (character, "That bed seems to be broken.");
 		return;
+	endif
+
+	if (bedstate == 1 and bed1.graphic == 0x0A63)	// 2026-12-21 (review): it already looks like step 1
+		bedstate := 2;
 	endif
 
 	case (bedstate)
@@ -379,7 +424,7 @@ endfunction
 ///////////////////
 
 function ChangeCrudeBed2 (character, thebed, bedstate)
-	var otheritemserials := GetObjProperty (thebed, "otheritems");
+	var otheritemserials := GetObjProperty (thebed, "OtherItems");
 	var bed1, bed2;
 	foreach serialnum in otheritemserials
 		var otheritem := SystemFindObjectBySerial (serialnum);

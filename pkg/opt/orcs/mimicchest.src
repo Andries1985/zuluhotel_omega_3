@@ -1,0 +1,37 @@
+// mimicchest.src -- control script of the treasure chest a Mimic or the Hoard Mimic waits as (2026-12-20, Animated designer;
+// scripts/ai/mimickillpcs.src). Opened (mimicopen.src) or hit (Attackable 1; the attack hook marks #HitBy), it tells its mimic, which
+// springs out at that player. It goes when its mimic is gone. Never saved (SaveOnExit 0): after a restart the mimic makes a new one.
+
+use uo;
+use os;
+
+const EVID_MIMIC_SPRING := 0x00004D11;	// as in scripts/ai/mimickillpcs.src
+
+program mimicchest( mc_item )
+
+	while( 1 )
+		Sleepms( 500 );
+		if( !mc_item.serial )
+			return 0;
+		endif
+		var mc_mimic := SystemFindObjectBySerial( CInt( GetObjProperty( mc_item, "MimicSerial" ) ) );
+		if( !mc_mimic or mc_mimic.dead )
+			DestroyItem( mc_item );
+			return 0;
+		endif
+		var mc_by := CInt( GetObjProperty( mc_item, "OpenedBy" ) );
+		var mc_hit := CInt( mc_item.hp ) < CInt( mc_item.maxhp );
+		if( mc_hit and !mc_by )
+			mc_by := CInt( GetObjProperty( mc_item, "#HitBy" ) );
+		endif
+		if( mc_by or mc_hit )
+			var mc_who := 0;
+			if( mc_by )
+				mc_who := SystemFindObjectBySerial( mc_by );
+			endif
+			SendEvent( mc_mimic, struct{ "type" := EVID_MIMIC_SPRING, "source" := mc_who } );
+			return 1;	// the mimic takes its chest away
+		endif
+	endwhile
+
+endprogram

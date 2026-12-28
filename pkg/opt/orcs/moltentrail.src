@@ -1,0 +1,105 @@
+// moltentrail.src -- the ground melts where the Magma Lord walks (2026-12-22, Elementals designer; elementalabilities.inc, word molten). Each tile stays molten for secs
+// seconds and burns from a second after it melts. While he stands still the pool under him grows a tile every 3 seconds, r at most. Runs
+// while he fights (#MoltenOn), one at a time (#MoltenBeat).
+// parms: array{ the Magma Lord, secs, r, lo, hi }
+
+use uo;
+use os;
+use util;
+use math;
+
+include "include/orchurt";
+
+program moltentrail( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var mt_by := parms[1], mt_n := 0, mt_since := 0;
+	var mt_x := mt_by.x, mt_y := mt_by.y, mt_realm := mt_by.realm;
+	var mt_tiles := dictionary;	// "x,y" -> struct{ item, x, y, z, hot, ends }, times in half seconds
+
+	while( mt_by )
+		if( mt_by.dead or mt_by.realm != mt_realm or ReadGameClock() > CInt( GetObjProperty( mt_by, "#MoltenOn" ) ) )
+			break;
+		endif
+		SetObjProperty( mt_by, "#MoltenBeat", ReadGameClock() );
+		mt_n := mt_n + 1;
+		if( CoordinateDistance( mt_x, mt_y, mt_by.x, mt_by.y ) > 1 )
+			mt_x := mt_by.x;
+			mt_y := mt_by.y;
+			mt_since := mt_n;
+		endif
+		MoltenTile( mt_tiles, mt_by.x, mt_by.y, mt_by.z, mt_realm, mt_n, CInt( parms[2] ) * 2 );
+		var mt_reach := Min( CInt( parms[3] ), CInt( ( mt_n - mt_since ) / 6 ) ), mt_dx, mt_dy;
+		if( mt_reach )
+			for( mt_dx := 0 - mt_reach; mt_dx <= mt_reach; mt_dx := mt_dx + 1 )
+				for( mt_dy := 0 - mt_reach; mt_dy <= mt_reach; mt_dy := mt_dy + 1 )
+					MoltenTile( mt_tiles, mt_x + mt_dx, mt_y + mt_dy, mt_by.z, mt_realm, mt_n, CInt( parms[2] ) * 2 );
+				endfor
+			endfor
+		endif
+		foreach mt_key in ( mt_tiles.keys() )
+			if( mt_tiles[mt_key].ends <= mt_n )
+				if( mt_tiles[mt_key].item )
+					DestroyItem( mt_tiles[mt_key].item );
+				endif
+				mt_tiles.erase( mt_key );
+			endif
+		endforeach
+		if( mt_n % 2 == 0 )
+			foreach mt_mob in OrcReached( mt_by.x, mt_by.y, mt_by.z, 18, mt_realm, 0, 0 )
+				var mt_at := CStr( mt_mob.x ) + "," + CStr( mt_mob.y );
+				if( mt_tiles.exists( mt_at ) )
+					if( mt_tiles[mt_at].hot <= mt_n and Abs( CInt( mt_mob.z ) - CInt( mt_tiles[mt_at].z ) ) <= 10 )
+						PlaySoundEffect( mt_mob, SFX_SPELL_FIRE_FIELD );
+						PlayObjectCenteredEffect( mt_mob, 0x3709, 10, 10 );
+						OrcHurt( mt_mob, mt_by, parms[4], parms[5], "Fire" );
+					endif
+				endif
+			endforeach
+		endif
+		Sleepms( 500 );
+	endwhile
+	foreach mt_key in ( mt_tiles.keys() )
+		if( mt_tiles[mt_key].item )
+			DestroyItem( mt_tiles[mt_key].item );
+		endif
+	endforeach
+	return 1;
+
+endprogram
+
+// Melts a tile, or keeps it molten. The mark goes by itself after 20 seconds (daemonmark.src), so it is put back when he stands longer.
+function MoltenTile( byref mt_tiles, mt_tx, mt_ty, mt_z, mt_realm, mt_n, mt_long )
+
+	var mt_name := CStr( mt_tx ) + "," + CStr( mt_ty );
+	if( mt_tiles.exists( mt_name ) )
+		mt_tiles[mt_name].ends := mt_n + mt_long;
+		if( !mt_tiles[mt_name].item )
+			mt_tiles[mt_name].item := MoltenMark( mt_tx, mt_ty, mt_tiles[mt_name].z, mt_realm );
+		endif
+		return 1;
+	endif
+	var mt_info := GetStandingHeight( mt_tx, mt_ty, mt_z, mt_realm );
+	if( !mt_info )
+		return 0;
+	endif
+	if( Abs( CInt( mt_info.z ) - CInt( mt_z ) ) > 10 )
+		return 0;
+	endif
+	mt_tiles[mt_name] := struct{ "item" := MoltenMark( mt_tx, mt_ty, mt_info.z, mt_realm ), "z" := CInt( mt_info.z ), "hot" := mt_n + 2, "ends" := mt_n + mt_long };
+	return 1;
+
+endfunction
+
+function MoltenMark( mt_tx, mt_ty, mt_z, mt_realm )
+
+	var mt_looks := array{ 0x136E, 0x137E, 0x1380, 0x1382 };
+	var mt_mark := CreateItemAtLocation( mt_tx, mt_ty, mt_z, 0x4000FB, 1, mt_realm );
+	if( !mt_mark )
+		return 0;
+	endif
+	mt_mark.graphic := mt_looks[RandomInt( 4 ) + 1];
+	SetName( mt_mark, "molten rock" );
+	return mt_mark;
+
+endfunction

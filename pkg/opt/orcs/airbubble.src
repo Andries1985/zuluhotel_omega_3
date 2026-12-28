@@ -1,0 +1,52 @@
+// airbubble.src -- Osiredon's crushing deep (2026-12-21, Daemon designer; daemonabilities.inc, word airbubble). A bubble of air rises beside a player. Burst with two blows within
+// secs seconds it gives everyone air; if not, everyone within 12 tiles of him loses pct% of their health; nothing resists it.
+// parms: array{ Osiredon, array{ x, y, z }, realm, secs, pct }
+
+use uo;
+use os;
+use vitals;
+
+include "include/orchurt";
+include "include/attributes";
+include ":orcs:include/strikes";
+
+program airbubble( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var ab_by := parms[1], ab_spot := parms[2], ab_realm := parms[3], ab_secs := CInt( parms[4] ), ab_n;
+	if( !ab_by )
+		return 0;
+	endif
+	var ab_bubble := StrikeThing( ab_by, "a bubble of air", 0x0E2E, 1153, ab_spot[1], ab_spot[2], ab_spot[3], ab_secs + 5 );
+	if( !ab_bubble )
+		return 0;
+	endif
+	for( ab_n := 0; ab_n < ab_secs * 4; ab_n := ab_n + 1 )
+		if( ab_n % 4 == 0 )
+			PlayStationaryEffect( ab_spot[1], ab_spot[2], ab_spot[3], 0x376A, 10, 30, 0, ab_realm );
+			PrintTextAbove( ab_bubble, "*air: " + CStr( ab_secs - ab_n / 4 ) + "*" );
+		endif
+		Sleepms( 250 );
+		if( !StrikeAlive( ab_by ) or !ab_bubble.serial )
+			return StrikeGone( array{ ab_bubble } );
+		endif
+		if( StrikeBlows( ab_bubble ) >= 2 )
+			DestroyItem( ab_bubble );
+			PlaySoundEffectXYZ( ab_spot[1], ab_spot[2], ab_spot[3], 0x0026, ab_realm );
+			foreach ab_mob in OrcReached( ab_by.x, ab_by.y, ab_by.z, 12, ab_by.realm, 0, 0 )
+				PlayObjectCenteredEffect( ab_mob, 0x376A, 10, 20 );
+			endforeach
+			PrintTextAbove( ab_by, "*the bubble bursts: everyone breathes*" );
+			return 1;
+		endif
+	endfor
+	DestroyItem( ab_bubble );
+	foreach ab_mob in OrcReached( ab_by.x, ab_by.y, ab_by.z, 12, ab_by.realm, 0, 0 )
+		PlayObjectCenteredEffect( ab_mob, 0x352D, 10, 20 );
+		PlaySoundEffect( ab_mob, 0x0026 );
+		PrintTextAbove( ab_mob, "*" + ab_mob.name + " is crushed by the deep*" );
+		ApplyRawDamage( ab_mob, CInt( GetMaxHp( ab_mob ) * CInt( parms[5] ) / 100 ) );
+	endforeach
+	return 0;
+
+endprogram

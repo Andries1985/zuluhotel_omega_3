@@ -32,6 +32,7 @@ include ":karmafame:karmafame";
 include "include/astralfights";
 include "include/brooddamage";	// 2026-12-15: BroodDamageTaken / BroodDamageDealt (the Broodkin bosses)
 include "include/racepowers";	// 2026-12-17: RaceDamage (the races' abilities)
+include "include/pvprule";	// 2026-12-24: PvP_KeepsOut (the Grand Arena)
 //include ":combat:shilcombat";
 //include "include/areas";
 //include "include/classes";
@@ -168,6 +169,9 @@ function ApplyTheDamage( who, by_who, dmg, attack_type := DMGID_PHYSICAL, pvp_cu
 			pvp_by := pvp_master;
 		endif
 	endif
+	if( PvP_KeepsOut( pvp_by, who ) )	// 2026-12-24: a match in the Grand Arena
+		return 0;
+	endif
 	if( pvp_cut && !pvp_by.isA(POLCLASS_NPC) && !who.isA(POLCLASS_NPC) && (by_who.serial != who.serial) )
 		//if( !defender.isA(POLCLASS_NPC))
 		//Print("Applying Overall PvP reduction. Damage is: " + dmg);
@@ -225,6 +229,9 @@ function ApplyTheDamage( who, by_who, dmg, attack_type := DMGID_PHYSICAL, pvp_cu
 		endif
 	endif
 	
+	if( !who.IsA(POLCLASS_MOBILE) )	// 2026-12-25: something else killed it meanwhile
+		return 0;
+	endif
 	if( dmg < GetHP(who) )
 		factor := factor*VALUE_MULTIPLIER_FOR_ALLIES;
 	else
@@ -268,19 +275,18 @@ function ApplyTheDamage( who, by_who, dmg, attack_type := DMGID_PHYSICAL, pvp_cu
 			if( who.IsA(POLCLASS_NPC) )
 				GenerateHitlist( who, by_who.serial, factor );
 			else
-				var guild1 := GetObjProperty( by_who, "guild_id" );
+				// 2026-12-24: the two players' real guilds (nothing sets "guild_id")
+				var guild1 := by_who.guild;
 				if( guild1 )
-					var guild2 := GetObjProperty( who, "guild_id" );
+					var guild2 := who.guild;
 					if( guild2 )
-						if( guild1 == guild2 )
+						if( guild1.guildid == guild2.guildid )
 							if(DEBUG_MODE)
 								PrintTextAbovePrivate( by_who , "I've dealt this much damage: " +dmg, by_who );
 								PrintTextAbovePrivate( who , "I received this much damage: " +dmg, who );
 							endif
 							return Damages_RawDamageChunked( who, dmg );
 						else
-							guild1 := FindGuild( guild1 );
-							guild2 := FindGuild( guild2 );
 							if( guild1.IsEnemyGuild(guild2) )
 								if(DEBUG_MODE)
 									PrintTextAbovePrivate( by_who , "I've dealt this much damage: " +dmg, by_who );
@@ -345,6 +351,9 @@ function ApplyTheAstralDamage( who, by_who, dmg, attack_type := DMGID_ASTRAL )
 	if( master )
 		by_who := master;
 		factor := factor * VALUE_MULTIPLIER_FOR_TAMED;
+	endif
+	if( PvP_KeepsOut( by_who, who ) )	// 2026-12-24: a match in the Grand Arena
+		return 0;
 	endif
 	
 	if( dmg <= GetMana(who) ) // 2026-09-23: was who.mana, which is not a member here (always false)
@@ -520,6 +529,61 @@ function TryToInflictFinalDeath( who, attack_type )
 	
 	return 1;
 	
+endfunction
+
+// 2026-12-22: 1 while this player stands in a No-PK or safe area (EnterAreaDelay.src keeps the two CProps).
+function PvpOffAt( mob )
+
+	if( GetObjProperty( mob, "NOPKAREA" ) )
+		return 1;
+	endif
+	if( GetObjProperty( mob, "InSafeArea" ) )
+		return 1;
+	endif
+	return 0;
+
+endfunction
+
+// 2026-12-22: the player behind a pet, summon or hireling, or 0. An energy vortex is its own .master, so the
+// master CProp is asked as well.
+function PetOwnerPlayer( mob )
+
+	var owner := mob.master;
+	if( !owner || owner.isa(POLCLASS_NPC) )
+		owner := FindMaster( mob );
+	endif
+	if( !owner || owner.isa(POLCLASS_NPC) )
+		return 0;
+	endif
+	return owner;
+
+endfunction
+
+// 2026-12-22: 1 when what this attacker does to this player must have no effect, because either side stands in a
+// No-PK or safe area. A pet, summon or hireling counts as its owner; monsters nobody owns are never stopped.
+function PvpBlockedByArea( attacker, defender )
+
+	if( !defender.isa(POLCLASS_MOBILE) || defender.isa(POLCLASS_NPC) || defender == attacker )
+		return 0;
+	endif
+	var by := attacker;
+	if( attacker.isa(POLCLASS_NPC) )
+		by := PetOwnerPlayer( attacker );
+		if( !by )
+			return 0;
+		endif
+	endif
+	if( by.cmdlevel )
+		return 0;
+	endif
+	if( PvpOffAt( by ) )
+		return 1;
+	endif
+	if( PvP_KeepsOut( by, defender ) )	// 2026-12-24: a match in the Grand Arena
+		return 1;
+	endif
+	return PvpOffAt( defender );
+
 endfunction
 
 function FindMaster( byref mobile )

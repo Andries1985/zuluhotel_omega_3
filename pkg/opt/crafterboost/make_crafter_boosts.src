@@ -145,11 +145,11 @@ function MakeUpgrade(character, start_material, smithyretort)
 
 		if(CheckSkill(character, skilltype, final_diff, points))
 			if (!ConsumeSubstance( char_bkpk, mat1_type, mat1_qty ))
-				SendSysMessage( character , "Something went wrong when consuming the"+mat1_name+".");
+				SendSysMessage( character , "Something went wrong when consuming the "+mat1_name+".");
 				return 0;
 			endif
 			if (!ConsumeSubstance( char_bkpk, mat2_type, mat2_qty ))
-				SendSysMessage( character , "Something went wrong when consuming the"+mat2_name+".");
+				SendSysMessage( character , "Something went wrong when consuming the "+mat2_name+".");
 				return 0;
 			endif
 			var newitem := CreateItemInBackpack(character, product_type);

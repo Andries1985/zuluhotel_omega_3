@@ -59,6 +59,11 @@ program use_scissors( character , scissors )
 	endforeach
 
 	if (cloth.graphic==0x00CF)
+	// 2026-12-24: a sheep is shorn from within 2 tiles
+	if( Distance( character, cloth ) > 2 )
+		SendSysmessage( character, "You are too far away to shear that." );
+		return;
+	endif
 	Carvesheep(character, cloth, character.x, character.y);
 	return;
 	 elseif (cloth.graphic==0x00DF)
@@ -70,6 +75,12 @@ program use_scissors( character , scissors )
 
 	if(!cloth)
 		SendSysmessage( character , "canceled." );
+		return;
+	endif
+
+	// 2026-12-21 (review): anyone's cloth, hides or worn robe in reach could be cut; it must be in the cutter's own pack
+	if( !ScissorsItemInOwnPack( character, cloth ) )
+		SendSysmessage( character, "That must be in your backpack before you can cut it." );
 		return;
 	endif
 
@@ -256,6 +267,23 @@ function Carvesheep(character, sheep, mex, mey)
 	endif
 endfunction
 
+
+// 2026-12-21 (review): true when the item is in the character's own backpack, in bags inside it as well.
+// A worn item's container is its wearer, so someone else's clothes end the walk without a match.
+function ScissorsItemInOwnPack( character, thing )
+	var pack_serial := character.backpack.serial;
+	if( !pack_serial )
+		return 0;
+	endif
+	var holder := thing.container;
+	while( holder )
+		if( holder.serial == pack_serial )
+			return 1;
+		endif
+		holder := holder.container;
+	endwhile
+	return 0;
+endfunction
 
 // Which Cloth color a given bolt color scissors into -- see the header
 // consts for the full pairing. Falls back to plain Cloth for anything

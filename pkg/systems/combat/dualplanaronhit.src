@@ -10,7 +10,6 @@ use uo;
 include "include/spelldata";
 include "include/damages";
 include "include/random";
-include "include/dotempmods";
 
 program dualplanaronhit( parms )
 
@@ -33,7 +32,8 @@ program dualplanaronhit( parms )
 	// The special paralyze/astral-storm effect only procs at ChanceOfEffect, and only
 	// if it isn't already active on the target. Physical damage below always applies
 	// regardless, matching every other on-hit script's convention.
-	var proc := (RandomDiceStr("1d100") <= chance) && (GetObjProperty( targ , "Windsbreath" ) != 1);
+	// 2026-12-21 (review): the mark is now the time the hold ends. A plain 1 stayed for good when the victim logged off during it.
+	var proc := (RandomDiceStr("1d100") <= chance) && (ReadGameClock() >= CInt( GetObjProperty( targ , "#Windsbreath" ) ));
 
 	if(proc)
 		if( basedamage != rawdamage )
@@ -49,7 +49,9 @@ program dualplanaronhit( parms )
 	ApplyTheDamage( defender , attacker , rawdamage );
 
 	if(proc)
-		SetObjProperty( targ , "Windsbreath" , 1 );
+		// longer than any hold (7 seconds); erased at the end of this one
+		SetObjProperty( targ , "#Windsbreath" , ReadGameClock() + 10 );
+		EraseObjProperty( targ , "Windsbreath" );	// 2026-12-21 (review): the old mark, saved on some characters
 
 		var wasfrozen := 0;
 		if (targ.frozen == 1)
@@ -80,6 +82,9 @@ program dualplanaronhit( parms )
 			if (!wasfrozen)
 				targ.frozen := 1;
 				IncRevision(targ);
+				if( targ.isa( POLCLASS_NPC ) )
+					SetObjProperty( targ , "AbilityHeld" , 2 );	// 2026-12-24: a restart in between: ai/setup/modsetup.inc lets it go
+				endif
 			endif
 			BuffOn(targ, "paralyze", 1, CInt(duration));
 			var fxduration := CInt(duration-2);
@@ -106,11 +111,14 @@ program dualplanaronhit( parms )
 		Sleep(CInt(duration));
 		if (!wasfrozen)
 			targ.frozen :=0;
+			if( GetObjProperty( targ , "AbilityHeld" ) == 2 )	// 2026-12-24: our own hold is over
+				EraseObjProperty( targ , "AbilityHeld" );
+			endif
 		endif
 		targ.SetParalyzed(0);
 		BuffOff(targ,"paralyze");
 		IncRevision(targ);
-		EraseObjProperty( targ , "Windsbreath" );
+		EraseObjProperty( targ , "#Windsbreath" );
 	endif
 
 endprogram

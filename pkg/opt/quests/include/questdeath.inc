@@ -34,7 +34,11 @@ function ProcessQuestKill(corpse)
 		return 0;
 	endif
 
-	var killer_serial := GetObjProperty(corpse, "KilledBySerial");
+	// 2026-12-21 (review): an altar boss belongs to the player who summoned it, whoever or whatever killed it.
+	var killer_serial := CInt(GetObjProperty(corpse, "QuestOwner"));
+	if(!killer_serial)
+		killer_serial := GetObjProperty(corpse, "KilledBySerial");
+	endif
 	if(!killer_serial)
 		//QP_Debug("[QuestPkg] ProcessQuestKill: no KilledBySerial on corpse, aborting");
 		return 0;

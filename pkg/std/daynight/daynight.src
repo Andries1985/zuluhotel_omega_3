@@ -1,72 +1,49 @@
 // 2/6/99 Day/Night transitions for one time zone only (britain) -Rac
 // jan 22, 2000 added 2 timezones by Zulu zuluhotel@hotmail.com
+// 2026-12-22: runs on every played map (the Day... regions in regions/light.cfg), all on the clocks' one time. The level
+// comes from the time itself, so it is right straight after a restart too; before, it stood still until the next dusk
+// or dawn, and only on the old map.
 use uo;
 use os;
-Include "include/clock";
+include "include/clock";
 
-set_critical( 1 );
-
-var length := (Cint(GetDayLength()) * 60);
-var dawn := ( length * (0.25) );
-var transtime := ( Cint(GetTransition()) * 60 );
-var nightlevel := 20;
+const NIGHT_LEVEL := 20;	// 0 = full daylight, 30 = pitch dark
+const CHECK_SECONDS := 5;
 
 program lightofday()
 
-var time;
+	var light_regions := { "TimeZone1", "TimeZone2", "DaySosaria", "DayIlshenar", "DayMalas", "DayTokuno", "DayTerMur" };
+	var day_seconds := CInt( GetDayLength() ) * 60;
+	var change_seconds := CInt( GetTransition() ) * 60;
+	var last_level := -1;
 
-   while(1)
-	time := Cint(GetTime());
-
-	if( (time >= 0) AND (time < (dawn - transtime)) )
-//	   SetRegionLightLevel( "TimeZone1" , nightlevel );
-//	   SetRegionLightLevel( "TimeZone2" , 0 );
-	   sleep(dawn - transtime);
- 
-        elseif( (time >= (dawn - transtime)) AND (time < dawn) )
-	   DawnTransition();
-
- 	elseif( (time >= (length - transtime)) AND (time < length) )
-	   DuskTransition();
-
-	else
-//	   SetRegionLightLevel( "TimeZone1" , 0 );
-//	   SetRegionLightLevel( "TimeZone2" , nightlevel );
-	   sleep((length - transtime) - dawn);
-
-	endif
-
-    endwhile
+	while( 1 )
+		var level := LightLevelAt( CInt( GetTime() ), day_seconds, change_seconds );
+		if( level != last_level )
+			foreach region_name in light_regions
+				SetRegionLightLevel( region_name, level );
+			endforeach
+			last_level := level;
+		endif
+		sleep( CHECK_SECONDS );
+	endwhile
 
 endprogram
 
-function DuskTransition()
+// Night is the first quarter of the day. Dawn is the end of that quarter, dusk the end of the day.
+function LightLevelAt( time_now, day_seconds, change_seconds )
 
-    var inter_level_time := (transtime / nightlevel);
-    var lightamt := 1;
+	var dawn_end := CInt( day_seconds / 4 );
+	var dawn_start := dawn_end - change_seconds;
+	var dusk_start := day_seconds - change_seconds;
 
-    while( lightamt <= nightlevel )
+	if( time_now < dawn_start )
+		return NIGHT_LEVEL;
+	elseif( time_now < dawn_end )
+		return CInt( NIGHT_LEVEL * ( dawn_end - time_now ) / change_seconds );
+	elseif( time_now < dusk_start )
+		return 0;
+	endif
+	return CInt( NIGHT_LEVEL * ( time_now - dusk_start ) / change_seconds );
 
-    	SetRegionLightLevel( "TimeZone2" , nightlevel - lightamt );
-    	SetRegionLightLevel( "TimeZone1" , lightamt );
-	lightamt := lightamt + 1;
-  
-        sleep(inter_level_time);
-
-    endwhile
-endfunction
-
-function DawnTransition()
-
-    var inter_level_time := (transtime / nightlevel);
-    var lightamt := nightlevel;
-
-    while( lightamt >= 0 )
-    	SetRegionLightLevel( "TimeZone2" , nightlevel - lightamt );
-    	SetRegionLightLevel( "TimeZone1" , lightamt );
-	lightamt := lightamt - 1;
-  
-        sleep(inter_level_time);
-
-    endwhile
 endfunction

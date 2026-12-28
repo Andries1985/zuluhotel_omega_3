@@ -1,0 +1,42 @@
+// 2026-12-24: one question with a typed answer, asked by a player vendor (AskOwner in playermerchant.src). It replaces the
+// client's own typing window: closing that one with a right-click sends no answer, so the vendor waited for it and heard
+// nothing any more until the owner logged out. This one answers when closed, and closes itself after params[4] seconds.
+// Returns the text, or 0.
+use uo;
+use os;
+
+include ":mdgumps:autoClose";
+
+const BTN_ASK_OK     := 0xA1;
+const BTN_ASK_CANCEL := 0xA2;
+const TXT_ASK_ANSWER := 10;
+
+program ask_owner( params )
+
+	var who := params[1];
+	var question := params[2];
+	var max_length := CInt( params[3] );
+	var seconds := CInt( params[4] );
+
+	var ask := GFCreateGump( 140, 100 );
+	GFResizePic( ask, 0, 0, GFGetCfgConst( "Defaults", "BackGround" ), 400, 165 );
+	GFResizePic( ask, 15, 15, GFGetCfgConst( "Defaults", "ForeGround" ), 370, 135 );
+	GFTextLine( ask, 30, 25, 1153, question );
+	GFResizePic( ask, 30, 55, 9350, 340, 28 );
+	GFTextEntry( ask, 38, 59, 324, 20, 0, "", TXT_ASK_ANSWER, max_length );
+	GFAddButton( ask, 33, 110, 4005, 4007, GF_CLOSE_BTN, BTN_ASK_OK );
+	GFTextLine( ask, 70, 112, 1153, "OK" );
+	GFAddButton( ask, 173, 110, 4005, 4007, GF_CLOSE_BTN, BTN_ASK_CANCEL );
+	GFTextLine( ask, 210, 112, 1153, "Cancel" );
+
+	GFCloseGumpTimed( who, GetPid(), seconds, 0 );
+	var input := GFSendGump( who, ask );
+	if( !input )
+		return 0;
+	endif
+	if( input[0] != BTN_ASK_OK )
+		return 0;
+	endif
+	return GFExtractData( input, TXT_ASK_ANSWER );
+
+endprogram

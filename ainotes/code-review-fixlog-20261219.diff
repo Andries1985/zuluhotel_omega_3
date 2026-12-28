@@ -1,0 +1,3554 @@
+--- a/pkg/opt/decoratefacets/decorations/britannia_alt/spawnpoints.cfg
++++ b/pkg/opt/decoratefacets/decorations/britannia_alt/spawnpoints.cfg
+@@ -15,5 +15,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:beekeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbeekeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 2
+@@ -26,5 +26,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 3
+@@ -37,5 +37,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:carpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantcarpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 4
+@@ -48,5 +48,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:mapmakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantmapmakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 5
+@@ -59,5 +59,5 @@
+ 	Z	3
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:fishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantfishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 6
+@@ -70,5 +70,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:innkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantinnkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 7
+@@ -81,5 +81,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:bakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantbakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 8
+@@ -92,5 +92,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS14:weaponsalesmani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humanmerchantweaponsalesmani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 9
+@@ -103,5 +103,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 10
+@@ -114,5 +114,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:shipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantshipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 11
+@@ -125,5 +125,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:butcheri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantbutcheri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 12
+@@ -136,5 +136,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:rangeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantrangeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 13
+@@ -147,5 +147,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantbowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 14
+@@ -169,5 +169,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tinkeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttinkeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 16
+@@ -180,5 +180,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:carpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantcarpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 17
+@@ -191,5 +191,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:bakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantbakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 18
+@@ -202,5 +202,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:innkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantinnkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 19
+@@ -213,5 +213,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tanneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttanneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 20
+@@ -224,5 +224,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS14:weaponsalesmani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humanmerchantweaponsalesmani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 21
+@@ -246,5 +246,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 24
+@@ -257,5 +257,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 25
+@@ -268,5 +268,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 26
+@@ -279,5 +279,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 27
+@@ -290,5 +290,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:mineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantmineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 28
+@@ -301,5 +301,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:innkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantinnkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 29
+@@ -312,5 +312,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 30
+@@ -323,5 +323,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:waitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantwaitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 31
+@@ -334,5 +334,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:jeweleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantjeweleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 32
+@@ -345,5 +345,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantbowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 33
+@@ -356,5 +356,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS11:provisioneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS24:humanmerchantprovisioneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 34
+@@ -367,5 +367,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:magei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantmagei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 35
+@@ -378,5 +378,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 36
+@@ -389,5 +389,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:mineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantmineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 37
+@@ -400,5 +400,5 @@
+ 	Z	2
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 38
+@@ -433,5 +433,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:bardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantbardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 41
+@@ -466,5 +466,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 44
+@@ -477,5 +477,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 45
+@@ -488,5 +488,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tinkeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttinkeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 46
+@@ -521,5 +521,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 49
+@@ -532,5 +532,5 @@
+ 	Z	31
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 50
+@@ -543,5 +543,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS11:provisioneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS24:humanmerchantprovisioneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 51
+@@ -554,5 +554,5 @@
+ 	Z	2
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:gardeneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantgardeneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 52
+@@ -565,5 +565,5 @@
+ 	Z	31
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:alchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantalchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 53
+@@ -576,5 +576,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 54
+@@ -587,5 +587,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 55
+@@ -598,5 +598,5 @@
+ 	Z	24
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:magei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantmagei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 56
+@@ -609,5 +609,5 @@
+ 	Z	2
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:carpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantcarpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 57
+@@ -620,5 +620,5 @@
+ 	Z	2
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:rangeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantrangeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 58
+@@ -631,5 +631,5 @@
+ 	Z	30
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:magei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantmagei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 59
+@@ -642,5 +642,5 @@
+ 	Z	30
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 60
+@@ -653,5 +653,5 @@
+ 	Z	30
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 61
+@@ -752,5 +752,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 70
+@@ -774,5 +774,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 72
+@@ -785,5 +785,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 73
+@@ -796,5 +796,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:bardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantbardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 75
+@@ -807,5 +807,5 @@
+ 	Z	31
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:jeweleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantjeweleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 76
+@@ -818,5 +818,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:alchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantalchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 77
+@@ -829,5 +829,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 78
+@@ -840,5 +840,5 @@
+ 	Z	31
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:magei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantmagei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 79
+@@ -851,5 +851,5 @@
+ 	Z	31
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:alchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantalchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 80
+@@ -862,5 +862,5 @@
+ 	Z	4
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:shipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantshipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 81
+@@ -873,5 +873,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:fishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantfishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 82
+@@ -884,5 +884,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:innkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantinnkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 83
+@@ -895,5 +895,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 84
+@@ -906,5 +906,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:waiteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantwaiteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 85
+@@ -950,5 +950,5 @@
+ 	Z	2
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 89
+@@ -961,5 +961,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:fishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantfishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 90
+@@ -972,5 +972,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:shipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantshipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 91
+@@ -983,5 +983,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:thiefi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantthiefi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 92
+@@ -994,5 +994,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:alchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantalchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 93
+@@ -1005,5 +1005,5 @@
+ 	Z	2
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:mapmakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantmapmakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 94
+@@ -1016,5 +1016,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 95
+@@ -1027,5 +1027,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 96
+@@ -1049,5 +1049,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 98
+@@ -1060,5 +1060,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 99
+@@ -1071,5 +1071,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:carpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantcarpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 100
+@@ -1082,5 +1082,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 101
+@@ -1093,5 +1093,5 @@
+ 	Z	2
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tanneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttanneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 102
+@@ -1115,5 +1115,5 @@
+ 	Z	2
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 104
+@@ -1137,5 +1137,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:mineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantmineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 106
+@@ -1148,5 +1148,5 @@
+ 	Z	2
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:mineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantmineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 107
+@@ -1159,5 +1159,5 @@
+ 	Z	2
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:farmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantfarmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 108
+@@ -1170,5 +1170,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 109
+@@ -1181,5 +1181,5 @@
+ 	Z	2
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:innkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantinnkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 110
+@@ -1192,5 +1192,5 @@
+ 	Z	26
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 111
+@@ -1203,5 +1203,5 @@
+ 	Z	24
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:waiteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantwaiteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 112
+@@ -1214,5 +1214,5 @@
+ 	Z	35
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 113
+@@ -1225,5 +1225,5 @@
+ 	Z	55
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 114
+@@ -1236,5 +1236,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 115
+@@ -1247,5 +1247,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:rangeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantrangeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 116
+@@ -1258,5 +1258,5 @@
+ 	Z	6
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 117
+@@ -1269,5 +1269,5 @@
+ 	Z	25
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tanneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttanneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 118
+@@ -1280,5 +1280,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:bakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantbakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 119
+@@ -1291,5 +1291,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:fishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantfishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 120
+@@ -1302,5 +1302,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:fishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantfishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 121
+@@ -1324,5 +1324,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:shipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantshipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 123
+@@ -1335,5 +1335,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:mapmakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantmapmakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 124
+@@ -1346,5 +1346,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:mapmakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantmapmakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 125
+@@ -1357,5 +1357,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 126
+@@ -1368,5 +1368,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 127
+@@ -1401,5 +1401,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 130
+@@ -1412,5 +1412,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 131
+@@ -1423,5 +1423,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:mineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantmineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 132
+@@ -1434,5 +1434,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:mineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantmineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 133
+@@ -1445,5 +1445,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 134
+@@ -1456,5 +1456,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:bakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantbakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 135
+@@ -1467,5 +1467,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:alchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantalchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 136
+@@ -1478,5 +1478,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS14:weaponsalesmani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humanmerchantweaponsalesmani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 137
+@@ -1489,5 +1489,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 138
+@@ -1500,5 +1500,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 139
+@@ -1511,5 +1511,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 140
+@@ -1522,5 +1522,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 141
+@@ -1533,5 +1533,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 142
+@@ -1544,5 +1544,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:alchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantalchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 143
+@@ -1555,5 +1555,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:magei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantmagei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 144
+@@ -1566,5 +1566,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:armoreri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantarmoreri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 145
+@@ -1577,5 +1577,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS14:weaponsalesmani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humanmerchantweaponsalesmani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 146
+@@ -1588,5 +1588,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 147
+@@ -1599,5 +1599,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:waiteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantwaiteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 148
+@@ -1610,5 +1610,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:waitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantwaitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 149
+@@ -1621,5 +1621,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 150
+@@ -1632,5 +1632,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:butcheri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantbutcheri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 151
+@@ -1643,5 +1643,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:bakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantbakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 152
+@@ -1654,5 +1654,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS11:provisioneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS24:humanmerchantprovisioneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 153
+@@ -1665,5 +1665,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tinkeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttinkeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 154
+@@ -1676,5 +1676,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:carpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantcarpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 155
+@@ -1709,5 +1709,5 @@
+ 	Z	42
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:mineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantmineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 158
+@@ -1720,5 +1720,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:mineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantmineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 159
+@@ -1731,5 +1731,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:mineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantmineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 160
+@@ -1742,5 +1742,5 @@
+ 	Z	41
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:rangeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantrangeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 161
+@@ -1753,5 +1753,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:farmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantfarmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 162
+@@ -1764,5 +1764,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:farmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantfarmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 163
+@@ -1775,5 +1775,5 @@
+ 	Z	4
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:bakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantbakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 164
+@@ -1786,5 +1786,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:vegselleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantvegselleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 165
+@@ -1808,5 +1808,5 @@
+ 	Z	47
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 167
+@@ -1819,5 +1819,5 @@
+ 	Z	41
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 168
+@@ -1841,5 +1841,5 @@
+ 	Z	61
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:carpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantcarpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 170
+@@ -1852,5 +1852,5 @@
+ 	Z	26
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 171
+@@ -1863,5 +1863,5 @@
+ 	Z	26
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS14:weaponsalesmani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humanmerchantweaponsalesmani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 172
+@@ -1874,5 +1874,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:mineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantmineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 173
+@@ -1885,5 +1885,5 @@
+ 	Z	21
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 174
+@@ -1896,5 +1896,5 @@
+ 	Z	40
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 175
+@@ -1907,5 +1907,5 @@
+ 	Z	21
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:bardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantbardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 176
+@@ -1918,5 +1918,5 @@
+ 	Z	41
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:magei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantmagei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 177
+@@ -1929,5 +1929,5 @@
+ 	Z	61
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:alchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantalchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 178
+@@ -1940,5 +1940,5 @@
+ 	Z	60
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:artisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkartisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 179
+@@ -1951,5 +1951,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tanneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttanneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 180
+@@ -1962,5 +1962,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:vegselleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantvegselleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 181
+@@ -1973,5 +1973,5 @@
+ 	Z	40
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:bakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantbakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 182
+@@ -1984,5 +1984,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tinkeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttinkeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 183
+@@ -1995,5 +1995,5 @@
+ 	Z	10
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:beekeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbeekeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 184
+@@ -2006,5 +2006,5 @@
+ 	Z	4
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:bakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantbakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 185
+@@ -2017,5 +2017,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 186
+@@ -2028,5 +2028,5 @@
+ 	Z	12
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:mineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantmineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 187
+@@ -2039,5 +2039,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 188
+@@ -2050,5 +2050,5 @@
+ 	Z	2
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 189
+@@ -2061,5 +2061,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 190
+@@ -2072,5 +2072,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 191
+@@ -2083,5 +2083,5 @@
+ 	Z	41
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 192
+@@ -2094,5 +2094,5 @@
+ 	Z	41
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:carpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantcarpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 193
+@@ -2127,5 +2127,5 @@
+ 	Z	41
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:jeweleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantjeweleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 196
+@@ -2138,5 +2138,5 @@
+ 	Z	21
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:rangeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantrangeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 197
+@@ -2149,5 +2149,5 @@
+ 	Z	41
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 198
+@@ -2160,5 +2160,5 @@
+ 	Z	41
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 199
+@@ -2171,5 +2171,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 200
+@@ -2182,5 +2182,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:waitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantwaitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 202
+@@ -2193,5 +2193,5 @@
+ 	Z	21
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantbowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 203
+@@ -2215,5 +2215,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:magei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantmagei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 205
+@@ -2226,5 +2226,5 @@
+ 	Z	41
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tinkeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttinkeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 206
+@@ -2248,5 +2248,5 @@
+ 	Z	61
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:bardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantbardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 208
+@@ -2259,5 +2259,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:artisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkartisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 209
+@@ -2270,5 +2270,5 @@
+ 	Z	21
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS11:provisioneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS24:humanmerchantprovisioneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 210
+@@ -2281,5 +2281,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 211
+@@ -2292,5 +2292,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:mapmakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantmapmakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 212
+@@ -2303,5 +2303,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:fishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantfishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 213
+@@ -2314,5 +2314,5 @@
+ 	Z	18
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 214
+@@ -2325,5 +2325,5 @@
+ 	Z	18
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 215
+@@ -2336,5 +2336,5 @@
+ 	Z	9
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:waitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantwaitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 216
+@@ -2347,5 +2347,5 @@
+ 	Z	10
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:farmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantfarmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 217
+@@ -2358,5 +2358,5 @@
+ 	Z	9
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 218
+@@ -2369,5 +2369,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 219
+@@ -2380,5 +2380,5 @@
+ 	Z	8
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 220
+@@ -2413,5 +2413,5 @@
+ 	Z	27
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:bardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantbardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 223
+@@ -2424,5 +2424,5 @@
+ 	Z	27
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 224
+@@ -2435,5 +2435,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:bakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantbakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 225
+@@ -2446,5 +2446,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:butcheri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantbutcheri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 226
+@@ -2479,5 +2479,5 @@
+ 	Z	11
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:mapmakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantmapmakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 229
+@@ -2490,5 +2490,5 @@
+ 	Z	10
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:butcheri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantbutcheri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 230
+@@ -2501,5 +2501,5 @@
+ 	Z	6
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 231
+@@ -2512,5 +2512,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:waiteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantwaiteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 232
+@@ -2523,5 +2523,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:fishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantfishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 233
+@@ -2534,5 +2534,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:shipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantshipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 234
+@@ -2545,5 +2545,5 @@
+ 	Z	6
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:shipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantshipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 235
+@@ -2556,5 +2556,5 @@
+ 	Z	67
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:bakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantbakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 236
+@@ -2567,5 +2567,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:vegselleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantvegselleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 237
+@@ -2578,5 +2578,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:farmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantfarmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 238
+@@ -2589,5 +2589,5 @@
+ 	Z	8
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:carpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantcarpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 239
+@@ -2600,5 +2600,5 @@
+ 	Z	9
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:vegselleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantvegselleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 240
+@@ -2611,5 +2611,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:gardeneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantgardeneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 241
+@@ -2644,5 +2644,5 @@
+ 	Z	60
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 244
+@@ -2655,5 +2655,5 @@
+ 	Z	60
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:butcheri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantbutcheri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 245
+@@ -2666,5 +2666,5 @@
+ 	Z	37
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 246
+@@ -2677,5 +2677,5 @@
+ 	Z	37
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:jeweleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantjeweleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 248
+@@ -2688,5 +2688,5 @@
+ 	Z	77
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tanneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttanneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 249
+@@ -2699,5 +2699,5 @@
+ 	Z	32
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:carpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantcarpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 250
+@@ -2710,5 +2710,5 @@
+ 	Z	32
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS11:provisioneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS24:humanmerchantprovisioneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 251
+@@ -2721,5 +2721,5 @@
+ 	Z	53
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 252
+@@ -2732,5 +2732,5 @@
+ 	Z	53
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantbowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 253
+@@ -2743,5 +2743,5 @@
+ 	Z	53
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:carpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantcarpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 254
+@@ -2754,5 +2754,5 @@
+ 	Z	32
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS14:weaponsalesmani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humanmerchantweaponsalesmani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 255
+@@ -2765,5 +2765,5 @@
+ 	Z	32
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:alchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantalchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 256
+@@ -2776,5 +2776,5 @@
+ 	Z	32
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 257
+@@ -2787,5 +2787,5 @@
+ 	Z	53
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:magei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantmagei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 258
+@@ -2798,5 +2798,5 @@
+ 	Z	53
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:alchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantalchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 259
+@@ -2820,5 +2820,5 @@
+ 	Z	39
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 261
+@@ -2831,5 +2831,5 @@
+ 	Z	39
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 262
+@@ -2842,5 +2842,5 @@
+ 	Z	59
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 263
+@@ -2886,5 +2886,5 @@
+ 	Z	37
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:bardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantbardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 267
+@@ -2897,5 +2897,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:waitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantwaitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 268
+@@ -2908,5 +2908,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:shipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantshipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 269
+@@ -2919,5 +2919,5 @@
+ 	Z	40
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:magei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantmagei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 270
+@@ -2930,5 +2930,5 @@
+ 	Z	59
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:floristi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantfloristi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 271
+@@ -2941,5 +2941,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:fishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantfishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 272
+@@ -2952,5 +2952,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:fishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantfishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 273
+@@ -2963,5 +2963,5 @@
+ 	Z	55
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:butcheri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantbutcheri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 274
+@@ -2985,5 +2985,5 @@
+ 	Z	55
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 276
+@@ -2996,5 +2996,5 @@
+ 	Z	32
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 277
+@@ -3007,5 +3007,5 @@
+ 	Z	32
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 278
+@@ -3018,5 +3018,5 @@
+ 	Z	54
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 279
+@@ -3029,5 +3029,5 @@
+ 	Z	53
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 280
+@@ -3040,5 +3040,5 @@
+ 	Z	53
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:jeweleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantjeweleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 281
+@@ -3062,5 +3062,5 @@
+ 	Z	47
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 283
+@@ -3073,5 +3073,5 @@
+ 	Z	25
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:armoreri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantarmoreri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 284
+@@ -3084,5 +3084,5 @@
+ 	Z	54
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 285
+@@ -3095,5 +3095,5 @@
+ 	Z	53
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:innkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantinnkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 286
+@@ -3106,5 +3106,5 @@
+ 	Z	32
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:bardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantbardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 287
+@@ -3117,5 +3117,5 @@
+ 	Z	32
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 288
+@@ -3128,5 +3128,5 @@
+ 	Z	32
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:waitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantwaitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 289
+@@ -3139,5 +3139,5 @@
+ 	Z	32
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:waiteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantwaiteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 290
+@@ -3150,5 +3150,5 @@
+ 	Z	32
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tinkeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttinkeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 291
+@@ -3161,5 +3161,5 @@
+ 	Z	53
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tinkeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttinkeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 292
+@@ -3172,5 +3172,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 293
+@@ -3205,5 +3205,5 @@
+ 	Z	10
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantbowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 296
+@@ -3216,5 +3216,5 @@
+ 	Z	10
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:jeweleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantjeweleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 297
+@@ -3227,5 +3227,5 @@
+ 	Z	10
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 298
+@@ -3238,5 +3238,5 @@
+ 	Z	10
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 299
+@@ -3249,5 +3249,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:shipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantshipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 300
+@@ -3260,5 +3260,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:innkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantinnkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 301
+@@ -3271,5 +3271,5 @@
+ 	Z	41
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 302
+@@ -3282,5 +3282,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:thiefi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantthiefi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 303
+@@ -3293,5 +3293,5 @@
+ 	Z	11
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:carpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantcarpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 304
+@@ -3304,5 +3304,5 @@
+ 	Z	11
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:carpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantcarpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 305
+@@ -3315,5 +3315,5 @@
+ 	Z	31
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:carpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantcarpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 306
+@@ -3326,5 +3326,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:mapmakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantmapmakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 307
+@@ -3337,5 +3337,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:alchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantalchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 308
+@@ -3348,5 +3348,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:mineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantmineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 309
+@@ -3359,5 +3359,5 @@
+ 	Z	-1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 310
+@@ -3392,5 +3392,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:mineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantmineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 313
+@@ -3436,5 +3436,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:gardeneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantgardeneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 317
+@@ -3447,5 +3447,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 318
+@@ -3458,5 +3458,5 @@
+ 	Z	27
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 319
+@@ -3469,5 +3469,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tinkeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttinkeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 320
+@@ -3480,5 +3480,5 @@
+ 	Z	7
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:architecti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantarchitecti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 321
+@@ -3491,5 +3491,5 @@
+ 	Z	6
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 322
+@@ -3502,5 +3502,5 @@
+ 	Z	2
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:performeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humantownsfolkperformeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 323
+@@ -3513,5 +3513,5 @@
+ 	Z	40
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:carpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantcarpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 324
+@@ -3524,5 +3524,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:fishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantfishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 325
+@@ -3535,5 +3535,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 326
+@@ -3546,5 +3546,5 @@
+ 	Z	50
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 327
+@@ -3557,5 +3557,5 @@
+ 	Z	50
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 328
+@@ -3579,5 +3579,5 @@
+ 	Z	26
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:bardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantbardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 330
+@@ -3590,5 +3590,5 @@
+ 	Z	25
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:butcheri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantbutcheri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 331
+@@ -3601,5 +3601,5 @@
+ 	Z	25
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:carpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantcarpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 332
+@@ -3612,5 +3612,5 @@
+ 	Z	25
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:carpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantcarpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 333
+@@ -3634,5 +3634,5 @@
+ 	Z	25
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 335
+@@ -3645,5 +3645,5 @@
+ 	Z	26
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 336
+@@ -3656,5 +3656,5 @@
+ 	Z	26
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 337
+@@ -3667,5 +3667,5 @@
+ 	Z	25
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:mapmakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantmapmakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 338
+@@ -3678,5 +3678,5 @@
+ 	Z	26
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantbowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 339
+@@ -3689,5 +3689,5 @@
+ 	Z	27
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tinkeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttinkeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 340
+@@ -3700,5 +3700,5 @@
+ 	Z	26
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 341
+@@ -3711,5 +3711,5 @@
+ 	Z	26
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:jeweleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantjeweleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 342
+@@ -3722,5 +3722,5 @@
+ 	Z	26
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:magei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantmagei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 343
+@@ -3733,5 +3733,5 @@
+ 	Z	26
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 344
+@@ -3744,5 +3744,5 @@
+ 	Z	26
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 345
+@@ -3755,5 +3755,5 @@
+ 	Z	26
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 346
+@@ -3766,5 +3766,5 @@
+ 	Z	26
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 347
+@@ -3788,5 +3788,5 @@
+ 	Z	25
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 349
+@@ -3799,5 +3799,5 @@
+ 	Z	25
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:bardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantbardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 350
+@@ -3810,5 +3810,5 @@
+ 	Z	25
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:waiteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantwaiteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 351
+@@ -3821,5 +3821,5 @@
+ 	Z	25
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:waitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantwaitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 352
+@@ -3843,5 +3843,5 @@
+ 	Z	10
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS11:provisioneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS24:humanmerchantprovisioneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 354
+@@ -3854,5 +3854,5 @@
+ 	Z	8
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:innkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantinnkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 355
+@@ -3865,5 +3865,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:fishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantfishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 356
+@@ -3876,5 +3876,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:shipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantshipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 357
+@@ -3887,5 +3887,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:beekeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbeekeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 358
+@@ -3909,5 +3909,5 @@
+ 	Z	8
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:farmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantfarmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 360
+@@ -3931,5 +3931,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 362
+@@ -3942,5 +3942,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:innkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantinnkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 363
+@@ -3953,5 +3953,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:butcheri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantbutcheri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 364
+@@ -3964,5 +3964,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 365
+@@ -3975,5 +3975,5 @@
+ 	Z	40
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:waiteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantwaiteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 366
+@@ -3986,5 +3986,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:waitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantwaitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 367
+@@ -3997,5 +3997,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:jeweleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantjeweleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 368
+@@ -4008,5 +4008,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:bakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantbakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 369
+@@ -4019,5 +4019,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:artisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkartisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 370
+@@ -4030,5 +4030,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tanneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttanneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 371
+@@ -4041,5 +4041,5 @@
+ 	Z	40
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 372
+@@ -4052,5 +4052,5 @@
+ 	Z	40
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 373
+@@ -4063,5 +4063,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS14:weaponsalesmani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humanmerchantweaponsalesmani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 374
+@@ -4074,5 +4074,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tinkeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttinkeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 375
+@@ -4085,5 +4085,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:armoreri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantarmoreri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 376
+@@ -4096,5 +4096,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:carpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantcarpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 377
+@@ -4107,5 +4107,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:shipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantshipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 378
+@@ -4118,5 +4118,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:thiefi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantthiefi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 379
+@@ -4129,5 +4129,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:fishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantfishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 380
+@@ -4140,5 +4140,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:fishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantfishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 381
+@@ -4151,5 +4151,5 @@
+ 	Z	26
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:alchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantalchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 382
+@@ -4162,5 +4162,5 @@
+ 	Z	26
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 383
+@@ -4184,5 +4184,5 @@
+ 	Z	25
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:innkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantinnkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 385
+@@ -4195,5 +4195,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:bakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantbakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 386
+@@ -4206,5 +4206,5 @@
+ 	Z	27
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:bakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantbakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 387
+@@ -4217,5 +4217,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:farmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantfarmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 388
+@@ -4228,5 +4228,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:bakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantbakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 389
+@@ -4239,5 +4239,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:bakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantbakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 390
+@@ -4250,5 +4250,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:farmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantfarmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 391
+@@ -4261,5 +4261,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 392
+@@ -4272,5 +4272,5 @@
+ 	Z	3
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 393
+@@ -4283,5 +4283,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS11:provisioneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS24:humanmerchantprovisioneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 394
+@@ -4294,5 +4294,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 395
+@@ -4305,5 +4305,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantbowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 396
+@@ -4316,5 +4316,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:thiefi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantthiefi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 397
+@@ -4327,5 +4327,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:thiefi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantthiefi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 398
+@@ -4338,5 +4338,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:bardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantbardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 399
+@@ -4349,5 +4349,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:magei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantmagei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 401
+@@ -4360,5 +4360,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:mapmakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantmapmakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 402
+@@ -4371,5 +4371,5 @@
+ 	Z	2
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 403
+@@ -4382,5 +4382,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:alchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantalchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 404
+@@ -4393,5 +4393,5 @@
+ 	Z	21
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantbowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 405
+@@ -4415,5 +4415,5 @@
+ 	Z	40
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS11:provisioneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS24:humanmerchantprovisioneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 407
+@@ -4426,5 +4426,5 @@
+ 	Z	40
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 408
+@@ -4437,5 +4437,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 409
+@@ -4448,5 +4448,5 @@
+ 	Z	21
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 410
+@@ -4459,5 +4459,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 411
+@@ -4470,5 +4470,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:vegselleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantvegselleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 412
+@@ -4481,5 +4481,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:farmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantfarmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 413
+@@ -4492,5 +4492,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:farmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantfarmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 414
+@@ -4525,5 +4525,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:innkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantinnkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 417
+@@ -4536,5 +4536,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:farmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantfarmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 418
+@@ -4547,5 +4547,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:magei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantmagei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 419
+@@ -4569,5 +4569,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:carpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantcarpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 421
+@@ -4580,5 +4580,5 @@
+ 	Z	2
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:armoreri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantarmoreri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 422
+@@ -4591,5 +4591,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 423
+@@ -4602,5 +4602,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 424
+@@ -4613,5 +4613,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:mineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantmineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 425
+@@ -4624,5 +4624,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:innkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantinnkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 426
+@@ -4646,5 +4646,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:mineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantmineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 428
+@@ -4657,5 +4657,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:mineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantmineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 429
+@@ -4668,5 +4668,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 430
+@@ -4701,5 +4701,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 433
+@@ -4712,5 +4712,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 434
+@@ -4723,5 +4723,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:waitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantwaitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 435
+@@ -4734,5 +4734,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 436
+@@ -4756,5 +4756,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:alchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantalchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 438
+@@ -4767,5 +4767,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:bakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantbakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 439
+@@ -4778,5 +4778,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:mineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantmineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 440
+@@ -4789,5 +4789,5 @@
+ 	Z	6
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:fishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantfishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 441
+@@ -4800,5 +4800,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 442
+@@ -4811,5 +4811,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 443
+@@ -4822,5 +4822,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 444
+@@ -4855,5 +4855,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:farmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantfarmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 447
+@@ -4866,5 +4866,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:magei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantmagei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 448
+@@ -4877,5 +4877,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 449
+@@ -4888,5 +4888,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:fishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantfishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 450
+@@ -4899,5 +4899,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:mapmakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantmapmakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 451
+@@ -4910,5 +4910,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 452
+@@ -4921,5 +4921,5 @@
+ 	Z	8
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 453
+@@ -4932,5 +4932,5 @@
+ 	Z	8
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:waitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantwaitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 454
+@@ -4943,5 +4943,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:shipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantshipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 455
+@@ -4965,5 +4965,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantbowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 457
+@@ -4976,5 +4976,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:bakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantbakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 458
+@@ -4987,5 +4987,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:magei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantmagei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 459
+@@ -4998,5 +4998,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 460
+@@ -5009,5 +5009,5 @@
+ 	Z	10
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 461
+@@ -5031,5 +5031,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:armoreri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantarmoreri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 463
+@@ -5042,5 +5042,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:vegselleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantvegselleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 464
+@@ -5053,5 +5053,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:bardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantbardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 465
+@@ -5064,5 +5064,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 466
+@@ -5075,5 +5075,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:alchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantalchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 467
+@@ -5086,5 +5086,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:jeweleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantjeweleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 468
+@@ -5097,5 +5097,5 @@
+ 	Z	21
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 469
+@@ -5108,5 +5108,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 470
+@@ -5119,5 +5119,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tanneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttanneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 471
+@@ -5130,5 +5130,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:fishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantfishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 472
+@@ -5141,5 +5141,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:carpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantcarpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 473
+@@ -5152,5 +5152,5 @@
+ 	Z	2
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS11:provisioneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS24:humanmerchantprovisioneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 474
+@@ -5163,5 +5163,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 475
+@@ -5174,5 +5174,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 476
+@@ -5185,5 +5185,5 @@
+ 	Z	2
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 477
+@@ -5196,5 +5196,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:butcheri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantbutcheri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 478
+@@ -5207,5 +5207,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tanneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttanneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 479
+@@ -5218,5 +5218,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 480
+@@ -5229,5 +5229,5 @@
+ 	Z	25
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantbowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 481
+@@ -5240,5 +5240,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 482
+@@ -5251,5 +5251,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tanneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttanneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 483
+@@ -5262,5 +5262,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 484
+@@ -5284,5 +5284,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:mineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantmineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 486
+@@ -5295,5 +5295,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:farmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantfarmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 487
+@@ -5306,5 +5306,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantbowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 488
+@@ -5317,5 +5317,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:artisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkartisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 489
+@@ -5328,5 +5328,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS4:bardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS17:humanmerchantbardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 490
+@@ -5339,5 +5339,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:butcheri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantbutcheri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 491
+@@ -5350,5 +5350,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 492
+@@ -5361,5 +5361,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 493
+@@ -5372,5 +5372,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 494
+@@ -5383,5 +5383,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:bakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantbakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 495
+@@ -5394,5 +5394,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:carpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantcarpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 496
+@@ -5405,5 +5405,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:alchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantalchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 497
+@@ -5416,5 +5416,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 498
+@@ -5427,5 +5427,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS8:waitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS21:humanmerchantwaitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 499
+@@ -5460,5 +5460,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:alchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantalchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 502
+@@ -5471,5 +5471,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS7:floristi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humanmerchantfloristi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 503
+@@ -5493,5 +5493,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS14:weaponsalesmani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humanmerchantweaponsalesmani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 505
+@@ -5504,5 +5504,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:bakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantbakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 506
+@@ -5515,5 +5515,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 507
+@@ -5526,5 +5526,5 @@
+ 	Z	6
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:innkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantinnkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 508
+@@ -5537,5 +5537,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:waiteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantwaiteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 509
+@@ -5559,5 +5559,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:fishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantfishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 511
+@@ -5570,5 +5570,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 512
+@@ -5592,5 +5592,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 514
+@@ -5603,5 +5603,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:shipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantshipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 515
+@@ -5614,5 +5614,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS10:shipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS23:humanmerchantshipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 516
+@@ -5625,5 +5625,5 @@
+ 	Z	1
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:fishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantfishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 517
+@@ -5636,5 +5636,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:fishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantfishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 518
+@@ -5647,5 +5647,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:beekeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbeekeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 519
+@@ -5658,5 +5658,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:innkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantinnkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 520
+@@ -5669,5 +5669,5 @@
+ 	Z	5
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:vegselleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantvegselleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 521
+@@ -5680,5 +5680,5 @@
+ 	Z	30
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 522
+@@ -5691,5 +5691,5 @@
+ 	Z	25
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:tailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchanttailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 523
+@@ -5702,5 +5702,5 @@
+ 	Z	10
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:innkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantinnkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 524
+@@ -5724,5 +5724,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 526
+@@ -5735,5 +5735,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 527
+@@ -5746,5 +5746,5 @@
+ 	Z	15
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS5:thiefi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS18:humanmerchantthiefi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 528
+@@ -5757,5 +5757,5 @@
+ 	Z	0
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 529
+@@ -5768,5 +5768,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 530
+@@ -5779,5 +5779,5 @@
+ 	Z	20
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ Decor 531
+@@ -5790,4 +5790,4 @@
+ 	Z	15
+ 	Realm	britannia_alt
+-	PointData a15:S3:NPCS9:fishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData a15:S3:NPCS22:humanmerchantfishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }--- a/pkg/opt/decoratefacets/decorations/tokuno/spawnpoints.cfg
++++ b/pkg/opt/decoratefacets/decorations/tokuno/spawnpoints.cfg
+@@ -15,5 +15,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS9:barkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS22:humanmerchantbarkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -27,5 +27,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS9:innkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS22:humanmerchantinnkeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -39,5 +39,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS9:performeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS23:humantownsfolkperformeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -63,5 +63,5 @@
+ 	Z				69
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS8:waitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS21:humanmerchantwaitressi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -75,5 +75,5 @@
+ 	Z				45
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS7:cobbleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS20:humanmerchantcobbleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -99,5 +99,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS6:tailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS19:humanmerchanttailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -111,5 +111,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS6:tailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS19:humanmerchanttailori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -123,5 +123,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS6:tanneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS19:humanmerchanttanneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -135,5 +135,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS6:farmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS19:humanmerchantfarmeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -147,5 +147,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS13:mysteryvendori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS26:humanmerchantmysteryvendori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -159,5 +159,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS7:floristi1i0S1:4i1i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS20:humanmerchantfloristi1i0S1:4i1i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -171,5 +171,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS8:gardeneri1i0S1:4i1i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS21:humanmerchantgardeneri1i0S1:4i1i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -183,5 +183,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS7:butcheri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS20:humanmerchantbutcheri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -195,5 +195,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS9:carpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS22:humanmerchantcarpenteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -207,5 +207,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS9:architecti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS22:humanmerchantarchitecti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -219,5 +219,5 @@
+ 	Z				26
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS4:bardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS17:humanmerchantbardi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -231,5 +231,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS6:waiteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS19:humanmerchantwaiteri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -243,5 +243,5 @@
+ 	Z				26
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS9:decoratori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS22:humanmerchantdecoratori1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -255,5 +255,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS5:bakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS18:humanmerchantbakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -267,5 +267,5 @@
+ 	Z				30
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS6:bankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS20:humantownsfolkbankeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -279,5 +279,5 @@
+ 	Z				45
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS6:tinkeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS19:humanmerchanttinkeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -291,5 +291,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS11:provisioneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS24:humanmerchantprovisioneri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -303,5 +303,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS13:animaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS27:humantownsfolkanimaltraineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -315,5 +315,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS9:vegselleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS22:humanmerchantvegselleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -351,5 +351,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS4:magei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS17:humanmerchantmagei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -363,5 +363,5 @@
+ 	Z				30
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS7:gambleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS21:humantownsfolkgambleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -375,5 +375,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS9:alchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS22:humanmerchantalchemisti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -387,5 +387,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS6:scribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS19:humanmerchantscribei1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -399,5 +399,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS7:armoreri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS20:humanmerchantarmoreri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -411,5 +411,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS7:jeweleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS20:humanmerchantjeweleri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -423,5 +423,5 @@
+ 	Z				26
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS5:mineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS18:humanmerchantmineri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -435,5 +435,5 @@
+ 	Z				26
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS10:blacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS23:humanmerchantblacksmithi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -447,5 +447,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS14:weaponsalesmani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS27:humanmerchantweaponsalesmani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -459,5 +459,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS5:thiefi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS18:humanmerchantthiefi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -471,5 +471,5 @@
+ 	Z				25
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS9:beekeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS22:humanmerchantbeekeeperi1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -483,5 +483,5 @@
+ 	Z				26
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS6:rangeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS19:humanmerchantrangeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -495,5 +495,5 @@
+ 	Z				26
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS6:bowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS19:humanmerchantbowyeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -507,5 +507,5 @@
+ 	Z				6
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS9:fishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS22:humanmerchantfishermani1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -519,5 +519,5 @@
+ 	Z				6
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS10:shipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS23:humanmerchantshipwrighti1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+@@ -531,5 +531,5 @@
+ 	Z				6
+ 	Realm			tokuno
+-	PointData		a15:S3:NPCS8:mapmakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
++	PointData		a15:S3:NPCS21:humanmerchantmapmakeri1i0S1:4i0i0i1i1i0i0i0i0S0:i0
+ }
+ 
+--- a/scripts/ai/banker.src
++++ b/scripts/ai/banker.src
+@@ -38,8 +38,12 @@
+ 
+ 	if( me.name["<random>"] )
++		// 2026-12-19 (review): gender and race body first, as the other townsfolk do (bankers were always human men)
++		me.gender := Random(2);
++		TFR_SetBody( me );
+ 		SetName( me , RandomName( me ) );
+-		// 2026-12-19: gargoyle bankers (CProp Race) wear gargish clothes; the human outfit would not show on that body
++		// 2026-12-19: gargoyle bankers (CProp Race) wear gargish clothes; the human outfit would not show on that body.
++		// 2026-12-19 (review): one fixed gargish banker outfit, like the fixed Banker set the others wear
+ 		if( TFR_IsGargoyle( me ) )
+-			TFR_Dress( me , "rich" );
++			TFR_Dress( me , "banker" );
+ 		else
+ 			EquipFromTemplate( me , "Banker" );
+--- a/scripts/misc/dressme.src
++++ b/scripts/misc/dressme.src
+@@ -891,4 +891,7 @@
+ 			CreateAndEquip(me, GargPiece("leatherlegs", gender), 0);
+ 			CreateAndEquip(me, 0x0908, 0);	// gargish talwar
++		"banker":	// 2026-12-19 (review): every gargoyle banker the same, in the Banker set's colours (cloak 0x2F1, trousers 0x2)
++			CreateAndEquip(me, GargPiece("fancyrobe", gender), 0x2F1);
++			CreateAndEquip(me, GargPiece("sash", gender), 0x2);
+ 		"weakwarrior":
+ 			CreateAndEquip(me, GargPiece("leatherchest", gender), 0);
+--- a/pkg/std/begging/begging.src
++++ b/pkg/std/begging/begging.src
+@@ -9,4 +9,5 @@
+ include "include/objtype";
+ include "../pkg/opt/karmafame/karmafame";
++include "include/racebody";	// 2026-12-19 (review): RB_FamilyOfBody, elf and gargoyle townsfolk
+ 
+ const Minutes:=1; // You can beg only after this time
+@@ -18,5 +19,5 @@
+ 	var account := who.acctname;
+ 
+-	if(!who.isa(POLCLASS_NPC) or (who.graphic!=0x191 and who.graphic!=0x190))
++	if(!who.isa(POLCLASS_NPC) or RB_FamilyOfBody(who.graphic) == "")	// 2026-12-19 (review): was human bodies only (0x190/0x191)
+ 		SendSysMessage(character, "You must target an NPC!");
+ 		return;
+@@ -66,5 +67,5 @@
+ 		
+ 		performaction( character, ANIM_BOW);
+-		if (who.graphic==0x191)
++		if (who.gender == 1)	// 2026-12-19 (review): was graphic 0x191
+ 			PrintTextAbovePrivate( character,"Sorry... Lady!", character);
+ 		else
+@@ -117,5 +118,5 @@
+ 		if (CheckSkill(character,SKILLID_BEGGING, -1, defbegging))
+ 
+-			if (character.graphic==0x191)
++			if (character.gender == 1)	// 2026-12-19 (review): was graphic 0x191
+ 				PrintTextAbovePrivate(who , "Ohh! Poor woman!",character);
+ 			else
+--- a/scripts/ai/person.src
++++ b/scripts/ai/person.src
+@@ -85,4 +85,9 @@
+ 
+ function DressMe(me)
++	// 2026-12-19 (review): DressMe runs at every AI start; only a first spawn still has <random> in its name
++	var first_spawn := 0;
++	if (me.name["<random>"])
++		first_spawn := 1;
++	endif
+ 	// 2026-12-19: peasants and persons roll a race (CProp RandomRace on the template): skin, body, names, race word in the title
+ 	if (me.name["<random>"] && GetObjProperty(me, "RandomRace"))
+@@ -115,5 +120,7 @@
+ 	if (TFR_IsGargoyle(me))	// 2026-12-19: gargish clothes; the human outfits would not show on the gargoyle body
+ 		set_priority(1);
+-		TFR_Dress(me, "poor");
++		if (first_spawn)	// 2026-12-19 (review): dressme strips and re-rolls everything, so only once
++			TFR_Dress(me, "poor");
++		endif
+ 		return;
+ 	endif
+--- a/pkg/opt/orcs/strip.src
++++ b/pkg/opt/orcs/strip.src
+@@ -1,5 +1,6 @@
+ // strip.src -- a line or strip of ground that shows first and then hits everyone standing on it, once (2026-12-17): Drozh's forge
+ // hammer, the Hammer Lord's shock wave, Vessik's dragon flight.
+-// parms: array{ caster, array of { x, y, z }, realm, milliseconds, lowest, highest, "Fire" or "", colour of the marks }
++// parms: array{ caster, array of { x, y, z }, realm, milliseconds, lowest, highest, "Fire" or "", colour of the marks[, push tiles] }
++// 2026-12-19 (review): optional push: each mob hit is pushed that many tiles away from the caster right after its damage, once
+ 
+ use uo;
+@@ -48,4 +49,7 @@
+ 				st_done[st_mob.serial] := 1;
+ 				OrcHurt( st_mob, st_by, parms[5], parms[6], st_element );
++				if( CInt( parms[9] ) > 0 and !st_mob.dead )
++					OrcPush( st_mob, st_by.x, st_by.y, CInt( parms[9] ) );
++				endif
+ 			endif
+ 		endforeach
+--- a/scripts/ai/combat/giantabilities.inc
++++ b/scripts/ai/combat/giantabilities.inc
+@@ -86,12 +86,7 @@
+ 	TurnToward( ga_opp );
+ 	var ga_tiles := OrcTilesAhead( ga_opp, OrcArg( "tideline", 2, 6 ) );
+-	Start_Script( ":orcs:strip", array{ me, ga_tiles, me.realm, 1500, OrcArg( "tideline", 3 ), OrcArg( "tideline", 4 ), "Water", 0x59 } );
+-	Sleepms( 1500 );
+-	var ga_push := OrcArg( "tideline", 5, 2 );
+-	foreach ga_tile in ga_tiles
+-		foreach ga_mob in OrcReached( ga_tile[1], ga_tile[2], ga_tile[3], 0, me.realm, 0, 0 )
+-			OrcPush( ga_mob, me.x, me.y, ga_push );
+-		endforeach
+-	endforeach
++	// 2026-12-19 (review): strip.src pushes whoever the wave hit, right after the damage and once each. The push here
++	// ran before strip's damage (players pushed out took none) and again on every wave tile a player was pushed onto.
++	Start_Script( ":orcs:strip", array{ me, ga_tiles, me.realm, 1500, OrcArg( "tideline", 3 ), OrcArg( "tideline", 4 ), "Water", 0x59, OrcArg( "tideline", 5, 2 ) } );
+ 	return 1;
+ 
+--- a/pkg/std/snooping/stealing.src
++++ b/pkg/std/snooping/stealing.src
+@@ -24,4 +24,5 @@
+ include "include/canstack";
+ include ":karmafame:karmafame";
++include "include/racebody";	// 2026-12-19 (review): RB_FamilyOfBody, elf and gargoyle townsfolk
+ 
+ const STACK_CAP := 60000;
+@@ -206,5 +207,5 @@
+ var postarget:=ListMobilesNearLocation(who.x, who.y, who.z, 10, who.realm);
+ 	foreach mobile in postarget
+-		if ((mobile.serial!=who.serial) and (mobile.npctemplate) and ((mobile.graphic == 400) or (mobile.graphic == 401)))
++		if ((mobile.serial!=who.serial) and (mobile.npctemplate) and (RB_FamilyOfBody(mobile.graphic) != ""))	// 2026-12-19 (review): elf and gargoyle townsfolk call the guards too
+ 			printtextaboveprivate(mobile, "Guards! Stop "+who.name+" you thief!", who);
+ 		endif
+--- a/pkg/std/stealing/stealing.src
++++ b/pkg/std/stealing/stealing.src
+@@ -19,4 +19,5 @@
+ include "include/canstack";
+ include ":karmafame:karmafame";
++include "include/racebody";	// 2026-12-19 (review): RB_FamilyOfBody, elf and gargoyle townsfolk
+ 
+ const STACK_CAP := 60000;
+@@ -200,5 +201,5 @@
+ var postarget:=ListMobilesNearLocation(who.x, who.y, who.z, 10, who.realm);
+ 	foreach mobile in postarget
+-		if ((mobile.serial!=who.serial) and (mobile.npctemplate) and ((mobile.graphic == 400) or (mobile.graphic == 401)))
++		if ((mobile.serial!=who.serial) and (mobile.npctemplate) and (RB_FamilyOfBody(mobile.graphic) != ""))	// 2026-12-19 (review): elf and gargoyle townsfolk call the guards too
+ 			printtextaboveprivate(mobile, "Guards! Stop "+who.name+" you thief!", who);
+ 		endif

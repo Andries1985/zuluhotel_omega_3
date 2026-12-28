@@ -2,6 +2,7 @@
 use uo;
 
 include "include/random";
+include "include/randomhue";
 include ":staff:include/staff";
 include ":Events:bag"; // 2026-09-23: the shared prize table; the local copy that used to follow the program is gone
 include ":adminpanel:include/panelpick";
@@ -17,8 +18,13 @@ program createEventBag(who)
 	LogCommand(who, GetProcess(GetPid()).name, who.name+" granted a reward bag to "+targ.name);
 
 	var bag := CreateItemInBackpack( targ, 0x0E76 );
+	// 2026-12-24: stop with a message when the bag can't be made (full pack, no pack)
+	if(!bag)
+		SendSysMessage(who, "Could not create the bag in "+targ.name+"'s backpack.");
+		return;
+	endif
 	bag.name := "an Event Reward Bag";
-	var cd := Random(3000);
+	var cd := RandomHue(); // 2026-12-24
 	bag.color := cd;
 
 	var prize := GetPrize();
@@ -29,15 +35,13 @@ program createEventBag(who)
 		return;
 	else
 		item := CreateItemInContainer( bag, itemID );
-		item.movable := 1;
-		if(!item.movable)
-			var tries := 0;
-			while(!item.movable || tries > 100)
-				item.movable := 1;
-				tries := tries+1;
-				sleepms(100);
-			endwhile
+		// 2026-12-24: stop with a message when the prize can't be made
+		if(!item)
+			SendSysMessage(who, "Could not create the prize, no bag given.");
+			DestroyItem(bag);
+			return;
 		endif
+		item.movable := 1;
 	endif
 	var name := prize[2];
 	if(name)

@@ -71,8 +71,13 @@ endfunction
 //
 // UnEntwine() - does just that
 //
+// 2026-12-21 (review): clicked := 1 when a player double-clicked the item. The hidden uniform stays in the
+// pack of whoever entwined it, so an item that was given away used to pull it into the clicker's pack. Owner's
+// rule: such a click by anyone but the uniform's holder destroys the uniform. Death and leaving the guild pass
+// 0: the uniform is made visible again in the pack it is in.
+//
 //////////////////////////////////////////////////////////////////////////////////////////////////////////
-function UnEntwine(who, uniform)
+function UnEntwine(who, uniform, clicked := 0)
 
 	var name := SplitWords(uniform.desc);
 	var newname, count := 0;
@@ -91,18 +96,40 @@ function UnEntwine(who, uniform)
 
 	var uni := SystemFindObjectBySerial(GetObjProperty(uniform, "Entwined"));
 
-	if (!uni)
-		Broadcast("This is odd, your uniform is gone!, page staff!",3, 33);
-		syslog(who.name+"/"+who.serial+" This is odd, your uniform is gone!, page staff!");
-		return 0;
-	endif
-
+	// 2026-12-21 (review): cleared before the test below, so the item is a plain one again and cannot be clicked over and over
 	EraseObjProperty(uniform, "Entwined");
 	EraseObjProperty(uniform, "OriginalColour");
 	uniform.usescript := "";
 
+	if (!uni)
+		// 2026-12-21 (review): was a Broadcast to the whole shard
+		SendSysMessage(who, "The guild uniform that was entwined with this no longer exists.", 3, 33);
+		syslog(who.name+"/"+who.serial+" This is odd, your uniform is gone!, page staff!");
+		return 0;
+	endif
+
+	// Is the uniform in who's own pack?
+	var pack_serial := who.backpack.serial;
+	var own_uniform := 0;
+	var holder := uni.container;
+	while (holder)
+		if (holder.serial == pack_serial)
+			own_uniform := 1;
+			break;
+		endif
+		holder := holder.container;
+	endwhile
+
+	if (clicked && !own_uniform)
+		DestroyItem(uni);
+		SendSysMessage(who, "The guild uniform entwined with this belonged to someone else and has been destroyed.", 3, 33);
+		return 1;
+	endif
+
 	uni.movable := 1;
 	uni.invisible := 0;
 	uni.graphic := GetObjProperty(uni, "Graphic");
-	MoveItemToContainer( uni, who.backpack );
+	if (own_uniform)
+		MoveItemToContainer( uni, who.backpack );
+	endif
 endfunction

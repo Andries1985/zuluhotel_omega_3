@@ -11,7 +11,6 @@ use storage;
 use datafile;
 use polsys;
 
-include "include/objtype";
 include ":containers:storageAreas";
 include ":playervendor:include/escrow";
 include ":mdgumps:gumps";

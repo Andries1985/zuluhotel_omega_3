@@ -1,11 +1,9 @@
 use uo;
 
 include "include/objtype";
-include "include/spelldata";
 include "include/areas";
-include "include/client";
 //include ":housing:utility";
-include "../pkg/multis/house/include/utility";
+include ":house:utility";
 
 function Housecheck(character)
 	var house := GetCurrentHouseAtMobile(character);

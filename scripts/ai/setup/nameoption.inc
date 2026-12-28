@@ -6,6 +6,7 @@ use os;
 use cfgfile;
 use basic;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/randname";
 include "include/random";
 
@@ -20,8 +21,7 @@ function ApplyNameOption( no_who )
 	if( GetObjProperty( no_who, "master" ) )
 		return 0;	// somebody's pet keeps its name
 	endif
-	var no_cfg := ReadConfigFile( "::npcdesc" );
-	var no_elem := FindConfigElem( no_cfg, no_who.npctemplate );
+	var no_elem := NpcDescElem( no_who.npctemplate );
 	if( !no_elem )
 		return 0;
 	endif

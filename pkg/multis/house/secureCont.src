@@ -22,7 +22,7 @@ program use_securecont(who, item)
   var secure := 0;
 
   if(sign)
-    secure := sign.HasHousePermission(who, "secure");
+    secure := sign.HasHousePermission(who, "secure_view");
   elseif ((GetObjProperty( house, "ownerserial" ) == who.serial) || (GetObjProperty( house, "owneracct" ) == who.acctname))
     secure := 1;
   endif

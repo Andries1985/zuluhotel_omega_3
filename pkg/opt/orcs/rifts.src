@@ -1,0 +1,62 @@
+// rifts.src -- the Abyssal Infernal's rifts (2026-12-21, Daemon designer; daemonabilities.inc, word rifts). Every rift burns for secs
+// seconds; two blows close it. Each one left open burns everyone within 10 tiles of him for lo-hi fire.
+// parms: array{ the Infernal, array of { x, y, z }, realm, secs, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include ":orcs:include/strikes";
+
+program rifts( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var rf_by := parms[1], rf_realm := parms[3], rf_secs := CInt( parms[4] ), rf_open := array{}, rf_n, rf_left := 1;
+	if( !rf_by )
+		return 0;
+	endif
+	foreach rf_spot in ( parms[2] )
+		var rf_mark := StrikeThing( rf_by, "a burning rift", 0x0F6C, 1161, rf_spot[1], rf_spot[2], rf_spot[3], rf_secs + 5 );
+		if( rf_mark )
+			rf_open.append( rf_mark );
+		endif
+	endforeach
+	for( rf_n := 1; rf_n <= rf_secs * 4 and rf_left; rf_n := rf_n + 1 )
+		Sleepms( 250 );
+		if( !StrikeAlive( rf_by ) )
+			return StrikeGone( rf_open );
+		endif
+		rf_left := 0;
+		foreach rf_mark in rf_open
+			if( rf_mark.serial )
+				if( StrikeBlows( rf_mark ) >= 2 )
+					PrintTextAbove( rf_mark, "*closed*" );
+					PlaySoundEffect( rf_mark, 0x01E3 );
+					DestroyItem( rf_mark );
+				else
+					rf_left := rf_left + 1;
+					if( rf_n % 4 == 1 )
+						PlayStationaryEffect( rf_mark.x, rf_mark.y, rf_mark.z, 0x3709, 10, 15, 0, rf_realm );
+					endif
+				endif
+			endif
+		endforeach
+	endfor
+	foreach rf_mark in rf_open
+		if( rf_mark.serial )
+			PlayStationaryEffect( rf_mark.x, rf_mark.y, rf_mark.z, 0x36BD, 10, 20, 0, rf_realm );
+			DestroyItem( rf_mark );
+		endif
+	endforeach
+	if( !rf_open.size() or !rf_left )
+		return 0;
+	endif
+	PrintTextAbove( rf_by, "*the rifts erupt*" );
+	PlaySoundEffect( rf_by, 0x0307 );
+	foreach rf_mob in OrcReached( rf_by.x, rf_by.y, rf_by.z, 10, rf_by.realm, 0, 0 )
+		PlayObjectCenteredEffect( rf_mob, 0x3709, 10, 20 );
+		OrcHurt( rf_mob, rf_by, CInt( parms[5] ) * rf_left, CInt( parms[6] ) * rf_left, "Fire" );
+	endforeach
+	return rf_left;
+
+endprogram

@@ -109,7 +109,7 @@ endfunction
  *
  * Parameters
  * object:	Object to remove the trap from.
- * index:	Index in the list's array to remove the trap from.
+ * index:	Index in the list's array to remove the trap from, or "all" for every trap.
  *
  * Return value
  * Returns 1 on success.
@@ -122,8 +122,27 @@ function RemoveTrap(object,  index:="all")
 		return error{"errortext":="Object has no traps."};
 	endif
 
-	trap_list.Erase(index);
+	// 2026-12-22 (review): "all" is no index, so Erase removed nothing and a disarmed trap stayed armed.
+	if ( CStr(index) == "all" )
+		trap_list := array{};
+	else
+		trap_list.Erase(index);
+	endif
 
+	StoreTrapList(object, trap_list);
+
+	return 1;
+endfunction
+
+/*
+ * StoreTrapList(object, trap_list)
+ *
+ * Purpose
+ * Saves the traps that are left on an object. An empty list takes the property and
+ * the "[trapped]" in its name away.
+ *
+ */
+function StoreTrapList(object, trap_list)
 	if ( trap_list.Size() > 0 )
 		SetObjProperty(object, "TrapList", trap_list);
 	else
@@ -166,24 +185,28 @@ function RunTraps(object, mobile)
 		return 0;
 	endif
 
+	// 2026-12-22 (review): the traps that are left are stored once, at the end. Used traps were
+	// removed one by one by their number in this copy, which is wrong after the first one, so
+	// the second of two traps went off again. The count of a trap with more uses is kept too.
+	var traps_left := array{};
 	foreach trap_info in ( trap_list )
 		var cfg_info := GetTrapInfo(trap_info.name);
 
 		var result := Start_Script(cfg_info.Script, {mobile, object, trap_info, _trap_info_iter});
 		if ( result.errortext )
 			PrintTextAbove(object, result.errortext);
+			traps_left.Append(trap_info);
 			continue;
 		endif
 
 		if ( trap_info.Count > 0 ) // -1 = permanent trap
 			trap_info.Count := trap_info.Count - 1;
-
-			if ( trap_info.count == 0 )
-				RemoveTrap(object, _trap_info_iter);
-			endif
 		endif
-		SleepMS(2);
+		if ( trap_info.Count != 0 )
+			traps_left.Append(trap_info);
+		endif
 	endforeach
+	StoreTrapList(object, traps_left);
 
 	return 1;
 endfunction

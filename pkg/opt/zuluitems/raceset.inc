@@ -6,6 +6,7 @@ use os;
 
 include "include/attributes";
 include "include/racepowers";	// 2026-12-17: RaceOf, RaceNumbers
+include "include/racebody";	// 2026-12-19: the race's body (elf body for Elf, Dark Elf and Orc)
 
 function SetRace( who, race )
 
@@ -26,6 +27,7 @@ function SetRace( who, race )
 	endcase
 
 	who.title_race := race + agename;
+	RB_SetRaceBody( who, race );	// 2026-12-19: Elf, Dark Elf and Orc get the elf body; hair stays as it is
 
 endfunction
 
@@ -134,6 +136,9 @@ function RemoveRace( who )
 	endif
 
 	who.title_race := "";
+	if( RB_FamilyOfBody( who.trueobjtype ) == "elf" )	// 2026-12-19: back to the human body
+		RB_SetBody( who, RB_BodyFor( "human", who.gender ) );
+	endif
 	RaceStatsTake( who );
 	EraseObjProperty( who, RACE_SKIN_PROP );
 	who.truecolor := skin;

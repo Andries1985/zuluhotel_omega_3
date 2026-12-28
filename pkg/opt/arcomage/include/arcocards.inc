@@ -216,8 +216,9 @@ endfunction
 
 function ArcoGetCard( id )
 
-	var cards := ArcoGetCards();
-	return cards[CInt( id )];
+	// 2026-12-21 (review): was "var cards := ArcoGetCards()", a copy of the whole deck to read one card
+	ArcoGetCards();
+	return arco_cards[CInt( id )];
 
 endfunction
 

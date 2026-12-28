@@ -1,0 +1,50 @@
+// wolfbite.src -- the First Wolf's bite (2026-12-22, Humans designer; humanabilities.inc, word wolfbite). secs seconds after the bite he howls: when the bitten player has less than pct% of their health,
+// the wolf bursts out of them: lo-hi to them and everyone within 3 tiles.
+// parms: array{ the First Wolf, the player, secs, pct, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include "include/attributes";
+
+program wolfbite( parms )
+
+	var wb_by := parms[1], wb_who := parms[2], wb_n;
+	if( !wb_by or !wb_who )
+		return 0;
+	endif
+	PrintTextAbove( wb_by, "*" + wb_by.name + " bites " + wb_who.name + "!*" );
+	PlaySoundEffect( wb_who, 0x00E7 );
+	PlayObjectCenteredEffectEx( wb_who, 0x374A, 10, 30, 1157 );
+	SendSysMessage( wb_who, "The bite burns. Get your health up before he howls, or get away from the others!" );
+	for( wb_n := CInt( parms[3] ); wb_n >= 1; wb_n := wb_n - 1 )
+		Sleep( 1 );
+		if( !wb_by or !wb_who )
+			return 0;
+		endif
+		if( wb_by.dead or wb_who.dead )
+			return 0;
+		endif
+		if( wb_n % 3 == 1 )
+			PlayObjectCenteredEffectEx( wb_who, 0x374A, 10, 15, 1157 );
+			if( wb_n > 1 )
+				PrintTextAbove( wb_who, "*" + CStr( wb_n - 1 ) + "*" );
+			endif
+		endif
+	endfor
+	PrintTextAbove( wb_by, "*" + wb_by.name + " howls for the wolf in " + wb_who.name + "*" );
+	PlaySoundEffect( wb_by, 0x00E6 );
+	if( GetHp( wb_who ) * 100 >= GetMaxHp( wb_who ) * CInt( parms[4] ) )
+		PrintTextAbove( wb_who, "*the bite closes*" );
+		return 1;
+	endif
+	PrintTextAbove( wb_who, "*the wolf bursts out!*" );
+	PlaySoundEffect( wb_who, 0x00E8 );
+	PlayStationaryEffect( wb_who.x, wb_who.y, wb_who.z, 0x36BD, 10, 20, 0, wb_who.realm );
+	foreach wb_mob in OrcReached( wb_who.x, wb_who.y, wb_who.z, 3, wb_who.realm, 0, 0 )
+		OrcHurt( wb_mob, wb_by, parms[5], parms[6] );
+	endforeach
+	return 1;
+
+endprogram

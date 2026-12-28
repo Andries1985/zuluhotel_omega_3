@@ -8,6 +8,7 @@ include "/include/math";
 include ":mdgumps:gumps";
 include ":mdgumps:gumps_ex";
 include ":mdgumps:yesNo";
+include ":currency:cheque";
 include "tstone";
 
 const TOWNSTONE_DATAFILE := ":townstone:townstone_data";
@@ -151,7 +152,17 @@ function PurchaseTownUpgrade(who, item, upgrades, choice)
 
 	ticket.name := "Ticket for " + upgrade_desc;
 
+	// 2026-12-23: read and written in one step, or a donation in between was lost
+	set_critical(1);
+	current_gold := GetTownBankGold(city);
+	if(current_gold < upgrade_cost)
+		set_critical(0);
+		DestroyItem(ticket);
+		SendSysMessage(who, "Not enough town treasury gold. Required: " + FormatGoldAmount(upgrade_cost) + ".");
+		return;
+	endif
 	SetTownBankGold(city, current_gold - upgrade_cost);
+	set_critical(0);
 	TouchTownstoneRegionEntry(item, city);
 	SendSysMessage(who, "Purchased upgrade ticket: " + upgrade_desc + " for " + FormatGoldAmount(upgrade_cost) + " gold.");
 endfunction
@@ -493,27 +504,6 @@ endfunction
 
 // GetTownBankGold / SetTownBankGold moved to tstone.inc (2026-09-01)
 
-function GetChequeGoldAmount(item)
-	if(!item)
-		return 0;
-	endif
-
-	if(item.objtype != 0x14000)
-		return 0;
-	endif
-
-	var amount := CInt(GetObjProperty(item, "Amount"));
-	if(amount <= 0)
-		amount := CInt(GetObjProperty(item, "checkamount"));
-	endif
-
-	if(amount < 0)
-		amount := 0;
-	endif
-
-	return amount;
-endfunction
-
 function DonateTownCheque(who, item)
 	if(!IsTownDonationsEnabled(city))
 		SendSysMessage(who, "Cheque donations are disabled for " + city + ".");
@@ -527,9 +517,10 @@ function DonateTownCheque(who, item)
 		return;
 	endif
 
-	var amount := GetChequeGoldAmount(cheque);
+	// 2026-12-23: gold only. A silver or copper cheque went in as if it were that much gold.
+	var amount := GoldCheque_Amount(cheque);
 	if(amount <= 0)
-		SendSysMessage(who, "You must target a valid cheque item.");
+		SendSysMessage(who, "You must target a gold cheque.");
 		return;
 	endif
 
@@ -545,9 +536,12 @@ function DonateTownCheque(who, item)
 		return;
 	endif
 
+	// 2026-12-23: read and written in one step, or two donations at once lost one of them
+	set_critical(1);
 	var current_gold := GetTownBankGold(city);
 	var new_total := current_gold + amount;
 	SetTownBankGold(city, new_total);
+	set_critical(0);
 	TouchTownstoneRegionEntry(item, city);
 	SendSysMessage(who, "You donated " + amount + " gold to " + city + ". New town balance: " + new_total + " gold.");
 endfunction
@@ -651,6 +645,9 @@ function OpenVoteSelectionGump(who, item)
 		GFAddButton(gump, 230, 260, 2152, 2151, GF_CLOSE_BTN, BTN_CLOSE_SEL);
 		GFTextLine(gump, 265, 262, TXT_COLOR_SEL, "Close");
 
+		// 2026-12-21 (review): CastVote needs the list as the player saw it
+		var shown := candidatos;
+		var shown_poll := pleibicito;
 		var res := GFSendGump(who, gump);
 		if(!res[0] or res[0] == BTN_CLOSE_SEL)
 			return;
@@ -662,7 +659,7 @@ function OpenVoteSelectionGump(who, item)
 			continue;
 		elseif(res[0] > BTN_VOTE_BASE_SEL and res[0] <= (BTN_VOTE_BASE_SEL + size))
 			var choice := res[0] - BTN_VOTE_BASE_SEL;
-			voteto(who, item, choice);
+			CastVote(who, item, shown, shown_poll, choice);
 			return;
 		else
 			return;
@@ -877,13 +874,8 @@ var nextcitizenelection;
 
 program townstone(who,item)
 
-if(!ReserveItem(item)) return; endif
-
-user := GetObjProperty(who, "town");
-if(!user)
-	user := 0;
-endif
-
+// 2026-12-21 (review): the stone is no longer reserved while the window is open (one player could lock it for
+// everybody); its state is read again after the reply instead
 stone := GetObjProperty(item, "town");
 if(!stone)
 	syslog("bad townstone");
@@ -891,66 +883,13 @@ if(!stone)
 endif
 
 stone := cint(stone);
-user := cint(user);
-
-if((user != 0) and (user != stone))
-	user := 99;
-endif
 
 city := GetTownName(stone);
 TouchTownstoneRegionEntry(item, city);
-mayor := GetObjProperty(item, "mayor");
-mayorserial :=cint(GetObjProperty(item, "mayorserial"));
-populacao := cint(GetObjProperty(item, "populacao"));
-eleicoes := cint(GetObjProperty(item, "eleicao"));
-pleibicito := GetObjProperty(item, "pleibicito");
-candidatos := GetObjProperty(item, "candidatos");
-votepercent := cint(GetObjProperty(item, "votepercent"));
-votos := cint(GetObjProperty(item, "votos"));
-timer := cint(GetObjProperty(item, "timer"));
-Pleibicito_Result := GetObjProperty(item, "Pleibicito_Result");
-nextcitizenelection := cint(GetObjProperty(item, "nextcitizenelection"));
-// 2026-10-31: one entry per character; converts an old per-account list and recounts the population (ZH2.5 1.1.5 port)
-citizen := LoadCitizenList(item);
-populacao := cint(GetObjProperty(item, "populacao"));
 
-if (!citizen)
-	citizen := { };
-endif
-
-if(!candidatos)
-	candidatos := { };
-endif
-
-if(!populacao)
-	populacao := 0;
-endif
-if(!votos)
-	votos :=0;
-endif
-if(!votepercent)
-	votepercent := 0;
-endif
-if(!mayor or !mayorserial)
-	mayor := "No mayor";
-	mayorserial := 0;
-endif
-
-if(!timer)
-	timer := 0;
-endif
-
-if(!nextcitizenelection)
-	nextcitizenelection := 0;
-endif
-
-if(!Pleibicito_Result)
-	Pleibicito_Result := {};
-endif
-
-if(len(pleibicito) < 2 or !pleibicito)
-	pleibicito := 0;
-endif
+// 2026-12-21 (review): two players can be here at once now, so an election is ended in one uninterrupted step
+set_critical(1);
+LoadStoneState(who, item);
 
 if(eleicoes or pleibicito)
 	EnsureTownstoneElectionWatcher();
@@ -959,34 +898,7 @@ endif
 var poll_full_participation := (pleibicito and populacao > 0 and votos >= populacao);
 if((eleicoes or pleibicito) and ((timer > 0 and timer < ReadGameClock()) or poll_full_participation))
 	eleicao(item);
-
-	mayor := GetObjProperty(item, "mayor");
-	mayorserial :=cint(GetObjProperty(item, "mayorserial"));
-	eleicoes := cint(GetObjProperty(item, "eleicao"));
-	pleibicito := GetObjProperty(item, "pleibicito");
-	candidatos := GetObjProperty(item, "candidatos");
-	votepercent := cint(GetObjProperty(item, "votepercent"));
-	votos := cint(GetObjProperty(item, "votos"));
-	timer := cint(GetObjProperty(item, "timer"));
-	Pleibicito_Result := GetObjProperty(item, "Pleibicito_Result");
-	nextcitizenelection := cint(GetObjProperty(item, "nextcitizenelection"));
-
-	if(!mayor or !mayorserial)
-		mayor := "No mayor";
-		mayorserial := 0;
-	endif
-	if(!timer)
-		timer := 0;
-	endif
-	if(!nextcitizenelection)
-		nextcitizenelection := 0;
-	endif
-	if(!Pleibicito_Result)
-		Pleibicito_Result := {};
-	endif
-	if(len(pleibicito) < 2 or !pleibicito)
-		pleibicito := 0;
-	endif
+	LoadStoneState(who, item);
 endif
 
 // Heal old stones that were left with election=1 without a real active election.
@@ -995,43 +907,126 @@ if(eleicoes and !pleibicito and timer <= 0 and votos <= 0 and candidatos.size() 
 	SetObjProperty(item, "eleicao", 0);
 	TouchTownstoneRegionEntry(item, city);
 endif
+set_critical(0);
 
 	var gump := BuildTownStoneGump(who);
+	// 2026-12-21 (review): what this window lists, for CastVote
+	var shown := candidatos;
+	var shown_poll := pleibicito;
 	var res := GFSendGump(who, gump);
 	if(res[0] == 0)
 		TouchTownstoneRegionEntry(item, city);
 		return;
 	endif
 
+// 2026-12-21 (review): the window may have been open for days: read the stone again, and act on it in one
+// uninterrupted step. The choices that ask something more let go first and check for themselves.
+set_critical(1);
+LoadStoneState(who, item);
+
 case (res[0])
 	1000: Citizenship(who, item);
 
-	2001: ConvocarPleibicito(who, item); 
+	2001: set_critical(0);
+		ConvocarPleibicito(who, item);
 
-	2100: OpenTownUpgradeTypeGump(who, item);
+	2100: set_critical(0);
+		OpenTownUpgradeTypeGump(who, item);
 
-	2002: ConvocarEleicoes(who, item); 
+	2002: ConvocarEleicoes(who, item);
 
 	3000: CanselCityzenship(who, item);
 
-	3001: ResignMayorship(who, item);
+	3001: set_critical(0);
+		ResignMayorship(who, item);
 
 	4000: candidato(who, item);
 
-	5001: OpenVoteSelectionGump(who, item);
+	5001: set_critical(0);
+		OpenVoteSelectionGump(who, item);
 
-	9001: DonateTownCheque(who, item);
+	9001: set_critical(0);
+		DonateTownCheque(who, item);
 
-	default: if( res[0] <= (candidatos.size()/2) and res[0] > 0 )
-			voteto(who, item, res[0]);
+	default: if( res[0] <= (shown.size()/2) and res[0] > 0 )
+			CastVote(who, item, shown, shown_poll, res[0]);
 		 else
 			sendsysmessage(who, "cya");
 		 endif
 endcase
+set_critical(0);
 
 TouchTownstoneRegionEntry(item, city);
 
 endprogram
+
+
+// 2026-12-21 (review): reads the stone into the program's variables (was written out twice in the program), so
+// it can be read again after a window was answered.
+function LoadStoneState(who, item)
+	user := cint(GetObjProperty(who, "town"));
+	if((user != 0) and (user != stone))
+		user := 99;
+	endif
+
+	mayor := GetObjProperty(item, "mayor");
+	mayorserial := cint(GetObjProperty(item, "mayorserial"));
+	eleicoes := cint(GetObjProperty(item, "eleicao"));
+	pleibicito := GetObjProperty(item, "pleibicito");
+	candidatos := GetObjProperty(item, "candidatos");
+	votepercent := cint(GetObjProperty(item, "votepercent"));
+	votos := cint(GetObjProperty(item, "votos"));
+	timer := cint(GetObjProperty(item, "timer"));
+	Pleibicito_Result := GetObjProperty(item, "Pleibicito_Result");
+	nextcitizenelection := cint(GetObjProperty(item, "nextcitizenelection"));
+	// 2026-10-31: one entry per character; converts an old per-account list and recounts the population (ZH2.5 1.1.5 port)
+	citizen := LoadCitizenList(item);
+	populacao := cint(GetObjProperty(item, "populacao"));
+
+	if(!candidatos)
+		candidatos := { };
+	endif
+	if(!mayor or !mayorserial)
+		mayor := "No mayor";
+		mayorserial := 0;
+	endif
+	if(!Pleibicito_Result)
+		Pleibicito_Result := { };
+	endif
+	if(len(pleibicito) < 2 or !pleibicito)
+		pleibicito := 0;
+	endif
+endfunction
+
+
+// 2026-12-21 (review): votes for what the player saw in the window, on the election or poll as it stands now.
+// Refuses when that one is over, so an old window can't change a finished result.
+// shown = the candidate list of the window, shown_poll = its question (0 in an election), choice = place in it.
+function CastVote(who, item, shown, shown_poll, choice)
+	set_critical(1);
+	LoadStoneState(who, item);
+
+	var place := 0;
+	if(eleicoes)
+		var i;
+		for(i := 1; i <= candidatos.size(); i := i + 2)
+			if(candidatos[i] == shown[(2 * choice) - 1])
+				place := CInt((i + 1) / 2);
+			endif
+		endfor
+	elseif(pleibicito)
+		if(CStr(pleibicito) == CStr(shown_poll) and candidatos[2 * choice] == shown[2 * choice])
+			place := choice;
+		endif
+	endif
+
+	if(place)
+		voteto(who, item, place);
+	else
+		SendSysMessage(who, "That vote is over or has changed. Please use the town stone again.");
+	endif
+	set_critical(0);
+endfunction
 
 
 
@@ -1081,20 +1076,23 @@ if(!IsTownCitizen(who))
 	return;
 endif
 
-if(eleicoes or pleibicito)			
-	
-	var newlist := {};
-	foreach serial in candidatos
-		if(serial != who.serial && serial != who.name)
-			newlist.append(serial);
-		endif
+// 2026-12-21 (review): resigning asks a question first, so read the stone again and finish in one step
+set_critical(1);
+LoadStoneState(who, item);
 
-	/*	if (serial == who.serial)
-			SendSysMessage(who, "You can't give up citizenship while being a candidade during elections");
-			return;
-		endif*/
-	endforeach
-	SetObjProperty(item, "candidatos", newlist);
+if(eleicoes or pleibicito)
+
+	// 2026-12-21 (review): a vote stores its candidate's place in the list, so when one leaves the others' votes
+	// must move with them (WithdrawCandidate, tstone.inc)
+	var withdrawn := WithdrawCandidate(item, candidatos, who.serial);
+	if(withdrawn)
+		votos := votos - withdrawn;
+		if(votos < 0)
+			votos := 0;
+		endif
+		SetObjProperty(item, "votos", votos);
+		SetVotepercentage(item);
+	endif
 
 	foreach runa in EnumerateItemsInContainer( item )
 		if (runa.objtype == 0xa321)
@@ -1114,8 +1112,6 @@ endif
 // suffix was not in the name (renamed since, or a town name with an
 // apostrophe: the join strips it, this did not). StripTownSuffix handles both.
 who.name := StripTownSuffix(who.name, city);
-
-set_critical(1);
 
 // 2026-10-31: only this character leaves; the account's other characters stay citizens (ZH2.5 1.1.5 port)
 var removed_from_citizen := RemoveCitizenChar(citizen, who.serial);

@@ -4,6 +4,15 @@ use datafile;
 
 function SendMessage(sender, receiver, msg := 0)
 
+// 2026-12-24: the .msg box in .silence; staff are never blocked and can still message anyone
+if( !sender.cmdlevel )
+	var silence := GetObjProperty(sender, "SilenceOpts");
+	if( silence[4] == 1 )
+		SendSysMessage(sender, "You are not allowed to send private messages.");
+		return 0;
+	endif
+endif
+
 
 var recmsg := GetObjProperty(receiver, "#Messaging");
 var sendmsg := GetObjProperty(sender, "#Messaging");

@@ -6,7 +6,6 @@ include "include/client";
 //include "include/objtype";
 include "include/starteqp";
 //include "include/skillpoints";
-include "include/coords";
 include "include/random";
 
 Const UOBJ_SOS_BOTLE_TILE := 0x9602;

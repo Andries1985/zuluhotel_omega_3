@@ -1,0 +1,84 @@
+// guard.src -- a town guard an adventurer called (2026-12-24). It goes for one attacker (#TLFoe), strikes it down and leaves.
+// It stays in its town: who gets out of the box has got away.
+
+use npc;
+use os;
+use uo;
+use basic;
+use util;
+use cfgfile;
+
+include ":townlife:townlife";
+include ":townlife:looks";
+
+const TLG_ATTACK := 9;		// PerformAction: a swing with a one-handed weapon
+const TLG_SMOKE_FX := 0x3728;
+
+var me := Self();
+
+program townlife_guard()
+
+	SleepMS( 50 );	// the adventurer writes town and foe on it right after making it
+	if( !TL_IsOurs( me ) )
+		me.hidden := 1;
+		SysLog( "townlife: removed a guard that no adventurer called" );
+		TLG_Leave();
+		return 0;
+	endif
+	var tlg_town := TL_LoadTown( GetObjProperty( me, TLC_TOWN_PROP ) );
+	var tlg_foe := SystemFindObjectBySerial( CInt( GetObjProperty( me, "#TLFoe" ) ) );
+	if( !tlg_town or !tlg_foe )
+		TLG_Leave();
+		return 0;
+	endif
+	TL_Become( me, TL_TownRace( tlg_town.race ), 0, "Guard", array{} );
+	TL_Dress( me, "zguard" );
+
+	Say( TL_AnyOf( TL_TalkLines( "guard" ) ) );
+	var tlg_tries := 0;
+	while( tlg_tries < 10 )
+		tlg_tries := tlg_tries + 1;
+		if( !tlg_foe )
+			break;
+		endif
+		if( tlg_foe.dead or tlg_foe.realm != tlg_town.realm )
+			break;
+		endif
+		if( tlg_foe.x < tlg_town.x1 or tlg_foe.x > tlg_town.x2 or tlg_foe.y < tlg_town.y1 or tlg_foe.y > tlg_town.y2 )
+			break;
+		endif
+		if( Distance( me, tlg_foe ) > 1 )
+			TLG_Smoke();
+			MoveObjectToLocation( me, tlg_foe.x, tlg_foe.y, tlg_foe.z, tlg_town.realm, MOVEOBJECT_FORCELOCATION );
+			TLG_Smoke();
+			SleepMS( 700 );
+		else
+			TurnToward( tlg_foe );
+			PerformAction( me, TLG_ATTACK );
+			tlg_foe.hidden := 0;
+			SetObjProperty( tlg_foe, "guardkill", 1 );	// a label: this death was the guards' doing
+			tlg_foe.kill();
+			break;
+		endif
+	endwhile
+
+	Sleep( 5 );
+	TLG_Leave();
+	return 1;
+
+endprogram
+
+function TLG_Smoke()
+
+	PlayStationaryEffect( me.x, me.y, me.z, TLG_SMOKE_FX, 10, 10, 0, me.realm );
+
+endfunction
+
+function TLG_Leave()
+
+	TLG_Smoke();
+	RevokePrivilege( me, "invul" );
+	SetObjProperty( me, "guardkill", 1 );
+	me.kill();
+
+endfunction

@@ -109,9 +109,8 @@ endfunction
 
 
 //include ":attributes:attributes";
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include ":containers:storageAreas";
-include ":itemutils:itemdesc";
-include ":itemutils:itemInfo";
 //include "include/utility";
 
 var mrcspawn_cfg := ReadConfigFile("::mrcspawn");
@@ -121,8 +120,7 @@ var initialgold := 5000;
 
 function FindMerchantType( mrctype )
 
-	var npcdesccfg	:= ReadConfigFile(":*:npcdesc");
-	var elem := FindConfigElem(npcdesccfg, Lower(mrctype));
+	var elem := NpcDescElem( Lower(mrctype) );
 	var retval := 0;
 	if(!GetConfigStringArray(elem, "CProp"))
 	    Print("Restock error " + GetConfigStringArray(elem, "CProp").errortext + "  reading " + mrctype);
@@ -444,6 +442,10 @@ function ModifyPCSellList(merchanttype, customer)
 	if(buynobuyable.size()) // Y - If the vendor has anything in her list of buyables
             foreach item in backpackitems
                     if((item.objtype in buynobuyable) && (!item.newbie))
+                            // 2026-12-24: worth less than 1 gold (VendorBuysForSilver); the sell window can't show those
+                            if(!CInt(itemconfig[item.objtype].VendorBuysFor) && !item.buyprice)
+                                continue;
+                            endif
                             counter := counter + 1;
                             // Y - Only equipment has quality so only equipment gets any added value for it.
                             if(!item.quality)

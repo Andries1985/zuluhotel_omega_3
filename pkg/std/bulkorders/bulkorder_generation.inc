@@ -67,7 +67,7 @@ function BOD_ItemPool(skillid)
 				if( recipe_cat and recipe_cat != "Smelting" and !excluded[key] )
 					pool.Append(key);
 				endif
-				SleepMS(1);
+				// 2026-12-21 (review): no SleepMS(1) per recipe any more, in any branch
 			endforeach
 
 		SKILLID_BOWCRAFT:
@@ -77,7 +77,6 @@ function BOD_ItemPool(skillid)
 				if( (category == "bows" or category == "crossbows") and !excluded[key] )
 					pool.Append(key);
 				endif
-				SleepMS(1);
 			endforeach
 
 		SKILLID_INSCRIPTION:
@@ -86,7 +85,6 @@ function BOD_ItemPool(skillid)
 				if( GetConfigInt(elem, "Circle") and !excluded[key] )
 					pool.Append(key);
 				endif
-				SleepMS(1);
 			endforeach
 
 		SKILLID_COOKING:
@@ -98,7 +96,6 @@ function BOD_ItemPool(skillid)
 					seen[product] := 1;
 					pool.Append(product);
 				endif
-				SleepMS(1);
 			endforeach
 
 		SKILLID_ALCHEMY:
@@ -108,7 +105,6 @@ function BOD_ItemPool(skillid)
 				if( product and !excluded[product] )
 					pool.Append(product);
 				endif
-				SleepMS(1);
 			endforeach
 
 			// pkg/opt/alchemyplus adds 17 more real, distinct potions
@@ -177,7 +173,11 @@ function BOD_GenerateSmall(skillid, pool := 0)
 	endcase
 
 	// Flat 1-in-6 (~16.7%), no skill scaling above the tier threshold.
-	order.exceptional := ( Random(BOD_EXCEPTIONAL_CHANCE) == 0 );
+	// 2026-12-21 (review): never for an item that can't come out exceptional.
+	order.exceptional := 0;
+	if( BOD_CanBeExceptional(skillid, CInt(order.item)) )
+		order.exceptional := ( Random(BOD_EXCEPTIONAL_CHANCE) == 0 );
+	endif
 
 	return order;
 endfunction
@@ -197,7 +197,18 @@ function BOD_GenerateLarge(skillid)
 	order.templatekey := templatekey;
 
 	// Flat 1-in-6 (~16.7%), shared across every slot in the order.
-	order.exceptional := ( Random(BOD_EXCEPTIONAL_CHANCE) == 0 );
+	// 2026-12-21 (review): only when every item in the set can come out exceptional.
+	var items := BOD_TemplateItems(templatekey);
+	var can_be_exceptional := 1;
+	foreach item in items
+		if( !BOD_CanBeExceptional(skillid, CInt(item)) )
+			can_be_exceptional := 0;
+		endif
+	endforeach
+	order.exceptional := 0;
+	if( can_be_exceptional )
+		order.exceptional := ( Random(BOD_EXCEPTIONAL_CHANCE) == 0 );
+	endif
 
 	order.material := 0;
 	order.difficulty := 0;
@@ -207,7 +218,8 @@ function BOD_GenerateLarge(skillid)
 			// hardest Circle already fixed this order's difficulty.
 			order.difficulty := BOD_InscriptionTemplateDifficulty(templatekey);
 		else
-			order.material := BOD_PickMaterial(skillid);
+			// 2026-12-21 (review): only a material the whole set can be made of
+			order.material := BOD_PickMaterial(skillid, BOD_OrderFamily(skillid, items));
 			order.difficulty := BOD_MaterialDifficulty(skillid, order.material);
 		endif
 	endif
@@ -276,15 +288,35 @@ function BOD_CheckDailyCap(byref who, skillid)
 	return Len(kept);
 endfunction
 
+// 2026-12-21 (review): returns the time it recorded, for BOD_CancelIssuance.
 function BOD_RecordIssuance(byref who, skillid)
 	var key := "bod_daily_" + BOD_CraftName(skillid);
 	var issued := GetObjProperty(who, key);
 	if( !issued )
 		issued := {};
 	endif
-	issued.Append(ReadGameClock());
+	var issued_at := ReadGameClock();
+	issued.Append(issued_at);
 	SetObjProperty(who, key, issued);
 	BOD_Debug("BOD_RecordIssuance(" + BOD_CraftName(skillid) + "): " + who.name + " now at " + Len(issued) + " issuances today");
+	return issued_at;
+endfunction
+
+// 2026-12-21 (review): gives back a place in today's limit when no deed came of it.
+function BOD_CancelIssuance(byref who, skillid, issued_at)
+	var key := "bod_daily_" + BOD_CraftName(skillid);
+	var issued := GetObjProperty(who, key);
+	if( !issued )
+		return;
+	endif
+	var i;
+	for( i := 1; i <= Len(issued); i := i+1 )
+		if( issued[i] == issued_at )
+			issued.Erase(i);
+			SetObjProperty(who, key, issued);
+			return;
+		endif
+	endfor
 endfunction
 
 // 2026-12-10: deed creation split out of BOD_IssueDeed so NPC issuing, .forcegivebod and .bodbatch
@@ -352,6 +384,11 @@ function BOD_IssueDeed(byref who, skillid)
 		return result;
 	endif
 
+	// 2026-12-21 (review): counted right after the check, with no pause in between,
+	// and given back below when no deed is made. It used to be counted at the end, so
+	// several craftsmen asked at the same moment all passed the check.
+	var issued_at := BOD_RecordIssuance(who, skillid);
+
 	var order := 0;
 	if( eff_skill >= BOD_LARGE_SKILL_MIN and Random(100) < BOD_LARGE_SHARE_PCT )
 		BOD_Debug("BOD_IssueDeed: rolling Large");
@@ -366,16 +403,16 @@ function BOD_IssueDeed(byref who, skillid)
 	if( !order )
 		BOD_Debug("BOD_IssueDeed: BOD_GenerateSmall also failed -- no eligible items for this craft");
 		result.reason := "I don't have any work for you right now.";
+		BOD_CancelIssuance(who, skillid, issued_at);
 		return result;
 	endif
 
 	var deed := BOD_CreateDeedFromOrder(who.backpack, order);
 	if( !deed )
 		result.reason := "Your backpack is full.";
+		BOD_CancelIssuance(who, skillid, issued_at);
 		return result;
 	endif
-
-	BOD_RecordIssuance(who, skillid);
 
 	result.ok := 1;
 	result.deed := deed;

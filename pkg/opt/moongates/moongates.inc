@@ -55,7 +55,8 @@ function CreateMoongates();
 		{1015,	527,	-65,	"malas"},			//Luna
 		{1997,	1386,	-85,	"malas"},			//Umbra
 		{851,	3525,	-38,	"termur"},			//Royal City
-		{2264, 	1574,	-28,	"ilshenar"}			//Vitures Gate System
+		{2264, 	1574,	-28,	"ilshenar"},			//Vitures Gate System
+		{973,	643,	-90,	"malas"}			//Grand Arena, 2026-12-24
     };
 
 

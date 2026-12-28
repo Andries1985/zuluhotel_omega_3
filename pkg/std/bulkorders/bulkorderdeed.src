@@ -161,9 +161,10 @@ endfunction
 // property BOD_TryFill locks on first fill, so once chosen (or once an item
 // has already filled the deed) the choice can't be changed.
 function BOD_ChooseMaterialGump(byref who, byref deed, skillid)
-	var choices := BOD_MaterialChoices(skillid);
+	// 2026-12-21 (review): only what the requested item can be made of
+	var choices := BOD_MaterialChoices(skillid, BOD_OrderFamily(skillid, { CInt(BOD_GetItemObjtype(deed)) }));
 	if( !Len(choices) )
-		SendSysMessage(who, "There's nothing to choose from for this craft.", color := 33);
+		SendSysMessage(who, "There's no material to choose for this item.", color := 33);
 		BOD_ShowGump(who, deed);
 		return;
 	endif
@@ -204,7 +205,8 @@ function BOD_ChooseMaterialGump(byref who, byref deed, skillid)
 	var btn := CInt(response[0]);
 	if( btn > BOD_BTN_MATERIAL_BASE and btn <= BOD_BTN_MATERIAL_BASE + Len(choices) )
 		var chosen := choices[btn - BOD_BTN_MATERIAL_BASE];
-		if( !BOD_GetFilledMaterial(deed) )
+		// 2026-12-21 (review): not once items are in it, or the choice sets their reward too
+		if( !BOD_GetFilledMaterial(deed) and !CInt(BOD_GetAmountFilled(deed)) )
 			SetObjProperty(deed, "BODFilledMaterial", chosen.objtype);
 			SendSysMessage(who, "This order now requires " + chosen.name + ".", color := 66);
 		endif

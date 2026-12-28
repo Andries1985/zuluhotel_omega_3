@@ -5,6 +5,8 @@ include ":containers:storageAreas";
 include ":keys:key";
 include ":mdgumps:gumpPrompt";
 include "include/omegacache_utils";
+include "include/housesigngump";
+include "include/housedesign";
 include ":house:multihouse_settings";
 
 program change_owner(who, deed)
@@ -30,6 +32,17 @@ program change_owner(who, deed)
 		SendSysMessage(who, "Error: Could not find the house for this deed. Page a GM.", color := 33);
 		return 0;
 	endif
+	// 2026-12-24: custom houses have a deed too. Only the one the sign knows counts.
+	var is_custom := (sign.objtype == 0xFFF4);
+	if(is_custom)
+		if(CInt(GetObjProperty(sign, "builtdeed")) != deed.serial)
+			SendSysMessage(who, "This deed is not valid any more.", color := 33);
+			return 0;
+		endif
+		if(HouseDesign_SignRefused(who, home))
+			return 0;
+		endif
+	endif
 	if(IsActiveGuildHouseMulti(home))	// 2026-12-15 (review)
 		SendSysMessage(who, "This is a guild house. The guild has to choose another house first.", color := 33);
 		return 0;
@@ -48,6 +61,7 @@ program change_owner(who, deed)
 	SetName(bank_key, "House Key");
 	var pack_key := CreateItemInContainer(who.backpack, "goldkey");
 	ReKey(sign, pack_key, new_lock_id);
+	bank_key.SetLockId(new_lock_id); // 2026-12-21 (review): the spare key was left blank
 	SetName(pack_key, "House Key");
 	// 2026-11-29: a transfer releases nothing (lockdowns, secures and placed
 	// caches all stay), so the remaining counts carry over unchanged. This used
@@ -59,9 +73,20 @@ program change_owner(who, deed)
 	SetObjProperty(sign, "ownerserial", who.serial);
 	RegisterAccountHouseSign(sign, who.acctname);
 	SetObjProperty(sign, "signname", "a house");
-	EraseObjProperty(sign, "coowners");
-	EraseObjProperty(sign, "friendlist");
-	EraseObjProperty(sign, "banlist");
+	// 2026-12-24: with their permissions, which used to stay behind
+	sign.WipeCoOwnerList();
+	sign.WipeFriendList();
+	sign.ClearBanList();
+	if(is_custom) // 2026-12-24
+		SetObjProperty(sign, "account", who.acctname);
+		EraseObjProperty(sign, "housename");
+		EraseObjProperty(sign, "housefriends");
+		var homeinfo := GetObjProperty(sign, "homeinfo");
+		if(homeinfo)
+			homeinfo[1] := who.serial;
+			SetObjProperty(sign, "homeinfo", homeinfo);
+		endif
+	endif
 	EraseObjProperty(sign, "Public");
 	// End sign CProps
 
@@ -70,6 +95,8 @@ program change_owner(who, deed)
 	SetObjProperty(home, "ownerserial", who.serial);
 	EraseObjProperty(home, "Public");
 	// End multi CProps
+	// 2026-12-21 (review): a sign window left open by the seller could still demolish or transfer the house.
+	HouseSign_CloseOthers(sign, 0, "This house has a new owner, so its sign was closed.");
 	MoveItemToContainer(deed, new_owner_bank);
 	SendSysMessage(who, "Ownership has been transferred to you.", color := 66);
 	GumpPrompt(who, "The deed is in your bank. The locks have been changed and a key has been placed in your bank and backpack. Both are named 'House Key'.");

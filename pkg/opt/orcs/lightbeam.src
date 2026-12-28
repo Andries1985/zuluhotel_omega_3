@@ -1,0 +1,90 @@
+// lightbeam.src -- the Archangel Lord's sweeping light (2026-12-22, Humans designer; humanabilities.inc, word lightbeam). A beam r tiles long stands for 2 seconds, then turns round him once in
+// 10 seconds, for secs seconds. Whoever it passes over, or who walks through it, takes lo-hi. It turns with him when he moves.
+// parms: array{ the Archangel Lord, secs, r, lo, hi }
+
+use uo;
+use os;
+use util;
+use math;
+
+include "include/orchurt";
+
+program lightbeam( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var lb_by := parms[1], lb_long := CInt( parms[3] ), lb_n, lb_round := 2 * ConstPi(), lb_lead := dictionary;
+	var lb_angle := lb_round * RandomInt( 8 ) / 8;
+	for( lb_n := -8; lb_n <= CInt( parms[2] ) * 4; lb_n := lb_n + 1 )
+		if( !lb_by )
+			return 0;
+		endif
+		if( lb_by.dead )
+			return 0;
+		endif
+		if( lb_n > 0 )
+			lb_angle := lb_angle + lb_round / 40;	// 4 steps a second, 10 seconds a turn
+			if( lb_angle >= lb_round )
+				lb_angle := lb_angle - lb_round;
+			endif
+		endif
+		if( lb_n % 2 == 0 )
+			BeamShow( lb_by, lb_angle, lb_long );
+		endif
+		// how far each of them is ahead of the beam. From almost nothing to almost a whole turn, or back: it went over them
+		foreach lb_mob in OrcReached( lb_by.x, lb_by.y, lb_by.z, lb_long, lb_by.realm, 0, 0 )
+			if( lb_mob.x != lb_by.x or lb_mob.y != lb_by.y )
+				var lb_ahead := BeamAngle( lb_mob.x - lb_by.x, lb_mob.y - lb_by.y ) - lb_angle;
+				if( lb_ahead < 0.0 )
+					lb_ahead := lb_ahead + lb_round;
+				endif
+				if( lb_n > 0 and lb_lead.exists( lb_mob.serial ) )
+					if( Abs( lb_ahead - lb_lead[lb_mob.serial] ) > ConstPi() )
+						PlayObjectCenteredEffect( lb_mob, 0x3709, 10, 20 );
+						PlaySoundEffect( lb_mob, 0x0208 );
+						OrcHurt( lb_mob, lb_by, parms[4], parms[5], "Holy" );
+					endif
+				endif
+				lb_lead[lb_mob.serial] := lb_ahead;
+			endif
+		endforeach
+		Sleepms( 250 );
+	endfor
+	PrintTextAbove( lb_by, "*the light goes in again*" );
+	return 1;
+
+endprogram
+
+// The angle of a direction, from 0 to a whole turn.
+function BeamAngle( lb_dx, lb_dy )
+
+	var lb_far := Sqrt( CDbl( lb_dx * lb_dx + lb_dy * lb_dy ) );
+	var lb_turn := ACos( CDbl( lb_dx ) / lb_far );
+	if( lb_dy < 0 )
+		lb_turn := 2 * ConstPi() - lb_turn;
+	endif
+	return lb_turn;
+
+endfunction
+
+function BeamShow( lb_by, lb_angle, lb_long )
+
+	var lb_n;
+	for( lb_n := 1; lb_n <= lb_long; lb_n := lb_n + 1 )
+		var lb_x := lb_by.x + BeamRound( Cos( lb_angle ) * lb_n ), lb_y := lb_by.y + BeamRound( Sin( lb_angle ) * lb_n );
+		var lb_info := GetStandingHeight( lb_x, lb_y, lb_by.z, lb_by.realm );
+		if( lb_info )
+			PlayStationaryEffectEx( lb_x, lb_y, lb_info.z, lb_by.realm, 0x376A, 10, 12, 1153 );
+		endif
+	endfor
+	return 1;
+
+endfunction
+
+function BeamRound( lb_value )
+
+	if( lb_value < 0.0 )
+		return 0 - CInt( 0.5 - lb_value );
+	endif
+	return CInt( lb_value + 0.5 );
+
+endfunction

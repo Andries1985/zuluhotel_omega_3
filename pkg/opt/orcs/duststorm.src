@@ -1,0 +1,48 @@
+// duststorm.src -- the Dust Queen's sandstorm (2026-12-22, Gargoyle designer; gargoyleabilities.inc, word duststorm). For secs seconds everyone within 12 tiles of her loses
+// lo-hi a second. When she has lost pct% of her health since it began, the storm is over. parms: array{ the Queen, secs, pct, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include "include/attributes";
+include ":orcs:include/strikes";
+
+program duststorm( parms )
+
+	var ds_by := parms[1], ds_n, ds_i, ds_lost := 0;
+	if( !ds_by )
+		return 0;
+	endif
+	var ds_need := CInt( GetMaxHp( ds_by ) * CInt( parms[3] ) / 100 ), ds_hp := GetHp( ds_by );
+	for( ds_n := 1; ds_n <= CInt( parms[2] ); ds_n := ds_n + 1 )
+		for( ds_i := 1; ds_i <= 4; ds_i := ds_i + 1 )
+			Sleepms( 250 );
+			if( !StrikeAlive( ds_by ) )
+				return 0;
+			endif
+			var ds_now := GetHp( ds_by );	// only what she loses counts, not what she heals
+			if( ds_now < ds_hp )
+				ds_lost := ds_lost + ds_hp - ds_now;
+			endif
+			ds_hp := ds_now;
+		endfor
+		if( ds_lost >= ds_need )
+			PrintTextAbove( ds_by, "*the storm breaks*" );
+			PlaySoundEffect( ds_by, 0x0133 );
+			return 1;
+		endif
+		if( ds_n % 4 == 1 )
+			PlaySoundEffect( ds_by, 0x0015 );
+		endif
+		if( ds_n > 2 )	// two seconds before it hurts
+			foreach ds_mob in OrcReached( ds_by.x, ds_by.y, ds_by.z, 12, ds_by.realm, 0, 0 )
+				PlayObjectCenteredEffect( ds_mob, 0x3728, 10, 10 );
+				OrcHurt( ds_mob, ds_by, parms[4], parms[5], "Air" );
+			endforeach
+		endif
+	endfor
+	PrintTextAbove( ds_by, "*the sand settles*" );
+	return 0;
+
+endprogram

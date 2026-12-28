@@ -1,0 +1,81 @@
+// loosebones.src -- a wing, a leg or the tail of the Dracolich Lord (2026-12-22, Dragonkin designer; dragonabilities.inc, word loosebones). It drops 6 to 8 tiles
+// away and crawls back to him in secs seconds. There it goes back on and he heals pct%. Killed on the way (drgloosebone, 800 health), it is gone.
+// parms: array{ the Dracolich Lord, secs, pct }
+
+use uo;
+use os;
+use npc;
+use util;
+use math;
+
+include "include/orchurt";
+include "include/attributes";
+include ":orcs:include/strikes";
+
+program loosebones( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var lb_by := parms[1], lb_secs := CInt( parms[2] ), lb_n, lb_bone := 0;
+	if( !lb_by )
+		return 0;
+	endif
+	for( lb_n := 1; lb_n <= 20 and !lb_bone; lb_n := lb_n + 1 )
+		var lb_x := lb_by.x + RandomInt( 17 ) - 8, lb_y := lb_by.y + RandomInt( 17 ) - 8;
+		if( CoordinateDistance( lb_x, lb_y, lb_by.x, lb_by.y ) >= 6 or lb_n > 15 )
+			var lb_info := GetStandingHeight( lb_x, lb_y, lb_by.z, lb_by.realm );
+			if( lb_info )
+				if( CheckLosBetween( lb_by.x, lb_by.y, lb_by.z, lb_x, lb_y, lb_info.z, lb_by.realm ) )
+					lb_bone := StrikeHelper( lb_by, "drgloosebone", lb_x, lb_y, lb_info.z );
+				endif
+			endif
+		endif
+	endfor
+	if( !lb_bone )
+		return 0;
+	endif
+	var lb_names := array{ "a loose wing", "a loose leg", "a loose tail" };
+	SetName( lb_bone, lb_names[RandomInt( 3 ) + 1] );
+	var lb_left := lb_secs * 1000;
+	while( lb_left > 0 )
+		if( !StrikeAlive( lb_by ) or !lb_bone )
+			break;
+		endif
+		if( lb_bone.dead )
+			break;
+		endif
+		var lb_far := Distance( lb_bone, lb_by );
+		if( lb_far <= 1 )
+			break;
+		endif
+		var lb_wait := Max( 200, CInt( lb_left / lb_far ) );
+		Sleepms( lb_wait );
+		lb_left := lb_left - lb_wait;
+		if( lb_bone and lb_by )
+			if( !lb_bone.dead )
+				var lb_tox := lb_bone.x + OrcSign( lb_by.x - lb_bone.x ), lb_toy := lb_bone.y + OrcSign( lb_by.y - lb_bone.y );
+				lb_bone.facing := OrcCompass( lb_by.x - lb_bone.x, lb_by.y - lb_bone.y );
+				if( !MoveObjectToLocation( lb_bone, lb_tox, lb_toy, lb_bone.z, lb_bone.realm ) )
+					MoveObjectToLocation( lb_bone, lb_tox, lb_toy, lb_bone.z, lb_bone.realm, MOVEOBJECT_FORCELOCATION );
+				endif
+			endif
+		endif
+	endwhile
+	var lb_killed := 1;	// a dead NPC is gone at once
+	if( lb_bone )
+		lb_killed := lb_bone.dead;
+	endif
+	if( lb_killed )
+		if( StrikeAlive( lb_by ) )
+			PrintTextAbove( lb_by, "*" + lb_by.name + " will have to do without it*" );
+		endif
+		return 1;
+	endif
+	StrikeDismiss( lb_bone );
+	if( StrikeAlive( lb_by ) )
+		PrintTextAbove( lb_by, "*it goes back on*" );
+		PlayObjectCenteredEffect( lb_by, 0x376A, 10, 30 );
+		HealDamage( lb_by, CInt( GetMaxHp( lb_by ) * CInt( parms[3] ) / 100 ) );
+	endif
+	return 0;
+
+endprogram

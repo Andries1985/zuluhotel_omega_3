@@ -65,7 +65,7 @@ function LoadCitizenList(stone)
 		endif
 	endforeach
 	if(!old_format)
-		return citizen_list;
+		return DropDeletedCitizens(stone, citizen_list);	// 2026-12-24
 	endif
 
 	var town_id := CInt(GetObjProperty(stone, "town"));
@@ -94,6 +94,22 @@ function LoadCitizenList(stone)
 	SetObjProperty(stone, "citizen", converted);
 	SetObjProperty(stone, "populacao", converted.size());
 	return converted;
+endfunction
+
+// 2026-12-24: drops entries whose character no longer exists and recounts the population.
+function DropDeletedCitizens(stone, citizen_list)
+	var kept := array{};
+	foreach entry in citizen_list
+		var character := SystemFindObjectBySerial(CitizenSerial(entry), SYSFIND_SEARCH_OFFLINE_MOBILES);
+		if(character)
+			kept.append(entry);
+		endif
+	endforeach
+	if(kept.size() != citizen_list.size())
+		SetObjProperty(stone, "citizen", kept);
+		SetObjProperty(stone, "populacao", kept.size());
+	endif
+	return kept;
 endfunction
 
 // Whether a vote rune was cast by this character. A vote from before Patch 3.1.5 (ZH2.5 1.1.5 port, 2026-10-31) holds the account

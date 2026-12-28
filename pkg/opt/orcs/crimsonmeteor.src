@@ -1,0 +1,58 @@
+// crimsonmeteor.src -- the Stygian Dragon's meteor (2026-12-22, Dragonkin designer; dragonabilities.inc, word crimsonmeteor). Its shadow follows one player for secs
+// seconds and stops; a second later it lands: lo-hi fire within 3 tiles. parms: array{ the Dragon, the player, secs, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include ":orcs:include/strikes";
+
+program crimsonmeteor( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var cm_by := parms[1], cm_who := parms[2], cm_n;
+	if( !cm_by or !cm_who )
+		return 0;
+	endif
+	var cm_x := cm_who.x, cm_y := cm_who.y, cm_z := cm_who.z, cm_realm := cm_who.realm;
+	var cm_mark := CreateItemAtLocation( cm_x, cm_y, cm_z, 0x4000D4, 1, cm_realm );
+	if( cm_mark )
+		cm_mark.color := 1157;
+	endif
+	PrintTextAbove( cm_who, "*the shadow follows " + cm_who.name + "*" );
+	for( cm_n := 1; cm_n <= CInt( parms[3] ) * 5; cm_n := cm_n + 1 )
+		if( cm_who )
+			if( cm_who.realm == cm_realm and !cm_who.dead )
+				cm_x := cm_who.x;
+				cm_y := cm_who.y;
+				cm_z := cm_who.z;
+				if( cm_mark.serial )
+					MoveObjectToLocation( cm_mark, cm_x, cm_y, cm_z, cm_realm, MOVEOBJECT_FORCELOCATION + MOVEITEM_IGNOREMOVABLE );
+				endif
+			endif
+		endif
+		if( cm_n % 5 == 0 )
+			PlayStationaryEffectEx( cm_x, cm_y, cm_z, cm_realm, 0x376A, 10, 20, 1157 );
+		endif
+		Sleepms( 200 );
+	endfor
+	if( cm_mark.serial )
+		PrintTextAbove( cm_mark, "*it stops. Run!*" );
+	endif
+	Sleep( 1 );
+	if( cm_mark.serial )
+		DestroyItem( cm_mark );
+	endif
+	if( !StrikeAlive( cm_by ) )
+		return 0;
+	endif
+	PlayMovingEffectXYZ( cm_x, cm_y, cm_z + 60, cm_x, cm_y, cm_z, 0x36D4, 10, 0, 1, cm_realm );
+	PlayStationaryEffect( cm_x, cm_y, cm_z, 0x36BD, 10, 25, 0, cm_realm );
+	PlaySoundEffectXYZ( cm_x, cm_y, cm_z, 0x0307, cm_realm );
+	foreach cm_mob in OrcReached( cm_x, cm_y, cm_z, 3, cm_realm, 0, 0 )
+		PlayObjectCenteredEffect( cm_mob, 0x3709, 10, 20 );
+		OrcHurt( cm_mob, cm_by, parms[4], parms[5], "Fire" );
+	endforeach
+	return 1;
+
+endprogram

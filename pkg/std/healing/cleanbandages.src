@@ -3,7 +3,7 @@ use uo;
 
 include "include/utility";
 include "include/client";
-include "include/itemutil";
+include "include/harvesttiles";
 
 const MAX_DISTANCE := 8;
 
@@ -18,6 +18,12 @@ program cleanbandages( who, item )
 		return;
 	endif
 
+	// 2026-12-24: two dirty bandages make one clean one
+	if( item.amount < 2 )
+		SendSysMessage( who, "You need at least two dirty bandages to clean them." );
+		return 0;
+	endif
+
 	SendSysMessage( who, "Select a water source to clean them." );
 	var use_on := TargetCoordinates( who );
 	
@@ -26,46 +32,26 @@ program cleanbandages( who, item )
 	elseif( coordist( who.x, who.y, use_on.x, use_on.y ) > MAX_DISTANCE )
 		SendSysMessage( who, "That is too far away." );
 		return 0;
-	elseif( !check_for_water(use_on) )
+	elseif( use_on.item and !TargetedItemIsHere(use_on) )	// 2026-12-24
+		SendSysMessage( who, "That is too far away." );
+		return 0;
+	elseif( !IsRealWater(use_on) and !IsWaterHolder(use_on) )	// 2026-12-24: shared with fishing and the pitcher
         	SendSysMessage( who, "You must clean the bandages in clean water." );
         	return 0;
 	endif
 
 	var amount := Cint(item.amount/2);
-	Destroyitem(item);
-	PlaySoundEffect( who, SFX_12 );
-	PerformAction( who, ANIM_FIDGET_2 );
-	CreateItemInBackpack( who, UOBJ_BANDAGE, amount );
-
-endprogram
-
-
-// 2026-12-10: dropped the unused 'character' param
-function check_for_water (theobj)
-	//static water tiles
-	if( (theobj.objtype >=0x346E) and (theobj.objtype <= 0x3485) )
-		return 1;
-	elseif( (theobj.objtype >= 0x3494) and (theobj.objtype <= 0x34AB) )
-		return 1;
-	elseif( (theobj.objtype >= 0x34B8) and (theobj.objtype <= 0x34BB) )
-		return 1;
-	elseif( (theobj.objtype >= 0x34BD) and (theobj.objtype <= 0x34C0) )
-		return 1;
-	elseif( (theobj.objtype >= 0x34C2) and (theobj.objtype <= 0x34C5) )
-		return 1;
-	elseif( (theobj.objtype >= 0x34C7) and (theobj.objtype <= 0x34CA) )
-		return 1;
-	elseif( (theobj.objtype >= 0x1796) and (theobj.objtype <= 0x17B2) )
-		return 1;
-	//water troughs
-	elseif ((theobj.item.objtype >= 0xb41) and (theobj.item.objtype <= 0xb44))
-		return 1;
-	//water barrel and tub
-	elseif (theobj.item.objtype == 0x0e7b or theobj.item.objtype == 0x154d)
-		return 1;
-	elseif(IsWater(theobj))
-		return 1;
-	else
+	// 2026-12-24: the clean ones are made first; the dirty ones go only when that worked
+	var washed := CreateItemInBackpack( who, UOBJ_BANDAGE, amount );
+	if( !washed )
+		SendSysMessage( who, "Your backpack is full." );
 		return 0;
 	endif
-endfunction
+	if( !DestroyItem(item) )
+		SubtractAmount( washed, amount );
+		return 0;
+	endif
+	PlaySoundEffect( who, SFX_12 );
+	PerformAction( who, ANIM_FIDGET_2 );
+
+endprogram

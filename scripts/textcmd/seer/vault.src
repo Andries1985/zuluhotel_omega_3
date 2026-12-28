@@ -2,7 +2,6 @@
 
 use uo;
 
-include ":staff:include/staff";
 include ":containers:storageAreas";
 
 program open_vault( who )

@@ -6,6 +6,7 @@
 // companion resolves back to the ANCHOR's CProps (this altar's content is
 // per-instance, unlike a guildstone's per-guild content).
 use uo;
+use os;
 
 const RITUALALTAR_GRAPHIC_EW := 0x2A9A;
 const RITUALALTAR_GRAPHIC_EW_PIECE := 0x2A9B;
@@ -13,6 +14,14 @@ const RITUALALTAR_GRAPHIC_NS := 0x2A9C;
 const RITUALALTAR_GRAPHIC_NS_PIECE := 0x2A9D;
 
 program ritualaltar_create(altar)
+
+	// 2026-12-22 (review): the altar has no realm yet while its CreateScript runs, so the second piece could
+	// not be made; that part starts again as its own script (with an array) once the altar stands in the world
+	var placed := 0;
+	if(TypeOf(altar) == "Array")
+		altar := altar[1];
+		placed := 1;
+	endif
 
 	var piece_graphic := 0;
 	var dx := 0;
@@ -29,9 +38,15 @@ program ritualaltar_create(altar)
 		return 0;
 	endif
 
+	if(!placed)
+		Start_Script(":rituals:altar/create", array{altar});
+		return 1;
+	endif
+
 	var piece := CreateItemAtLocation(altar.x+dx, altar.y+dy, altar.z, piece_graphic, 1, altar.realm);
 	if(!piece)
 		Print("[RitualAltar] ritualaltar_create: failed to spawn companion piece for altar "+CStr(altar.serial));
+		DestroyItem(altar);	// 2026-12-22 (review): a 0 from the CreateScript used to do this
 		return 0;
 	endif
 

@@ -11,7 +11,6 @@
 use uo;
 use os;
 
-include ":staff:include/staff";
 
 program textcmd_tele( who )
     SendSysMessage( who, "Where do you want to teleport?" );

@@ -1,0 +1,91 @@
+// ninewords.src -- control script of the ear of the Archmage of Nine Words (item 0x400101, nobody sees it; 2026-12-22, Humans designer; humanabilities.inc, word ninewords). Three words of
+// power stand over his head; the players he named say them in chat, in that order, in one line or in several. Who has not after EarSecs
+// seconds takes EarLo-EarHi. CProps: EarOwner, EarWords, EarWho (serials), EarSecs, EarLo, EarHi.
+
+use uo;
+use os;
+use basic;
+
+include "include/eventid";
+include "include/orchurt";
+
+program ninewords( nw_ear )
+
+	var nw_by := SystemFindObjectBySerial( CInt( GetObjProperty( nw_ear, "EarOwner" ) ) );
+	var nw_words := GetObjProperty( nw_ear, "EarWords" ), nw_who := GetObjProperty( nw_ear, "EarWho" );
+	if( !nw_by or TypeOf( nw_words ) != "Array" or TypeOf( nw_who ) != "Array" )
+		DestroyItem( nw_ear );
+		return 0;
+	endif
+	var nw_line := nw_words[1] + " " + nw_words[2] + " " + nw_words[3], nw_said := dictionary;
+	foreach nw_serial in nw_who
+		nw_said[nw_serial] := 0;
+		SendSysMessage( SystemFindObjectBySerial( nw_serial ), "Say it back in chat: " + nw_line );
+	endforeach
+	PrintTextAbove( nw_by, nw_line );
+	PlaySoundEffect( nw_by, 0x0246 );
+	RegisterForSpeechEvents( nw_ear, 20 );
+	EnableEvents( SYSEVENT_SPEECH, 20 );
+
+	var nw_ends := ReadGameClock() + CInt( GetObjProperty( nw_ear, "EarSecs" ) ), nw_shown := ReadGameClock();
+	while( ReadGameClock() < nw_ends )
+		var nw_ev := wait_for_event( 1 );
+		if( !nw_by )
+			break;
+		endif
+		if( nw_by.dead )
+			break;
+		endif
+		if( nw_ev )
+			if( nw_ev.type == SYSEVENT_SPEECH and nw_ev.source )
+				if( nw_said.exists( nw_ev.source.serial ) )
+					nw_said[nw_ev.source.serial] := WordsHeard( nw_ev.source, CStr( nw_ev.text ), nw_words, nw_said[nw_ev.source.serial] );
+				endif
+			endif
+		endif
+		if( ReadGameClock() - nw_shown >= 3 )
+			nw_shown := ReadGameClock();
+			PrintTextAbove( nw_by, nw_line );
+		endif
+	endwhile
+
+	if( nw_by )
+		if( !nw_by.dead )
+			foreach nw_serial in ( nw_said.keys() )
+				var nw_mob := SystemFindObjectBySerial( nw_serial );
+				if( nw_mob and nw_said[nw_serial] < 3 )
+					if( OrcReaches( nw_mob ) and nw_mob.realm == nw_by.realm and Distance( nw_mob, nw_by ) <= 18 )
+						PlayLightningBoltEffect( nw_mob );
+						PlaySoundEffect( nw_mob, 0x0029 );
+						PrintTextAbovePrivate( nw_mob, "*you did not say the words*", nw_mob );
+						OrcHurt( nw_mob, nw_by, GetObjProperty( nw_ear, "EarLo" ), GetObjProperty( nw_ear, "EarHi" ) );
+					endif
+				endif
+			endforeach
+		endif
+	endif
+	DestroyItem( nw_ear );
+	return 1;
+
+endprogram
+
+// How many of the three they have said now, in order.
+function WordsHeard( nw_mob, nw_text, nw_words, nw_count )
+
+	if( nw_count >= 3 )
+		return nw_count;
+	endif
+	foreach nw_part in ( SplitWords( Lower( nw_text ) ) )
+		if( nw_count < 3 )
+			if( nw_part == Lower( nw_words[nw_count + 1] ) )
+				nw_count := nw_count + 1;
+			endif
+		endif
+	endforeach
+	if( nw_count >= 3 )
+		PrintTextAbovePrivate( nw_mob, "*the words hold*", nw_mob );
+		PlayObjectCenteredEffect( nw_mob, 0x376A, 10, 20 );
+	endif
+	return nw_count;
+
+endfunction

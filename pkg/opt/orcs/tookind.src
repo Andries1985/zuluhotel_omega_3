@@ -1,0 +1,59 @@
+// tookind.src -- the First Dawn is too kind (2026-12-22, Dragonkin designer; dragonabilities.inc, word tookind). Every 2 seconds she heals every player within r tiles 2%.
+// Whoever is at full health for more than 3 seconds bursts into flame: lo-hi to them and everyone within 2 tiles. Runs while she fights (#KindOn), one at
+// a time (#KindBeat). parms: array{ the First Dawn, r, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include "include/attributes";
+include ":orcs:include/strikes";
+
+program tookind( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var tk_by := parms[1], tk_full := dictionary, tk_n := 0;
+	while( StrikeAlive( tk_by ) )
+		if( ReadGameClock() > CInt( GetObjProperty( tk_by, "#KindOn" ) ) )
+			break;
+		endif
+		SetObjProperty( tk_by, "#KindBeat", ReadGameClock() );
+		tk_n := tk_n + 1;
+		var tk_now := dictionary;
+		foreach tk_mob in OrcReached( tk_by.x, tk_by.y, tk_by.z, CInt( parms[2] ), tk_by.realm, 0, 0 )
+			if( !tk_mob.isA( POLCLASS_NPC ) and !tk_mob.dead )
+				if( GetHp( tk_mob ) >= GetMaxHp( tk_mob ) )
+					var tk_secs := CInt( tk_full[tk_mob.serial] ) + 1;
+					if( tk_secs == 2 )
+						PrintTextAbove( tk_mob, "*" + tk_mob.name + " begins to glow*" );
+						PlayObjectCenteredEffect( tk_mob, 0x376A, 10, 30 );
+					endif
+					if( tk_secs > 4 )
+						KindBurst( tk_by, tk_mob, parms[3], parms[4] );
+						tk_secs := 0;
+					endif
+					tk_now[tk_mob.serial] := tk_secs;
+				elseif( tk_n % 2 == 0 )
+					HealDamage( tk_mob, CInt( GetMaxHp( tk_mob ) / 50 ) );
+					PlayObjectCenteredEffect( tk_mob, 0x373A, 10, 10 );
+				endif
+			endif
+		endforeach
+		tk_full := tk_now;
+		Sleep( 1 );
+	endwhile
+	return 1;
+
+endprogram
+
+function KindBurst( tk_by, tk_who, tk_lo, tk_hi )
+
+	PrintTextAbove( tk_who, "*" + tk_who.name + " bursts with health*" );
+	PlaySoundEffect( tk_who, 0x0208 );
+	foreach tk_mob in OrcReached( tk_who.x, tk_who.y, tk_who.z, 2, tk_who.realm )
+		PlayObjectCenteredEffect( tk_mob, 0x3709, 10, 20 );
+		OrcHurt( tk_mob, tk_by, tk_lo, tk_hi, "Holy" );
+	endforeach
+	return 1;
+
+endfunction

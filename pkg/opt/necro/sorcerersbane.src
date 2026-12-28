@@ -4,7 +4,6 @@ use os;
 include "include/spelldata";
 include "include/classes";
 include "include/client";
-include "include/dotempmods";
 
 const SPELL_EFFECT_TYPE_MOVING 	:= MOVING_SPELL_SORCERERS_BANE;
 const SPELL_EFFECT_ID		:= FX_SPELL_SORCERERS_BANE;
@@ -79,6 +78,10 @@ program sorcerersbane( parms )
 	var dmg := CalcSpellDamage( caster ,cast_on , circle );
 	ApplyElementalDamage( caster , cast_on , circle , Cint( dmg / 2 ) , element1 );
 	
+	// 2026-12-22, 12-25: the caster died while the spell was on the way, or the fire killed the target: no mana is stolen (as before), no console error
+	if( !caster or !cast_on )
+		return;
+	endif
 	var stolen := Resisted( caster , cast_on , circle , ModifyWithMagicEfficiency( caster , GetMana(cast_on) ) );
 	stolen := Cint( stolen / ClasseBonus( cast_on , CLASSEID_MAGE ) );
 

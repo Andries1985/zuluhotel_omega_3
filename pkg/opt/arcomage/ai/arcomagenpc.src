@@ -9,6 +9,7 @@ use basic;
 use basicio;
 use cfgfile;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/eventid";
 include "ai/setup/modsetup";
 
@@ -56,10 +57,7 @@ function ArcoNpcDressOnce()
 	if( GetObjProperty( me, "ArcomageDressed" ) )
 		return 0;
 	endif
-	// 2026-10-25: "::npcdesc", not "npcdesc" -- from a package script the bare name looks for
-	// pkg/opt/arcomage/config/npcdesc.cfg, which doesn't exist, so nobody got dressed.
-	var template_cfg := ReadConfigFile( "::npcdesc" );
-	var dress := template_cfg[me.npctemplate].dress;
+	var dress := NpcDescElem( me.npctemplate ).dress;
 	if( !dress )
 		return 0;
 	endif

@@ -55,6 +55,13 @@ program spellcastingitem( who , item )
 	if( !cast_on )
 		return;
 	endif
+	// 2026-12-24: the target hook lets neutral cursors through between [RPer]s and others now, so this asks itself
+	if( !who.cmdlevel and cast_on.isa(POLCLASS_MOBILE) and !cast_on.isa(POLCLASS_NPC) and cast_on != who )
+		if( GetObjProperty( who , "IsRPer" ) != GetObjProperty( cast_on , "IsRPer" ) )
+			SendSysMessage( who , "Only players with the [RPer] tag can attack each other!", FONT_NORMAL, 4372 );
+			return;
+		endif
+	endif
 	
 	Detach();
 	

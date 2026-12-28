@@ -36,6 +36,6 @@ program BedOfNails_WalkOn ( who, unused bed, unused lastx, unused lasty, unused 
 		blood.movable := 0;
 	endfor
 	*/
-	SendSysMessage ( who, "I am also getting here." );
+	// 2026-12-21 (review): a leftover debug message to the player ("I am also getting here.") was here
 	return 1;
 endprogram

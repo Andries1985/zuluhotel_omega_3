@@ -3,7 +3,6 @@ use uo;
 
 include "include/attributes";
 include ":mdgumps:include/gumps";
-include "include/itemutil";
 include ":adminpanel:include/panelpick";
 include ":adminpanel:include/adminactions";
 

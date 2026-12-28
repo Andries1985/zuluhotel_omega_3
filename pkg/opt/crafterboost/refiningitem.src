@@ -26,7 +26,7 @@ program apply_refiner(who, refiner)
 	var item := Target( who, TGTOPT_NOCHECK_LOS );
 
 	if(!item || !ReserveItem(item))
-		SendSysMessage(who, "Canceled", FONT_NORMAL, 2595);
+		SendSysMessage(who, "Canceled", FONT_NORMAL, 4372);
 		Releaseitem(refiner);
 		return 0;
 	elseif (item.container != who.backpack)
@@ -40,7 +40,8 @@ program apply_refiner(who, refiner)
 		Releaseitem(item);
 		return 0;
 
-	elseif((item.quality >= 3.6) || GetObjProperty(item, "IsGmItem") || GetObjProperty(item, "Artifact") || GetObjProperty(item, "FromLoot"))
+	// 2026-12-21 (review): was "IsGmItem"; property names are case-sensitive, so GM items got through.
+	elseif((item.quality >= 3.6) || GetObjProperty(item, "IsGMItem") || GetObjProperty(item, "Artifact") || GetObjProperty(item, "FromLoot"))
 		SendSysMessage( who, "That item has been perfected already.", FONT_NORMAL, TEXT_COLOR );
 		Releaseitem(refiner);
 		Releaseitem(item);
@@ -101,7 +102,8 @@ program apply_refiner(who, refiner)
 	Sleep(1);
 	var final_hp := 1.0;
 	if (item.hp != item.maxhp)
-		final_hp := item.hp/item.maxhp;
+		// 2026-12-21 (review): whole numbers divided to 0, which set a damaged item to 0 hp.
+		final_hp := CDbl(item.hp)/item.maxhp;
 	endif
 	if (randomint(100) < improve_chance)
 		item.quality += 0.1;
@@ -109,26 +111,27 @@ program apply_refiner(who, refiner)
 		SendSysMessage( who, "The "+refiner_type+" melds with your item and improves it's quality.", FONT_NORMAL, 94 );
 		PlayObjectCenteredEffectEx(who, 0x375A, 255, 10, item.color,5);
 	else
-		SendSysMessage( who, "Failure!", FONT_BOLD, 2595 );
+		SendSysMessage( who, "Failure!", FONT_BOLD, 4372 );
 		var failure := randomint(100);
 
 		if (failure < DESTROY_CHANCE)
-			SendSysMessage( who, "The "+refiner_type+" completely destroys your item!", FONT_BOLD, 2595 );
+			SendSysMessage( who, "The "+refiner_type+" completely destroys your item!", FONT_BOLD, 4372 );
 			DestroyItem(item);
 		elseif (failure < LARGE_FAIL_CHANCE+DESTROY_CHANCE)
-			SendSysMessage( who, "The "+refiner_type+" degrades your item!", FONT_NORMAL, 2595 );
+			SendSysMessage( who, "The "+refiner_type+" degrades your item!", FONT_NORMAL, 4372 );
 			item.quality -= 0.2;
 		elseif (failure < SMALL_FAIL_CHANCE+LARGE_FAIL_CHANCE+DESTROY_CHANCE)
-			SendSysMessage( who, "The "+refiner_type+" slightly degrades your item!", FONT_NORMAL, 2595 );
+			SendSysMessage( who, "The "+refiner_type+" slightly degrades your item!", FONT_NORMAL, 4372 );
 			item.quality -= 0.1;
 		else
-			SendSysMessage( who, "The "+refiner_type+" flakes off and doesn't affect your item.", FONT_NORMAL, 2595 );
+			SendSysMessage( who, "The "+refiner_type+" flakes off and doesn't affect your item.", FONT_NORMAL, 4372 );
 		endif
 	endif
 	item.hp := Cint(item.maxhp * final_hp);
 
 	IncRevision(item);
-	DestroyItem(refiner);
+	// 2026-12-22: one per use. Products made before today can still be a stack, and all of it was used up.
+	SubtractAmount(refiner, 1);
 	ReleaseItem(item);
 
 endprogram

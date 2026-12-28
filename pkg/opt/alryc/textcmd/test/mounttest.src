@@ -59,7 +59,6 @@ function BuildMountList()
 	var mounts := array;
 
 	mounts.append(array{"Dark Steed", "nightmare", 0x3EA9, 0});
-	mounts.append(array{"Ethereal Horse", "etherealhorse", 0x3EAA, 16385});
 	mounts.append(array{"Nightmare (Lightest)", "nightmare", 0x3EA7, 0});
 	mounts.append(array{"Silver Steed", "horse", 0x3EA8, 0});
 	mounts.append(array{"War Horse Purple", "horse2", 0x3EB2, 0});

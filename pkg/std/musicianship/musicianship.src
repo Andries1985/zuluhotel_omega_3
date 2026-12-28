@@ -3,7 +3,6 @@ use os;
 
 include "include/client";
 include "include/objtype";
-include "include/skillpoints";
 include "include/attributes";
 include "include/classes";
 
@@ -39,9 +38,7 @@ program music(character, instrument, skill)
 	// A house lockdown IS movable := 0, so playing a locked-down instrument
 	// unlocked it and anyone inside the house could carry it off. An immovable
 	// instrument still plays where it stands.
-	if( instrument.newbie == 1 )
-		instrument.newbie := 0;
-	endif
+	// 2026-12-24: playing leaves the newbie mark as it is too
 
    if (!skill)
 	AutoRepeat(character, instrument);

@@ -14,7 +14,6 @@ use polsys;
 
 include "include/attributes";
 include ":mdgumps:include/gumps";
-include ":mdgumps:include/gumps_ex";
 include "include/privs";
 include ":adminpanel:include/panelpick";
 include ":adminpanel:include/adminactions";
@@ -185,7 +184,12 @@ endif
 
 foreach thing in name
 	if (_thing_iter > 1)
-		lvlname := lvlname+" "+thing;
+		// 2026-12-24: no leading space when there is no staff title
+		if (lvlname)
+			lvlname := lvlname+" "+thing;
+		else
+			lvlname := CStr(thing);
+		endif
 	endif
 endforeach
 

@@ -8,6 +8,7 @@ use os;
 use cliloc;
 
 include ":containers:checks";
+include ":keys:key";
 include ":containers:canRemove";
 include "include/housing";
 
@@ -38,10 +39,17 @@ program canRemove( mobile, container, unused item, move_type )
 
 	if( mobile.cmdlevel >= 2 )
 		return 1;
-	elseif( CP_IsLocked( container ))
-		SendSysMessage( mobile, "You can't remove items from locked containers." );
-		return 0;
-	elseif( ContainerIsSecured( mobile, container ) )
+	endif
+
+	// 2026-12-24: with the boat key in your pack the hold needs no unlocking first
+	if( CP_IsLocked( container ))
+		if( !KP_HasKeyToHold( mobile, container ) )
+			SendSysMessage( mobile, "You can't remove items from locked containers." );
+			return 0;
+		endif
+	endif
+
+	if( ContainerIsSecured( mobile, container ) )
 		SendSysMessageCL ( mobile, 503301, color := 33 ); // You don't have permission to do that.
 		return 0;
 	endif
@@ -60,7 +68,7 @@ function ContainerIsSecured( mobile, container )
 	if ( !secure_cont )
 		// Nothing to worry about.
 		return 0;
-	elseif ( HouseSecureAccessAllowed( mobile, secure_cont ) )
+	elseif ( HouseSecureAccessAllowed( mobile, secure_cont, "secure_remove" ) )
 		return 0;
 	else
 		return 1;

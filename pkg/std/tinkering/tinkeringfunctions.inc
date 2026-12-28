@@ -16,7 +16,6 @@ use cfgfile;
 use os;
 use math;
 
-include "util/repair";
 include ":mdgumps:yesNo";
 include "include/client";
 include "include/objtype";
@@ -25,13 +24,13 @@ include "include/drinkpotion";
 include "include/itemutil";
 include "include/classes";
 include "include/random";
-include ":keys:key";
 include "include/autoloop";
 include "include/attributes";
 include "include/difficulty";
 include ":crafting:craftingfunctions";
 include "include/resourcemanager";
 include ":crafting:craftmenu";
+include ":traps:canSetTrap";	// 2026-12-21 (review): CanSetTrapHere for SetTrap
 
 const CARPENTER_SOUND	:= 0x23e;
 const UOBJECT_CHEST	:= 0x0e42;
@@ -126,7 +125,10 @@ exported function RunTinkeringGump( character )
 		endif
 
 		TryToMakeItem( character, detail.slot1, choice, detail.slot2 );
-		return;
+		// 2026-12-24: the menu opens again when the crafting is done
+		if( !CraftMenu_StayOpen( character ) )
+			return;
+		endif
 	endwhile
 
 endfunction
@@ -143,6 +145,11 @@ function TryToMakeComplex( character , use_on , to_be_done_objtype , needed_objt
 	if( needed_objtype )
 		have_it := FindObjtypeInContainer( character.backpack , needed_objtype );
 		if( !have_it )
+			return;
+		endif
+		// 2026-12-21 (review): held for the whole job, so it can't be moved away during the delay.
+		if( !ReserveItem( have_it ) )
+			SendSysMessage( character , "That is being used." );
 			return;
 		endif
 		have_it_qual := have_it.quality;
@@ -162,15 +169,28 @@ function TryToMakeComplex( character , use_on , to_be_done_objtype , needed_objt
 
 	sendDiff( character , skill );
 
+	// 2026-12-21 (review): one of each part is taken, here and once, whatever the
+	// outcome below. This used to destroy both whole stacks. The first part may be
+	// gone after the take, so what the product inherits is read before it.
+	var part_quality := use_on.quality;
+	var part_color := use_on.color;
+	var part_objtype := use_on.objtype;
+	if( !SubtractAmount( use_on , 1 ) )
+		SendSysMessage( character , "You no longer have the parts for that." );
+		return;
+	endif
+	if( needed_objtype )
+		if( !SubtractAmount( have_it , 1 ) )
+			SendSysMessage( character , "You no longer have the parts for that." );
+			return;
+		endif
+	endif
+
 	if( CheckSkill( character , SKILLID_TINKERING , skill , points ) )
 
 		var theitem := CreateItemInBackpack( character , to_be_done_objtype );
 		if( !theitem )
 			SendSysMessage( character , "Error in creation process please report this bug to staff." );
-			DestroyItem( use_on );
-			if( have_it )
-				DestroyItem( have_it );
-			endif
 			return;
 		endif
 
@@ -179,7 +199,7 @@ function TryToMakeComplex( character , use_on , to_be_done_objtype , needed_objt
 		// Not Needed since price calculated in vendor AI based on quality
 		// var sell_price := item_cfg[to_be_done_objtype].VendorBuysFor;
 
-		var result_qual := Cint( ( use_on.quality + have_it_qual ) / 2 );
+		var result_qual := Cint( ( part_quality + have_it_qual ) / 2 );
 		if( theitem.quality )
 			if( result_qual )
 				theitem.quality := result_qual;
@@ -233,10 +253,10 @@ function TryToMakeComplex( character , use_on , to_be_done_objtype , needed_objt
 			SendSysmessage( character , "You create the item and place it in your pack." );
 		endif
 
-		if( use_on.objtype == UOBJ_GOLD_INGOT )
+		if( part_objtype == UOBJ_GOLD_INGOT )
 			theitem.color := GOLD_COLOR;
 		else
-			theitem.color := use_on.color;
+			theitem.color := part_color;
 		endif
 
 		SetObjProperty( theitem , "BaseName" , itemname );
@@ -245,11 +265,6 @@ function TryToMakeComplex( character , use_on , to_be_done_objtype , needed_objt
 	else
 		SendSysmessage( character , "You fail to create the item and destroy the material." );
 
-	endif
-
-	DestroyItem( use_on );
-	if( have_it )
-		DestroyItem( have_it );
 	endif
 
 endfunction
@@ -389,7 +404,8 @@ function TryToMakeItem( character , resourceRequest , item , slot2Request := 0 )
 	// 2026-09-21: /2.0, not /2 -- int/int is whole-number division in the engine,
 	// so Ceil had nothing left to round: 1 became 0 (lockpicks, cutlery and mugs
 	// were free in a Power Hour) and 25 became 12.
-	if(GetGlobalProperty("PHC") || GetObjProperty(character, "#PPHC"))
+	craft_half_cost := CraftHalfCostNow( character );	// 2026-12-24
+	if( craft_half_cost )
 		material := CInt(Ceil(material/2.0));
 	endif
 
@@ -507,7 +523,11 @@ function TryToMakeItem( character , resourceRequest , item , slot2Request := 0 )
 				else
 					//Non Deed Item
 					var product_desc := GetItemDescriptor(CInt(item));
-					ApplyMaterialProperties(product_desc, namingResource, 0, character, SKILLID_TINKERING);
+					// 2026-12-22: plain glassware (empty bottles, empty flasks) keeps its normal colour
+					// and quality, or it doesn't stack with bought ones
+					if( element.Exceptional or resourceRequest.objtype != UOBJ_GLASS )
+						ApplyMaterialProperties(product_desc, namingResource, 0, character, SKILLID_TINKERING);
+					endif
 					theitem := CreateItemInBackpack( character , product_desc );
 					IncRevision(theitem);
 					//itemname := GetObjProperty( theitem , "BaseName" );
@@ -620,6 +640,16 @@ function SetTrap( character , chest )
 		return;
 	endif
 
+	// 2026-12-21 (review): the house and reach checks the other two ways of setting a
+	// trap already have. A chest in someone else's house could be trapped or blown up.
+	if( Distance( character , chest ) > 2 )
+		SendSysmessage( character , "That is too far away." );
+		return;
+	endif
+	if( !CanSetTrapHere( character , chest ) )	// sends its own message
+		return;
+	endif
+
 	if( !ReserveItem( trap_item ) )
 		return;
 	endif
@@ -649,6 +679,8 @@ function SetTrap( character , chest )
 	if( element )
 		skill := element.Skill;
 	else
+		// 2026-12-22: ended without a word
+		SendSysmessage (character, "I don't know how to use these items together");
 		return;
 	endif
 
@@ -681,8 +713,8 @@ function SetTrap( character , chest )
 			strength := 1;
 		endif
 
-		SubtractAmount( trap_item , 1 );
-		SetObjProperty( chest , "Trap_Type" , cstr( trap_type ) );
+		// 2026-12-21 (review): the trap item was taken a second time here.
+		SetObjProperty( chest , "Trap_Type" , trap_type );	// 2026-12-24: a number, was text and the trap never fired
 		SetObjProperty( chest , "Trap_Strength" , strength );
 		SetObjProperty( chest , "Trapped_By" , character.serial );
 		//if( permanent )

@@ -1,0 +1,114 @@
+// Synopsis: Adventurers who fill a town with life. .townlife opens the window with every town: how many there are, on, off, refresh and go. Typed: .townlife on, off, refresh or go [town], .townlife size <number> [town], .townlife list. The Shady Vendor: .townlife shady on, off, go, place or map
+//
+// 2026-12-24. The town may be left out while there is only one. The window and the work are in include/townlifemenu.inc.
+// See pkg/opt/townlife/pkg.cfg.
+
+use uo;
+use os;
+use basic;
+
+include ":townlife:townlife";
+include ":townlife:townlifemenu";
+
+program textcmd_townlife( who, text )
+
+	var tlt_words := array{};
+	if( text )
+		tlt_words := SplitWords( Lower( CStr( text ) ) );
+	endif
+	if( !tlt_words.size() )
+		return TLM_Open( who );
+	endif
+	if( tlt_words[1] == "shady" )
+		return TLT_Shady( who, tlt_words );
+	endif
+	if( tlt_words[1] == "list" )
+		return TLT_ShowTowns( who );
+	endif
+
+	var tlt_ids := TL_TownIds();
+	var tlt_id := "";
+	var tlt_number := "";
+	if( tlt_words[1] == "size" )
+		if( tlt_words.size() > 1 )
+			tlt_number := tlt_words[2];
+			tlt_words.erase( 2 );	// now the town is the second word here too
+		endif
+	endif
+	if( tlt_words.size() > 1 )
+		tlt_id := tlt_words[2];
+	elseif( tlt_ids.size() == 1 )
+		tlt_id := tlt_ids[1];
+	endif
+	var tlt_town := TL_LoadTown( tlt_id );
+	if( !tlt_town )
+		SendSysMessage( who, "Which town? .townlife list shows them." );
+		return 0;
+	endif
+
+	case( tlt_words[1] )
+		"on":
+			SendSysMessage( who, TLM_DoOn( tlt_id ) );
+		"off":
+			SendSysMessage( who, TLM_DoOff( tlt_id ) );
+		"refresh":
+			SendSysMessage( who, TLM_DoRefresh( tlt_id ) );
+		"go":
+			SendSysMessage( who, TLM_DoGo( who, tlt_id ) );
+		"size":
+			if( tlt_number == "" )
+				SendSysMessage( who, tlt_town.name + " has " + tlt_town.people + " adventurers when it is on. .townlife size <1 to " + TLC_MOST + "> changes that." );
+			else
+				SendSysMessage( who, TLM_DoSize( tlt_id, tlt_number ) );
+			endif
+		default:
+			TLT_Usage( who );
+	endcase
+	return 1;
+
+endprogram
+
+// .townlife shady [on|off|go|place|map]
+function TLT_Shady( who, tlt_words )
+
+	var tlt_what := "";
+	if( tlt_words.size() > 1 )
+		tlt_what := tlt_words[2];
+	endif
+	case( tlt_what )
+		"on":		SendSysMessage( who, TLM_DoShadyOn() );
+		"off":		SendSysMessage( who, TLM_DoShadyOff() );
+		"go":		SendSysMessage( who, TLM_DoShadyGo( who ) );
+		"place":	SendSysMessage( who, TLM_DoShadyMove( 0 ) );
+		"map":		SendSysMessage( who, TLM_DoShadyMove( 1 ) );
+		default:	SendSysMessage( who, TLM_ShadyWhere() );
+	endcase
+	return 1;
+
+endfunction
+
+function TLT_ShowTowns( who )
+
+	var tlt_all := TL_TownIds();
+	foreach tlt_one in tlt_all
+		var tlt_town := TL_LoadTown( tlt_one );
+		var tlt_people := TL_Adventurers( tlt_town );
+		var tlt_state := "off";
+		if( TL_IsOn( tlt_one ) )
+			tlt_state := "on";
+		endif
+		SendSysMessage( who, tlt_one + " (" + tlt_town.name + "): " + tlt_state + ", " + tlt_people.size() + " of " + tlt_town.people + " adventurers" );
+	endforeach
+	TLT_Usage( who );
+	return 1;
+
+endfunction
+
+function TLT_Usage( who )
+
+	SendSysMessage( who, "Usage: .townlife opens the window. Typed: .townlife on, off, refresh or go [town], .townlife list" );
+	SendSysMessage( who, ".townlife size <1 to " + TLC_MOST + "> [town] sets how many, .townlife size default [town] goes back to towns.cfg" );
+	SendSysMessage( who, ".townlife shady says where the Shady Vendor is; .townlife shady on, off, go, place (next place) or map (next map)" );
+	return 1;
+
+endfunction

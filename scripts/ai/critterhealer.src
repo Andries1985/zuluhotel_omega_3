@@ -21,10 +21,8 @@ use os;
 use uo;
 
 include "include/myutil";
-include "../pkg/mobiles/npcs/include/NPCBackpacks";
 include "include/eventid";
 include "include/randname";
-include "include/npcutil";
 include "include/objtype";
 include "include/npccast";
 include "include/anchors";
@@ -33,7 +31,6 @@ include "ai/combat/fight";
 include "ai/combat/healercombatevent";
 include "ai/setup/modsetup";
 include "ai/setup/setup";
-include "ai/main/loot";
 include "ai/main/sleepmode";
 include "include/attributes";
 

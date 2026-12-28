@@ -7,10 +7,14 @@ use polsys;
 include "include/client";
 include "include/random";
 include "include/itemutil";
+include "include/harvesttiles";	// 2026-12-24: IsRealWater() replaces check_for_water()
 include "include/attributes";
 include "include/skillpoints";
 include ":quests:questfishing";
 include ":fishing:fishsteaks";
+
+// 2026-12-21 (review): IsDeepWater's land checks so far, by spot (a dictionary, made on first use)
+var g_open_water := 0;
 
 //Dead code - superseded by PickCaughtFish()/ResolveFishCatch() below.
 //function RandomFish(character)
@@ -77,8 +81,7 @@ function IsFishingInDungeon(character)
 	if (elem)
 		region_type := Lower(CStr(elem.Type));
 	endif
-	UnloadConfigFile("::regions/regions");
-
+	// 2026-12-21 (review): no UnloadConfigFile here or below, it made the next read parse the whole file again
 	return (region_type == "dungeon");
 
 endfunction
@@ -143,8 +146,6 @@ function PickFishFromTier(tier, location, realm, skill)
 			endif
 		endif
 	endforeach
-
-	UnloadConfigFile("catchtable");
 
 	if (!len(candidates))
 		return 0;
@@ -320,8 +321,6 @@ function PickTrophyGraphic(base_graphic)
 		graphic := CInt(choices[Random(len(choices))+1]);
 	endif
 
-	UnloadConfigFile("trophyart");
-
 	return graphic;
 
 endfunction
@@ -337,6 +336,11 @@ function CreateFishTrophy(character, caught_item)
 	var graphic := PickTrophyGraphic(caught_item.graphic);
 
 	var trophy := CreateItemInBackpack(character, graphic, 1);
+	// 2026-12-21 (review): a full backpack used to cost the fish and the kit
+	if (!trophy)
+		SendSysmessage(character, "Your backpack is too full to take the trophy. Make some room first.");
+		return 0;
+	endif
 	trophy.name := species + " Trophy";
 	trophy.desc := species + " Trophy";
 	trophy.color := caught_item.color;
@@ -351,6 +355,7 @@ function CreateFishTrophy(character, caught_item)
 
 	DestroyItem(caught_item);
 	SendSysmessage(character, "You mount the "+species+" as a trophy!");
+	return 1;
 
 endfunction
 
@@ -374,29 +379,6 @@ endif
 
 return hands;
 
-endfunction
-
-function check_for_water (theobj)
-	//static water tiles
-	if( (theobj.objtype >=0x346E) and (theobj.objtype <= 0x3485) )
-		return 1;
-	elseif( (theobj.objtype >= 0x3494) and (theobj.objtype <= 0x34AB) )
-		return 1;
-	elseif( (theobj.objtype >= 0x34B8) and (theobj.objtype <= 0x34BB) )
-		return 1;
-	elseif( (theobj.objtype >= 0x34BD) and (theobj.objtype <= 0x34C0) )
-		return 1;
-	elseif( (theobj.objtype >= 0x34C2) and (theobj.objtype <= 0x34C5) )
-		return 1;
-	elseif( (theobj.objtype >= 0x34C7) and (theobj.objtype <= 0x34CA) )
-		return 1;
-	elseif( (theobj.objtype >= 0x1796) and (theobj.objtype <= 0x17B2) )
-		return 1;
-	elseif(IsWater(theobj))
-		return 1;
-	else
-		return 0;
-	endif
 endfunction
 
 function IsWaterTile(x, y, realm)
@@ -448,7 +430,6 @@ function IsNearDockPlanks(x, y, realm, radius)
 endfunction
 
 function IsDeepWater(x, y, realm, radius := 16)
-	var r, dx, dy;
 
 	if(!IsWaterTile(x, y, realm))
 		return 0;
@@ -457,6 +438,26 @@ function IsDeepWater(x, y, realm, radius := 16)
 	if(IsNearDockPlanks(x, y, realm, radius))
 		return 0;
 	endif
+
+	// 2026-12-21 (review): the land check reads up to 1,089 map tiles and the map never changes, so each spot is
+	// checked once per script. The planks above can come and go (boats) and are looked up every time.
+	if(!g_open_water)
+		g_open_water := dictionary;
+	elseif(g_open_water.size() > 200)
+		g_open_water := dictionary;	// the trap sweeper never ends
+	endif
+
+	var spot_key := CStr(x)+" "+CStr(y)+" "+CStr(realm)+" "+CStr(radius);
+	if(!g_open_water.exists(spot_key))
+		g_open_water[spot_key] := IsOpenWater(x, y, realm, radius);
+	endif
+
+	return g_open_water[spot_key];
+endfunction
+
+// 2026-12-21 (review): cut out of IsDeepWater unchanged: 1 when there is only water within the radius
+function IsOpenWater(x, y, realm, radius)
+	var r, dx, dy;
 
 	for(r:=1; r<=radius; r:=r+1)
 		for(dx:=-r; dx<=r; dx:=dx+1)

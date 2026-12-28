@@ -48,6 +48,8 @@ program DestroySpawnPoint(point)
 						RevokePrivilege(spawned_object,"invul");
 						SetObjProperty(spawned_object, "guardkill", 1);
 						spawned_object.kill();
+					// 2026-12-21 (review): Custom NPC and Item Group (below) were missing here, so their spawn stayed behind
+					"Custom NPC":
 					"Quest NPC":
 						WarnManagerOfNpcDeath( spawned_object );
 						RevokePrivilege(spawned_object,"invul");
@@ -55,6 +57,7 @@ program DestroySpawnPoint(point)
 						spawned_object.kill();
 					"Container":
 						DestroyItem(spawned_object);
+					"Item Group":
 					"Item":
 						if( spawned_object )
 							if( !spawned_object.container )

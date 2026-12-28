@@ -1,0 +1,51 @@
+// bloodmist.src -- the Eldest's blood mist (2026-12-21, Undead designer; undeadabilities.inc, word bloodmist). It turns to mist for secs
+// seconds (hidden and frozen; include/orcdamage.inc lets nothing reach it while #SleepUntil runs), then forms beside the player it chose
+// and drinks pct% of their health, healing itself by the same. parms: array{ the Eldest, the player, secs, pct }
+
+use uo;
+use os;
+
+include "include/attributes";
+
+program bloodmist( parms )
+
+	var bm_by := parms[1], bm_who := parms[2], bm_secs := CInt( parms[3] ), bm_pct := CInt( parms[4] );
+	if( !bm_by )
+		return 0;
+	endif
+	PlayStationaryEffect( bm_by.x, bm_by.y, bm_by.z, 0x3728, 10, 20, 0, bm_by.realm );
+	SetObjProperty( bm_by, "#SleepUntil", ReadGameClock() + bm_secs );
+	// 2026-12-21 (review): a saved mark, so a restart in the middle cannot leave it frozen and hidden for good (ai/setup/modsetup.inc clears it)
+	SetObjProperty( bm_by, "AbilityHeld", 1 );
+	bm_by.frozen := 1;
+	bm_by.hidden := 1;
+	Sleep( bm_secs );
+	if( !bm_by )
+		return 0;
+	endif
+	if( bm_by.dead )
+		return 0;
+	endif
+	if( bm_who )
+		if( !bm_who.dead and bm_who.realm == bm_by.realm and Distance( bm_by, bm_who ) <= 20 )
+			// 2026-12-21 (review): beside them only where it can stand, else on their own tile; never inside a wall
+			if( !MoveObjectToLocation( bm_by, bm_who.x + 1, bm_who.y, bm_who.z, bm_who.realm ) )
+				MoveObjectToLocation( bm_by, bm_who.x, bm_who.y, bm_who.z, bm_who.realm, MOVEOBJECT_FORCELOCATION );
+			endif
+		endif
+	endif
+	bm_by.hidden := 0;
+	bm_by.frozen := 0;
+	EraseObjProperty( bm_by, "AbilityHeld" );
+	PlayStationaryEffect( bm_by.x, bm_by.y, bm_by.z, 0x3728, 10, 20, 0, bm_by.realm );
+	if( bm_who )
+		if( !bm_who.dead and Distance( bm_by, bm_who ) <= 2 )
+			var bm_drink := CInt( GetMaxHp( bm_who ) * bm_pct / 100 );
+			PrintTextAbove( bm_by, "*drinks from " + bm_who.name + "*" );
+			ApplyRawDamage( bm_who, bm_drink );
+			HealDamage( bm_by, bm_drink );
+		endif
+	endif
+	return 1;
+
+endprogram

@@ -2,7 +2,6 @@ use uo;
 use os;
 
 include "include/client";
-include "include/camouflage";
 include "include/dotempmods";
 include ":versebook:include/beastalbond";	// 2026-10-25: EndBeastalBond (ZH2.5 1.1.5 port)
 include "include/attributes";
@@ -10,7 +9,8 @@ include "include/attributes";
 include "include/myutil";
 include "include/constants/locations";
 include ":areas:include/areafunctions";
-include ":accounts:accounts";
+include "include/onlinetime";	// 2026-12-23: CountOnlineTime
+include "include/pvpcleanup";	// 2026-12-24: PvP_ClearMatchState
 
 
 program logoff(who)
@@ -133,16 +133,13 @@ program logoff(who)
 	//  if (who.cmdlevel>0) return; endif
 
 	// online time counter
-	// 2026-10-01: only for a session that really started. playermanager.src (which sets
-	// #logontime) is not run for a refused login, so the subtraction had nothing to work with.
+	// 2026-10-01: only for a session that really started; playermanager.src (which starts the
+	// counter) is not run for a refused login.
+	// 2026-12-23: only the time not counted yet (include/onlinetime)
 	if( arrival_announced )
-		var sessiontime:=ReadGameClock()-GetObjProperty(who,"#logontime");
-		var timer:=GetObjProperty(who,"onlinetimer");
-		if(!timer)
-			timer:=0;
-		endif
-		SetObjProperty(who,"onlinetimer",timer+sessiontime);
+		CountOnlineTime( who );
 	endif
+	EraseObjProperty( who, "#onlinesince" );
 /*
 	//reset newbie status
 	var newbieflag := GetObjProperty(who,"newbie");
@@ -160,50 +157,8 @@ program logoff(who)
 	
 	// 2026-12-12: the "liche Fix" that stood here is replaced by EndForm at the top of this script
 
-	// #9 / #10 PvP arena (pvp.src / pvp2vs2.src) backs up the player's
-	// real Karma/Fame in "lkarma"/"lfame" on entry and restores them on
-	// exit. If the player logs off mid-match, the arena script never
-	// gets to restore -> player keeps whatever karma/fame the match
-	// applied, and the real values are stranded in lkarma/lfame.
-	// Restore then erase. (Full arena exit -- teleport, pvping/pvptype,
-	// pvpmurd/pvpcrim -- is intentionally NOT done here yet.)
-	var saved_karma := GetObjProperty(who, "lkarma");
-	if (saved_karma)
-		SetObjProperty(who, "Karma", saved_karma);
-	endif
-	EraseObjProperty(who, "lkarma");
-	var saved_fame := GetObjProperty(who, "lfame");
-	if (saved_fame)
-		SetObjProperty(who, "Fame", saved_fame);
-	endif
-	EraseObjProperty(who, "lfame");
-
-	// #5 / #6 PvP arena exit on logoff. If the player disconnects while
-	// inside the arena (pvp.src / pvp2vs2.src), the arena script can't
-	// teleport them out or restore murderer/criminal status. Mirror the
-	// arena's normal exit just for this player:
-	//   - restore murderer/criminal from pvpmurd/pvpcrim backup props
-	//   - teleport to the arena drop-off coords
-	//   - re-apply safe-area properties
-	//   - clear pvping/pvptype/pvpmurd/pvpcrim
-	// NOTE: this does NOT clean up the opponent/partners or kill the
-	// arena process or clear the ArenaInUse globalprop -- the surviving
-	// arena script remains responsible for the match it started.
-	if (GetObjProperty(who, "pvping"))
-		var pvpmurd := GetObjProperty(who, "pvpmurd");
-		var pvpcrim := GetObjProperty(who, "pvpcrim");
-		who.setmurderer(pvpmurd);
-		who.setcriminal(pvpcrim);
-		EraseObjProperty(who, "pvpmurd");
-		EraseObjProperty(who, "pvpcrim");
-
-		// 2026-12-14: the arena's own exit spot (pvp.src); was a spot on the unused old map.
-		MoveObjectToLocation(who, 754, 1479, -28, "ilshenar", MOVEOBJECT_FORCELOCATION);
-		SetSafeAreaProperties(who);
-
-		EraseObjProperty(who, "pvping");
-		EraseObjProperty(who, "pvptype");
-	endif
+	// 2026-12-24: PvP arena karma, fame and match cleanup; shared with logon.src (include/pvpcleanup)
+	PvP_ClearMatchState( who );
 
 	if( arrival_announced )
 		Broadcast( "Player " + who.name + " has departed");
@@ -336,7 +291,7 @@ function DisplayLogoff( mobile )
         
         shrink_mobile.invisible := 1;
         shrink_mobile.saveonexit := 0;
-        shrink_mobile.color := 2473; // pink so staff can distinguish from spawnpoint markers
+        shrink_mobile.color := 3135; // pink so staff can distinguish from spawnpoint markers
         
         SetName( shrink_mobile, mobile.name );
         

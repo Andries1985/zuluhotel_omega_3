@@ -1,0 +1,90 @@
+// frozensolid.src -- a player frozen into a block of ice by the First Cold (2026-12-22, Dragonkin designer; dragonabilities.inc, word frozensolid).
+// The block is an NPC (drgiceblock, 400 health; its FireProtection makes 150 of fire enough). Not broken within secs seconds he breaks
+// it himself: lo-hi. With nobody else near, the player can swing at it: five hits break it.
+// parms: array{ the First Cold, the player, secs, lo, hi }
+
+use uo;
+use os;
+use npc;
+
+include "include/orchurt";
+include "include/attributes";
+include "include/dotempmods";
+include ":orcs:include/strikes";
+
+program frozensolid( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var fs_by := parms[1], fs_who := parms[2], fs_secs := CInt( parms[3] ), fs_n, fs_hits := 0;
+	if( !fs_by or !fs_who )
+		return 0;
+	endif
+	var fs_x := fs_who.x, fs_y := fs_who.y, fs_z := fs_who.z, fs_realm := fs_who.realm, fs_alone := 1;
+	foreach fs_mob in OrcReached( fs_x, fs_y, fs_z, 14, fs_realm, 0, 0 )
+		if( !fs_mob.isA( POLCLASS_NPC ) and fs_mob.serial != fs_who.serial )
+			fs_alone := 0;
+		endif
+	endforeach
+	var fs_ice := StrikeHelper( fs_by, "drgiceblock", fs_x, fs_y, fs_z );
+	if( !fs_ice )
+		return 0;
+	endif
+	MoveObjectToLocation( fs_ice, fs_x, fs_y, fs_z, fs_realm, MOVEOBJECT_FORCELOCATION );
+	if( fs_alone )
+		SendSysMessage( fs_who, "You are frozen in! Strike the ice: five hits break it." );
+	else
+		SendSysMessage( fs_who, "You are frozen in! The others have to break the ice." );
+		if( CanMod( fs_who, "p" ) )
+			DoTempMod( fs_who, "p", 1, fs_secs );
+		endif
+	endif
+	var fs_hp := GetHp( fs_ice );
+	for( fs_n := 1; fs_n <= fs_secs * 5; fs_n := fs_n + 1 )
+		Sleepms( 200 );
+		if( !fs_ice or !StrikeAlive( fs_by ) or !fs_who )
+			break;
+		endif
+		if( fs_ice.dead or fs_who.dead or fs_who.realm != fs_realm )
+			break;
+		endif
+		if( fs_who.x != fs_x or fs_who.y != fs_y )
+			MoveObjectToLocation( fs_who, fs_x, fs_y, fs_z, fs_realm, MOVEOBJECT_FORCELOCATION );
+		endif
+		if( GetHp( fs_ice ) < fs_hp )
+			fs_hits := fs_hits + 1;
+			fs_hp := GetHp( fs_ice );
+		endif
+		if( fs_alone and fs_hits >= 5 )
+			break;
+		endif
+	endfor
+	var fs_free := 1;
+	if( fs_ice )
+		if( !fs_ice.dead and !( fs_alone and fs_hits >= 5 ) )
+			fs_free := 0;
+		endif
+	endif
+	StrikeDismiss( fs_ice );
+	if( !fs_who )
+		return 0;
+	endif
+	if( fs_who.dead )
+		return 0;
+	endif
+	if( fs_free )
+		PrintTextAbove( fs_who, "*the ice breaks*" );
+		PlaySoundEffect( fs_who, 0x0041 );
+		if( !fs_alone )
+			DoTempMod( fs_who, "p", 1, 0 );
+			fs_who.paralyzed := 0;
+		endif
+		return 1;
+	endif
+	if( StrikeAlive( fs_by ) and OrcReaches( fs_who ) and fs_who.realm == fs_realm )
+		PrintTextAbove( fs_by, "*" + fs_by.name + " breaks the ice, and " + fs_who.name + " with it*" );
+		PlaySoundEffect( fs_who, 0x0041 );
+		OrcHurt( fs_who, fs_by, parms[4], parms[5], "Water" );
+	endif
+	return 0;
+
+endprogram

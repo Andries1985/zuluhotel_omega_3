@@ -1,0 +1,126 @@
+// Synopsis: Line up gargoyles wearing every gargish clothing piece (men and women) and each gargish outfit; run again to remove them
+// 2026-12-19: to check the gargish clothes for gargoyle townsfolk (scripts/misc/dressme.src DressGargoyle) in the client.
+// Row 1 men and row 2 women each wear one piece, named after it, so a wrong man's/woman's pair shows at once.
+// Row 3 has each dress style as dressme builds it, a man and a woman each. The line is never saved.
+use uo;
+use os;
+
+include "include/constants/locations";
+
+const GW_PROP := "GargWardrobe";
+
+program gargwardrobe( staff )
+
+	// a second run takes the line away
+	var gw_removed := 0;
+	foreach gw_mob in ListMobilesNearLocation( staff.x, staff.y, staff.z, 40, staff.realm )
+		if( GetObjProperty( gw_mob, GW_PROP ) )
+			RevokePrivilege( gw_mob, "invul" );
+			SetObjProperty( gw_mob, "guardkill", 1 );
+			gw_mob.kill();
+			gw_removed := gw_removed + 1;
+		endif
+	endforeach
+	if( gw_removed )
+		SendSysMessage( staff, "Removed " + gw_removed + " wardrobe gargoyles." );
+		return 1;
+	endif
+
+	// piece, man's graphic, woman's graphic (the same pairs as GargPiece in dressme)
+	var gw_pieces := array{
+		array{ "robe", 0x4000, 0x4001 },
+		array{ "fancy robe", 0x4002, 0x4003 },
+		array{ "cloth chest", 0x0406, 0x0405 },
+		array{ "cloth arms", 0x0404, 0x0403 },
+		array{ "cloth kilt", 0x0408, 0x0407 },
+		array{ "cloth legs", 0x040a, 0x0409 },
+		array{ "leather chest", 0x0304, 0x0303 },
+		array{ "leather arms", 0x0302, 0x0301 },
+		array{ "leather kilt", 0x0311, 0x0310 },
+		array{ "leather legs", 0x0306, 0x0305 },
+		array{ "sash", 0x46b4, 0x46aa },
+		array{ "glasses", 0x4644, 0x45b1 },
+		array{ "earrings", 0x4213, 0x4213 },
+		array{ "staff", 0x48b8, 0x48b8 },
+		array{ "talwar", 0x0908, 0x0908 }
+	};
+	var gw_styles := array{ "poor", "rich", "mage", "warrior", "weakwarrior" };
+
+	var gw_made := 0;
+	var gw_failed := 0;
+	var gw_x := staff.x - gw_pieces.size();
+	foreach gw_piece in gw_pieces
+		var gw_gender;
+		for( gw_gender := 0; gw_gender <= 1; gw_gender := gw_gender + 1 )
+			var gw_label := "M ";
+			if( gw_gender )
+				gw_label := "F ";
+			endif
+			var gw_npc := GW_Make( staff, gw_x, staff.y + 2 + gw_gender * 2, gw_gender, gw_label + gw_piece[1] + " " + Hex( gw_piece[2 + gw_gender] ) );
+			if( !gw_npc )
+				gw_failed := gw_failed + 1;
+				continue;
+			endif
+			gw_made := gw_made + 1;
+			var gw_item := CreateItemAtLocation( DEFAULT_LOCATION_ITEM_CREATION_X, DEFAULT_LOCATION_ITEM_CREATION_Y, DEFAULT_LOCATION_ITEM_CREATION_Z, gw_piece[2 + gw_gender], 1, DEFAULT_LOCATION_ITEM_CREATION_R );
+			if( !gw_item )
+				SendSysMessage( staff, "Could not create " + gw_piece[1] + " " + Hex( gw_piece[2 + gw_gender] ) + ": " + gw_item.errortext );
+			elseif( !EquipItem( gw_npc, gw_item ) )
+				SendSysMessage( staff, "Could not put " + gw_piece[1] + " " + Hex( gw_piece[2 + gw_gender] ) + " on the gargoyle." );
+				DestroyItem( gw_item );
+			else
+				SetObjProperty( gw_item, "noloot", 1 );
+			endif
+		endfor
+		gw_x := gw_x + 2;
+	endforeach
+
+	gw_x := staff.x - gw_styles.size() * 2;
+	foreach gw_style in gw_styles
+		var gw_gender;
+		for( gw_gender := 0; gw_gender <= 1; gw_gender := gw_gender + 1 )
+			var gw_label := "M ";
+			if( gw_gender )
+				gw_label := "F ";
+			endif
+			var gw_npc := GW_Make( staff, gw_x, staff.y + 6, gw_gender, gw_label + gw_style + " outfit" );
+			if( !gw_npc )
+				gw_failed := gw_failed + 1;
+			else
+				gw_made := gw_made + 1;
+				start_script( "::/misc/dressme", array{ gw_npc, gw_style } );
+			endif
+			gw_x := gw_x + 2;
+		endfor
+	endforeach
+
+	SendSysMessage( staff, "Made " + gw_made + " wardrobe gargoyles south of you. Run .gargwardrobe again to remove them." );
+	if( gw_failed )
+		SendSysMessage( staff, gw_failed + " could not be placed (blocked or uneven ground); try a flat open spot." );
+	endif
+	return 1;
+
+endprogram
+
+// one frozen gargoyle that never moves, never saves, and is marked for removal
+function GW_Make( staff, gw_x, gw_y, gw_gender, gw_name )
+
+	var gw_props := struct;
+	gw_props.+script := ":alryc:wardrobestand";
+	gw_props.+facing := 0;
+	var gw_npc := CreateNpcFromTemplate( "gargoyletownsfolkactor", gw_x, gw_y, staff.z, gw_props, staff.realm );
+	if( !gw_npc )
+		return 0;
+	endif
+	gw_npc.saveonexit := 0;
+	gw_npc.frozen := 1;
+	gw_npc.gender := gw_gender;
+	gw_npc.graphic := 0x29a + gw_gender;
+	gw_npc.color := 0;
+	gw_npc.truecolor := 0;
+	SetName( gw_npc, gw_name );
+	SetObjProperty( gw_npc, GW_PROP, staff.serial );
+	SetObjProperty( gw_npc, "noloot", 1 );
+	return gw_npc;
+
+endfunction

@@ -15,8 +15,7 @@ use util;
 use cfgfile;
 use datafile;
 
-include "../pkg/items/sysbook/include/sysBook";
-include "../pkg/items/sysbook/include/spawnShelf";
+include ":sysbook:sysBook";
 include ":mdgumps:confirmationSizable";
 
 program spawnshelfdatawipe(who);

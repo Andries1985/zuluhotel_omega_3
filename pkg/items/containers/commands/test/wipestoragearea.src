@@ -48,7 +48,13 @@ program wipe_storage_area( mobile )
 	endif
 
 	if( result[0] >= 1 && result[0] <= names.Size() )
-		if( !YesNo( mobile, "Are you sure you would like to wipe "+names[result[0]]+".\n\nThis is a permanent and irreversible action.", 30 ) )
+		// 2026-12-21 (review): the wipe really works now, and this area holds every player's bank box
+		if( names[result[0]] == "World Bank" )
+			SendSysMessage( mobile, "The World Bank holds every player's bank box and can't be wiped.", 0x3, 0x32 );
+			return 0;
+		endif
+
+		if( !YesNo( mobile, "Are you sure you would like to wipe "+names[result[0]]+".\n\nThis is a permanent and irreversible action.", "Yes, wipe it", "No" ) ) // 2026-12-21 (review): the Yes button was labelled 30
 			SendSysMessage( mobile, "Cancelled action.", 0x3, 0x32 );
 			return 0;
 		endif
@@ -62,14 +68,25 @@ endprogram
 function WipeStorageArea( byref mobile, byref storage_area_name )
 
 	var area_obj := FindStorageArea( CStr( storage_area_name ) );
-	foreach box in ( storage_area_name )
-		SleepMS( 5 );
-		foreach item in ( EnumerateItemsInContainer( box, ENUMERATE_ROOT_ONLY ) )
-			SleepMS( 5 );
-			DestroyItem( item );
-		endforeach
-		DestroyRootItemInStorageArea( area_obj, CStr( box.name ) );
+	// 2026-12-21 (review): this looped over the area's NAME, so nothing was wiped and everybody was told it was.
+	// The box names are collected first, so the loop never walks an area it is changing; a box goes with its contents.
+	var box_names := {};
+	foreach box in area_obj
+		box_names.append( _box_iter );
 	endforeach
+
+	var wiped := 0;
+	foreach box_name in box_names
+		if( DestroyRootItemInStorageArea( area_obj, box_name ) )
+			wiped := wiped + 1;
+		endif
+		SleepMS( 5 );
+	endforeach
+
+	SendSysMessage( mobile, wiped+" of "+box_names.size()+" boxes in "+storage_area_name+" destroyed.", 0x3, 0x32 );
+	if( !wiped )
+		return;
+	endif
 
 	LogToFile( ":containers:wipedStorageArea.log", mobile.name+" wiped "+storage_area_name, LOG_DATETIME );	// 2026-12-17: .log added, fileaccess.cfg only allows .log files
 	Broadcast( mobile.name+" has wiped "+storage_area_name, 0x3, 0x22, 3 );

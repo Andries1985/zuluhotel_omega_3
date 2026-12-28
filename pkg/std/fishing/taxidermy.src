@@ -32,7 +32,9 @@ program use_taxidermykit(character, kit)
 		return;
 	endif
 
-	DestroyItem(kit);
-	CreateFishTrophy(character, targetted);
+	// 2026-12-21 (review): the kit is used up only when the trophy was made
+	if (CreateFishTrophy(character, targetted))
+		DestroyItem(kit);
+	endif
 
 endprogram

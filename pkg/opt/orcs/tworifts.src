@@ -1,0 +1,72 @@
+// tworifts.src -- the Rift Sire's two rifts (2026-12-22, Dragonkin designer; dragonabilities.inc, word tworifts). He breathes into the near one. The far one lights the
+// cone it will breathe, 7 tiles towards where the player stood, and 2 seconds later does lo-hi fire there.
+// parms: array{ the Rift Sire, near { x, y, z }, far { x, y, z }, aim { x, y }, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include ":orcs:include/strikes";
+
+program tworifts( parms )
+
+	var tr_by := parms[1], tr_near := parms[2], tr_far := parms[3], tr_aim := parms[4], tr_marks := array{}, tr_n, tr_dx, tr_dy;
+	if( !tr_by )
+		return 0;
+	endif
+	var tr_realm := tr_by.realm, tr_dir := OrcCompass( tr_aim[1] - tr_far[1], tr_aim[2] - tr_far[2] );
+	foreach tr_spot in ( array{ tr_near, tr_far } )
+		var tr_mark := CreateItemAtLocation( tr_spot[1], tr_spot[2], tr_spot[3], 0x4000FB, 1, tr_realm );
+		if( tr_mark )
+			tr_mark.graphic := 0x0F6C;
+			tr_mark.color := 1109;
+			SetName( tr_mark, "a rift" );
+			tr_marks.append( tr_mark );
+		endif
+	endforeach
+	var tr_cone := array{};
+	for( tr_dx := -7; tr_dx <= 7; tr_dx := tr_dx + 1 )
+		for( tr_dy := -7; tr_dy <= 7; tr_dy := tr_dy + 1 )
+			if( tr_dx or tr_dy )
+				if( OrcCompass( tr_dx, tr_dy ) == tr_dir )
+					tr_cone.append( array{ tr_far[1] + tr_dx, tr_far[2] + tr_dy } );
+				endif
+			endif
+		endfor
+	endfor
+	PlayMovingEffectXYZ( tr_by.x, tr_by.y, tr_by.z + 9, tr_near[1], tr_near[2], tr_near[3], 0x36D4, 7, 0, 1, tr_realm );
+	PlaySoundEffect( tr_by, 0x0208 );
+	for( tr_n := 1; tr_n <= 2; tr_n := tr_n + 1 )
+		foreach tr_tile in tr_cone
+			if( ( tr_tile[1] + tr_tile[2] ) % 2 == 0 )
+				PlayStationaryEffect( tr_tile[1], tr_tile[2], tr_far[3], 0x376A, 10, 20, 0, tr_realm );
+			endif
+		endforeach
+		Sleep( 1 );
+	endfor
+	foreach tr_mark in tr_marks
+		if( tr_mark.serial )
+			DestroyItem( tr_mark );
+		endif
+	endforeach
+	if( !StrikeAlive( tr_by ) )
+		return 0;
+	endif
+	PlaySoundEffectXYZ( tr_far[1], tr_far[2], tr_far[3], 0x0208, tr_realm );
+	foreach tr_tile in tr_cone
+		if( ( tr_tile[1] + tr_tile[2] ) % 2 == 0 )
+			PlayStationaryEffect( tr_tile[1], tr_tile[2], tr_far[3], 0x3709, 10, 20, 0, tr_realm );
+		endif
+	endforeach
+	foreach tr_mob in OrcReached( tr_far[1], tr_far[2], tr_far[3], 7, tr_realm, 0, 0 )
+		var tr_in := ( tr_mob.x == tr_far[1] and tr_mob.y == tr_far[2] );
+		if( !tr_in )
+			tr_in := ( OrcCompass( tr_mob.x - tr_far[1], tr_mob.y - tr_far[2] ) == tr_dir );
+		endif
+		if( tr_in )
+			OrcHurt( tr_mob, tr_by, parms[5], parms[6], "Fire" );
+		endif
+	endforeach
+	return 1;
+
+endprogram

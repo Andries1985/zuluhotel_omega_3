@@ -7,7 +7,6 @@ use uo;
 use polsys;
 use cfgfile;
 
-include "include/client";
 include ":mdgumps:gumps_ex";
 
 // 2026-12-11: confirm gump with a before/after preview of the item

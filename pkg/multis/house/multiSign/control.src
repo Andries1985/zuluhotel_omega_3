@@ -7,15 +7,15 @@ use cliloc;
 use guilds;
 
 include ":house:multihouse_settings";
-include "include/eventid";
 include "include/attributes";
-include "include/sysevent";
-include "include/objtype";
 include "include/housing";
 include "include/furnituredeed";
 include "include/omegacache_utils";
 include ":guilds:include/guildconstants";
 include ":guilds:items/guildstone/companions";
+include ":houseExtras:settings";
+include ":house:househeight";
+include ":house:recount";	// 2026-12-24
 
 program SignListener(sign)
 	var house := GetObjProperty(sign, "houseserial");
@@ -42,6 +42,12 @@ program SignListener(sign)
 		EraseObjProperty(house, "bantiles");
 	endif
 	sign.RegisterBanWatch();
+	HouseHeight_UpdateHouse(sign, house); // 2026-12-24
+	// 2026-12-24: free lockdowns and secures are worked out again at start, as static houses do. Only for a sign
+	// that has its limits and its area stored.
+	if(CInt(GetObjProperty(sign, "MaxLockdowns")) > 0 && GetObjProperty(sign, "footage"))
+		STH_RecountLimits(sign, house.serial);
+	endif
 	if(owning_acct)
 		RegisterAccountHouseSign(sign, owning_acct);
 	endif
@@ -452,6 +458,15 @@ function demolish(sign)
 			itemlist.append(thing);
 		endforeach
 	endforeach
+	// 2026-12-21 (review): as a custom house does when it decays. Vendors close and pay their owner; they and the
+	// house teleporters used to stay behind.
+	CloseVendorsInHouse(sign);
+	var last_owner := SystemFindObjectBySerial(CInt(GetObjProperty(sign, "ownerserial")), SYSFIND_SEARCH_OFFLINE_MOBILES);
+	foreach thing in itemlist
+		if(thing.objtype == 0x15000)
+			DemolishTeleporter(thing, last_owner);
+		endif
+	endforeach
 	var builtdeed := GetObjProperty(house, "builtdeed");
 	if(builtdeed)
 		if(!DestroyItem(SystemFindObjectBySerial(builtdeed)))
@@ -459,6 +474,12 @@ function demolish(sign)
 		endif
 	endif
 	foreach thing in itemlist
+		// 2026-12-23: what was placed from a deed leaves its deed on the spot, not loose pieces
+		if(thing && FurnitureIsDeeded(thing, sign))
+			if(FurnitureDemolish(thing, 0))
+				continue;
+			endif
+		endif
 		if(GetObjProperty(thing, "houseserial") == house.serial)
 			if ((GetObjProperty(thing, "secure") == 1) && (thing.movable == 0))
 				EraseObjProperty(thing, "secure");

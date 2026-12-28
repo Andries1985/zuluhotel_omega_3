@@ -17,6 +17,13 @@ program use_commcrystal(who, crystal)
   var LinkString := GetObjProperty(crystal, "Links");
   var Links := Splitwords(LinkString);
   var LinkCount := Len(Links);
+  // 2026-12-24: the receivers alone, without the "BLANK" of a new crystal: an 11th one was accepted and the count was one low
+  var ReceiverCount := 0;
+  foreach LinkWord in Links
+    if (CInt(LinkWord))
+      ReceiverCount := ReceiverCount + 1;
+    endif
+  endforeach
   var CrystalId := crystal.serial;
   var i, blank, placeholder, receiver;
   SendSysMessage(who, "Select object.");
@@ -27,7 +34,7 @@ program use_commcrystal(who, crystal)
   endif
   if (TargetItem.serial == crystal.serial)
     if (CrystalStatus == "OFF")
-      SendSysMessage(who, "Crystal activated.  You are linked to " + (LinkCount-1) + " receivers.");
+      SendSysMessage(who, "Crystal activated.  You are linked to " + ReceiverCount + " receivers.");
       SetObjProperty(crystal, "Status", "ON");
       Charges := Charges -1;
       SetObjProperty( crystal, "Charges", Charges );
@@ -42,7 +49,7 @@ program use_commcrystal(who, crystal)
     var Master := GetObjProperty(TargetItem, "Master");
     Master := Cint(Master);
     if (Master == 0)
-      If (LinkCount > 10)
+      If (ReceiverCount >= 10)
         SendSysMessage(who, "Too many receivers.   Aborted.");
         return;
       endif

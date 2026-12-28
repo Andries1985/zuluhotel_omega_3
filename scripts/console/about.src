@@ -1,6 +1,5 @@
 use uo;
 
-Include "include/clock";
 
 program about( unused cmd )
 

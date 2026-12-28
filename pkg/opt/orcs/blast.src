@@ -4,6 +4,7 @@
 //   kind ""        counts down over the spot, fire
 //        "boulder" a shadow on the ground, then a rock nothing resists
 //        "friends" hurts monsters of the Orc type as well (the Fuse Runner)
+//        "lightning" a shadow on the ground, then a lightning bolt (Air): the Stormcrown's storm crown (2026-12-19)
 
 use uo;
 use os;
@@ -18,7 +19,7 @@ program blast( parms )
 
 	if( bl_secs > 0 )
 		var bl_mark := 0;
-		if( bl_kind == "boulder" )
+		if( bl_kind == "boulder" or bl_kind == "lightning" )
 			bl_mark := CreateItemAtLocation( bl_x, bl_y, bl_z, 0x4000D4, 1, bl_realm );
 			PrintTextAbove( bl_mark, "*a shadow grows*" );
 			Sleepms( 1500 );
@@ -43,6 +44,14 @@ program blast( parms )
 	if( bl_kind == "boulder" )
 		bl_element := "";
 		PlayMovingEffectXYZ( bl_x, bl_y, bl_z + 60, bl_x, bl_y, bl_z, 0x1363, 10, 0, 0, bl_realm );
+	elseif( bl_kind == "lightning" )
+		bl_element := "Air";
+		PlaySoundEffectXYZ( bl_x, bl_y, bl_z, 0x0029, bl_realm );
+		foreach bl_mob in OrcReached( bl_x, bl_y, bl_z, CInt( parms[8] ), bl_realm )
+			PlayLightningBoltEffect( bl_mob );
+			OrcHurt( bl_mob, bl_by, parms[6], parms[7], bl_element );
+		endforeach
+		return 1;
 	endif
 	PlayStationaryEffect( bl_x, bl_y, bl_z, FX_SPELL_EXPLOSION, 10, 10, 0, bl_realm );
 	PlaySoundEffectXYZ( bl_x, bl_y, bl_z, SFX_SPELL_EXPLOSION, bl_realm );

@@ -1,0 +1,89 @@
+// burnnests.src -- the Umbra Matriarch's nests (2026-12-22, Dragonkin designer; dragonabilities.inc, word burnnests). Each heals her 1% every 2 seconds. Every 12 seconds
+// her breath sets a player alight for secs seconds, lo-hi a second; a nest struck by somebody who burns burns down, any other blow does nothing.
+// parms: array{ the Matriarch, array of { x, y, z }, secs, lo, hi }
+
+use uo;
+use os;
+use util;
+
+include "include/orchurt";
+include "include/attributes";
+include ":orcs:include/strikes";
+
+program burnnests( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var bn_by := parms[1], bn_nests := array{}, bn_n := 0, bn_lit := 0, bn_until := 0;
+	if( !bn_by )
+		return 0;
+	endif
+	foreach bn_spot in ( parms[2] )
+		var bn_nest := StrikeThing( bn_by, "an umbra nest", 0x10D9, 1109, bn_spot[1], bn_spot[2], bn_spot[3], 180 );
+		if( bn_nest )
+			bn_nests.append( bn_nest );
+		endif
+	endforeach
+	while( bn_nests.size() and bn_n < 720 )
+		Sleepms( 250 );
+		bn_n := bn_n + 1;
+		if( !StrikeAlive( bn_by ) )
+			return StrikeGone( bn_nests );
+		endif
+		if( Distance( bn_by, bn_nests[1] ) > 18 )
+			return StrikeGone( bn_nests );
+		endif
+		if( bn_n % 48 == 8 )
+			var bn_near := array{};
+			foreach bn_mob in OrcReached( bn_by.x, bn_by.y, bn_by.z, 12, bn_by.realm )
+				if( !bn_mob.isA( POLCLASS_NPC ) )
+					bn_near.append( bn_mob );
+				endif
+			endforeach
+			if( bn_near.size() )
+				bn_lit := bn_near[RandomInt( bn_near.size() ) + 1];
+				bn_until := ReadGameClock() + CInt( parms[3] );
+				PlayMovingEffect( bn_by, bn_lit, 0x36D4, 7, 0, 1 );
+				PrintTextAbove( bn_lit, "*" + bn_lit.name + " is on fire!*" );
+				SendSysMessage( bn_lit, "You are on fire: strike a nest and it burns too!" );
+			endif
+		endif
+		if( bn_lit )
+			if( ReadGameClock() > bn_until or bn_lit.dead )
+				bn_lit := 0;
+			elseif( bn_n % 4 == 0 and OrcReaches( bn_lit ) )
+				PlayObjectCenteredEffect( bn_lit, 0x3709, 10, 15 );
+				OrcHurt( bn_lit, bn_by, parms[4], parms[5], "Fire" );
+			endif
+		endif
+		var bn_left := array{};
+		foreach bn_nest in bn_nests
+			if( bn_nest.serial )
+				var bn_burns := 0;
+				if( GetObjProperty( bn_nest, "#HitBy" ) )
+					var bn_who := StrikeBy( bn_nest );
+					EraseObjProperty( bn_nest, "#HitBy" );
+					if( bn_who and bn_lit )
+						if( bn_who.serial == bn_lit.serial )
+							bn_burns := 1;
+						endif
+					endif
+				endif
+				if( bn_burns )
+					PrintTextAbove( bn_nest, "*the nest burns*" );
+					PlayStationaryEffect( bn_nest.x, bn_nest.y, bn_nest.z, 0x3709, 10, 30, 0, bn_nest.realm );
+					PlaySoundEffect( bn_nest, 0x0208 );
+					DestroyItem( bn_nest );
+				else
+					bn_left.append( bn_nest );
+				endif
+			endif
+		endforeach
+		bn_nests := bn_left;
+		if( bn_n % 8 == 0 and bn_nests.size() )
+			HealDamage( bn_by, CInt( GetMaxHp( bn_by ) * bn_nests.size() / 100 ) );
+			PlayObjectCenteredEffect( bn_by, 0x376A, 10, 10 );
+		endif
+	endwhile
+	return StrikeGone( bn_nests );
+
+endprogram

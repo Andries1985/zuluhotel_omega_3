@@ -12,8 +12,8 @@ use math;
 
 include "include/canstack";
 include "include/client";
-include "include/constants/usescriptids";
 include "include/omegacache_utils";
+include ":omegacache:cachestore";
 include ":house:utility";
 include ":mdgumps:gumps";
 include ":mdgumps:gumps_ex";
@@ -22,18 +22,7 @@ include ":mdgumps:gumps_ex";
 // Constants
 // ============================================================
 
-const OMEGACACHE_DEBUG_HUE := 53;
-
-// Module-level debug target. Set by calling scripts before operations
-// so that helper functions can send debug messages to the player.
-var _debug_who := 0;
 var _cache_ignore_cprops := 0;
-
-function OmegaCacheDebug(msg)
-	if(DEBUG_MODE and _debug_who)
-		SendSysMessage(_debug_who, "[OmegaCache] " + msg, 3, OMEGACACHE_DEBUG_HUE);
-	endif
-endfunction
 
 // 2026-12-04: switched off at the user's request (about 1,600 console lines
 // on the beta). Set to 1 to write the audit lines to the console log again.
@@ -108,7 +97,8 @@ function GetCacheIgnoreCProps()
 
 	// 2026-12-12: CraftedWith is ignored for backpack stacking (stacking.cfg)
 	// but kept in the cache key, so withdrawn items keep their material.
-	foreach pname in array{ "BaseName", "foodvalue", "CraftedWith" }
+	// 2026-12-24: HalfCost too (made in the half-cost hour)
+	foreach pname in array{ "BaseName", "foodvalue", "CraftedWith", "HalfCost" }
 		if(ignore_list[pname])
 			ignore_list.erase(pname);
 		endif
@@ -336,25 +326,9 @@ function GetCategoryObjtypes(cat_name)
 	return result;
 endfunction
 
-// Returns a display name for an objtype, using itemdesc Desc or Name.
-// Falls back to Hex(objtype) if no descriptor found.
-// Optionally accepts a pre-fetched descriptor to avoid redundant lookups.
-function GetItemDisplayName(objtype, desc_info := 0)
-	if(!desc_info)
-		desc_info := GetItemDescriptor(objtype);
-	endif
-	var name := "";
-	if(desc_info)
-		if(desc_info.Desc and desc_info.Desc != "")
-			name := desc_info.Desc;
-		elseif(desc_info.Name and desc_info.Name != "")
-			name := desc_info.Name;
-		endif
-	endif
-	if(name == "")
-		return Hex(objtype);
-	endif
-	// Strip all tiledata pluralization placeholders ("%s", "%es", lone "%")
+// 2026-12-22: taken out of GetItemDisplayName, a stored BaseName can hold the marks too ("Iron gears%%")
+// Strips all tiledata pluralization placeholders ("%s", "%es", lone "%")
+function StripPluralMarks(name)
 	var pos := Find(name, "%", 1);
 	while(pos > 0)
 		var before := "";
@@ -375,6 +349,28 @@ function GetItemDisplayName(objtype, desc_info := 0)
 		name := before + after;
 		pos := Find(name, "%", 1);
 	endwhile
+	return name;
+endfunction
+
+// Returns a display name for an objtype, using itemdesc Desc or Name.
+// Falls back to Hex(objtype) if no descriptor found.
+// Optionally accepts a pre-fetched descriptor to avoid redundant lookups.
+function GetItemDisplayName(objtype, desc_info := 0)
+	if(!desc_info)
+		desc_info := GetItemDescriptor(objtype);
+	endif
+	var name := "";
+	if(desc_info)
+		if(desc_info.Desc and desc_info.Desc != "")
+			name := desc_info.Desc;
+		elseif(desc_info.Name and desc_info.Name != "")
+			name := desc_info.Name;
+		endif
+	endif
+	if(name == "")
+		return Hex(objtype);
+	endif
+	name := StripPluralMarks(name);
 	// Trim trailing/leading whitespace
 	while(len(name) > 0 and name[len(name)] == " ")
 		name := name[1, len(name) - 1];
@@ -478,7 +474,10 @@ endfunction
 // 2026-09-22: split so the store can be written AFTER the physical item is
 // gone (consume-first, see DepositSingleItem): callers read objtype, amount
 // and the non-default properties off the item before destroying it.
+// 2026-12-21 (review): read and write in one go, so two people at the same cache can't undo each other's count.
 function DepositItemData(df, key, objtype, amount, props)
+	var was_critical := Is_Critical();
+	Set_Critical(1);
 	var elem := df.FindElement(key);
 	if(!elem)
 		elem := df.CreateElement(key);
@@ -501,6 +500,9 @@ function DepositItemData(df, key, objtype, amount, props)
 			elem.SetProp(name, props[name]);
 		endforeach
 	endif
+	if(!was_critical)
+		Set_Critical(0);
+	endif
 
 	OmegaCacheDebug("DepositItem: key=" + key + " added=" + amount + " total=" + (current_qty + amount));
 	return current_qty + amount;
@@ -515,37 +517,16 @@ endfunction
 
 // Withdraw an amount from the cache. Returns the actual amount withdrawn.
 // Deletes the element if qty reaches 0.
+// 2026-12-21 (review): the read, the lease scan and the write run uninterrupted. Two people taking the
+// same stack at the same moment could both read the old amount and both be paid.
 function WithdrawItem(df, key, amount, exclude_lease_key := 0)
-	var elem := df.FindElement(key);
-	if(!elem)
-		return 0;
+	var was_critical := Is_Critical();
+	Set_Critical(1);
+	var taken := DebitCacheElement(df, key, amount, GetLeasedAmount(df, key, exclude_lease_key));
+	if(!was_critical)
+		Set_Critical(0);
 	endif
-
-	var raw_qty := CInt(elem.GetProp("qty"));
-	var leased := GetLeasedAmount(df, key, exclude_lease_key);
-	var available := raw_qty - leased;
-	if(available < 0)
-		available := 0;
-	endif
-
-	var take := amount;
-	if(take > available)
-		take := available;
-	endif
-
-	if(take <= 0)
-		return 0;
-	endif
-
-	var new_qty := raw_qty - take;
-	if(new_qty <= 0)
-		df.DeleteElement(key);
-	else
-		elem.SetProp("qty", new_qty);
-	endif
-
-	OmegaCacheDebug("WithdrawItem: key=" + key + " requested=" + amount + " withdrawn=" + take + " remaining=" + new_qty);
-	return take;
+	return taken;
 endfunction
 
 // Query the stored quantity for a specific key (lease-aware).
@@ -642,7 +623,6 @@ endfunction
 // Resource Leases
 // ============================================================
 
-const LEASE_PREFIX := "RL#";
 const LEASE_DEFAULT_TTL := 60;
 
 // Creates a lease reserving a quantity of a specific item key.
@@ -813,112 +793,6 @@ endfunction
 // Item Recreation (Withdrawal)
 // ============================================================
 
-// 2026-09-22: the stored properties of a cache element as a dictionary, so a
-// withdrawal can recreate the item -- and, when creation fails, the element
-// itself -- after WithdrawItem has deleted an emptied element.
-function SnapshotCacheElement(elem)
-	var snapshot := dictionary;
-	var propnames := elem.PropNames();
-	foreach pname in propnames
-		snapshot[pname] := elem.GetProp(pname);
-	endforeach
-	return snapshot;
-endfunction
-
-// Puts a debited amount back: onto the element if it still exists, else by
-// recreating the element from the snapshot taken before the debit.
-function RestoreCacheElement(df, key, snapshot, amount)
-	var elem := df.FindElement(key);
-	if(elem)
-		var current := CInt(elem.GetProp("qty"));
-		elem.SetProp("qty", current + amount);
-		OmegaCacheDebug("RestoreCacheElement: key=" + key + " restored " + amount + " new_total=" + (current + amount));
-		return current + amount;
-	endif
-	elem := df.CreateElement(key);
-	if(!elem)
-		OmegaCacheDebug("RestoreCacheElement: FAILED to recreate element " + key);
-		return 0;
-	endif
-	var propnames := snapshot.keys();
-	foreach pname in propnames
-		if(pname != "qty")
-			elem.SetProp(pname, snapshot[pname]);
-		endif
-	endforeach
-	elem.SetProp("qty", amount);
-	OmegaCacheDebug("RestoreCacheElement: key=" + key + " element recreated with " + amount);
-	return amount;
-endfunction
-
-// Recreates an item in a container from a property snapshot (see
-// SnapshotCacheElement). Only sets the non-default properties stored in it.
-// Returns the created item, or error on failure.
-function RecreateItemFromProps(container, props, amount)
-	var objtype := CInt(props["objtype"]);
-	var newitem := CreateItemInContainer(container, objtype, amount);
-	if(!newitem)
-		OmegaCacheDebug("RecreateItem: FAILED to create " + Hex(objtype) + " x" + amount + " - returned 0");
-		return newitem;
-	endif
-	if(newitem.errortext)
-		OmegaCacheDebug("RecreateItem: FAILED to create " + Hex(objtype) + " x" + amount + " - " + newitem.errortext);
-		return newitem;
-	endif
-
-	// Restore non-default properties from the snapshot
-	var propnames := props.keys();
-	foreach pname in propnames
-		var val := props[pname];
-
-		// Skip metadata properties
-		if(pname == "qty" or pname == "objtype" or pname == "weight")
-			continue;
-		endif
-
-		// Item properties compared against itemdesc
-		if(pname == "color")
-			newitem.color := CInt(val);
-		elseif(pname == "graphic")
-			newitem.graphic := CInt(val);
-		elseif(pname == "quality")
-			newitem.quality := CDbl(val);
-
-		// Script overrides
-		elseif(pname == "usescript")
-			newitem.usescript := CStr(val);
-		elseif(pname == "equipscript")
-			newitem.equipscript := CStr(val);
-		elseif(pname == "snoopscript")
-			newitem.snoopscript := CStr(val);
-
-		// Flags
-		elseif(pname == "newbie")
-			newitem.newbie := CInt(val);
-		elseif(pname == "insured")
-			newitem.insured := CInt(val);
-		elseif(pname == "cursed")
-			newitem.cursed := CInt(val);
-		elseif(pname == "weight_multiplier_mod")
-			newitem.weight_multiplier_mod := CDbl(val);
-
-		// CProps — prefix "cprop_"
-		elseif(pname[1,6] == "cprop_")
-			var cprop_name := pname[7, len(pname)];
-			SetObjProperty(newitem, cprop_name, val);
-		endif
-	endforeach
-
-	// If BaseName CProp was restored, set the item's display name to match
-	var base_name := GetObjProperty(newitem, "BaseName");
-	if(base_name and base_name != "")
-		SetName(newitem, CStr(base_name));
-	endif
-
-	OmegaCacheDebug("RecreateItem: created " + Hex(objtype) + " x" + amount + " serial=" + newitem.serial);
-	return newitem;
-endfunction
-
 // Recreates an item straight from a DataFile element.
 function RecreateItem(container, elem, amount)
 	return RecreateItemFromProps(container, SnapshotCacheElement(elem), amount);
@@ -1041,7 +915,8 @@ endfunction
 // "Friends" array format for staticHousing -- and nothing populates that
 // array anymore (everything's on the shared :house: sign core's
 // friendlist/coowners/perm_* now), so cache access for co-owners/friends is
-// still broken there.
+// still broken there. (2026-12-24: a static house's sign now is the "house" of
+// its caches, see IsStaticOmegaCacheHouse, so there it is simply handed back.)
 //
 // customhousing used to be broken here too (its sign->multi link was the
 // differently-named "house_serial" cprop, and its sign objtype wasn't in
@@ -1068,6 +943,23 @@ endfunction
 // fallback), only the sign's numomegacache/maxnumomegacache bookkeeping,
 // which would then silently desync from the house's actual slot count.
 function FindOmegaCacheHouseSign(house, near_item)
+	if(IsStaticOmegaCacheHouse(house))
+		return house;
+	endif
+
+	// 2026-12-21 (review): the sign the house itself points at, if it points back, saves the 50-tile search.
+	var stored_serial := CInt(GetObjProperty(house, "signserial"));
+	if(stored_serial)
+		var stored_sign := SystemFindObjectBySerial(stored_serial);
+		if(stored_sign)
+			if(stored_sign.IsHouseSign())
+				if(CInt(GetObjProperty(stored_sign, "houseserial")) == house.serial)
+					return stored_sign;
+				endif
+			endif
+		endif
+	endif
+
 	foreach candidate in ListItemsNearLocation(near_item.x, near_item.y, near_item.z, 50, near_item.realm)
 		if(!candidate.IsHouseSign())
 			continue;
@@ -1089,13 +981,12 @@ endfunction
 function OmegaCachePrivilegeGranted(sign, who, priv)
 	case(priv)
 		CO_OWNER: return sign.IsCoOwnerOrOwner(who);
-		VIEW_SECURE: return sign.HasHousePermission(who, "secure");
-		ADD_TO_SECURE: return sign.HasHousePermission(who, "secure");
-		REMOVE_FROM_SECURE: return sign.HasHousePermission(who, "secure");
-		RECALL_TO: return sign.HasHousePermission(who, "teleporter");
-		GATE_TO: return sign.HasHousePermission(who, "teleporter");
-		GATE_FROM: return sign.HasHousePermission(who, "teleporter");
-		default: return sign.IsAFriend(who);
+		default:
+			// 2026-12-24: six separate permissions
+			if(HousePermissionKey(priv))
+				return sign.HasHousePermission(who, HousePermissionKey(priv));
+			endif
+			return sign.IsAFriend(who);
 	endcase
 endfunction
 
@@ -1121,22 +1012,73 @@ function OmegaCacheHasPrivilege(who, house, sign, priv)
 	return IsFriend(who, house, priv);
 endfunction
 
+// 2026-12-24: is the player inside this house? A static house has no multi, its sign knows the area.
+function IsInOmegaCacheHouse(who, house)
+	if(IsStaticOmegaCacheHouse(house))
+		return house.IsObjectInsideHouse(who);
+	endif
+	var current_house := GetCurrentHouseAtMobile(who);
+	if(!current_house)
+		return 0;
+	endif
+	return (current_house.serial == house.serial);
+endfunction
+
+// The same for a thing, also when it is inside a container.
+function IsThingInOmegaCacheHouse(thing, house)
+	var check := thing;
+	if(IsStaticOmegaCacheHouse(house))
+		while(check.container)
+			check := check.container;
+		endwhile
+		return house.IsObjectInsideHouse(check);
+	endif
+	while(check)
+		if(check.multi)
+			if(check.multi.serial == house.serial)
+				return 1;
+			endif
+		endif
+		check := check.container;
+	endwhile
+	return 0;
+endfunction
+
+// May the player use the secured container this thing is (or is in)? 1 when it is in none.
+// Containers of a static house can be kept for the owner ("O") or the co-owners ("C") alone.
+function MayUseSecureAround(who, access, thing, priv)
+	var check := thing;
+	while(check)
+		if(check.usescript == ":house:secureCont")
+			return OmegaCacheHasPrivilege(who, access.house, access.sign, priv);
+		elseif(check.usescript == ":statichousing:securecontainer/staticSecureCont")
+			if(access.sign.IsOwner(who))
+				return 1;
+			endif
+			var secured_level := CStr(GetObjProperty(check, "SecuredLevel"));
+			if(secured_level == "O")
+				return 0;
+			elseif(secured_level == "C")
+				return access.sign.IsCoOwnerOrOwner(who);
+			endif
+			return OmegaCacheHasPrivilege(who, access.house, access.sign, priv);
+		endif
+		check := check.container;
+	endwhile
+	return 1;
+endfunction
+
 // Finds an Omega Cache item within interaction range of the player
 // and validates house access privileges.
 // Returns struct{ container, house, df, sign } or 0.
 function FindAccessibleContainer(who, required_privileges)
 	_debug_who := who;
-	var current_house := GetCurrentHouseAtMobile(who);
-
-	// Must be inside a house (i.e. within its multi footprint)
-	if(!current_house and who.cmdlevel < 4)
-		return 0;
-	endif
 
 	// 2026-08-30: widened from 4 to 8 tiles -- still gated by the house
-	// check above, so this only ever matters within a multi you're already
+	// check below, so this only ever matters within a house you're already
 	// standing inside.
-	var nearby := ListItemsNearLocation(who.x, who.y, who.z, 8, who.realm);
+	// 2026-12-24: only lists caches, because this now also runs for a player outside any house multi.
+	var nearby := ListItemsNearLocationOfType(who.x, who.y, who.z, 8, OMEGACACHE_OBJTYPE, who.realm);
 	foreach item in nearby
 		if(item.objtype == OMEGACACHE_OBJTYPE)
 			var house_serial := GetObjProperty(item, "houseserial");
@@ -1150,8 +1092,10 @@ function FindAccessibleContainer(who, required_privileges)
 			endif
 
 			// Must be inside the same house the cache belongs to
-			if(current_house and current_house.serial != house.serial and who.cmdlevel < 4)
-				continue;
+			if(who.cmdlevel < 4)
+				if(!IsInOmegaCacheHouse(who, house))
+					continue;
+				endif
 			endif
 
 			// GM+ — always passes
@@ -1196,6 +1140,19 @@ function FindAccessibleContainer(who, required_privileges)
 		endif
 	endforeach
 
+	return 0;
+endfunction
+
+// 2026-12-21 (review): for a window or a target cursor that has been open a while. Looks the access up
+// again and returns the fresh struct only when it is for the SAME house as the one the player started
+// with, else 0. Without the house check, standing at a cache in another house was enough.
+function RecheckCacheAccess(who, access, priv)
+	var fresh := FindAccessibleContainer(who, array{priv});
+	if(fresh)
+		if(fresh.df and fresh.house.serial == access.house.serial)
+			return fresh;
+		endif
+	endif
 	return 0;
 endfunction
 
@@ -1365,37 +1322,20 @@ function ValidateWithdrawDestination(who, access, dest)
 		check := check.container;
 	endwhile
 
-	var current_house := GetCurrentHouseAtMobile(who);
-	if(!current_house or current_house.serial != access.house.serial)
+	if(!IsInOmegaCacheHouse(who, access.house))
 		SendSysMessage(who, "You must be inside the house to withdraw to that container.");
 		return 0;
 	endif
 
-	var in_house := 0;
-	check := dest;
-	while(check)
-		if(check.multi and check.multi.serial == access.house.serial)
-			in_house := 1;
-			break;
-		endif
-		check := check.container;
-	endwhile
-	if(!in_house)
+	if(!IsThingInOmegaCacheHouse(dest, access.house))
 		SendSysMessage(who, "You can only withdraw to your backpack or to containers in this house.");
 		return 0;
 	endif
 
-	check := dest;
-	while(check)
-		if(check.usescript == ":house:secureCont")
-			if(!OmegaCacheHasPrivilege(who, access.house, access.sign, ADD_TO_SECURE))
-				SendSysMessage(who, "You don't have permission to add items to that secure container.");
-				return 0;
-			endif
-			break;
-		endif
-		check := check.container;
-	endwhile
+	if(!MayUseSecureAround(who, access, dest, ADD_TO_SECURE))
+		SendSysMessage(who, "You don't have permission to add items to that secure container.");
+		return 0;
+	endif
 
 	return 1;
 endfunction
@@ -1430,6 +1370,10 @@ function DoDepositAll(who, access)
 	endif
 	if(!ConfirmDepositAll(who))
 		SendSysMessage(who, "Deposit cancelled.");
+		return 0;
+	endif
+	// 2026-12-21 (review): again, the player may have left or been removed while the question was open.
+	if(!ValidateDepositTarget(who, access, who.backpack))
 		return 0;
 	endif
 	var df := access.df;
@@ -1480,12 +1424,18 @@ function ValidateDepositTarget(who, access, tgt)
 		return 1;
 	endif
 
-	var current_house := GetCurrentHouseAtMobile(who);
-
 	// Player must be in the cache's house
-	if(!current_house or current_house.serial != access.house.serial)
+	if(!IsInOmegaCacheHouse(who, access.house))
 		SendSysMessage(who, "You must be inside the house to deposit items.");
 		return 0;
+	endif
+
+	// 2026-12-21 (review): the permission can be gone since the window was opened.
+	if(who.cmdlevel < 4)
+		if(!OmegaCacheHasPrivilege(who, access.house, access.sign, ADD_TO_SECURE))
+			SendSysMessage(who, "You don't have permission to deposit items.");
+			return 0;
+		endif
 	endif
 
 	// Target is the player's backpack — always valid if player is in house
@@ -1533,34 +1483,16 @@ function ValidateDepositTarget(who, access, tgt)
 	endwhile
 
 	// Not in backpack — check if item is within the house
-	var in_house := 0;
-	check := tgt;
-	while(check)
-		if(check.multi and check.multi.serial == access.house.serial)
-			in_house := 1;
-			break;
-		endif
-		check := check.container;
-	endwhile
-
-	if(!in_house)
+	if(!IsThingInOmegaCacheHouse(tgt, access.house))
 		SendSysMessage(who, "You can only deposit items from your backpack or from within this house.");
 		return 0;
 	endif
 
 	// Check if the target itself or any parent is a secured container
-	check := tgt;
-	while(check)
-		if(check.usescript == ":house:secureCont")
-			// Inside a secured container — check access
-			if(!OmegaCacheHasPrivilege(who, access.house, access.sign, REMOVE_FROM_SECURE))
-				SendSysMessage(who, "You don't have permission to remove items from that container.");
-				return 0;
-			endif
-			break;
-		endif
-		check := check.container;
-	endwhile
+	if(!MayUseSecureAround(who, access, tgt, REMOVE_FROM_SECURE))
+		SendSysMessage(who, "You don't have permission to remove items from that container.");
+		return 0;
+	endif
 
 	return 1;
 endfunction
@@ -1576,8 +1508,30 @@ endfunction
 // the key (resourcemanager.inc's LeaseResource) the payout exceeded the debit.
 // Now the available amount excludes leases, the store is debited first, exactly
 // the debited amount is created, and a failed creation puts the debit back.
-function DoWithdraw(who, df, key, amount, destination)
+// 2026-12-21 (review): takes the access struct instead of the datafile and looks the access up again,
+// because every caller gets here after a window or a target cursor. The whole withdrawal, from that check
+// to the created items, is one uninterrupted step: WithdrawFromStore must not Sleep, open a gump or ask
+// for a Target.
+function DoWithdraw(who, access, key, amount, destination)
 	_debug_who := who;
+	var was_critical := Is_Critical();
+	Set_Critical(1);
+	var total := 0;
+	var fresh := RecheckCacheAccess(who, access, REMOVE_FROM_SECURE);
+	if(fresh)
+		total := WithdrawFromStore(who, fresh.df, key, amount, destination);
+	endif
+	if(!was_critical)
+		Set_Critical(0);
+	endif
+	if(!fresh)
+		SendSysMessage(who, "You no longer have access to that Omega Cache from here.");
+	endif
+	return total;
+endfunction
+
+// DoWithdraw's body. Call it through DoWithdraw only, which holds the critical flag.
+function WithdrawFromStore(who, df, key, amount, destination)
 	if(!destination or !destination.isa(POLCLASS_CONTAINER))
 		SendSysMessage(who, "Invalid withdrawal destination.");
 		return 0;
@@ -1589,7 +1543,9 @@ function DoWithdraw(who, df, key, amount, destination)
 		return 0;
 	endif
 
-	var available := GetStoredAmount(df, key);
+	// One scan for the leases on this key; nothing can change them before the last stack is out.
+	var leased := GetLeasedAmount(df, key);
+	var available := CInt(elem.GetProp("qty")) - leased;
 	if(amount <= 0)
 		SendSysMessage(who, "Invalid amount.");
 		return 0;
@@ -1655,7 +1611,7 @@ function DoWithdraw(who, df, key, amount, destination)
 			this_stack := stack_limit;
 		endif
 
-		var taken := WithdrawItem(df, key, this_stack);
+		var taken := DebitCacheElement(df, key, this_stack, leased);
 		if(taken <= 0)
 			SendSysMessage(who, "The rest is reserved by a craft in progress. Stopping withdrawal.");
 			break;
@@ -1965,7 +1921,7 @@ function ShowItemList(who, df, category_name, category_map, byref out_keys, objt
 		var base_name := elem.GetProp("cprop_BaseName");
 		var name;
 		if(base_name and base_name != "")
-			name := Lower(CStr(base_name));
+			name := Lower(StripPluralMarks(CStr(base_name)));
 		else
 			name := Lower(GetItemDisplayName(ot));
 		endif
@@ -2064,7 +2020,7 @@ function ShowItemList(who, df, category_name, category_map, byref out_keys, objt
 		var base_name := elem.GetProp("cprop_BaseName");
 		var item_name;
 		if(base_name and base_name != "")
-			item_name := CStr(base_name);
+			item_name := StripPluralMarks(CStr(base_name));
 		else
 			item_name := GetItemDisplayName(objtype);
 		endif
@@ -2136,11 +2092,15 @@ endfunction
 function RunOmegaCacheGump(who, access)
 	var df := access.df;
 	// Block multiple gump instances
-	if(CInt(GetObjProperty(who, "#omegacache_open")) > ReadGameClock())
+	// 2026-12-22: only while the script that opened it still runs. A lost connection left the
+	// mark behind and the cache refused to open for up to 10 minutes.
+	var open_pid := CInt(GetObjProperty(who, "#omegacache_pid"));
+	if(CInt(GetObjProperty(who, "#omegacache_open")) > ReadGameClock() and open_pid and GetProcess(open_pid))
 		SendSysMessage(who, "You already have the Omega Cache open.");
 		return;
 	endif
 	SetObjProperty(who, "#omegacache_open", ReadGameClock() + 600);
+	SetObjProperty(who, "#omegacache_pid", GetPid());
 
 	var view := "categories";
 	var category_map := dictionary;
@@ -2184,7 +2144,7 @@ function RunOmegaCacheGump(who, access)
 			view := "categories";
 
 		elseif(btn == BTN_WITHDRAW)
-			if(!FindAccessibleContainer(who, array{REMOVE_FROM_SECURE}))
+			if(!RecheckCacheAccess(who, access, REMOVE_FROM_SECURE))
 				SendSysMessage(who, "You don't have permission to withdraw items.");
 			else
 				var dest := 0;
@@ -2202,7 +2162,7 @@ function RunOmegaCacheGump(who, access)
 								break;
 							endif
 						endif
-						DoWithdraw(who, df, key, amount, dest);
+						DoWithdraw(who, access, key, amount, dest);
 						withdrew_any := 1;
 					endif
 				endforeach
@@ -2218,7 +2178,7 @@ function RunOmegaCacheGump(who, access)
 			endif
 
 		elseif(btn >= BTN_TAKE_BASE)
-			if(!FindAccessibleContainer(who, array{REMOVE_FROM_SECURE}))
+			if(!RecheckCacheAccess(who, access, REMOVE_FROM_SECURE))
 				SendSysMessage(who, "You don't have permission to withdraw items.");
 			else
 				var to_backpack := (btn >= BTN_TAKE_BP_BASE);
@@ -2244,7 +2204,7 @@ function RunOmegaCacheGump(who, access)
 							dest := PromptDestination(who, access);
 						endif
 						if(dest)
-							DoWithdraw(who, df, key, amount, dest);
+							DoWithdraw(who, access, key, amount, dest);
 						endif
 					else
 						SendSysMessage(who, "Enter an amount to withdraw.");
@@ -2257,4 +2217,5 @@ function RunOmegaCacheGump(who, access)
 	endwhile
 
 	EraseObjProperty(who, "#omegacache_open");
+	EraseObjProperty(who, "#omegacache_pid");
 endfunction

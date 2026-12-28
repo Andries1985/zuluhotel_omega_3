@@ -4,8 +4,8 @@ use os;
 use polsys;
 
 include ":staff:include/staff";
-include "include/myutil";
 include "include/constants/cids";
+include "include/forgetmount";	// 2026-12-24: ClientForgetMount
 include ":adminpanel:include/panelpick";
 
 program clearmount(staff)
@@ -53,6 +53,11 @@ program clearmount(staff)
 
 	// Reset any stale movement override on the client (run speed mod packet).
 	SendPacket(mob, "BF0006002600");
+
+	// 2026-12-24: the player's own client can still think it is riding (riding pose and speed after a resurrection).
+	if(!mob.npctemplate && !GetEquipmentByLayer(mob, 25))
+		ClientForgetMount(mob);
+	endif
 	IncRevision(mob);
 
 	// Force full client visual resync by re-locating to same tile.

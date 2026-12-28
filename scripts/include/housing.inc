@@ -48,8 +48,11 @@ function GetHouseSign( who )
 		endif
 	endif
 
-	foreach sign in ListObjectsInBox (who.x-32, who.y-32, -128, who.x+32, who.y+32, +127, who.realm)
-		if(sign.objtype in {0xFFF4, 0xBCF, 0xBD1, 0xBD2, 0xBD0, 0x20BD1, 0x20BD2, 0x20BCF, 0x20BD0, 0x260FA})
+	// 2026-12-21 (review): items only, the same 65 x 65 tiles at every height. It listed every player and monster there
+	// too and built the list of sign types again for each of them.
+	var sign_types := {0xFFF4, 0xBCF, 0xBD1, 0xBD2, 0xBD0, 0x20BD1, 0x20BD2, 0x20BCF, 0x20BD0, 0x260FA};
+	foreach sign in ListItemsNearLocation (who.x, who.y, LIST_IGNORE_Z, 32, who.realm)
+		if(sign.objtype in sign_types)
 			if(GetObjProperty(sign, "footage"))
 				if(sign.IsObjectInsideHouse(who))
 					return sign;
@@ -283,15 +286,18 @@ function GetHouseZoneBaseZLevel(targ, sign)
 		return;
 	endif
 
-	var zlevel := 0;
+	var zlevel := targ.z;
   	foreach thing in fotage
 		if ( (targ.realm == sign.realm) && (targ.x >= thing[1] && targ.x <= thing[4]) && (targ.y >= thing[2] && targ.y <= thing[5]) &&
 			(targ.z >= thing[3] && targ.z <= thing[6]) )
 			//zlevel := CInt(thing[3]);/
 			zlevel := GetStandingHeight( targ.x, targ.y, targ.z, targ.realm ).z;
+			break;
 		endif
-		return zlevel;
 	endforeach
+	// 2026-12-21 (review): stood inside the loop, so only the first part of a house was looked at and furniture
+	// anywhere else was built at height 0, out of sight.
+	return zlevel;
 
 endfunction
 
@@ -321,10 +327,11 @@ endfunction
 
 // The same rule each package's own secure-open script applies: staff always;
 // a static house (per-container "SecuredLevel" letter) by its owner/co-owner/
-// friend ladder; a classic or custom house by the sign's "secure" permission.
+// friend ladder; a classic or custom house by the sign's secure permissions.
+// 2026-12-24: perm_key is "secure_view", "secure_add" or "secure_remove".
 // A ban refuses everything. A secure whose house cannot be found refuses
 // everyone but staff, as the open scripts do.
-function HouseSecureAccessAllowed( mobile, secure_cont )
+function HouseSecureAccessAllowed( mobile, secure_cont, perm_key )
 	if( mobile.cmdlevel >= 3 )
 		return 1;
 	endif
@@ -370,7 +377,7 @@ function HouseSecureAccessAllowed( mobile, secure_cont )
 			mine := 2;
 		elseif( hsign.IsAFriend( mobile ) )
 			// 2026-12-15: needs the secure permission too, as in the other houses.
-			if( hsign.HasHousePermission( mobile, "secure" ) )
+			if( hsign.HasHousePermission( mobile, perm_key ) )
 				mine := 3;
 			endif
 		endif
@@ -380,7 +387,7 @@ function HouseSecureAccessAllowed( mobile, secure_cont )
 		return ( mine <= needed );
 	endif
 
-	return hsign.HasHousePermission( mobile, "secure" );
+	return hsign.HasHousePermission( mobile, perm_key );
 endfunction
 
 // 2026-12-14: the object that counts a house's lockdowns. Classic and static signs

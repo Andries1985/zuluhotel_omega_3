@@ -2,7 +2,6 @@
 use os;
 use uo;
 use boat;
-include ":staff:include/staff";
 
 program textcmd_resme( who )
     if (who.dead)

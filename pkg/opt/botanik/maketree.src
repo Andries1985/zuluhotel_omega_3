@@ -93,17 +93,17 @@ program tavernaz(user,item)
 	 if (item.objtype==0xe000)
 		tree := createitematlocation(treex,(treey-2),treez,0xd1d,1, treerealm);
 		SetObjProperty(tree,"PlacedBy", PlacedBy);
-		fixtree(tree,cfg[tree.objtype].regrown,10,PlacedBy);
+		fixtree(tree,10,PlacedBy);
 		tree:=createitematlocation(treex,treey,treez,0xd1e,1, treerealm);
 		SetObjProperty(tree,"PlacedBy", PlacedBy);
-	    fixtree(tree,cfg[tree.objtype].regrown,10,PlacedBy);
+	    fixtree(tree,10,PlacedBy);
 	    tree := createitematlocation(treex,(treey+2),treez,0xd1b,1, treerealm);
 		SetObjProperty(tree,"PlacedBy", PlacedBy);
-	    fixtree(tree,cfg[tree.objtype].regrown,10,PlacedBy);
+	    fixtree(tree,10,PlacedBy);
 	 else
 	    tree := createitematlocation(treex,treey,treez,cint(cfg[item.objtype].treetype),1, treerealm);
 		SetObjProperty(tree,"PlacedBy", PlacedBy);
-	    fixtree(tree,cfg[tree.objtype].regrown,cfg[item.objtype].maxamount,PlacedBy);
+	    fixtree(tree,0,PlacedBy);
 	 endif
 
 	 SubtractAmount(item, 1);

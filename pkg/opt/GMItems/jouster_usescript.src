@@ -3,7 +3,6 @@ use os;
 
 include "include/spelldata";
 include "include/client";
-include "include/dotempmods";
 
 const USE_TIME := 10; // in minutes
 
@@ -23,7 +22,7 @@ endif
 SetObjProperty(lance, "LastUsed", ReadGameClock());
 PrintTextAbovePrivate(who, "*The lance brims with energy!*", who);
 SetObjProperty(lance, "#Activated", 1);
-lance.color := 1482;
+lance.color := 3167;
 
 PlaySoundEffect(who, 0x100);
 sleep(5);

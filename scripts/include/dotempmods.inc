@@ -476,11 +476,8 @@ function SetPoison( who , plvl , msg := 0, caster := 0, shuriken := 0, credit :=
 		plvl := plvl + ParagonPoisonBonus( poison_source );
 	endif
 
-	if(caster)
-		// 2026-10-29: PoisonedBy is now written by processpoisonmod's SetPoisonCredit, only when the poisoning lands (ZH2.5 1.1.5 port)
-		RecordCharacterPoisoning(who, CStr(caster.name), plvl);
-	endif
-
+	// 2026-10-29: PoisonedBy is now written by processpoisonmod's SetPoisonCredit, only when the poisoning lands (ZH2.5 1.1.5 port)
+	// 2026-12-21 (review): the poison history too (RecordCharacterPoisoning); from here it also listed blocked poisonings
 	if( !credit )
 		credit := caster;
 	endif

@@ -15,6 +15,13 @@ program use_lootbag(who, lootbag)
         MoveItemToContainer(item, lootbag.container, add_to_existing_stack := 2);
     endforeach
 
+    // 2026-12-21 (review): what didn't fit is still in the bag, so only an empty bag goes
+    var left_inside := EnumerateItemsInContainer(lootbag);
+    if (left_inside.size())
+        SendSysMessage(who, "Not everything fits in there. The rest is still in the lootbag.");
+        return 0;
+    endif
+
     destroyitem(lootbag);
 
 endprogram

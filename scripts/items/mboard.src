@@ -183,6 +183,16 @@ endif
 
 if (res[1]) return; endif
 
+// 2026-12-21 (review): the two boxes are always drawn, so check here who may delete or edit (same rules as the labels above)
+if (res[3] and !(user.serial==userserial or user.cmdlevel>1 or age>2))
+SendSysMessage( user, "You can't delete that message." );
+return;
+endif
+if (res[4] and !(user.serial==userserial or user.cmdlevel>1))
+SendSysMessage( user, "You can't edit that message." );
+return;
+endif
+
 if (res[3])
     EraseObjProperty( board, "message" + selected );
     SendSysMessage( user, "Message deleted." );

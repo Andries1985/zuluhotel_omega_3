@@ -17,6 +17,7 @@ include ":combat:hitscriptinc";
 include "include/random";
 include "include/areas";
 include "include/buffs";	// 2026-10-25: BuffOn / BuffOff (ZH2.5 1.1.5 port)
+include "include/oneeye";	// 2026-12-19: a blinded Valley Cyclops swings at whoever is nearest
 
 program blindingscript( attacker, defender, weapon, armor, basedamage, rawdamage )
 
@@ -30,6 +31,10 @@ program blindingscript( attacker, defender, weapon, armor, basedamage, rawdamage
 		endif
 		
         var chance := GetObjProperty(weapon, "ChanceOfEffect");
+        // 2026-12-22: nobody is blinded in No-PK and safe areas
+        if( IsPvPBlockedByArea( attacker, defender ) )
+            chance := 0;
+        endif
         if(RandomDiceStr("1d100") <= chance)
 
             var targ;
@@ -48,6 +53,7 @@ program blindingscript( attacker, defender, weapon, armor, basedamage, rawdamage
                         dark := 60;
                     endif
                     targ.setlightlevel( 30 , dark );
+                    OneEyeBlind( targ );
                     BuffOff( targ , "nightsight" );	// 2026-10-25: blinded, any night sight is overridden (ZH2.5 1.1.5 port)
                 endif
         endif

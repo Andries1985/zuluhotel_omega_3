@@ -9,7 +9,9 @@ function CreateCarpet(who, x1, y1, x2, y2, carpet_z, carpet_color, carpet_type, 
 		return 0;
 	endif
 	// 2026-12-15: static houses too; they have no house multi, so a carpet was free there.
-	if(who.multi || sign.IsStaticHouseSign())
+	// 2026-12-21 (review): always, whenever there is a house. A courtyard tile has no multi either, so a carpet was
+	// free there and still gave back a lockdown when released.
+	if(sign)
 		var lockdowns := GetObjProperty(sign, "RemainingLockdowns");
 
 		if(lockdowns > 0)
@@ -284,82 +286,12 @@ var the_serials	:= {};
 	SetObjProperty(piece, "lockdownsused", carpet_tiles);
 
 	//Add multi part CProps.
-	var carpet_pieces := {};
-	for( i := x1+1; i <= x2-1; i := i + 1 )
-		for( j := y1+1; j <= y2-1; j := j + 1 )
-			carpet_pieces := ListItemsAtLocation( i, j, carpet_z, who.realm );
-			foreach thing in carpet_pieces
-				if(thing.IsCarpet())
-					SetObjProperty(thing, "DeedOwnerSerial", who.serial);
-					SetObjProperty(thing, "OtherItems", the_serials );
-				endif
-			endforeach
-		endfor
-	endfor
-	for( i := x1+1; i <= x2-1; i := i + 1 )
-		carpet_pieces := ListItemsAtLocation( i, y1, carpet_z, who.realm );
-		foreach thing in carpet_pieces
-			if(thing.IsCarpet())
-				SetObjProperty(thing, "DeedOwnerSerial", who.serial);
-				SetObjProperty(thing, "OtherItems", the_serials );
-			endif
-		endforeach
-	endfor
-	for( i := x1+1; i <= x2-1; i := i + 1 )
-		carpet_pieces := ListItemsAtLocation( i, y2, carpet_z, who.realm );
-		foreach thing in carpet_pieces
-			if(thing.IsCarpet())
-				SetObjProperty(thing, "DeedOwnerSerial", who.serial);
-				SetObjProperty(thing, "OtherItems", the_serials );
-			endif
-		endforeach
-	endfor
-	for( j := y1+1; j <= y2-1; j := j + 1 )
-		carpet_pieces := ListItemsAtLocation( x1, j, carpet_z, who.realm );
-		foreach thing in carpet_pieces
-			if(thing.IsCarpet())
-				SetObjProperty(thing, "DeedOwnerSerial", who.serial);
-				SetObjProperty(thing, "OtherItems", the_serials );
-			endif
-		endforeach
-	endfor
-	for( j := y1+1; j <= y2-1; j := j + 1 )
-		carpet_pieces := ListItemsAtLocation( x2, j, carpet_z, who.realm );
-		foreach thing in carpet_pieces
-			if(thing.IsCarpet())
-				SetObjProperty(thing, "DeedOwnerSerial", who.serial);
-				SetObjProperty(thing, "OtherItems", the_serials );
-			endif
-		endforeach
-	endfor
-
-	carpet_pieces := ListItemsAtLocation( x1, y1, carpet_z, who.realm );
-	foreach thing in carpet_pieces
-		if(thing.IsCarpet())
-			SetObjProperty(thing, "DeedOwnerSerial", who.serial);
-			SetObjProperty(thing, "OtherItems", the_serials );
-		endif
-	endforeach
-	carpet_pieces := ListItemsAtLocation( x1, y2, carpet_z, who.realm );
-	foreach thing in carpet_pieces
-		if(thing.IsCarpet())
-			SetObjProperty(thing, "DeedOwnerSerial", who.serial);
-			SetObjProperty(thing, "OtherItems", the_serials );
-		endif
-	endforeach
-	carpet_pieces := ListItemsAtLocation( x2, y1, carpet_z, who.realm );
-	foreach thing in carpet_pieces
-		if(thing.IsCarpet())
-			SetObjProperty(thing, "DeedOwnerSerial", who.serial);
-			SetObjProperty(thing, "OtherItems", the_serials );
-		endif
-	endforeach
-	carpet_pieces := ListItemsAtLocation( x2, y2, carpet_z, who.realm );
-	foreach thing in carpet_pieces
-		if(thing.IsCarpet())
-			SetObjProperty(thing, "DeedOwnerSerial", who.serial);
-			SetObjProperty(thing, "OtherItems", the_serials );
-		endif
+	// 2026-12-21 (review): only on the pieces made above. This marked every carpet found on these tiles, so an older
+	// carpet underneath lost its own list and each of its pieces then gave back a whole deed.
+	foreach piece_serial in the_serials
+		piece := SystemFindObjectBySerial( piece_serial );
+		SetObjProperty(piece, "DeedOwnerSerial", who.serial);
+		SetObjProperty(piece, "OtherItems", the_serials );
 	endforeach
 
 	return 1;

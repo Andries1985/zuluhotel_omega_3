@@ -80,7 +80,8 @@ program textcmd_cache(who, text)
 		endif
 
 		var key := BuildItemKey(tgt);
-		DoWithdraw(who, df, key, amount, who.backpack);
+		// 2026-12-21 (review): takes the access struct and checks it again, now that the target is in.
+		DoWithdraw(who, access, key, amount, who.backpack);
 
 	elseif(text == "list")
 		DoListCategories(who, df);

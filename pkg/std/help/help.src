@@ -4,9 +4,8 @@ use uo;
 use os;
 use boat;
 
-include ":mdgumps:yesNo";
 //include ":housing:utility";
-include "../pkg/multis/house/include/utility";
+include ":house:utility";
 include "include/dotempmods";
 include "include/constants/gumpids";
 include "include/constants/cmdlevels";
@@ -145,7 +144,7 @@ program help( who2 )
 		2:	if( multi )
 				if(!SystemFindBoatBySerial( multi.serial ))
 					if( !Iscowner( who, multi ) && !who.dead )
-						if( !IsFriend( who, multi, GATE_TO ) )
+						if( !IsFriend( who, multi, GATE_TO ) && !IsFriend( who, multi, RECALL_TO ) ) // 2026-12-24
 							SendSysMessage( who , "You cannot use this in houses you don't belong to!" );
 							SendSysMessage( who , "If you want to get out from a house you don't belong to, use .suicide" );
 							EraseObjProperty( who, PROPID_MOBILE_PAGING );

@@ -58,15 +58,15 @@ function Send_Commands( mobile, tillerman )
 
 	GFTextLine( gump, 50, 300, 1720, "Anchor" );
 	GFAddButton( gump, 35, 320, 5600, 5604, GF_CLOSE_BTN, 0xA12 );
-	GFTextLine( gump, 55, 320, 2100, "Raise" );
+	GFTextLine( gump, 55, 320, 3464, "Raise" );
 	GFAddButton( gump, 35, 340, 5602, 5606, GF_CLOSE_BTN, 0xA13 );
-	GFTextLine( gump, 55, 340, 2100, "Drop" );
+	GFTextLine( gump, 55, 340, 3464, "Drop" );
 
 	GFTextLine( gump, 130, 300, 1720, "Speed" );
 	GFAddButton( gump, 115, 320, 5600, 5604, GF_CLOSE_BTN, 0xA14 );
-	GFTextLine( gump, 135, 320, 2100, "Up" );
+	GFTextLine( gump, 135, 320, 3464, "Up" );
 	GFAddButton( gump, 115, 340, 5602, 5606, GF_CLOSE_BTN, 0xA15 );
-	GFTextLine( gump, 135, 340, 2100, "Down" );
+	GFTextLine( gump, 135, 340, 3464, "Down" );
 
         //And now we need to know the answer...
         var input := GFSendGump( mobile, gump );

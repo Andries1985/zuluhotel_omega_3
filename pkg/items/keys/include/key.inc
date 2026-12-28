@@ -5,7 +5,6 @@ include ":itemUtils:itemdesc";
 //include "../pkg/mobiles/npcs/include/NPCBackpacks";
 include ":containers:storageAreas";
 include ":containers:containers";
-include "include/objtype";
 
 function KP_ToggleLock( object, mobile:=0 )
 
@@ -58,8 +57,8 @@ function KP_HasKeyForLock( container, lock_id )
 		inventory := inventory+EnumerateItemsInContainer( held_item );
 	endif
 
+	// 2026-12-21 (review): no pause per item any more; a full pack held a door up for a second or more.
 	foreach item in ( inventory )
-		SleepMS( 5 );
 		if( item.IsKey() )
 			if( item.KeyMatchesLock( lock_id ) )
 				return 1;
@@ -68,6 +67,24 @@ function KP_HasKeyForLock( container, lock_id )
 	endforeach
 
 	return 0;
+endfunction
+
+// 2026-12-24: 1 when the container is a boat's cargo hold, or a bag in one, and the mobile carries the boat key. The
+// hold itself may be locked then; a bag in it with a lock of its own may not.
+function KP_HasKeyToHold( mobile, container )
+	var hold := container;
+	while( hold.container )
+		if( hold.locked )
+			return 0;
+		endif
+		hold := hold.container;
+	endwhile
+
+	if( !( hold.objtype in ({0x1F013, 0x1F01A, 0x303D8}) ) )
+		return 0;
+	endif
+
+	return KP_HasKeyForLock( mobile, hold );
 endfunction
 
 function AllocateLockID()
@@ -127,9 +144,14 @@ function KP_DestroyKeysForLockIDsInContainer( container, byref lock_ids )
 	endif
 
 	var destroyed := 0;
-	foreach thing in EnumerateItemsInContainer( container )
+	// 2026-12-24: locked boxes too, and only keys. A box locked with the same key was destroyed with all that was in it.
+	foreach thing in ( EnumerateItemsInContainer( container, ENUMERATE_IGNORE_LOCKED ) )
 		if( thing.IsKeyring() )
 			destroyed := destroyed + KP_DestroyStoredKeysForLockIDs( thing, lock_ids );
+		endif
+
+		if( !thing.IsKey() )
+			continue;
 		endif
 
 		var lock_id := GetObjProperty( thing, "LockID" );

@@ -8,9 +8,9 @@ program textcmd_makeartifact( who )
 	var item := Target( who );
 
   if (!item)
-    SendSysMessage( who, "Canceled", FONT_NORMAL,	2595 );
+    SendSysMessage( who, "Canceled", FONT_NORMAL,	4372 );
   elseif(!item.isa(POLCLASS_ITEM))
-    SendSysMessage( who, "You can only transform items into Artifacts!", FONT_NORMAL,	2595 );
+    SendSysMessage( who, "You can only transform items into Artifacts!", FONT_NORMAL,	4372 );
   else
     SetObjProperty(item, "Artifact", 1);
     SendSysMessage( who, item.desc+" is now an Artifact!", FONT_NORMAL,	ARTIFACT_FONT_COLOR);

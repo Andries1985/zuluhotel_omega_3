@@ -1,6 +1,6 @@
 use uo;
 
-include "../pkg/utils/mdgumps/include/gumps";
+include ":mdgumps:gumps";
 
 Program GumpTest(who, gump_id)
 	gump_id := CInt(gump_id);

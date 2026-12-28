@@ -9,6 +9,10 @@ include ":statichousing:housepanel";
 
 program textcmd_housefinder(who)
 	var elem := HP_Settings();
-	HP_Run(who, 1, CInt(elem.DefaultPricePerSquare));
+	var price_per_tile := CInt(elem.DefaultPricePerSquare);
+	if (elem.PricePerSquareDeterminedBy == "Curve")
+		price_per_tile := 0;
+	endif
+	HP_Run(who, 1, price_per_tile);
 	SendSysMessage(who, "House finder closed.", color := 88);
 endprogram

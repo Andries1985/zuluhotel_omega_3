@@ -1,0 +1,45 @@
+// manacle.src -- the First Unchained's manacle (2026-12-22, Gargoyle designer; gargoyleabilities.inc, word manacle). For secs seconds the player is dragged back whenever
+// they are more than 2 tiles from the peg, and loses lo-hi a second. The peg (item 0x4000FC, thing.src) breaks after three swings.
+// parms: array{ the First Unchained, the player, the peg, secs, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+
+program manacle( parms )
+
+	var mn_by := parms[1], mn_who := parms[2], mn_peg := parms[3], mn_n;
+	for( mn_n := 1; mn_n <= CInt( parms[4] ) * 4; mn_n := mn_n + 1 )
+		Sleepms( 250 );
+		if( !mn_who )
+			break;
+		endif
+		if( !mn_peg.serial or !mn_by or mn_who.dead )
+			break;
+		endif
+		if( mn_by.dead or mn_who.realm != mn_peg.realm )
+			break;
+		endif
+		if( Distance( mn_who, mn_peg ) > 2 )
+			MoveObjectToLocation( mn_who, mn_peg.x, mn_peg.y, mn_peg.z, mn_peg.realm, MOVEOBJECT_FORCELOCATION );
+			PrintTextAbove( mn_who, "*the chain drags " + mn_who.name + " back*" );
+			PlaySoundEffect( mn_who, 0x0234 );
+		endif
+		if( mn_n % 4 == 0 )
+			PlayMovingEffect( mn_who, mn_peg, 0x1A07, 8, 0, 0 );
+			if( OrcReaches( mn_who ) )
+				OrcHurt( mn_who, mn_by, parms[5], parms[6], "" );
+			endif
+		endif
+	endfor
+	if( mn_who )
+		EraseObjProperty( mn_who, "#NoTravelUntil" );
+		PrintTextAbove( mn_who, "*" + mn_who.name + " is free of the chain*" );
+	endif
+	if( mn_peg.serial )
+		DestroyItem( mn_peg );
+	endif
+	return 1;
+
+endprogram

@@ -14,7 +14,7 @@ use cfgfile;
 
 include "food";
 include ":mdgumps:yesNo";
-include "include/itemutil";	// 2026-12-10: for IsWater() in check_for_water
+include "include/harvesttiles";	// 2026-12-24: IsRealWater() and IsWaterHolder()
 
 Const SOUND_EFFECT_SPLASH	:= 0x0026;
 Const SOUND_EFFECT_MOO		:= 0x007a;
@@ -225,33 +225,9 @@ endfunction
 //  This function checks to see if the item that was select was a valid water source
 ///////////////////
 
+// 2026-12-24: shared with fishing and the bandages (include/harvesttiles)
 function check_for_water (theobj)
-	//static water tiles
-	if( (theobj.objtype >=0x346E) and (theobj.objtype <= 0x3485) )
-		return 1;
-	elseif( (theobj.objtype >= 0x3494) and (theobj.objtype <= 0x34AB) )
-		return 1;
-	elseif( (theobj.objtype >= 0x34B8) and (theobj.objtype <= 0x34BB) )
-		return 1;
-	elseif( (theobj.objtype >= 0x34BD) and (theobj.objtype <= 0x34C0) )
-		return 1;
-	elseif( (theobj.objtype >= 0x34C2) and (theobj.objtype <= 0x34C5) )
-		return 1;
-	elseif( (theobj.objtype >= 0x34C7) and (theobj.objtype <= 0x34CA) )
-		return 1;
-	elseif( (theobj.objtype >= 0x1796) and (theobj.objtype <= 0x17B2) )
-		return 1;
-	//water troughs
-	elseif ((theobj.item.objtype >= 0xb41) and (theobj.item.objtype <= 0xb44))
-		return 1;
-	//water barrel and tub
-	elseif (theobj.item.objtype == 0x0e7b or theobj.item.objtype == 0x154d)
-		return 1;
-	elseif (IsWater(theobj))	// 2026-12-10: natural water (lakes, rivers, sea), same fallback as cleanbandages
-		return 1;
-	else
-		return 0;
-	endif
+	return ( IsRealWater( theobj ) or IsWaterHolder( theobj ) );
 endfunction
 
 

@@ -1,0 +1,89 @@
+// elorbit.src -- the Bedrock's boulders (2026-12-22, Elementals designer; elementalabilities.inc, word orbit). Three boulders roll around it r tiles out for secs seconds, a
+// tile every 300 ms. Whoever is in the way takes lo-hi and is thrown 2 tiles outward, once in 2 seconds. Closer in or further out is safe.
+// parms: array{ the Bedrock, secs, r, lo, hi }
+
+use uo;
+use os;
+use math;
+
+include "include/orchurt";
+
+const EO_STEP := 300;
+
+program elorbit( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var eo_by := parms[1], eo_r := CInt( parms[3] ), eo_n, eo_i;
+	var eo_realm := eo_by.realm;
+	// the tiles of the ring, clockwise
+	var eo_ring := array{};
+	for( eo_i := 0 - eo_r; eo_i < eo_r; eo_i := eo_i + 1 )
+		eo_ring.append( array{ eo_i, 0 - eo_r } );
+	endfor
+	for( eo_i := 0 - eo_r; eo_i < eo_r; eo_i := eo_i + 1 )
+		eo_ring.append( array{ eo_r, eo_i } );
+	endfor
+	for( eo_i := eo_r; eo_i > 0 - eo_r; eo_i := eo_i - 1 )
+		eo_ring.append( array{ eo_i, eo_r } );
+	endfor
+	for( eo_i := eo_r; eo_i > 0 - eo_r; eo_i := eo_i - 1 )
+		eo_ring.append( array{ 0 - eo_r, eo_i } );
+	endfor
+	var eo_size := eo_ring.size(), eo_stones := array{ 0, 0, 0 }, eo_safe := dictionary;
+
+	for( eo_n := 0; eo_n < CInt( parms[2] ) * 1000 / EO_STEP; eo_n := eo_n + 1 )
+		if( !eo_by )
+			break;
+		endif
+		if( eo_by.dead or eo_by.realm != eo_realm )
+			break;
+		endif
+		for( eo_i := 1; eo_i <= 3; eo_i := eo_i + 1 )
+			var eo_off := eo_ring[( eo_n + CInt( ( eo_i - 1 ) * eo_size / 3 ) ) % eo_size + 1];
+			var eo_x := eo_by.x + eo_off[1], eo_y := eo_by.y + eo_off[2];
+			var eo_info := GetStandingHeight( eo_x, eo_y, eo_by.z, eo_realm ), eo_open := 0;
+			if( eo_info )
+				eo_open := ( Abs( CInt( eo_info.z ) - CInt( eo_by.z ) ) <= 10 );
+			endif
+			if( eo_open )
+				if( !eo_stones[eo_i] )
+					eo_stones[eo_i] := CreateItemAtLocation( eo_x, eo_y, eo_info.z, 0x4000FB, 1, eo_realm );
+					if( eo_stones[eo_i] )
+						SetName( eo_stones[eo_i], "a rolling boulder" );
+					endif
+				else
+					// 2026-12-23: the item is Movable 0, so without the second flag it stayed where it was made
+					MoveObjectToLocation( eo_stones[eo_i], eo_x, eo_y, eo_info.z, eo_realm, MOVEOBJECT_FORCELOCATION + MOVEITEM_IGNOREMOVABLE );
+				endif
+				if( eo_stones[eo_i] )
+					eo_stones[eo_i].graphic := 0x11B8 + eo_n % 4;
+				endif
+				foreach eo_mob in OrcReached( eo_x, eo_y, eo_info.z, 0, eo_realm, 0, 0 )
+					if( eo_n >= CInt( eo_safe[eo_mob.serial] ) )
+						eo_safe[eo_mob.serial] := eo_n + 7;
+						PlaySoundEffect( eo_mob, 0x0307 );
+						PrintTextAbove( eo_mob, "*" + eo_mob.name + " is struck by a boulder*" );
+						OrcHurt( eo_mob, eo_by, parms[4], parms[5], "Earth" );
+						if( !eo_mob.dead )
+							OrcPush( eo_mob, eo_by.x, eo_by.y, 2 );
+						endif
+					endif
+				endforeach
+			elseif( eo_stones[eo_i] )
+				DestroyItem( eo_stones[eo_i] );		// a wall: it is back when the way is clear again
+				eo_stones[eo_i] := 0;
+			endif
+		endfor
+		if( eo_n % 5 == 0 )
+			PlaySoundEffect( eo_by, 0x0220 );
+		endif
+		Sleepms( EO_STEP );
+	endfor
+	foreach eo_stone in eo_stones
+		if( eo_stone )
+			DestroyItem( eo_stone );
+		endif
+	endforeach
+	return 1;
+
+endprogram

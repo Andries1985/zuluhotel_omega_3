@@ -24,7 +24,8 @@ program oncreate(who,skillids)
 
     Print( "Character created: "+who.name );
 
-    // Force unsupported client races to human at creation time.
+    // Everybody starts human: the race plaza gives the elf body to Elf, Dark Elf and Orc (include/racebody, 2026-12-19).
+    // An elf or gargoyle picked on the creation screen is made human here.
     if ( who.graphic in { UOBJ_ELF_FEMALE, UOBJ_GARGOYLE_FEMALE } )
         var hair := GetEquipmentByLayer( who, LAYER_HAIR );
         if ( hair )
@@ -81,7 +82,7 @@ program oncreate(who,skillids)
     else
         SendSysMessage(who, "Please read the rules and then walk into a racegate in order to start playing.", 3, 67);
         sleep(2);
-        SendSysMessage(who, "Do not forget to use the boost stone in front of you!", 3, 2595);
+        SendSysMessage(who, "Do not forget to use the boost stone in front of you!", 3, 4372);
     endif
 
     // For the hair system

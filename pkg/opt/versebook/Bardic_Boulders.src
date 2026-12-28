@@ -113,6 +113,14 @@ endprogram
 
 function HitWithBoulder(who, targ, damage, range)
 
+	// 2026-12-21 (review): the rule of every other verse (own pets, party, No-PK and safe areas, factions). The
+	// target is dropped; the cursor for the next one is already up.
+	if (!SmartSongAoE(who, targ))
+		SendSysMessage(who, "You can't hit that target.");
+		EraseObjProperty(who, "#BoulderTarget");
+		return 1;
+	endif
+
 	// needs to be in LOS still, in range, not hidde/concealed/or dead
 	if ((Distance(who, targ) <= range) && !targ.dead && !targ.hidden && !targ.concealed && CheckLineOfSight( who, targ ))
 

@@ -1,0 +1,83 @@
+// thinice.src -- the High King of the Ice's thin ice (2026-12-22, Humans designer; humanabilities.inc, word thinice). For secs seconds every tile a player leaves cracks, within 14 tiles of him.
+// Whoever steps on a cracked one goes through: lo-hi and held for 2 seconds (Free Action: only hurt), once in 2 seconds. Pets crack nothing.
+// parms: array{ the High King, secs, lo, hi }
+
+use uo;
+use os;
+use math;
+
+include "include/orchurt";
+include "include/dotempmods";
+
+program thinice( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var ti_by := parms[1], ti_n, ti_cracks := dictionary, ti_steps := dictionary, ti_fell := dictionary;	// "x,y" -> mark; serial -> { x, y, z }; serial -> when
+	for( ti_n := 1; ti_n <= CInt( parms[2] ) * 8; ti_n := ti_n + 1 )
+		if( !ti_by )
+			break;
+		endif
+		if( ti_by.dead )
+			break;
+		endif
+		foreach ti_mob in OrcReached( ti_by.x, ti_by.y, ti_by.z, 14, ti_by.realm, 0, 0 )
+			if( !ti_mob.isA( POLCLASS_NPC ) )
+				if( ti_steps.exists( ti_mob.serial ) )
+					var ti_old := ti_steps[ti_mob.serial];
+					var ti_far := CoordinateDistance( ti_old[1], ti_old[2], ti_mob.x, ti_mob.y );
+					if( ti_far )
+						if( !ti_fell.exists( ti_mob.serial ) )
+							ti_fell[ti_mob.serial] := -99;
+						endif
+						// once in 2 seconds: Free Action, or running, would pay for every tile
+						if( ti_cracks.exists( CStr( ti_mob.x ) + "," + CStr( ti_mob.y ) ) and ti_n - ti_fell[ti_mob.serial] >= 16 )
+							ti_fell[ti_mob.serial] := ti_n;
+							PrintTextAbove( ti_mob, "*" + ti_mob.name + " goes through the ice*" );
+							PlayObjectCenteredEffectEx( ti_mob, 0x352D, 10, 20, 1154 );
+							PlaySoundEffect( ti_mob, 0x0026 );
+							OrcHurt( ti_mob, ti_by, parms[3], parms[4], "Water" );	// first: a hit ends a paralysis
+							if( !ti_mob.dead and !GetObjProperty( ti_mob, "FreeAction" ) and CanMod( ti_mob, "p" ) )
+								DoTempMod( ti_mob, "p", 1, 2 );
+							endif
+						endif
+						// the tile they left, and the one between when they ran two in the meantime. A jump is no walk
+						if( ti_far <= 3 )
+							IceCracks( ti_cracks, ti_old[1], ti_old[2], ti_old[3], ti_by.realm );
+							if( ti_far >= 2 )
+								IceCracks( ti_cracks, CInt( ( ti_old[1] + ti_mob.x ) / 2 ), CInt( ( ti_old[2] + ti_mob.y ) / 2 ), ti_old[3], ti_by.realm );
+							endif
+						endif
+					endif
+				endif
+				ti_steps[ti_mob.serial] := array{ ti_mob.x, ti_mob.y, ti_mob.z };
+			endif
+		endforeach
+		Sleepms( 125 );
+	endfor
+	foreach ti_mark in ti_cracks
+		if( ti_mark.serial )
+			DestroyItem( ti_mark );
+		endif
+	endforeach
+	return 1;
+
+endprogram
+
+function IceCracks( byref ti_cracks, ti_x, ti_y, ti_z, ti_realm )
+
+	var ti_key := CStr( ti_x ) + "," + CStr( ti_y );
+	if( ti_cracks.exists( ti_key ) )
+		return 0;
+	endif
+	var ti_mark := CreateItemAtLocation( ti_x, ti_y, ti_z, 0x4000FB, 1, ti_realm );
+	if( !ti_mark )
+		return 0;
+	endif
+	ti_mark.graphic := 0x122A;
+	ti_mark.color := 1154;
+	SetName( ti_mark, "cracked ice" );
+	PlaySoundEffect( ti_mark, 0x0040 );
+	ti_cracks[ti_key] := ti_mark;
+	return 1;
+
+endfunction

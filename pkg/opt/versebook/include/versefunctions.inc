@@ -270,6 +270,13 @@ endfunction
 
 function InterruptedPlaying(who, x, y, Stamina, hp)
 
+	// dead bard; 2026-12-24: checked first, the lost stamina and health of a dead bard gave the wrong message
+	if (who.dead)
+		SendSysMessage(who, "Death silences your music.");
+		EraseObjProperty(who, "#Casting");
+		return 1;
+	endif
+
 	// bard moved - if x and y are 0 wel allow moving....
 	if (x && y)
 		if ((who.x != x) || (who.y != y))
@@ -290,13 +297,6 @@ function InterruptedPlaying(who, x, y, Stamina, hp)
 		EraseObjProperty(who, "#Casting");
 		return 1;
 	endif
-	// dead bard
-	if (who.dead)
-		SendSysMessage(who, "Death silences your music.");
-		EraseObjProperty(who, "#Casting");
-		return 1;
-	endif
-
 	return 0;
 
 endfunction
@@ -379,7 +379,7 @@ function AddVerseToBook(who)
 	endif
 
 	EraseObjProperty(who, "#TryAddVerse");
-	PlayObjectCenteredEffectEx( who, 14170, 8, 16 ,1288 );
+	PlayObjectCenteredEffectEx( who, 14170, 8, 16 ,3122 );
 	PlaySoundEffect(who, 0x46f);
 
 endfunction
@@ -588,8 +588,9 @@ function ApplyBardicDamage(who, person, verse_elements, damage)
 	foreach element in verse_elements
 
 		// physical protection, check for class bonus and phys prot items
-		if (element == 0x0100)
-			damage := AdjustForPhysicalDamage(person, damage);
+		// 2026-12-21 (review): the config gives text, which never equalled the number, so protection was ignored
+		if (CInt(element) == 0x0100)
+			damage += AdjustForPhysicalDamage(person, dmg_div);
 		else
 			var resultprot := GetResultingElementalProt( person, CInt(element) );
 			if( resultprot < 100 )
@@ -692,6 +693,8 @@ function SmartSongAoE(who, person)
 
 	if ((person.isa(POLCLASS_NPC)) && (person.master == who))
 		return 0;
+	elseif ((person.isa(POLCLASS_NPC)) && person.master && who.party && (person.master.party == who.party))
+		return 0;	// 2026-12-24: pets of party members are skipped, as spells do
 	elseif ((!person.isa(POLCLASS_NPC)) && who.party && (person.party == who.party))
 		return 0;
 	endif
@@ -704,8 +707,8 @@ function SmartSongAoE(who, person)
 
 	if (!person.isa(POLCLASS_NPC) && !who.isa(POLCLASS_NPC) && !who.cmdlevel)
 		
-		var who_noPK := GetObjProperty(who, "NOPKAREA");
-		var person_noPK := GetObjProperty(person, "NOPKAREA");
+		var who_noPK := PvpOffAt( who );	// 2026-12-22: safe areas too
+		var person_noPK := PvpOffAt( person );
 		
 		var who_CW := GetObjProperty(who, "cwarring");
 		var same_CWcolor := 0;
@@ -716,7 +719,7 @@ function SmartSongAoE(who, person)
 				same_CWcolor := GetObjProperty(person,"cwcolor") == GetObjProperty(who,"cwcolor");
 			endif
 		endif
-		if((who_noPK) || (person_noPK) || (!same_faction) || (same_CWcolor))
+		if((who_noPK) || (person_noPK) || (!same_faction) || (same_CWcolor) || PvP_KeepsOut(who, person))	// 2026-12-24: the Grand Arena
 			return 0;
 		endif
 	endif
@@ -743,6 +746,8 @@ function SmartSongBoost(who, person, include_guild := 0)
 	// error values compare equal, so two party-less strangers counted as a party.
 	if (person.serial == who.serial)
 		return 1;
+	elseif (PvP_KeepsOut(who, person))	// 2026-12-24: a match in the Grand Arena
+		return 0;
 	elseif ((person.isa(POLCLASS_NPC)) && (person.master == who))
 		return 1;
 	elseif ((!person.isa(POLCLASS_NPC)) && (!who.isa(POLCLASS_NPC)) && ((who.party && (person.party == who.party)) || same_guild))

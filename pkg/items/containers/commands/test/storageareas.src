@@ -47,11 +47,11 @@ function AreaNamesGump( mobile )
 	var y_pos := 40;
 	var counter := 1;
  
-	GFTextMid( gump, 10, 15, 280, 2100, "Storage Areas" );
+	GFTextMid( gump, 10, 15, 280, 3464, "Storage Areas" );
  
 	foreach area_name in ( name_list )
 		GFAddButton( gump, 20, y_pos+3, 2117, 2118, GF_CLOSE_BTN, _area_name_iter );
-		GFTextLine( gump, 40, y_pos, 2100, area_name );
+		GFTextLine( gump, 40, y_pos, 3464, area_name );
 
 		counter += 1;
 		y_pos += 20;
@@ -85,11 +85,11 @@ function RootContainersGump( mobile, area_name )
 	var y_pos := 40;
 	var counter := 1;
  
-	GFTextMid( gump, 10, 15, 280, 2100, "Root Containers ["+area_name+"]" );
+	GFTextMid( gump, 10, 15, 280, 3464, "Root Containers ["+area_name+"]" );
  
 	foreach container in ( root_containers )
 		GFAddButton( gump, 20, y_pos+3, 2117, 2118, GF_CLOSE_BTN, _container_iter );
-		GFTextLine( gump, 40, y_pos, 2100, container.desc );
+		GFTextLine( gump, 40, y_pos, 3464, container.desc );
 
 		y_pos += 20;
 		counter += 1;

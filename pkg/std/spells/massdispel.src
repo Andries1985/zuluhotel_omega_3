@@ -85,9 +85,7 @@ program mass_dispel ( parms, spell_id )
 					dispel_power := dispel_power * 2;
 				endif
 				
-				if( GetObjProperty( caster, CLASSEID_MAGE ) )
-					dispel_power := Cint( dispel_power * ClasseBonus( caster, CLASSEID_MAGE ) );
-				endif
+				// 2026-12-24: a Mage's class bonus is already in ModifyWithMagicEfficiency, not added a second time
 		
 				if( !MagicResistRoll( mobile, dispel_power, 50 ) )	// 2026-12-12: was CheckSkill, which an NPC always passes
 					PlaySoundEffect( mobile, SFX_SPELL_DISPEL );
@@ -110,9 +108,7 @@ program mass_dispel ( parms, spell_id )
 					dispel_power := dispel_power * 2;
 				endif
 		
-				if( GetObjProperty( caster, CLASSEID_MAGE ) )
-					dispel_power := Cint( dispel_power * ClasseBonus( caster, CLASSEID_MAGE ) );
-				endif
+				// 2026-12-24: a Mage's class bonus is already in ModifyWithMagicEfficiency, not added a second time
 		
 				if( !MagicResistRoll( mobile, dispel_power, 50 ) )	// 2026-12-12: was CheckSkill, which an NPC always passes
 					PlaySoundEffect( mobile, SFX_SPELL_DISPEL );

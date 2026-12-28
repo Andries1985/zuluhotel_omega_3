@@ -4,7 +4,6 @@
 //////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 include ":mdgumps:include/gumps";
-include ":mdgumps:include/gumps_ex";
 include "versefunctions";
 
 function GetVerseTypeInfo(gump, type)

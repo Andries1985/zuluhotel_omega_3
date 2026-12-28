@@ -1,0 +1,48 @@
+// holdgate.src -- the Warden's gate (2026-12-22, Gargoyle designer; gargoyleabilities.inc, word holdgate). It has to be struck shut: need blows within secs seconds.
+// If not, it bursts and hurts everyone within 10 tiles of it for lo-hi. parms: array{ the Warden, array{ x, y, z }, realm, secs, need, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include ":orcs:include/strikes";
+
+program holdgate( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var hg_by := parms[1], hg_spot := parms[2], hg_realm := parms[3], hg_secs := CInt( parms[4] ), hg_need := CInt( parms[5] ), hg_n, hg_was := 0;
+	if( !hg_by )
+		return 0;
+	endif
+	var hg_gate := StrikeThing( hg_by, "a black gate", 0x0F6C, 1109, hg_spot[1], hg_spot[2], hg_spot[3], hg_secs + 5 );
+	if( !hg_gate )
+		return 0;
+	endif
+	for( hg_n := 1; hg_n <= hg_secs * 4; hg_n := hg_n + 1 )
+		Sleepms( 250 );
+		if( !StrikeAlive( hg_by ) or !hg_gate.serial )
+			return StrikeGone( array{ hg_gate } );
+		endif
+		var hg_blows := StrikeBlows( hg_gate );
+		if( hg_blows >= hg_need )
+			DestroyItem( hg_gate );
+			PrintTextAbove( hg_by, "*the gate falls shut*" );
+			PlaySoundEffectXYZ( hg_spot[1], hg_spot[2], hg_spot[3], 0x00EC, hg_realm );
+			return 1;
+		endif
+		if( hg_blows != hg_was or hg_n % 8 == 0 )
+			PrintTextAbove( hg_gate, "*" + CStr( hg_blows ) + " of " + CStr( hg_need ) + " blows, " + CStr( hg_secs - CInt( hg_n / 4 ) ) + " seconds left*" );
+			hg_was := hg_blows;
+		endif
+	endfor
+	DestroyItem( hg_gate );
+	PrintTextAbove( hg_by, "*the gate bursts*" );
+	PlayStationaryEffect( hg_spot[1], hg_spot[2], hg_spot[3], 0x36BD, 10, 25, 0, hg_realm );
+	PlaySoundEffectXYZ( hg_spot[1], hg_spot[2], hg_spot[3], 0x0307, hg_realm );
+	foreach hg_mob in OrcReached( hg_spot[1], hg_spot[2], hg_spot[3], 10, hg_realm, 0, 0 )
+		PlayObjectCenteredEffect( hg_mob, 0x374A, 10, 20 );
+		OrcHurt( hg_mob, hg_by, parms[6], parms[7], "Necro" );
+	endforeach
+	return 0;
+
+endprogram

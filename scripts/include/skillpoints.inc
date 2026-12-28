@@ -301,19 +301,6 @@ var skill := GetAttributeIdBySkillId(skillid);
 		endif
 	endif
 	
-	//Ocllo Extention 
-	if( who.x >= 3562 )
-		if( who.x <= 3793 )
-			if( who.y >= 2410 )
-				if( who.y <= 2729 )
-					if (skill == ATTRIBUTEID_ARCHERY or skill == ATTRIBUTEID_PARRY or skill == ATTRIBUTEID_MACEFIGHTING or skill == ATTRIBUTEID_SWORDSMANSHIP or skill == ATTRIBUTEID_FENCING or skill == ATTRIBUTEID_WRESTLING or skill == ATTRIBUTEID_TACTICS or skill == ATTRIBUTEID_MAGICRESISTANCE or skill == ATTRIBUTEID_THROWING)	// 2026-12-14: Throwing added (it trained in safe areas)
-					rawpoints := 0;
-					endif
-				endif
-			endif
-		endif
-	endif
-
 	// 2026-09-23: was the old-map jail box (britannia 5272-5310/1160-1190); Jailcheck
 	// (include/jailcheck) knows where the jail is now, so gains stop there again.
 	if( Jailcheck(who) )

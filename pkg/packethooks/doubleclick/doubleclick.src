@@ -3,6 +3,7 @@ use os;
 
 include ":staff:include/staff";
 include "include/itemutil";
+include "include/housing";
 
 program DoubleClick()
 	Print("Hooking Double Click Packet 0x06");
@@ -47,10 +48,22 @@ exported function DoubleClickPacket(who, byref packet)
 	var item := SystemFindObjectBySerial(packet.GetInt32(1));
 	var wfh := item.container;
 
-	if(!who.cmdlevel && wfh.isa(POLCLASS_CORPSE) && GetGlobalProperty("GlobalNoLoot"))
+	// 2026-12-21 (review): GlobalNoLoot holds the end time, so only a time still to come counts
+	if(!who.cmdlevel && wfh.isa(POLCLASS_CORPSE) && CInt(GetGlobalProperty("GlobalNoLoot")) > ReadGameClock())
 		return 1;
 	endif
 	
+	// 2026-12-24: a friend who may only look into a secure can't use up what lies in it. Containers have their own check.
+	if(!who.cmdlevel && item.isa(POLCLASS_ITEM) && !item.isa(POLCLASS_CONTAINER) && wfh.isa(POLCLASS_CONTAINER))
+		var secure_cont := FindHouseSecureContainer(wfh);
+		if(secure_cont)
+			if(!HouseSecureAccessAllowed(who, secure_cont, "secure_remove"))
+				SendSysMessage(who, "You may look into this secure, but not take or use anything from it.", color := 33);
+				return 1;
+			endif
+		endif
+	endif
+
 	if(!who.cmdlevel && item.cmdlevel && (item.concealed || item.hidden))
 		SendSysMessage(item, who.name+" is trying to double-click you while you are concealed/hidden");
 	endif

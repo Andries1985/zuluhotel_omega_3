@@ -32,7 +32,9 @@ include ":mdgumps:yesNo";
 include ":keys:key";
 include "include/housesigngump";
 include "include/housedesign";
+include ":house:signcommon";
 include ":customhousing:housefixtures";
+include ":currency:cheque";
 
 // 2026-09-03: removed the sign.objtype == 0x17060 ("static" custom house)
 // dead-code branch that used to live here (DisownHouse, and this program's
@@ -60,6 +62,11 @@ program use_house_sign (character, sign)
 
 	MigrateCustomHouseSignOwnership (sign, character);
 	MigrateCustomHouseLockIds (sign, character);
+	// 2026-12-24: houses from before there were deeds get theirs now
+	if (CInt (GetObjProperty (sign, "ownerserial")) == character.serial)
+		CustomHouse_GiveDeed (sign, SystemFindObjectBySerial (hserial), character);
+	endif
+	CustomHouse_HomeInfo (sign);	// 2026-12-21: repairs a sign that never got its house area (and footage box)
 
 	// Always resolve the owner's live name, regardless of who is clicking the
 	// sign -- previously this only refreshed when a full house manager
@@ -87,6 +94,9 @@ program use_house_sign (character, sign)
 		sign.RefreshHouse();
 	endif
 
+	// 2026-12-22: guild ranks with Manager or Lockdown ticked, as on the classic sign
+	var rank_tools := HouseSign_CanUseTools (sign, character);
+
 	SendSysMessage (character, "You own " + GetAccountHouseCount (character.acctname) + " of " + get_max_houses_per_account() + " houses allowed on this account." );
 
 	var guild_house := 0;
@@ -96,9 +106,9 @@ program use_house_sign (character, sign)
 	endif
 	var guild_house_name := GetGuildHouseName (guild_house);
 
-	var result := ShowHouseSignGump (character, sign, owner_name, "Custom House", GetHouseDecayDisplay (sign), GetLockdowns (sign), GetSecures (sign), guild_house_name, can_manage);
+	var result := ShowHouseSignGump (character, sign, owner_name, "Custom House", GetHouseDecayDisplay (sign), GetLockdowns (sign), GetSecures (sign), guild_house_name, can_manage or rank_tools);
 
-	if (!can_manage)
+	if (!can_manage and !rank_tools)
 		if (!legacy_account or character.acctname != legacy_account)
 			SendSysMessage (character, "This is not your house!");
 		endif
@@ -108,6 +118,34 @@ program use_house_sign (character, sign)
 	// Somebody may have opened the design tool while this gump was up.
 	if (HouseDesign_SignRefused (character, SystemFindObjectBySerial (hserial)))
 		return;
+	endif
+
+	// 2026-12-22
+	if (!can_manage)
+		var choice := CInt (result[0]);
+		if (!choice)
+			return;
+		endif
+		if (!HouseSign_RankMayPick (sign, character, choice))
+			return;
+		endif
+		case (choice)
+			1:	RenameHouse (character, sign);
+			8:	NewFriendsControl (character, sign);
+			9:	AddBan (sign, character);
+			10:	Eject (sign, character);
+			11:	ListBan (sign, character);
+			12:	DeleteBan (sign, character);
+			15:	HouseManagementGump (character, sign);
+		endcase
+		return;
+	endif
+
+	// 2026-12-21 (review): asked again, the window may have been open since before a transfer.
+	if (result[0])
+		if (!HouseSign_StillAllowed (sign, character))
+			return;
+		endif
 	endif
 
 	case (result[0])
@@ -161,7 +199,7 @@ program use_house_sign (character, sign)
 				// owner and let them forfeit it rather than hard-blocking the
 				// redeed (matching house's own manual-demolish flow); collect
 				// the containers to clean up below either way.
-				var homeinfo := GetObjProperty (sign, "homeinfo");
+				var homeinfo := CustomHouse_HomeInfo (sign);	// 2026-12-21: rebuilt when missing
 				var cache_items := array {};
 				var cache_serials := array {};
 				// 2026-08-14: this redeed path never swept for a guildstone at
@@ -201,6 +239,11 @@ program use_house_sign (character, sign)
 					endif
 				endif
 
+				// 2026-12-21 (review): the question may have been open since before a transfer. MakeADeed asks once more.
+				if (!sign.IsOwner (character) and character.cmdlevel < 3)
+					SendSysMessage (character, "This is not your house any more.", color := 33);
+					return;
+				endif
 				if (!MakeADeed (character, house, sign))
 					return;
 				endif
@@ -242,12 +285,6 @@ program use_house_sign (character, sign)
 					endforeach
 					DestroyItem (thing);
 				endforeach
-				var addons := GetObjProperty (house, "components");
-				if (addons.size())
-					foreach item in addons
-						DestroyItem (SystemFindObjectBySerial (item));
-					endforeach
-				endif
 				var demolished_acct := GetObjProperty (sign, "owneracct");
 				if (!demolished_acct)
 					demolished_acct := GetObjProperty (sign, "account");
@@ -256,7 +293,8 @@ program use_house_sign (character, sign)
 					UnregisterAccountHouseSign (sign, demolished_acct);
 				endif
 				UnregisterCustomHouseSign (sign);
-				ReleaseAll (character, sign);
+				CustomHouse_DestroyDeed (sign); // 2026-12-24
+				ReleaseAll (character, sign, character);
 
 				// 2026-08-21: the packkey/bankkey created at purchase were never
 				// destroyed on redeed, unlike :house:'s KP_DestroyOwnedKeysForLockIDs.
@@ -266,6 +304,15 @@ program use_house_sign (character, sign)
 				var house_lockid := GetObjProperty (sign, "LockID");
 				if (house_lockid)
 					KP_DestroyOwnedKeysForLockIDs (character, CP_DEFAULT_AREA, array { house_lockid });
+				endif
+
+				// 2026-12-23: only now. The sign is one of these, and everything above reads its properties: nothing was
+				// released, the house stayed on the account's list and the keys stayed.
+				var addons := GetObjProperty (house, "components");
+				if (addons.size())
+					foreach item in addons
+						DestroyItem (SystemFindObjectBySerial (item));
+					endforeach
 				endif
 
 				// 2026-08-21: a bare DestroyMulti(house) here could silently
@@ -324,6 +371,7 @@ program use_house_sign (character, sign)
 				endif
 		15:	HouseManagementGump (character, sign);
 		16:	ChangeHouseLocks (character, sign);
+		18:	ChangeSignPicture (sign, character); // 2026-12-24
 		20:
 			CustomizeHouse (character, sign, SystemFindObjectBySerial (hserial));
 		21:
@@ -432,6 +480,12 @@ function HouseManagementGump (character, sign)
 		endif
 		GFAddButton( gump, 90,160 + staff_rows,243,241, GF_CLOSE_BTN,9);
 		var result := GFSendGump (character, gump);
+		if (result[0]) // 2026-12-21 (review)
+			if (!HouseSign_CanUseTools (sign, character))
+				SendSysMessage (character, "You can no longer do that in this house.", color := 33);
+				return;
+			endif
+		endif
 		case (result[0])
 			1: LockdownItem (sign, character);
 			2: UnlockItem (sign, character);
@@ -475,6 +529,11 @@ function ChangeHouseLocks (character, sign)
 			SendSysMessage (character, "Canceled.");
 			return;
 		endif
+	endif
+
+	// 2026-12-21 (review): asked again after the target and the question, or a removed co-owner could still finish it.
+	if (!HouseSign_StillAllowed (sign, character))
+		return;
 	endif
 
 	var lockid := AllocateLockID ();
@@ -527,6 +586,11 @@ function MakeADeed (character, house, sign)
 			SendSysMessage (character, "Canceled.");
 			return 0;
 		endif
+		// 2026-12-21 (review): sold while the question was open.
+		if (!sign.IsOwner (character) and character.cmdlevel < 3)
+			SendSysMessage (character, "This is not your house any more.", color := 33);
+			return 0;
+		endif
 		// 2026-12-14: checked last, right before anything is paid or destroyed. The
 		// engine won't remove a house that is being customized, so this used to pay
 		// the refund, destroy the sign and leave the plot standing.
@@ -556,6 +620,13 @@ endfunction
 // the owner's feet when the backpack is full. Nothing is ever silently lost.
 function CustomHousePayGold (character, amount)
 	var left := CInt (amount);
+	// 2026-12-23: more than one stack is paid as a cheque.
+	if (left > 60000)
+		if (GoldCheque_Make (character, left))
+			SendSysMessage (character, "You were paid with a cheque for " + left + " gold.", color := 66);
+			return 1;
+		endif
+	endif
 	while (left > 0)
 		var chunk := left;
 		if (chunk > 60000)
@@ -594,94 +665,11 @@ function RenameHouse (character, sign)
 		SendSysMessage (character, "Canceled");
 	elseif (len(newname) > 20)
 		SendSysMessage (character, "House sign names may not be longer than 20 characters.", color := 33);
-	else
+	elseif (HouseSign_StillAllowed (sign, character, "house_manager")) // 2026-12-21 (review)
 		SetObjProperty (sign, "housename", newname);
 		SetObjProperty (sign, "signname", newname);
 		UpdateCustomHouseSignName (sign);
 	endif
-endfunction
-
-
-
-
-///////////////////
-//  changes the graphic of the housesign
-///////////////////
-
-function ChangeHouseSign (character, sign)
-	var offset := 0;
-	if (sign.objtype == 0x0bd0 or sign.objtype == 0x0bd2)
-		offset := 1;
-	elseif (GetObjProperty (sign, "originalgraphic") == 0x0bd2)
-		offset := 1;
-	elseif (GetObjProperty (sign, "originalgraphic") == 0x0bd0)
-		offset := 1;
-	endif
-
-	var itemmenu := CreateMenu ("Select a sign:");
-	AddMenuItem (itemmenu, 0x0bcf, "sign");
-	AddMenuItem (itemmenu, 0x0bd1, "sign");
-	AddMenuItem (itemmenu, 0x0b95, "sign");
-	AddMenuItem (itemmenu, 0x0ba3, "sign");
-	AddMenuItem (itemmenu, 0x0ba5, "sign");
-	AddMenuItem (itemmenu, 0x0ba7, "sign");
-	AddMenuItem (itemmenu, 0x0ba9, "sign");
-	AddMenuItem (itemmenu, 0x0bab, "sign");
-	AddMenuItem (itemmenu, 0x0bad, "sign");
-	AddMenuItem (itemmenu, 0x0baf, "sign");
-	AddMenuItem (itemmenu, 0x0bb1, "sign");
-	AddMenuItem (itemmenu, 0x0bb3, "sign");
-	AddMenuItem (itemmenu, 0x0bb5, "sign");
-	AddMenuItem (itemmenu, 0x0bb7, "sign");
-	AddMenuItem (itemmenu, 0x0bb9, "sign");
-	AddMenuItem (itemmenu, 0x0bbb, "sign");
-	AddMenuItem (itemmenu, 0x0bbd, "sign");
-	AddMenuItem (itemmenu, 0x0bbf, "sign");
-	AddMenuItem (itemmenu, 0x0bc1, "sign");
-	AddMenuItem (itemmenu, 0x0bc3, "sign");
-	AddMenuItem (itemmenu, 0x0bc5, "sign");
-	AddMenuItem (itemmenu, 0x0bc7, "sign");
-	AddMenuItem (itemmenu, 0x0bc9, "sign");
-	AddMenuItem (itemmenu, 0x0bcb, "sign");
-	AddMenuItem (itemmenu, 0x0bcd, "sign");
-	AddMenuItem (itemmenu, 0x0bd3, "sign");
-	AddMenuItem (itemmenu, 0x0bd5, "sign");
-	AddMenuItem (itemmenu, 0x0bd7, "sign");
-	AddMenuItem (itemmenu, 0x0bd9, "sign");
-	AddMenuItem (itemmenu, 0x0bdb, "sign");
-	AddMenuItem (itemmenu, 0x0bdd, "sign");
-	AddMenuItem (itemmenu, 0x0bdf, "sign");
-	AddMenuItem (itemmenu, 0x0be1, "sign");
-	AddMenuItem (itemmenu, 0x0be3, "sign");
-	AddMenuItem (itemmenu, 0x0be5, "sign");
-	AddMenuItem (itemmenu, 0x0be7, "sign");
-	AddMenuItem (itemmenu, 0x0be9, "sign");
-	AddMenuItem (itemmenu, 0x0beb, "sign");
-	AddMenuItem (itemmenu, 0x0bed, "sign");
-	AddMenuItem (itemmenu, 0x0bef, "sign");
-	AddMenuItem (itemmenu, 0x0bf1, "sign");
-	AddMenuItem (itemmenu, 0x0bf3, "sign");
-	AddMenuItem (itemmenu, 0x0bf5, "sign");
-	AddMenuItem (itemmenu, 0x0bf7, "sign");
-	AddMenuItem (itemmenu, 0x0bf9, "sign");
-	AddMenuItem (itemmenu, 0x0bfb, "sign");
-	AddMenuItem (itemmenu, 0x0bfd, "sign");
-	AddMenuItem (itemmenu, 0x0bff, "sign");
-	AddMenuItem (itemmenu, 0x0c01, "sign");
-	AddMenuItem (itemmenu, 0x0c03, "sign");
-	AddMenuItem (itemmenu, 0x0c05, "sign");
-	AddMenuItem (itemmenu, 0x0c07, "sign");
-	AddMenuItem (itemmenu, 0x0c09, "sign");
-	AddMenuItem (itemmenu, 0x0c0b, "sign");
-	AddMenuItem (itemmenu, 0x0c0d, "sign");
-	AddMenuItem (itemmenu, 0x0c43, "sign");
-	var selection := SelectMenuItem2 (character, itemmenu);
-	if (!selection.objtype)
-		SendSysMessage (character, "Canceled.");
-		return;
-	endif
-
-	sign.graphic := (selection.objtype + offset);
 endfunction
 
 
@@ -709,55 +697,6 @@ function GetPlaqueLines (sign)
 	return signname;
 endfunction
 
-function GetHouseDecayDisplay (sign)
-	var decaytime := GetObjProperty (sign, "decay");
-	if (!decaytime or decaytime.errortext)
-		return "Unknown";
-	endif
-	var remaining := CInt (decaytime) - ReadGameClock();
-	if (remaining <= 0)
-		return "0mo 0d 0h 0m";
-	endif
-
-	var months := 0;
-	while (remaining >= 2592000)
-		months := months + 1;
-		remaining := remaining - 2592000;
-	endwhile
-
-	var days := 0;
-	while (remaining >= 86400)
-		days := days + 1;
-		remaining := remaining - 86400;
-	endwhile
-
-	var hours := 0;
-	while (remaining >= 3600)
-		hours := hours + 1;
-		remaining := remaining - 3600;
-	endwhile
-
-	var mins := 0;
-	while (remaining >= 60)
-		mins := mins + 1;
-		remaining := remaining - 60;
-	endwhile
-
-	return CStr(months) + "mo " + CStr(days) + "d " + CStr(hours) + "h " + CStr(mins) + "m";
-endfunction
-
-// "numomegacache" on the sign tracks *remaining* slots (see
-// pkg/opt/omegacache), so the used count shown to players is max-remaining.
-function GetOmegaCacheCountDisplay (sign)
-	var maxslots := CInt (GetObjProperty (sign, "maxnumomegacache"));
-	var remaining := CInt (GetObjProperty (sign, "numomegacache"));
-	var used := maxslots - remaining;
-	if (used < 0)
-		used := 0;
-	endif
-	return CStr(used) + " / " + CStr(maxslots);
-endfunction
-
 // "numhteles" on the sign tracks the number of house teleporter pairs
 // already placed (pkg/items/houseExtras/hteleporter); the cap is the
 // package-wide houseExtras setting, not tracked per-sign.
@@ -768,34 +707,6 @@ function GetTeleporterCountDisplay (sign)
 		return CStr(used) + " / " + CStr(CInt(htsettings.MaxHouseTeleporters));
 	endif
 	return CStr(used);
-endfunction
-
-// Mirrors :house:multiSign/use.src's GetGuildHouseName() -- kept as a
-// separate copy rather than a shared include since this file already
-// duplicates the rest of that sign gump (GetTeleporterCountDisplay,
-// GetOmegaCacheCountDisplay, ShowHouseSignGump) per-package rather than
-// sharing it.
-function GetGuildHouseName(house)
-	if(!house)
-		return "";
-	endif
-
-	var guild_house_id := GetObjProperty(house, "GuildHouse");
-	if(!guild_house_id || guild_house_id.errortext)
-		return "";
-	endif
-
-	foreach guild in ListGuilds()
-		if(CInt(guild.guildid) == CInt(guild_house_id) && CInt(guild.getprop("GuildHouse")) == CInt(house.serial))
-			var guild_name := guild.getprop("GuildName");
-			if(guild_name && !guild_name.errortext)
-				return guild_name;
-			endif
-			return "Unknown Guild";
-		endif
-	endforeach
-
-	return "";
 endfunction
 
 function ShowHouseSignGump (character, sign, owner_name, house_type, decay_display, lockdowns, secures, guild_house_name, can_manage)
@@ -817,23 +728,23 @@ function ShowHouseSignGump (character, sign, owner_name, house_type, decay_displ
 	GFAddButton( gump, 430,308,247,248, GF_CLOSE_BTN,0);
 
 	GFPage(gump, 1);
-	GFTextLine( gump, 135, 95, 2020, "Owned by:");
-	GFTextLine( gump, 220, 95, 2590, owner_name);
-	GFTextLine( gump, 135, 118, 2020, "House Type:");
-	GFTextLine( gump, 220, 118, 2590, house_type);
-	GFTextLine( gump, 135, 141, 2020, "House Decays At:");
-	GFTextLine( gump, 250, 141, 2590, decay_display);
-	GFTextLine( gump, 135, 164, 2020, "Number of locked down items:");
-	GFTextLine( gump, 370, 164, 2590, CStr(lockdowns));
-	GFTextLine( gump, 135, 187, 2020, "Number of secure containers:");
-	GFTextLine( gump, 370, 187, 2590, CStr(secures));
-	GFTextLine( gump, 135, 210, 2020, "Number of Omega Cache containers:");
-	GFTextLine( gump, 370, 210, 2590, GetOmegaCacheCountDisplay(sign));
-	GFTextLine( gump, 135, 233, 2020, "Number of Teleporters:");
-	GFTextLine( gump, 370, 233, 2590, GetTeleporterCountDisplay(sign));
+	GFTextLine( gump, 135, 95, 3417, "Owned by:");
+	GFTextLine( gump, 220, 95, 3679, owner_name);
+	GFTextLine( gump, 135, 118, 3417, "House Type:");
+	GFTextLine( gump, 220, 118, 3679, house_type);
+	GFTextLine( gump, 135, 141, 3417, "House Decays At:");
+	GFTextLine( gump, 250, 141, 3679, decay_display);
+	GFTextLine( gump, 135, 164, 3417, "Number of locked down items:");
+	GFTextLine( gump, 370, 164, 3679, CStr(lockdowns));
+	GFTextLine( gump, 135, 187, 3417, "Number of secure containers:");
+	GFTextLine( gump, 370, 187, 3679, CStr(secures));
+	GFTextLine( gump, 135, 210, 3417, "Number of Omega Cache containers:");
+	GFTextLine( gump, 370, 210, 3679, GetOmegaCacheCountDisplay(sign));
+	GFTextLine( gump, 135, 233, 3417, "Number of Teleporters:");
+	GFTextLine( gump, 370, 233, 3679, GetTeleporterCountDisplay(sign));
 	if(guild_house_name)
-		GFTextLine( gump, 135, 256, 2020, "Guild House:");
-		GFTextLine( gump, 220, 256, 2590, guild_house_name);
+		GFTextLine( gump, 135, 256, 3417, "Guild House:");
+		GFTextLine( gump, 220, 256, 3679, guild_house_name);
 	endif
 	if (!can_manage)
 		var early_res := GFSendGump (character, gump);
@@ -868,84 +779,12 @@ function ShowHouseSignGump (character, sign, owner_name, house_type, decay_displ
 	GFAddButton( gump, 125,187,2714,2715, GF_CLOSE_BTN,14);
 	GFTextLine( gump, 155, 210, 2302, "House Management (lockdowns/secures)");
 	GFAddButton( gump, 125,210,2714,2715, GF_CLOSE_BTN,15);
+	GFTextLine( gump, 155, 233, 2302, "Change the picture of the sign"); // 2026-12-24
+	GFAddButton( gump, 125,233,2714,2715, GF_CLOSE_BTN,18);
 
 	var send_res := GFSendGump (character, gump);
 	return send_res;
 endfunction
-
-function ShowPagedNameSelectionGump (who, title, action_label, names, action_x := 165, action_y := 335)
-	var gump := GFCreateGump(0, 0, 400, 300);
-	GFDisposable(gump, 0);
-	GFResizePic( gump, 100, 100, 40288, 400, 300);
-	GFResizePic( gump, 147, 359, 5100, 310, 25);
-	GFTextLine( gump, 185, 118, 995, title);
-	GFAddButton( gump, 270,360,247,248, GF_CLOSE_BTN,1);
-	GFTextLine( gump, action_x, action_y, 995, action_label);
-
-	if (names.size() > 10)
-		GFAddButton( gump, 425,363,5224,5224, GF_PAGE_BTN,2);
-	endif
-
-	GFPage(gump, 1);
-	var i := 1;
-	for (i := 1; i <= 10; i := i + 1)
-		if (names[i])
-			var y := 120 + (i * 20);
-			GFTextLine( gump, 180, y, 0, names[i]);
-			GFAddButton( gump, 150,y,210,211, GF_CLOSE_BTN,i + 2);
-		endif
-	endfor
-
-	GFPage(gump, 2);
-	for (i := 11; i <= 20; i := i + 1)
-		if (names[i])
-			var y2 := 120 + ((i - 10) * 20);
-			GFTextLine( gump, 180, y2, 0, names[i]);
-			GFAddButton( gump, 150,y2,210,211, GF_CLOSE_BTN,i + 2);
-		endif
-	endfor
-	GFAddButton( gump, 160,363,5223,5223, GF_PAGE_BTN,1);
-
-	var send_res := GFSendGump (who, gump);
-	return send_res;
-endfunction
-
-function ShowPagedNameListGump (who, title, names)
-	var gump := GFCreateGump(0, 0, 400, 300);
-	GFDisposable(gump, 0);
-	GFResizePic( gump, 100, 100, 40288, 400, 300);
-	GFResizePic( gump, 147, 359, 5100, 310, 25);
-	GFTextLine( gump, 185, 118, 995, title);
-	GFAddButton( gump, 270,360,247,248, GF_CLOSE_BTN,1);
-
-	if (names.size() > 10)
-		GFAddButton( gump, 425,363,5224,5224, GF_PAGE_BTN,2);
-	endif
-
-	GFPage(gump, 1);
-	var i := 1;
-	for (i := 1; i <= 10; i := i + 1)
-		if (names[i])
-			var y := 120 + (i * 20);
-			GFTextLine( gump, 180, y, 0, names[i]);
-		endif
-	endfor
-
-	GFPage(gump, 2);
-	for (i := 11; i <= 20; i := i + 1)
-		if (names[i])
-			var y2 := 120 + ((i - 10) * 20);
-			GFTextLine( gump, 180, y2, 0, names[i]);
-		endif
-	endfor
-	GFAddButton( gump, 160,363,5223,5223, GF_PAGE_BTN,1);
-
-	var send_res := GFSendGump (who, gump);
-	return send_res;
-endfunction
-
-
-
 
 ///////////////////
 //  friend/co-owner/ban management -- ported from house's
@@ -958,27 +797,14 @@ endfunction
 //  permission model.
 ///////////////////
 
-function checklists (hsign, who, list1, list2)
-	var junk := 0;
-	var lista := GetObjProperty (hsign, list1);
-	var listb := GetObjProperty (hsign, list2);
-	junk := who.serial in lista;
-	if (junk)
-		lista.erase (junk);
-	endif
-	junk := who.serial in listb;
-	if (junk)
-		listb.erase (junk);
-	endif
-	SetObjProperty (hsign, list1, lista);
-	SetObjProperty (hsign, list2, listb);
-endfunction
-
 function AddFriend (hsign, who)
 	SendSysMessage (who, "Target the person you wish to name a friend of your household.");
 	var targetchr := Target (who);
 	if (!targetchr)
 		SendSysMessage (who, "Canceled.");
+		return;
+	endif
+	if (!HouseSign_StillAllowed (hsign, who, "house_manager")) // 2026-12-21 (review)
 		return;
 	endif
 	if (!targetchr.isA (POLCLASS_MOBILE))
@@ -989,6 +815,9 @@ function AddFriend (hsign, who)
 	// 2026-10-09: same-account characters are owners now (IsOwner), so say so.
 	if (hsign.IsOwner (targetchr))
 		SendSysMessage (who, "That character shares the owner's account and already has full owner rights.", color := 33);
+		return;
+	endif
+	if (!HouseSign_MayBeListed (hsign, who, targetchr)) // 2026-12-23
 		return;
 	endif
 	var result := hsign.AddFriend (targetchr);
@@ -1010,8 +839,15 @@ function AddBan (hsign, who)
 		SendSysMessage (who, "Canceled.", color := 33);
 		return;
 	endif
+	if (!HouseSign_StillAllowed (hsign, who, "house_manager")) // 2026-12-21 (review)
+		return;
+	endif
 	if (!targetchr.isA (POLCLASS_MOBILE))
 		SendSysMessage (who, "That cannot be added to the list.", color := 33);
+		return;
+	endif
+	if (targetchr.isA (POLCLASS_NPC)) // 2026-12-23: a player vendor could be banned, and was thrown out of the house
+		SendSysMessage (who, "You can only ban players.", color := 33);
 		return;
 	endif
 	var result := hsign.IsBanned (targetchr);
@@ -1021,6 +857,11 @@ function AddBan (hsign, who)
 	endif
 	if (hsign.IsOwner (targetchr)) // 2026-10-09: same account counts as the owner
 		SendSysMessage (who, "You cannot ban the house owner!", color := 33);
+		return;
+	endif
+	// 2026-12-22: banning takes a co-owner off the list
+	if (!hsign.IsFullHouseManager (who) and hsign.IsACoOwner (targetchr))
+		SendSysMessage (who, "Only owners and co-owners can ban a co-owner.", color := 33);
 		return;
 	endif
 	if (targetchr.cmdlevel >= 2)
@@ -1040,66 +881,14 @@ function AddBan (hsign, who)
 	SendSysMessage (targetchr, "You have been banned from this house.", color := 33);
 endfunction
 
-function DeleteBan (hsign, who)
-	var z := 0;
-	var fillname;
-	var retval1 := 0;
-	var names := {};
-	var banlist := hsign.GetBanList();
-	var newlist := {};
-	foreach thing in banlist
-		fillname := SystemFindObjectBySerial (thing, SYSFIND_SEARCH_OFFLINE_MOBILES);
-		if (fillname)
-			newlist.append (thing);
-			names[z+1] := fillname.name;
-			z := z + 1;
-		endif
-	endforeach
-	hsign.SetBanList (newlist);
-	retval1 := ShowPagedNameSelectionGump (who, "Lift a Ban", "Remove", names, 170, 340);
-	var bancheck, returncheck;
-	if (retval1[0] > 2 and retval1[0] <= 22)
-		returncheck := retval1[0] - 2;
-		bancheck := newlist[returncheck];
-		var unbanned := SystemFindObjectBySerial (bancheck);
-		var result := hsign.RemoveBan (unbanned);
-		if (result > 0)
-			SendSysMessage (who, "The banned person has been removed from the banned list.", color := 66);
-		elseif (!result)
-			SendSysMessage (who, "The ban list is empty.", color := 33);
-		elseif (result == -1)
-			SendSysMessage (who, "There is no person in that slot.", color := 33);
-		endif
-	endif
-endfunction
-
-function ListBan (hsign, who)
-	var z := 0;
-	var fillname;
-	var names := {};
-	var banlist := hsign.GetBanList();
-	if (!banlist)
-		banlist := {};
-	endif
-	var newlist := {};
-	foreach thing in banlist
-		fillname := SystemFindObjectBySerial (thing, SYSFIND_SEARCH_OFFLINE_MOBILES);
-		if (fillname)
-			newlist.append (thing);
-			names[z+1] := fillname.name;
-			z := z + 1;
-		endif
-	endforeach
-	hsign.SetBanList (newlist);
-	var retval := ShowPagedNameListGump (who, "Enemies of the house", names);
-	return retval;
-endfunction
-
 function Eject (hsign, who)
 	SendSysMessage (who, "Select the victim.", color := 88);
 	var targetchr := Target (who);
 	if (!targetchr)
 		SendSysMessage (who, "Canceled.", color := 33);
+		return;
+	endif
+	if (!HouseSign_StillAllowed (hsign, who, "house_manager")) // 2026-12-21 (review)
 		return;
 	endif
 	// 2026-09-22: same rule as the classic sign now -- mobiles only, never
@@ -1130,210 +919,6 @@ function Eject (hsign, who)
 	SendSysMessage (targetchr, "You have been ejected from this house.", color := 33);
 endfunction
 
-function BuildHouseFriendRows (sign)
-	var rows := {};
-	var seen := {};
-	var allserials := {};
-	foreach serial in (sign.GetFriendList())
-		allserials.append (serial);
-	endforeach
-	foreach serial in (sign.GetCoOwnerList())
-		if (!(serial in allserials))
-			allserials.append (serial);
-		endif
-	endforeach
-	foreach serial in allserials
-		if (serial in seen)
-			continue;
-		endif
-		seen.append (serial);
-		var mob := SystemFindObjectBySerial (serial);
-		if (!mob)
-			mob := SystemFindObjectBySerial (serial, SYSFIND_SEARCH_OFFLINE_MOBILES);
-		endif
-		if (!mob)
-			continue;
-		endif
-		var p := sign.GetFriendPermissionProfile (mob);
-		var secure := p[3];
-		var tele := p[6];
-		rows.append (array (serial, secure, secure, secure, tele, tele, tele, p[1]));
-	endforeach
-	return rows;
-endfunction
-
-function SaveHouseFriendData (sign, byref keys, byref rows)
-	var i := 1;
-	foreach person in rows
-		var serial := person[1];
-		var mob := SystemFindObjectBySerial (serial);
-		if (!mob)
-			mob := SystemFindObjectBySerial (serial, SYSFIND_SEARCH_OFFLINE_MOBILES);
-		endif
-		if (!mob)
-			i := i + 1;
-			continue;
-		endif
-		var base := i * 100;
-		var coowner := ((base + 8) in keys);
-		var secure := ((base + 2) in keys) or ((base + 3) in keys) or ((base + 4) in keys);
-		var tele := ((base + 5) in keys) or ((base + 6) in keys) or ((base + 7) in keys);
-		if (coowner)
-			if (!sign.IsAFriend (mob))
-				sign.AddFriend (mob);
-			endif
-			if (!sign.IsACoOwner (mob))
-				sign.AddCoOwner (mob);
-			endif
-			sign.SetFriendPermission (mob, "lockdown", 1);
-			sign.SetFriendPermission (mob, "secure", 1);
-			sign.SetFriendPermission (mob, "eject", 1);
-			sign.SetFriendPermission (mob, "ban", 1);
-			sign.SetFriendPermission (mob, "teleporter", 1);
-		else
-			if (sign.IsACoOwner (mob))
-				sign.RemoveCoOwner (mob);
-			endif
-			sign.SetFriendPermission (mob, "secure", secure);
-			sign.SetFriendPermission (mob, "teleporter", tele);
-		endif
-		i := i + 1;
-	endforeach
-endfunction
-
-function NewFriendsControl (who, sign, pagenum := 0)
-	if (!sign.IsFullHouseManager (who))
-		SendSysMessage (who, "You do not have permission to manage house friends.", color := 33);
-		return 0;
-	endif
-	var rows := BuildHouseFriendRows (sign);
-	var start := (pagenum * 11) + 1;
-	var shown := {};
-	var stop := start + 10;
-	var i := 0;
-	for (i := start; i <= stop; i := i + 1)
-		if (rows[i])
-			shown.append (rows[i]);
-		endif
-	endfor
-
-	var gump := GFCreateGump(0, 0, 750, 530);
-	GFClosable(gump, 0);
-	GFDisposable(gump, 0);
-	GFResizePic( gump, 10, 10, 40288, 750, 530);
-	GFResizePic( gump, 60, 25, 5100, 650, 25);
-	GFTextLine( gump, 272, 28, 60, "MANAGE HOUSE FRIENDS");
-	GFResizePic( gump, 40, 80, 2620, 690, 410);
-	GFTextLine( gump, 60, 110, 2302, "Friend Name");
-	GFTextLine( gump, 293, 90, 2302, "Secures");
-	GFTextLine( gump, 250, 110, 2302, "View |");
-	GFTextLine( gump, 303, 110, 2302, "Add |");
-	GFTextLine( gump, 342, 110, 2302, "Remove |");
-	GFTextLine( gump, 460, 90, 2302, "Recall/Gate");
-	GFTextLine( gump, 406, 110, 2302, "Recall |");
-	GFTextLine( gump, 464, 110, 2302, "Gate To |");
-	GFTextLine( gump, 538, 110, 2302, "Gate From");
-	GFTextLine( gump, 650, 110, 2302, "Co-owner");
-	GFAddButton( gump, 220,500,2714,2715, GF_CLOSE_BTN,100000);
-	GFTextLine( gump, 250, 498, 60, "Remove Friend");
-	GFAddButton( gump, 60,500,2714,2715, GF_CLOSE_BTN,200000);
-	GFTextLine( gump, 90, 498, 60, "Add Friend");
-	GFAddButton( gump, 650,497,0x850,0x851, GF_CLOSE_BTN,300000);
-
-	if (pagenum > 0)
-		GFTextLine( gump, 367, 60, 99, "Page - " + CStr(pagenum + 1));
-		GFAddButton( gump, 730,80,2704,2705, GF_CLOSE_BTN,500000);
-	elseif (rows.size() > 11)
-		GFTextLine( gump, 367, 60, 99, "Page - 1");
-	endif
-
-	GFPage(gump, 1);
-	var y := 145;
-	var idx := 1;
-	foreach person in shown
-		var mob := SystemFindObjectBySerial (person[1]);
-		if (!mob)
-			mob := SystemFindObjectBySerial (person[1], SYSFIND_SEARCH_OFFLINE_MOBILES);
-		endif
-		if (!mob)
-			continue;
-		endif
-		var namecolour := 44;
-		if (person[8])
-			namecolour := 53;
-		endif
-		var ch := idx * 100;
-		GFRadioButton( gump, 47, y, 210, 211, 0, idx);
-		GFTextCrop( gump, 70, y, 180, 20, namecolour, mob.name);
-		GFCheckBox( gump, 667, y, 210, 211, person[8], ch + 8);
-		if (!person[8])
-			GFCheckBox( gump, 257, y, 210, 211, person[2], ch + 2);
-			GFCheckBox( gump, 302, y, 210, 211, person[3], ch + 3);
-			GFCheckBox( gump, 347, y, 210, 211, person[4], ch + 4);
-			GFCheckBox( gump, 416, y, 210, 211, person[5], ch + 5);
-			GFCheckBox( gump, 486, y, 210, 211, person[6], ch + 6);
-			GFCheckBox( gump, 556, y, 210, 211, person[7], ch + 7);
-		else
-			GFTextLine( gump, 260, y, 2302, "Co-owners have the same authority as owners.");
-		endif
-		y := y + 30;
-		idx := idx + 1;
-	endforeach
-
-	if ((start + 11) <= rows.size())
-		GFAddButton( gump, 730,471,2706,2707, GF_CLOSE_BTN,400000);
-	endif
-
-	var res := GFSendGump (who, gump);
-	case (res[0])
-		100000:
-			SaveHouseFriendData (sign, res.keys, shown);
-			var selected := 0;
-			var i2 := 0;
-			for (i2 := 1; i2 <= shown.size(); i2 := i2 + 1)
-				if (i2 in res.keys)
-					selected := i2;
-					break;
-				endif
-			endfor
-			if (!selected)
-				SendSysMessage (who, "Select a friend first.", color := 33);
-			else
-				var rmob := SystemFindObjectBySerial (shown[selected][1]);
-				if (!rmob)
-					rmob := SystemFindObjectBySerial (shown[selected][1], SYSFIND_SEARCH_OFFLINE_MOBILES);
-				endif
-				if (rmob)
-					sign.RemoveCoOwner (rmob);
-					sign.RemoveFriend (rmob);
-					SendSysMessage (who, rmob.name + " removed from house friends.", color := 66);
-				endif
-			endif
-			return NewFriendsControl (who, sign, pagenum);
-		200000:
-			SaveHouseFriendData (sign, res.keys, shown);
-			AddFriend (sign, who);
-			return NewFriendsControl (who, sign, pagenum);
-		300000:
-			SaveHouseFriendData (sign, res.keys, shown);
-			SendSysMessage (who, "Permissions updated.", color := 66);
-			return 1;
-		400000:
-			SaveHouseFriendData (sign, res.keys, shown);
-			return NewFriendsControl (who, sign, pagenum + 1);
-		500000:
-			SaveHouseFriendData (sign, res.keys, shown);
-			if (pagenum > 0)
-				return NewFriendsControl (who, sign, pagenum - 1);
-			endif
-			return NewFriendsControl (who, sign, 0);
-	endcase
-	return 0;
-endfunction
-
-
-
-
 // 2026-08-10: Omega Cache removal for customhousing, mirroring house's
 // HouseFunctionRemoveOmegaCache (pkg/multis/house/multiSign/use.src) and
 // staticHousing's StaticHouseFunctionRemoveOmegaCache.
@@ -1355,19 +940,34 @@ function CustomHouseFunctionRemoveOmegaCache (sign, house, character)
 		return;
 	endif
 
-	var homeinfo := GetObjProperty (sign, "homeinfo");
-	if (!homeinfo or cache.x < homeinfo[2] or cache.x > homeinfo[4] or cache.y < homeinfo[3] or cache.y > homeinfo[5] or cache.realm != sign.realm)
+	// 2026-12-21: rebuilt when missing, and checked on its own: EScript evaluates both sides of "or", so the box
+	// test still ran (on an error) when there was no homeinfo.
+	var homeinfo := CustomHouse_HomeInfo (sign);
+	if (!homeinfo)
+		SendSysMessage (character, "That is not in your house.", color := 33);
+		return;
+	endif
+	if (cache.x < homeinfo[2] or cache.x > homeinfo[4] or cache.y < homeinfo[3] or cache.y > homeinfo[5] or cache.realm != sign.realm)
 		SendSysMessage (character, "That is not in your house.", color := 33);
 		return;
 	endif
 
-	if (!IsOmegaCacheEmpty (CInt (GetObjProperty (cache, "houseserial"))))
-		SendSysMessage (character, "This house Omega Cache still contains stored items. Withdraw them first.", color := 33);
+	if (IsLastFilledOmegaCache (cache)) // 2026-12-24: only the last one has to be empty
+		SendSysMessage (character, "This is the last Omega Cache container and it still holds items. Withdraw them first.", color := 33);
 		return;
 	endif
 
 	if (!YesNo (character, "Remove this Omega Cache container?"))
 		SendSysMessage (character, "Canceled.");
+		return;
+	endif
+
+	if (!HouseSign_StillAllowed (sign, character)) // 2026-12-21 (review)
+		return;
+	endif
+
+	if (IsLastFilledOmegaCache (cache)) // the other cache was removed while the question was open
+		SendSysMessage (character, "This is the last Omega Cache container and it still holds items. Withdraw them first.", color := 33);
 		return;
 	endif
 

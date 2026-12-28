@@ -11,6 +11,7 @@
 use uo;
 use cfgfile;
 
+include "include/npcdescnames";	// 2026-12-25: NpcDescElem and NpcDescNames, the NPCs of every npcdesc.cfg
 include ":mdgumps:include/gumps";	// 2026-10-25: ZH3.0 keeps its gump library in mdgumps
 
 const NO_TYPE_GROUP := "Missing Type";
@@ -19,13 +20,7 @@ const BTN_BACK := 1;
 
 program textcmd_npclist(who)
 
-	var npcdesc := ReadConfigFile("::npcdesc");
-	if (!npcdesc)
-		SendSysMessage(who, "Unable to read npcdesc.cfg: "+npcdesc.errortext);
-		return 0;
-	endif
-
-	var groups := BuildSlayGroups(npcdesc);
+	var groups := BuildSlayGroups();
 
 	// Slayer types alphabetically, the untyped bucket last
 	var type_names := array;
@@ -45,7 +40,7 @@ program textcmd_npclist(who)
 		endif
 
 		// Back returns to the slayer type menu, closing ends the command
-		if (!NpcMenu(who, npcdesc, type_names[choice], groups[type_names[choice]]))
+		if (!NpcMenu(who, type_names[choice], groups[type_names[choice]]))
 			return 1;
 		endif
 	endwhile
@@ -53,11 +48,11 @@ program textcmd_npclist(who)
 endprogram
 
 // Returns a dictionary of slayer type -> alphabetical array of template names
-function BuildSlayGroups(npcdesc)
+function BuildSlayGroups()
 
 	var sorted := dictionary;
-	foreach template in (GetConfigStringKeys(npcdesc))
-		var type_name := GetSlayType(npcdesc[template]);
+	foreach template in (NpcDescNames())	// 2026-12-25: the packages' own NPCs too
+		var type_name := GetSlayType(NpcDescElem(template));
 		if (!sorted.exists(type_name))
 			sorted[type_name] := dictionary;
 		endif
@@ -132,7 +127,7 @@ function SlayTypeMenu(who, type_names, groups)
 endfunction
 
 // Lists one slayer type's templates; returns 1 for Back, 0 when closed
-function NpcMenu(who, npcdesc, type_name, templates)
+function NpcMenu(who, type_name, templates)
 
 	var pages := CInt((templates.size() + ROWS_PER_PAGE - 1) / ROWS_PER_PAGE);
 	if (pages < 1)
@@ -170,7 +165,7 @@ function NpcMenu(who, npcdesc, type_name, templates)
 			y := 120;
 		endif
 
-		var elem := npcdesc[templates[i]];
+		var elem := NpcDescElem(templates[i]);
 		GFTextCrop(gump, 50, y, 195, 20, 0, templates[i]);
 		GFTextCrop(gump, 250, y, 165, 20, 0, CfgValue(elem.script));
 		GFTextCrop(gump, 420, y, 85, 20, 0, GetLootGroups(elem));

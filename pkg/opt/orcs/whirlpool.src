@@ -1,0 +1,69 @@
+// whirlpool.src -- the Maelstrom Queen's whirlpool (2026-12-22, Dragonkin designer; dragonabilities.inc, word whirlpool). For secs seconds everyone within 8 tiles of her is
+// carried a tile a second round her. Four rocks stand in the water, 4 tiles out: whoever is carried into one takes lo-hi.
+// parms: array{ the Queen, secs, lo, hi }
+
+use uo;
+use os;
+use math;
+
+include "include/orchurt";
+include ":orcs:include/strikes";
+
+program whirlpool( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var wp_by := parms[1], wp_n, wp_rocks := array{};
+	if( !wp_by )
+		return 0;
+	endif
+	var wp_x := wp_by.x, wp_y := wp_by.y, wp_realm := wp_by.realm;
+	foreach wp_way in ( array{ array{ 4, 0 }, array{ 0, 4 }, array{ -4, 0 }, array{ 0, -4 } } )
+		var wp_info := GetStandingHeight( wp_x + wp_way[1], wp_y + wp_way[2], wp_by.z, wp_realm );
+		if( wp_info )
+			var wp_rock := CreateItemAtLocation( wp_x + wp_way[1], wp_y + wp_way[2], wp_info.z, 0x4000FB, 1, wp_realm );
+			if( wp_rock )
+				wp_rock.graphic := 0x1363;
+				SetName( wp_rock, "a sharp rock" );
+				wp_rocks.append( wp_rock );
+			endif
+		endif
+	endforeach
+	Sleep( 1 );
+	for( wp_n := 1; wp_n <= CInt( parms[2] ); wp_n := wp_n + 1 )
+		if( !StrikeAlive( wp_by ) )
+			break;
+		endif
+		if( wp_n % 3 == 1 )
+			PlaySoundEffect( wp_by, 0x0026 );
+		endif
+		foreach wp_mob in OrcReached( wp_x, wp_y, wp_by.z, 8, wp_realm, 0, 0 )
+			var wp_dx := wp_mob.x - wp_x, wp_dy := wp_mob.y - wp_y, wp_sx := 0, wp_sy := 0;
+			if( wp_dx or wp_dy )	// clockwise round the square they are on
+				if( Abs( wp_dx ) >= Abs( wp_dy ) and !( Abs( wp_dx ) == Abs( wp_dy ) and OrcSign( wp_dx ) == OrcSign( wp_dy ) ) )
+					wp_sy := OrcSign( wp_dx );
+				else
+					wp_sx := 0 - OrcSign( wp_dy );
+				endif
+				var wp_tox := wp_mob.x + wp_sx, wp_toy := wp_mob.y + wp_sy, wp_hit := 0;
+				foreach wp_rock in wp_rocks
+					if( wp_rock.serial )
+						if( wp_rock.x == wp_tox and wp_rock.y == wp_toy )
+							wp_hit := 1;
+						endif
+					endif
+				endforeach
+				PlayObjectCenteredEffect( wp_mob, 0x352D, 10, 15 );
+				if( wp_hit )
+					PrintTextAbove( wp_mob, "*" + wp_mob.name + " hits a rock*" );
+					PlaySoundEffect( wp_mob, 0x0133 );
+					OrcHurt( wp_mob, wp_by, parms[3], parms[4] );
+				else
+					MoveObjectToLocation( wp_mob, wp_tox, wp_toy, wp_mob.z, wp_realm );
+				endif
+			endif
+		endforeach
+		Sleep( 1 );
+	endfor
+	return StrikeGone( wp_rocks );
+
+endprogram

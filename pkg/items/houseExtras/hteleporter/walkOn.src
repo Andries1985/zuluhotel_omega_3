@@ -24,11 +24,12 @@ program houseTeleporter(mobile, htele)
 	// affiliation to determine if she has access.
 	secure := CInt(GetObjProperty(htele, "secure"));
 	if(secure)								// Is the teleporter secured?
-		approved := AccessCheck(mobile, hsign, htele);
+		var traveller := AccessSubject(mobile);	// 2026-12-24: a pet goes by its owner's access
+		approved := AccessCheck(traveller, hsign, htele);
 		// If affiliation level != access level at origin teleporter,
 		// check affiliation level at destination house.
 		if(!approved)
-			approved := AccessCheck(mobile, othersign, othertele);
+			approved := AccessCheck(traveller, othersign, othertele);
 		endif
 		if(!approved)
 			return 0;
@@ -68,6 +69,21 @@ program houseTeleporter(mobile, htele)
 	set_critical(0);
 
 endprogram
+
+// 2026-12-24: whose access counts: the owner of a tamed pet, hireling or escort, when the owner can be found.
+function AccessSubject(who)
+	if(who.npctemplate)
+		var owner_prop := "master";
+		if(who.script == "escortee")
+			owner_prop := "Escortee";
+		endif
+		var owner := SystemFindObjectBySerial(CInt(GetObjProperty(who, owner_prop)));
+		if(owner)
+			return owner;
+		endif
+	endif
+	return who;
+endfunction
 
 function AccessCheck(who, sign, teleporter)
 

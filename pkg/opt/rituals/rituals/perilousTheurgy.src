@@ -9,7 +9,7 @@ include "include/string";
 include "include/starteqp";
 include ":mdgumps:yesNo";
 include "include/namingbyenchant";
-include "../pkg/opt/rituals/include/rituals";
+include ":rituals:rituals";
 
 program ritual_perilousTheurgy( parms )
 

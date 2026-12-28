@@ -9,6 +9,8 @@ include ":areaspawner:areaspawner";
 include ":areaspawner:areaspawnergump";
 
 program textcmd_aslist(who)
+	// 2026-12-24: reads every spawner of a map, so no "ran too long" warning; the switch used to come from starteqp.inc
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
 
 	var realm := ShowRealmPicker(who, "Area Spawner Census - Choose Realm");
 	if( !realm )

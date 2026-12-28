@@ -4,7 +4,6 @@ use os;
 
 include "include/client";
 include ":mdgumps:gumps";
-include ":mdgumps:gumps_ex";
 include "include/myutil";
 
 program textcmd_arm(me, text)

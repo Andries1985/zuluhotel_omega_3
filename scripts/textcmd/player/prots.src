@@ -4,7 +4,6 @@ use os;
 
 include "include/client";
 include ":mdgumps:include/gumps";
-include ":mdgumps:include/gumps_ex";
 include "include/spelldata";
 include "include/spellprots";	// 2026-10-25: GetPhysicalProtection / GetPoisonImmunityLevel (ZH2.5 1.1.5 port)
 include ":versebook:include/versefunctions";

@@ -143,6 +143,7 @@ function NpcAbilityCombatTick( na_opponent )
 		NpcAbilReflect( na );
 	endif
 	if( na.brood )
+		OrcDazed( na_opponent );		// 2026-12-22
 		BroodCombatTick( na_opponent );	// 2026-12-15
 		OrcCombatTick( na_opponent );	// 2026-12-17
 	endif

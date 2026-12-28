@@ -2,7 +2,7 @@ use uo;
 use cfgfile;
 use basic;
 
-include "../pkg/utils/clilocs/include/clilocs";
+include ":clilocs:clilocs";
 
 program testcliloc(who, text)
 text := text;

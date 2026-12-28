@@ -1,0 +1,32 @@
+// giantstorm.src -- the Last Stormcrown's eye of the storm (2026-12-19, Giantkin designer; giantabilities.inc word eyeofstorm): for
+// 10 seconds lightning strikes every 2 seconds on everyone from 2 tiles to the radius away. Right beside him is the only safe place.
+// parms: array{ caster, radius, lowest, highest }
+
+use uo;
+use os;
+
+include "include/orchurt";
+
+program giantstorm( parms )
+
+	var gs_by := parms[1], gs_r := CInt( parms[2] );
+	var gs_round;
+	for( gs_round := 1; gs_round <= 5; gs_round := gs_round + 1 )
+		if( !gs_by )
+			return 0;
+		endif
+		if( gs_by.dead )
+			return 0;
+		endif
+		PlaySoundEffect( gs_by, 0x0029 );
+		foreach gs_mob in OrcReached( gs_by.x, gs_by.y, gs_by.z, gs_r, gs_by.realm )
+			if( Distance( gs_by, gs_mob ) >= 2 )
+				PlayLightningBoltEffect( gs_mob );
+				OrcHurt( gs_mob, gs_by, parms[3], parms[4], "Air" );
+			endif
+		endforeach
+		Sleep( 2 );
+	endfor
+	return 1;
+
+endprogram

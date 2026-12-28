@@ -572,7 +572,7 @@ function Calcdamage(who, xObject, basedamage)
 	// pass. This copy still had the older numbers (single-skill bonuses,
 	// level-4 for everyone, no durability, a Paladin INT term). Anything that
 	// needs a defender (Paladin/Warrior/Bladesinger reductions, Mage victims,
-	// the Thief poison bonus, the PvP halving) is left out: a tooltip has no
+	// the PvP halving) is left out: a tooltip has no
 	// defender. The level bonus uses the vs-NPC branch.
 	var total_skills := GetClasseSkillTotal(who, GetClass(who));
 	var avg_skill    := total_skills / 8;
@@ -615,13 +615,18 @@ function Calcdamage(who, xObject, basedamage)
 	elseif( xObject.attribute == ATTRIBUTEID_THROWING )
 		if( !who.isA(POLCLASS_NPC) )
 			basedamage *= 1 + GetDexterity(who) * 0.0007;
+			basedamage *= 1.10;	// 2026-12-23: +10% on every throwing weapon, as in the hit formula
 		endif
 		if( GetObjProperty( who, CLASSEID_THIEF ) )
 			basedamage *= 1 + (TooltipAvgSkill( who, ATTRIBUTEID_THROWING, ATTRIBUTEID_TACTICS ) * 0.007);
 		elseif( GetObjProperty( who, CLASSEID_POWERPLAYER ) )
 			basedamage *= 1 + (TooltipAvgSkill( who, ATTRIBUTEID_THROWING, ATTRIBUTEID_TACTICS ) * 0.003);
 		endif
-		// The Thief bonus against a poisoned target depends on the target: not shown.
+		// 2026-12-23: Thief class bonus from level 4, as in the hit formula.
+		if( !who.isA(POLCLASS_NPC) && GetObjProperty( who, CLASSEID_THIEF ) )
+			level := max(0, level-3);
+			basedamage *= ClasseSmallBonusByLevel( level );
+		endif
 
 	else
 		if( !who.isA(POLCLASS_NPC) )

@@ -45,13 +45,13 @@ program use_repair_table( character, station )
 		return;
 	endif
 
-	if( repairtable_smith_cfg[use_on.graphic] )
+	if( CanRepairFrom( repairtable_smith_cfg, use_on ) )
 		repair_item( character, use_on, SKILLID_BLACKSMITHY );
-	elseif( repairtable_bowcraft_cfg[use_on.graphic] )
+	elseif( CanRepairFrom( repairtable_bowcraft_cfg, use_on ) )
 		repair_item( character, use_on, SKILLID_BOWCRAFT );
-	elseif( repairtable_tailor_cfg[use_on.graphic] )
+	elseif( CanRepairFrom( repairtable_tailor_cfg, use_on ) )
 		repair_item( character, use_on, SKILLID_TAILORING );
-	elseif( repairtable_carpenter_cfg[use_on.graphic] )
+	elseif( CanRepairFrom( repairtable_carpenter_cfg, use_on ) )
 		repair_item( character, use_on, SKILLID_CARPENTRY );
 	else
 		SendSysMessage( character, "You can't repair that with this." );

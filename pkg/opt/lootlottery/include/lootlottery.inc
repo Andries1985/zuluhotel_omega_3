@@ -12,6 +12,7 @@ use uo;
 use os;
 use cfgfile;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/client";
 include "include/random";
 include "include/starteqp";
@@ -89,7 +90,7 @@ function LootLottery(who)
 			if (lucky_who)
 				var prize := CreateItemInBackpack(lucky_who, lotto_item);
 				if (!prize)
-					SendSysmessage(lucky_who, "Couldn't create your prize!", FONT_NORMAL, 2595 );
+					SendSysmessage(lucky_who, "Couldn't create your prize!", FONT_NORMAL, 4372 );
 				else
 					PrintTextAbove( lucky_who, "I got a "+prize.name+"!", FONT_NORMAL, 114);
 				endif
@@ -106,8 +107,7 @@ function LootLottery(who)
 	//var lootbag := Createitematlocation(5288 , 1176 , 0, "lootbag", 1, "britannia");
 	var lootbag := Createitematlocation(DEFAULT_LOCATION_ITEM_CREATION_X , DEFAULT_LOCATION_ITEM_CREATION_Y , DEFAULT_LOCATION_ITEM_CREATION_Z, "lootbag", 1, DEFAULT_LOCATION_ITEM_CREATION_R);
 	//get the original loot parameters
-	var npcdesc := ReadConfigFile( "::npcdesc" );
-	var elem := FindConfigElem( npcdesc, GetObjProperty( who, "npctemplate" ) );
+	var elem := NpcDescElem( GetObjProperty( who, "npctemplate" ) );
 	// 2026-12-05: pass the template's text; MakeLoot rolls a range/list/dice ("8-9", "8,9,9", "1d2+7") per bag
 	var magic_chance := GetConfigString( elem, "Magicitemchance");
 	var magic_level := GetConfigString( elem, "Magicitemlevel");
@@ -122,7 +122,7 @@ function LootLottery(who)
 	if (luckyloot_who)
 		var gotloot := MoveItemToContainer(lootbag, luckyloot_who.backpack);
 		if (!gotloot)
-			SendSysmessage(luckyloot_who, "Couldn't create your loot bag!", FONT_NORMAL, 2595 );
+			SendSysmessage(luckyloot_who, "Couldn't create your loot bag!", FONT_NORMAL, 4372 );
 		else
 			PrintTextAbove( luckyloot_who, "I got the creature's loot bag!", FONT_NORMAL, 114);
 		endif
@@ -150,6 +150,13 @@ function CopyLottery(source, destination)
 	SetObjProperty(destination, "LottoQuantity", lotto_quantity);
 	SetObjProperty(destination, "LottoChance", lotto_chance);	
 	SetObjProperty(destination, "LottoItem", lotto_item);
+	// 2026-12-21 (review): the two tick boxes of .cfglotto were never copied to the spawned creature
+	if(Getobjproperty(source, "LottoSingle"))
+		SetObjProperty(destination, "LottoSingle", 1);
+	endif
+	if(Getobjproperty(source, "LottoLootBag"))
+		SetObjProperty(destination, "LottoLootBag", 1);
+	endif
 	
 
 endfunction

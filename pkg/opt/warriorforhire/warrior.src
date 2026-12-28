@@ -11,13 +11,11 @@ include "include/client";
 include "include/eventid";
 include "include/randname";
 include "include/anchors";
-include "../pkg/mobiles/npcs/include/NPCBackpacks";
 include "include/dotempmods";
 include ":warriorforhire:include/wfhvitals";	// 2026-10-10: vitals follow Str/Int/Dex like a player's (vitalInit.src)
 include "include/myutil";
 include ":mdgumps:yesNo";
 include ":mdgumps:gumps";
-include ":mdgumps:gumps_ex";
 include "include/wfhcommon";
 include "include/random";
 include "ai/setup/modsetup";
@@ -99,9 +97,12 @@ program Warrior()
 		elseif ( GetHP(me) < GetMaxHP(me) )
 			ApplyHealing(me);
 		endif
-		if (master.poisoned and GetObjProperty(me,"#heal") < ReadGameClock())
+		// 2026-12-21 (review): ApplyHealing walks to anyone more than 2 tiles off, so after "stop" the master is
+		// only healed from here when that close.
+		var staying := (passive and !following and distance(me, master) > 2);
+		if (!staying and master.poisoned and GetObjProperty(me,"#heal") < ReadGameClock())
 			ApplyHealing(master);
-		elseif (GetHP(master) < (GetMaxHP(master)/3) and GetObjProperty(me,"#heal") < ReadGameClock())
+		elseif (!staying and GetHP(master) < (GetMaxHP(master)/3) and GetObjProperty(me,"#heal") < ReadGameClock())
 			ApplyHealing(master);
 		endif
 
@@ -282,11 +283,16 @@ function ChangeWeapons()
 	foreach item in ListRootItemsInContainer(me.backpack)
 		EquipItem(me,item);
 	endforeach
+	// 2026-12-24: what the pack won't take is put back on
 	if (weapon)
-		MoveItemToContainer(weapon, me.backpack);
+		if (!MoveItemToContainer(weapon, me.backpack))
+			EquipItem(me, weapon);
+		endif
 	endif
 	if (shield)
-		MoveItemToContainer(shield, me.backpack);
+		if (!MoveItemToContainer(shield, me.backpack))
+			EquipItem(me, shield);
+		endif
 	endif
 
 endfunction
@@ -312,7 +318,7 @@ function SetMeUp()
 
 	var parms := {};
 	parms[1]:= me;
-	parms[2]:= "weakwarrior";
+	parms[2]:= "hireling";	// 2026-12-24: plain shirt, pants and boots; was random leather and a weapon
 	start_script("::/misc/dressme", parms);
 
 	if (!me.backpack)
@@ -636,8 +642,10 @@ function ProcessMasterEvents(byref ev)
 	SYSEVENT_ENTEREDAREA:
 		return;
 	EVID_ALL_ATTACK_CMD:
-		passive := 0;	// 2026-10-10
-		Fight(ev.target);
+		if (!IsPeacefulWarrior(ev.target))	// 2026-12-21 (review): a pet's "all kill" order arrives here too
+			passive := 0;	// 2026-10-10
+			Fight(ev.target);
+		endif
 	SYSEVENT_ITEM_GIVEN:
 		if (ev.source.serial == masterserial)
 			say("Thanks, I'll put that in my backpack");
@@ -673,6 +681,10 @@ function WarriorMovement()
 	else
 		//I'm not following or guarding, and I'm bored:
 		me.warmode := 0;
+		// 2026-12-24: after "stop" he looks every 5 seconds whether the master beside him needs healing (was every 4 minutes)
+		if (passive and master)
+			return (wait_for_event(5));
+		endif
 		return (wait_for_event(240));
 	endif
 
@@ -788,7 +800,9 @@ function ObeyCommand(ev)
 		passive := 0;	// 2026-10-10
 		var what := Target( you , TGTOPT_HARMFUL + TGTOPT_CHECK_LOS );
 		if (what)
-			if (evtext["all kill"] or evtext["all attack"] )
+			if (IsPeacefulWarrior(what))	// 2026-12-21 (review)
+				say ("By the virtues! I refuse to attack that.");
+			elseif (evtext["all kill"] or evtext["all attack"] )
 				if (what.npctemplate and what.script != "tamed")
 					AllCommand(EVID_ALL_ATTACK_CMD, what);
         	        		Fight( what );
@@ -965,6 +979,23 @@ function ObeyCommand(ev)
 		return 0;
 	endif
 
+	return 1;
+
+endfunction
+
+// 2026-12-21 (review): 1 for a Warrior for Hire that isn't fighting me or my master. Town guards ignore
+// warriors, so a kill order could cost another player's warrior a life in the middle of town.
+function IsPeacefulWarrior(what)
+
+	if (!GetObjProperty(what, "WarriorForHire"))
+		return 0;
+	endif
+	var fighting := what.opponent;
+	if (fighting)
+		if (fighting.serial == me.serial or fighting.serial == masterserial)
+			return 0;
+		endif
+	endif
 	return 1;
 
 endfunction
@@ -1338,7 +1369,7 @@ function runrandom(opponent, numruns := 2)
 	var toy := me.y;
 	var highx := tox - opponent.x;
 	if ( highx < 0 ) highx := 0 - highx; endif
-	var highy := tox - opponent.y;
+	var highy := toy - opponent.y;	// 2026-12-24: was the x position
 	if ( highy < 0 ) highy := 0 - highy; endif
 
 	case ( highy > highx )

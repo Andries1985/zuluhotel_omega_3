@@ -1,0 +1,46 @@
+// latecut.src -- the Black Daimyo's cut that waits (2026-12-22, Humans designer; humanabilities.inc, word latecut). secs seconds after he drew them his lines open: lo-hi, once each.
+// parms: array{ the Daimyo, array of { x, y }, secs, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+
+program latecut( parms )
+
+	var lc_by := parms[1], lc_n, lc_tiles := dictionary;
+	if( !lc_by )
+		return 0;
+	endif
+	var lc_realm := lc_by.realm, lc_z := lc_by.z;
+	foreach lc_tile in ( parms[2] )
+		var lc_info := GetStandingHeight( lc_tile[1], lc_tile[2], lc_z, lc_realm );
+		if( lc_info )
+			lc_tiles[CStr( lc_tile[1] ) + "," + CStr( lc_tile[2] )] := array{ lc_tile[1], lc_tile[2], CInt( lc_info.z ) };
+		endif
+	endforeach
+	for( lc_n := 1; lc_n <= CInt( parms[3] ) * 2; lc_n := lc_n + 1 )
+		foreach lc_tile in lc_tiles
+			PlayStationaryEffectEx( lc_tile[1], lc_tile[2], lc_tile[3], lc_realm, 0x376A, 10, 10, 1153 );
+		endforeach
+		Sleepms( 500 );
+	endfor
+	if( !lc_by )
+		return 0;
+	endif
+	if( lc_by.dead )
+		return 0;
+	endif
+	PlaySoundEffect( lc_by, 0x023B );
+	foreach lc_tile in lc_tiles
+		PlayStationaryEffect( lc_tile[1], lc_tile[2], lc_tile[3], 0x3728, 10, 10, 0, lc_realm );
+	endforeach
+	foreach lc_mob in OrcReached( lc_by.x, lc_by.y, lc_by.z, 18, lc_realm, 0, 0 )
+		if( lc_tiles.exists( CStr( lc_mob.x ) + "," + CStr( lc_mob.y ) ) )
+			PlaySoundEffect( lc_mob, 0x0133 );
+			OrcHurt( lc_mob, lc_by, parms[4], parms[5] );
+		endif
+	endforeach
+	return 1;
+
+endprogram

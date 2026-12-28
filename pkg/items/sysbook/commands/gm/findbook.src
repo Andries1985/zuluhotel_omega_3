@@ -16,7 +16,7 @@ use os;
 use datafile;
 use cfgfile;
 
-include "../pkg/items/sysbook/include/sysBook";
+include ":sysbook:sysBook";
 include ":mdgumps:selectionGump";
 
 program createshardbook(who)

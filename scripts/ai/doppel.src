@@ -4,12 +4,10 @@ use uo;
 use cfgfile;
 
 include "include/myutil";
-include "../pkg/mobiles/npcs/include/NPCBackpacks";
 
 include "include/client";
 include "include/eventid";
 include "include/randname";
-include "include/npcutil";
 include "include/objtype";
 include "include/npccast";
 include "include/anchors";
@@ -18,9 +16,9 @@ include "ai/combat/fight";
 include "ai/combat/doppelcombatevent";
 include "ai/setup/setup";
 include "ai/setup/modsetup";
-include "ai/main/loot";
 include "ai/main/sleepmode";
 include "include/attributes";
+include "ai/combat/close_walk";
 
 const HALT_THRESHOLD := 8; // how close before he attacks?
 Const MOVING_EFFECT_FIREBALL  := 0x36D4;
@@ -42,19 +40,3 @@ program KillPlayers()
 	main_AI_loop();
 
 endprogram
-
-function CloseDistance( opponent )
-	var sleepdelay := GetNpcMoveDelay(me);	// 2026-09-30: MoveSpeed template field / instance override / Dex default (attributes.inc)
-
-    case (Distance( me, opponent ))
-        1:              // the most likely, so first 
-        0:
-            return 1;
-        default:
-            WalkToward( opponent );
-            Sleepms(sleepdelay);
-            return 0;
-    endcase
-    
-
-endfunction

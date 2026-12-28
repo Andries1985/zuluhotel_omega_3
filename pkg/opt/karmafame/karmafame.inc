@@ -28,6 +28,7 @@ const VALUE_MULTIPLIER_FOR_TAMED  := 0.5;
 const DELAY_TO_GET_KARMA_FAME := 300;
 
 //include "include/client";
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/paragonread";	// 2026-12-11: ParagonKarmaFameMultiplier (a paragon kill is worth more)
 // Action ids used by AwardKarmaFameForAction function
 /*
@@ -214,18 +215,7 @@ endfunction
 // Returns 0 if the template isn't found.
 function NpcTemplateKarmaFame( tmpl_name )
 
-	tmpl_name := CStr( tmpl_name );
-	if( tmpl_name[1] == ":" )
-		// ":pkg:name" -> "name"
-		var tmpl_parts := SplitWords( tmpl_name, ":" );
-		tmpl_name := tmpl_parts[Len(tmpl_parts)];
-	endif
-
-	var tmpl_cfg := ReadConfigFile( "::npcdesc" );
-	if( !tmpl_cfg )
-		return 0;
-	endif
-	var tmpl_elem := tmpl_cfg[tmpl_name];
+	var tmpl_elem := NpcDescElem( tmpl_name );
 	if( !tmpl_elem )
 		return 0;
 	endif

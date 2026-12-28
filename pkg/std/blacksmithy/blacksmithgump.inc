@@ -67,7 +67,7 @@ exported function RunBlacksmithGump( character )
 			SendSysmessage( character, "What would you like to repair?" );
 			var use_on := Target( character, TGTOPT_CHECK_LOS );
 			if( use_on and Accessible(character, use_on) )
-				if( use_on.hp and use_on.quality and smith_cfg[use_on.graphic] )
+				if( use_on.hp and use_on.quality and CanRepairFrom( smith_cfg, use_on ) )
 					repair_item( character, use_on, SKILLID_BLACKSMITHY );
 				else
 					SendSysMessage( character, "You can't repair that with this." );
@@ -103,14 +103,17 @@ exported function RunBlacksmithGump( character )
 		else
 			MakeBlacksmithItems( character, detail.slot1, detail.slot2, choice );
 		endif
-		return;
+		// 2026-12-24: the menu opens again when the crafting is done
+		if( !CraftMenu_StayOpen( character ) )
+			return;
+		endif
 	endwhile
 
 endfunction
 
 
-// Handles both plain items (boneRequest = 0) and bone armor (boneRequest set
-// from the recipe's Material2 "Bone" slot) -- the two used to be separate
+// Handles both plain items (boneRequest = 0) and recipes with a second material (boneRequest set
+// from the recipe's Material2 slot: bones for bone armor and skull weapons, hides for whips) -- the two used to be separate
 // functions (MakeBlacksmithItems/MakeBoneItems) differing only by whether a
 // second resource gets leased/consumed alongside the ingots.
 function MakeBlacksmithItems( character, ingotRequest, boneRequest, product_type )
@@ -118,6 +121,14 @@ function MakeBlacksmithItems( character, ingotRequest, boneRequest, product_type
 	var element := FindConfigElem( smith_cfg, product_type );
 	if( !element )
 		return 0;
+	endif
+
+	// 2026-12-24: elven weapons and armor can only be made at a Soulforge
+	if( element.Category == "Weapons - Elven" or element.Category == "Armor - Elven" )
+		if( !NearASoulforge( character ) )
+			SendSysMessage( character, "You must be near a Soulforge to make elven weapons and armor." );
+			return;
+		endif
 	endif
 
 	var orediff := CraftMenu_GetFamilyQualityDifficulty( "Ingot", CInt(ingotRequest.objtype) );
@@ -137,7 +148,8 @@ function MakeBlacksmithItems( character, ingotRequest, boneRequest, product_type
 	//Require half resources during Crafting PH
 	// 2026-09-21: /2.0, not /2 -- int/int is whole-number division in the engine,
 	// so Ceil had nothing left to round: 1 became 0 (a free craft) and 25 became 12.
-	if(GetGlobalProperty("PHC") || GetObjProperty(character, "#PPHC"))
+	craft_half_cost := CraftHalfCostNow( character );	// 2026-12-24
+	if( craft_half_cost )
 		material := Cint(Ceil(material/2.0));
 		if( boneRequest )
 			boneMaterial := Cint(Ceil(boneMaterial/2.0));
@@ -192,7 +204,8 @@ function MakeBlacksmithItems( character, ingotRequest, boneRequest, product_type
 		var product_desc := GetItemDescriptor(CInt(product_type));
 		if( CheckSkill( character , SKILLID_BLACKSMITHY , skill , points ) )
 
-			if( boneRequest )
+			// 2026-12-24: only bone armor gets the undead ward, not skull weapons or whips
+			if( boneRequest and element.Category == "Bone Armor" )
 				// 2026-12-05: values were swapped (OnHitScript "Undead" is no script, so hits on the piece did 0); now matches on-hit enchantment 32
 				product_desc.CProps.insert("OnHitScript",":combat:raceresistonhit");
 				product_desc.CProps.insert("ProtectedType","Undead");
@@ -266,14 +279,26 @@ function MakeBlacksmithItems( character, ingotRequest, boneRequest, product_type
 				destroy	:= 50;
 			endif
 
+			// 2026-12-24: the second material loses the same share of its own amount, not the ingots' number
+			var destroy2 := 0;
+			if( boneRequest )
+				destroy2 := Cint( boneMaterial * destroy / 100 );
+				if( destroy2 < 1 )
+					destroy2 := 1;
+				endif
+			endif
 			destroy	:= Cint( material * destroy / 100 );
 			if( destroy < 1 )
 				destroy	:= 1;
 			endif
 			ConsumeResource( character , ingotRequest , destroy );
 			if( boneRequest )
-				ConsumeResource( character , boneRequest , destroy );
-				SendSysmessage( character , "You destroyed " + destroy + " " + orename + " ingots and " + destroy + " bones." );
+				ConsumeResource( character , boneRequest , destroy2 );
+				var second_name := "bones";
+				if( element.Material2Type == "Hide" )
+					second_name := "hides";
+				endif
+				SendSysmessage( character , "You destroyed " + destroy + " " + orename + " ingots and " + destroy2 + " " + second_name + "." );
 			else
 				SendSysmessage( character , "You destroyed " + destroy + " " + orename + " ingots." );
 			endif

@@ -1,0 +1,80 @@
+// faeriefire.src -- the Spider Matron's faerie fire (2026-12-22, Humans designer; humanabilities.inc, word faeriefire). A violet light sits on one player: only that one hurts her in full,
+// everybody else does a quarter (#FaerieLight, read by include/orcdamage.inc). It burns 6 the first second and 4 more every second, 60 at
+// most. Beside another player it jumps to them (after 2 seconds) and starts low again. Nobody to jump to within 14 tiles: after 12 seconds it
+// is out for 6. Runs while she fights (#FaerieOn), one at a time (#FaerieBeat).
+// parms: array{ the Matron }
+
+use uo;
+use os;
+use util;
+use math;
+
+include "include/orchurt";
+
+program faeriefire( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var ff_by := parms[1], ff_who := 0, ff_secs := 0, ff_rest := 0;
+	while( ff_by )
+		if( ff_by.dead or ReadGameClock() > CInt( GetObjProperty( ff_by, "#FaerieOn" ) ) )
+			break;
+		endif
+		SetObjProperty( ff_by, "#FaerieBeat", ReadGameClock() );
+		var ff_near := array{}, ff_next := 0, ff_held := 0;
+		foreach ff_mob in OrcReached( ff_by.x, ff_by.y, ff_by.z, 14, ff_by.realm, 0, 0 )
+			if( !ff_mob.isA( POLCLASS_NPC ) )
+				ff_near.append( ff_mob );
+				if( ff_who )
+					if( ff_mob.serial == ff_who.serial )
+						ff_held := 1;
+					endif
+				endif
+			endif
+		endforeach
+		if( ff_who and !ff_held )
+			ff_who := 0;	// dead, gone or out of reach: it looks for another
+		endif
+		if( ff_rest > 0 )
+			ff_rest := ff_rest - 1;
+		elseif( !ff_who )
+			if( ff_near.size() )
+				ff_next := ff_near[RandomInt( ff_near.size() ) + 1];
+			endif
+		elseif( ff_secs >= 2 )
+			foreach ff_mob in ff_near
+				if( ff_mob.serial != ff_who.serial )
+					if( Distance( ff_mob, ff_who ) <= 1 )
+						ff_next := ff_mob;
+					endif
+				endif
+			endforeach
+			if( !ff_next and ff_near.size() == 1 and ff_secs >= 12 )
+				PrintTextAbove( ff_who, "*the violet light goes out*" );
+				ff_who := 0;
+				ff_rest := 6;
+			endif
+		endif
+		if( ff_next )
+			ff_who := ff_next;
+			ff_secs := 0;
+			PrintTextAbove( ff_who, "*the violet light sits on " + ff_who.name + "*", _DEFAULT_TEXT_FONT, 1158 );
+			PlaySoundEffect( ff_who, 0x01E9 );
+		endif
+		var ff_serial := 0;
+		if( ff_who )
+			ff_serial := CInt( ff_who.serial );
+		endif
+		SetObjProperty( ff_by, "#FaerieLight", array{ ff_serial, ReadGameClock() + 3 } );
+		if( ff_who )
+			PlayObjectCenteredEffectEx( ff_who, 0x375A, 10, 25, 1158 );
+			OrcHurt( ff_who, ff_by, Min( 60, 6 + ff_secs * 4 ), Min( 60, 6 + ff_secs * 4 ) );
+			ff_secs := ff_secs + 1;
+		endif
+		Sleep( 1 );
+	endwhile
+	if( ff_by )
+		EraseObjProperty( ff_by, "#FaerieLight" );
+	endif
+	return 1;
+
+endprogram

@@ -2,6 +2,7 @@ use uo;
 use os;
 use npc;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/client";
 include "include/dotempmods";
 include "include/spelldata";
@@ -17,6 +18,17 @@ include "include/gazereyes";	// 2026-12-14: GazerEyeCast (the Eye Tyrant Matriar
 // 2026-10-25: new spell names here or in GetSpellID() also go in include/npcspellnames.inc, the .newmobedit spell list (ZH2.5 1.1.5 port)
 function castspell( caster, cast_on, spellname )
 
+	// 2026-12-24 (ZH2.5 1.1.6 port): the special spells below are free for a wild boss. A tamed pet pays the mana of the
+	// spell each one copies, so it can't cast them without end.
+	var special_mana_spellid := NpcSpecialSpellManaID( spellname );
+	if( special_mana_spellid )
+		if( PaysForSpecialSpells( caster ) )
+			if( !ConsumeMana( caster, special_mana_spellid ) )
+				return 0;
+			endif
+		endif
+	endif
+
 	case (spellname)
 	"summondrag":
 		SummonDrag(caster);	
@@ -26,6 +38,8 @@ function castspell( caster, cast_on, spellname )
 		Gluttons(caster);	
 	"superspider":
 		Superspider(caster);	
+	"lordweb":		// 2026-12-21: the Spider Lord webs every player near it (Animals: Predators designer); replaces superspider
+		Start_Script( ":orcs:lordweb", array{ caster } );
 	"summonskelarmy":
 		SummonSkelarmy(caster);
 	"massvatten":
@@ -90,6 +104,51 @@ function castspell( caster, cast_on, spellname )
 	// so num_casts only counts real casts
 	CLogCast( caster, cast_on, spellname );	// 2026-12-06: .combatlog
 	return 1;
+endfunction
+
+// 2026-12-24 (ZH2.5 1.1.6 port): the spell whose mana a special spell costs a pet (see castspell); 0 = not a special one.
+function NpcSpecialSpellManaID( spellname )
+
+	case( spellname )
+		"massvatten":			return SPELLID_SORCERERS_BANE;
+		"massgust":
+		"summonsgustofair":		return SPELLID_GUST_OF_AIR;
+		"masswyvern":			return SPELLID_WYVERN_STRIKE;
+		"masskill":				return SPELLID_KILL;
+		"masscalllightning":	return SPELLID_CALL_LIGHTNING;
+		"massicestrike":
+		"summonsicestrike":		return SPELLID_ICE_STRIKE;
+		"massshiftingearth":
+		"summonsshiftingearth":	return SPELLID_SHIFTING_EARTH;
+		"massholybolt":			return SPELLID_HOLY_BOLT;
+		"masseld":
+		"champfire":			return SPELLID_METEOR_SWARM;
+		"summondrag":
+		"summonskel":
+		"summonskelarmy":
+		"gluttons":
+		"superspider":
+		"lordweb":				return SPELLID_SUMMON_DAEMON;
+		"summonsrisingfire":	return SPELLID_RISING_FIRE;
+		"summonsspectretouch":	return SPELLID_SPECTER_TOUCH;
+	endcase
+
+	return 0;
+
+endfunction
+
+// 2026-12-24 (ZH2.5 1.1.6 port): a pet pays for the special spells; a summoned creature and a wild one don't.
+function PaysForSpecialSpells( caster )
+
+	if( !caster.master and !GetObjProperty( caster, "master" ) )
+		return 0;
+	endif
+	if( GetObjProperty( caster, "summoned" ) or GetObjProperty( caster, "EBSummons" ) )
+		return 0;
+	endif
+
+	return 1;
+
 endfunction
 
 function Massvatten(me)
@@ -249,6 +308,8 @@ function Masseld(me, onwho)
 	var fields := {};
 	var duration := 30;
 	var players := ListMobilesNearLocation( me.x , me.y , me.z , 20 , me.realm );
+	// 2026-12-21 (review): the NPC area rules, as in the other mass spells above; a tamed phoenix burned its own master and party
+	players := NpcSmartAoE( me, players );
 	foreach mobile in players
 		if (mobile.cmdlevel < 1)
 			if(!mobile.isa(POLCLASS_NPC))
@@ -332,7 +393,7 @@ function SummonDrag(me)
 
 	var i;
 	for(i:=0; i < 3; i:= i+1)
-		var drakes := Random(15);
+		var drakes := Random(14);	// 2026-12-22: the wyvern is gone
 		case(drakes)
 			0: NpcSummonCreature( me , "goldendrake" );
 			1: NpcSummonCreature( me , "cavedrake" );
@@ -340,14 +401,13 @@ function SummonDrag(me)
 			3: NpcSummonCreature( me , "drake1" );  
 			4: NpcSummonCreature( me , "poisondrake" );
 			5: NpcSummonCreature( me , "sanddrake" );
-			6: NpcSummonCreature( me , "wyvern" );
-			7: NpcSummonCreature( me , "firedrake" );
-			8: NpcSummonCreature( me , "undeaddrake" );
-			9: NpcSummonCreature( me , "frostdrake" );
-			10: NpcSummonCreature( me , "tidaldrake" );
-			11: NpcSummonCreature( me , "stormdrake" );
-			12: NpcSummonCreature( me , "rockdrake" );
-			13: NpcSummonCreature( me , "celestialdrake" );
+			6: NpcSummonCreature( me , "firedrake" );
+			7: NpcSummonCreature( me , "undeaddrake" );
+			8: NpcSummonCreature( me , "frostdrake" );
+			9: NpcSummonCreature( me , "tidaldrake" );
+			10: NpcSummonCreature( me , "stormdrake" );
+			11: NpcSummonCreature( me , "rockdrake" );
+			12: NpcSummonCreature( me , "celestialdrake" );
 			Default: NpcSummonCreature( me , "heavenlydrake" );
 		endcase
 	endfor
@@ -577,7 +637,8 @@ function PrepareToCast(caster, cast_on, spellid)
 	if (!CheckLineOfSight( caster, cast_on ))
 		return 0;
 	endif
-	if(spellid == 60 || spellid == 61 || spellid == 62 || spellid == 63  || spellid == 64 || spellid == 74 || spellid == 93 || spellid == 94 || spellid == 95 || spellid == 06 )
+	// 2026-12-24: 96 is waterspirit (was 06, Night Sight)
+	if(spellid == 60 || spellid == 61 || spellid == 62 || spellid == 63  || spellid == 64 || spellid == 74 || spellid == 93 || spellid == 94 || spellid == 95 || spellid == 96 )
 		var utterance := Random(4);
 		case (utterance)
 			0: say("Awake, my children! Come forth and take your rightful place!");
@@ -619,9 +680,8 @@ function cast_offensive_spell(caster, cast_on)
 	// 2026-10-25: a per-NPC list (CustomSpells, set with .newmobedit) replaces the template's spell lines; an empty one means no spells (ZH2.5 1.1.5 port)
 	var spell_list := GetObjProperty( caster, "CustomSpells" );
 	if( spell_list == error )
-		// 2026-10-29: "::npcdesc" so a package AI reads the root config/npcdesc.cfg, not one inside its package (ZH2.5 1.1.5 port)
-		var npccfg := readconfigfile("::npcdesc");
-		spell_list := GetConfigStringArray( npccfg[caster.npctemplate], "spell" );
+		// 2026-12-25: from config/npcdesc.cfg or the npcdesc.cfg of its own package
+		spell_list := GetConfigStringArray( NpcDescElem( caster.npctemplate ), "spell" );
 	endif
 
 	if( !len(spell_list) )
@@ -694,7 +754,7 @@ function NpcSpellList( caster )
 
 	var spell_list := GetObjProperty( caster, "CustomSpells" );
 	if( spell_list == error )
-		spell_list := GetConfigStringArray( ReadConfigFile("::npcdesc")[caster.npctemplate], "spell" );
+		spell_list := GetConfigStringArray( NpcDescElem( caster.npctemplate ), "spell" );
 	endif
 	if( !spell_list )
 		return array{};

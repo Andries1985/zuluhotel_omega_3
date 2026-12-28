@@ -21,21 +21,21 @@ program OnUse_SkillStone( who )
 		if(!StatBoosted)
 			BoostStat( Who );
 		else
-			SendSysmessage( who, "You've chosen 1 stat already.", FONT_NORMAL, 2595 );
+			SendSysmessage( who, "You've chosen 1 stat already.", FONT_NORMAL, 4372 );
 		endif
-		SendSysmessage( who, "You've chosen 2 skills already.", FONT_NORMAL, 2595 );
+		SendSysmessage( who, "You've chosen 2 skills already.", FONT_NORMAL, 4372 );
 		return;
     endif
 
     var mllayout := {
     "Page 0",
     "ReSizePic 350 200 3600 200 120",
-    "Text 420 260 2494 0",
+    "Text 420 260 4279 0",
     "Button 400 262 2118 2117 1 0 1",
-    "Text 420 280 2494 1",
+    "Text 420 280 4279 1",
     "Button 400 282 2118 2117 1 0 2",
-    "Text 370 220 2494 2",
-    "Text 370 240 2494 3"
+    "Text 370 220 4279 2",
+    "Text 370 240 4279 3"
     };
 
     var mldata := {
@@ -47,7 +47,7 @@ program OnUse_SkillStone( who )
 
     var Effect := SendDialogGump( who, mllayout, mldata );
     if( !Effect )
-        SendSysMessage( who, "Cancelled.", FONT_NORMAL, 2595 );
+        SendSysMessage( who, "Cancelled.", FONT_NORMAL, 4372 );
         return;
     endif
 
@@ -57,7 +57,7 @@ program OnUse_SkillStone( who )
         2:
         SetObjProperty( who, "SkippedBoost", 1 );
 
-        SendSysmessage( who, "Alrighty.", FONT_NORMAL, 2601 );
+        SendSysmessage( who, "Alrighty.", FONT_NORMAL, 3871 );
     endcase
 
 endprogram
@@ -67,7 +67,7 @@ function ChangeFromSkillList( who )
     var layout2 := array(
     "Page 0",
     "ReSizePic 0 0 3600 250 450",
-    "Text 75 30 2494 0"
+    "Text 75 30 4279 0"
     );
 
     var data2 := array(
@@ -109,7 +109,7 @@ function ChangeFromSkillList( who )
 
     var res := SendDialogGump( who, layout2, data2 );
     if( !res[0] )
-        SendSysmessage( who, "Cancelled.", FONT_NORMAL, 2595 );
+        SendSysmessage( who, "Cancelled.", FONT_NORMAL, 4372 );
         return;
     endif
     
@@ -117,7 +117,7 @@ function ChangeFromSkillList( who )
 
     if( !Boosted )
 
-    	SendSysMessage( who, "First Skill Set to 90", FONT_NORMAL, 2601 );
+    	SendSysMessage( who, "First Skill Set to 90", FONT_NORMAL, 3871 );
     	SetBaseSkillBaseValue( who, res[0]-1, 900 );
     	RecalculateEquippedSkillBonus( who, res[0]-1 );
     	SetObjProperty( who, "BoostedSkillNr1", res[0]-1 );
@@ -126,7 +126,7 @@ function ChangeFromSkillList( who )
     endif
     
     if( Boosted >= 2 )
-    	SendSysmessage( who, "You've chosen 2 skills already.", FONT_NORMAL, 2595 );
+    	SendSysmessage( who, "You've chosen 2 skills already.", FONT_NORMAL, 4372 );
 
 /*		Elseif( Boosted == 3 )
 
@@ -151,11 +151,11 @@ function ChangeFromSkillList( who )
 */
     elseif( Boosted == 1 )
 		if(GetObjProperty(who, "BoostedSkillNr1") == res[0]-1)
-    		SendSysMessage( who, "You've already boosted this skill.", FONT_NORMAL, 2601 );
+    		SendSysMessage( who, "You've already boosted this skill.", FONT_NORMAL, 3871 );
     		return 0;
 		endif
 
-    	SendSysMessage( who, "Second Skill Set to 90", FONT_NORMAL, 2601 );
+    	SendSysMessage( who, "Second Skill Set to 90", FONT_NORMAL, 3871 );
     	SetBaseSkillBaseValue( who, res[0]-1, 900 );
     	RecalculateEquippedSkillBonus( who, res[0]-1 );
     	SetObjProperty( who, "BoostedSkillNr2", res[0]-1 );
@@ -163,7 +163,7 @@ function ChangeFromSkillList( who )
     	SetObjProperty( who, "Detsoob", 2 );
     	BoostStat( Who );
     elseif( Boosted == 0 )
-   	    SendSysMessage( who, "First Skill Set to 90", FONT_NORMAL, 2601 );
+   	    SendSysMessage( who, "First Skill Set to 90", FONT_NORMAL, 3871 );
     	SetBaseSkillBaseValue( who, res[0]-1, 900 );
     	RecalculateEquippedSkillBonus( who, res[0]-1 );
     	SetObjProperty( who, "BoostedSkillNr1", res[0]-1 );
@@ -198,15 +198,15 @@ function BoostStat( Who )
     var mllayout := {
     "Page 0",
     "ReSizePic 350 200 3600 160 120",
-    "Text 370 220 2494 0",
+    "Text 370 220 4279 0",
 
-    "Text 390 240 2494 1",
+    "Text 390 240 4279 1",
     "Button 370 245 2104 2103 1 0 1",
 
-    "Text 390 260 2494 2",
+    "Text 390 260 4279 2",
     "Button 370 265 2104 2103 1 0 2",
     
-    "Text 390 280 2494 3",
+    "Text 390 280 4279 3",
     "Button 370 285 2104 2103 1 0 3"
     };
 
@@ -222,7 +222,7 @@ function BoostStat( Who )
     var Effect := SendDialogGump( who, mllayout, mldata );
 
     if( !Effect )
-    	SendSysMessage( who, "Cancelled.", FONT_NORMAL, 2595 );
+    	SendSysMessage( who, "Cancelled.", FONT_NORMAL, 4372 );
     	//BoostStat( Who );
     	return;
     endif
@@ -231,20 +231,20 @@ function BoostStat( Who )
         1:
         SetBaseStrength( Who, 90 );
 
-        SendSysMessage( who, "Now choose a race.", FONT_NORMAL, 2601 );
+        SendSysMessage( who, "Now choose a race.", FONT_NORMAL, 3871 );
         SetObjProperty( who, "Detsnoob", 1 );
         SetObjProperty( who, "BoostedStat", "Str" );
 
         2:
         SetBaseDexterity( Who, 90 );
 
-        SendSysMessage( who, "Now choose a race.", FONT_NORMAL, 2601 );
+        SendSysMessage( who, "Now choose a race.", FONT_NORMAL, 3871 );
         SetObjProperty( who, "Detsnoob", 1 );
         SetObjProperty( who, "BoostedStatt", "Dex" );
 
         3:
         SetBaseIntelligence( Who, 90 );
-        SendSysMessage( who, "Now choose a race.", FONT_NORMAL, 2601 );
+        SendSysMessage( who, "Now choose a race.", FONT_NORMAL, 3871 );
         SetObjProperty( who, "Detsnoob", 1 );
         SetObjProperty( who, "BoostedStatst", "Int" );
     endcase

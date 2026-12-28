@@ -128,7 +128,11 @@ function RunAlchemyGump( user, mortar, via_station )
 		endif
 
 		Alchemy_Brew( user, mortar, via_station, CInt(choice), element, detail );
-		return 1;
+		// 2026-12-24: the menu opens again when the crafting is done
+		// (not with a mixture left in the mortar: that needs a double-click to bottle it)
+		if( !CraftMenu_StayOpen( user ) or GetObjProperty( mortar, "contents" ) )
+			return 1;
+		endif
 	endwhile
 
 endfunction

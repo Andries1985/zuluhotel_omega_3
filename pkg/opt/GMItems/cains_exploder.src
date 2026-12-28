@@ -4,7 +4,6 @@ use os;
 
 
 include "include/checkcity";
-include "include/drinkpotion";
 include "include/spelldata";
 include "include/client";
 include "include/random";

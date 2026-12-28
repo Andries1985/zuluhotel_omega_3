@@ -9,17 +9,19 @@ program show_classe()
 
 	while(1)
 		foreach player in EnumerateOnlineCharacters()
+            // 2026-12-21 (review): the skills are read once per player, not once per class
+            var skill_values := ReadClasseSkillValues( player );
             foreach classe in GetClasseIds()
                 if(!breaker)
                     EraseObjProperty( player , classe );
                     if(classe == "IsRanger")
-                        level := IsFromThatClasse( player , GetClasseSkills(classe), 1, 0, 0 );
+                        level := IsFromThatClasse( player , GetClasseSkills(classe), 1, 0, 0, 0, 0, skill_values );
                     elseif(classe == "IsCrafter")
-                        level := IsFromThatClasse( player , GetClasseSkills(classe), 0, 1, 1 );
+                        level := IsFromThatClasse( player , GetClasseSkills(classe), 0, 1, 1, 0, 0, skill_values );
                     elseif(classe == "IsThief")
-                        level := IsFromThatClasse( player , GetClasseSkills(classe), 0, 0, 0, 1, 1 );
+                        level := IsFromThatClasse( player , GetClasseSkills(classe), 0, 0, 0, 1, 1, skill_values );
                     else
-                        level := IsFromThatClasse( player , GetClasseSkills(classe), 0, 0, 0 );
+                        level := IsFromThatClasse( player , GetClasseSkills(classe), 0, 0, 0, 0, 0, skill_values );
                     endif
                     if( level )
                         AssignClasse( player );

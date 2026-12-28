@@ -3,7 +3,7 @@
 //
 // Adds random mount types (mounttypes.cfg) to your own whistle record until
 // it holds OM_MAX_MOUNTS. Each new mount gets a random hue from the Mount
-// Dye drop lists (any DyeTier hue in mountdyes.cfg), or any hue 2-3000 when
+// Dye drop lists (any DyeTier hue in mountdyes.cfg), or any hue from 2 when
 // those lists are empty. Existing mounts are left alone. The hues are set on
 // the mounts only; nothing is unlocked on the account. Works without a
 // whistle (the record is made, and the next whistle you bind uses it).

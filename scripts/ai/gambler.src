@@ -7,7 +7,6 @@ include "include/randname";
 include "include/eventid";
 include "include/client";
 include "include/mrcspawn";
-include "include/vetement";
 include "ai/setup/modsetup";
 include "include/random";
 const MONEY := 0xeed;
@@ -41,7 +40,7 @@ var layout := array(
     "page 0",
     "resizepic 30 100 5120 285 166",
     "resizepic 30 266 5120 285 100",
-    "text 45 109 1500 0",
+    "text 45 109 3132 0",
     "text 45 129 70 1",
     "text 45 190 600 2",
     "text 45 210 70 3",
@@ -72,11 +71,11 @@ var layout := array(
     "text 200 236 32 22",
     "text 240 236 32 24",
     "text 280 236 32 26",
-    "text 112 134 1500 7",
-    "text 152 134 1500 9",
-    "text 192 134 1500 11",
-    "text 232 134 1500 13",
-    "text 272 134 1500 15",
+    "text 112 134 3132 7",
+    "text 152 134 3132 9",
+    "text 192 134 3132 11",
+    "text 232 134 3132 13",
+    "text 272 134 3132 15",
     "text 112 215 600 17",
     "text 152 215 600 19",
     "text 192 215 600 21",
@@ -87,7 +86,7 @@ var layout := array(
     "text 110 271 800 30",
     "button 180 274 2117 2118 1 0 104",
     "text 200 271 800 31",
-    "text 63 155 1500 27",
+    "text 63 155 3132 27",
     "text 63 235 600 28",
     "text 80 330 800 32"
 );
@@ -130,15 +129,16 @@ var data := array(
 
 
 if( me.name["<random>"] )
-case( Random(2) )
-0: me.graphic := 400; me.gender := 0;
-1: me.graphic := 401; me.gender := 1;
-endcase
-SetName ( me , RandomName( me ) + " the gambler");
-Habille( me, "Clothes" );
+// 2026-12-19: race copies (CProp Race): gargoyle body and gargish clothes for gargoyles, the race word in the title
+me.gender := Random(2);
+TFR_SetBody( me );
+SetName ( me , RandomName( me ) + TFR_Worded( me , " the gambler" ) );
+TFR_Dress( me , "rich" );	// 2026-12-25: job suits, was the fixed Clothes set
 dealmoney := createitematlocation(me.x, me.y, me.z, 0x0e75, 1, me.realm);
 equipitem(me, dealmoney);
 CreateItemInBackpack(me, MONEY, (Random(100)+1)*300);
+else
+TFR_CheckSuit( me );
 endif
 
 EnableEvents( SYSEVENT_SPEECH , REACT_THRESHOLD );
@@ -277,14 +277,16 @@ case (box[0])
 	    dealer(who);
 	    LookAtHands(who);
 	104: //double down
-	   if (youcards==2)
-	    dd:=1;
-	    GetPayment (who, youbet);
-	    youbet :=cint(youbet*2);
-	    data[31] :=youbet;
-	    user(who);
-	    dealer(who);
-	    LookAtHands(who);
+	   // 2026-12-21 (review): only with a hand in play (gameOver = 1 means that), and only once the extra bet is paid
+	   if ((gameOver) and (youcards==2))
+	    if (GetPayment (who, youbet))
+	     dd:=1;
+	     youbet :=cint(youbet*2);
+	     data[31] :=youbet;
+	     user(who);
+	     dealer(who);
+	     LookAtHands(who);
+	    endif
 	   endif
 	   
 	105: //bet
@@ -292,11 +294,14 @@ case (box[0])
 		SendSysMessage( who, "Hand in Play!");
 	else
 	    value := cint(SendTextEntryGump( who, "What is your bet", 40 ));
-	    if ((!value) or (value <0) or (value >500))
-	    value := 500;
+	    // 2026-12-24: nothing valid typed keeps the old bet; 500 is still the most
+	    if (value >0)
+	     if (value >500)
+	      value := 500;
+	     endif
+	     youbet :=value;
+	     data[31] := youbet;
 	    endif
-	    youbet :=value;
-	    data[31] := youbet;
 	endif
 	    
 	666:
@@ -333,8 +338,27 @@ endfunction
 
 
 function GivePayment (who, price)
-	CreateItemInBackpack( who, MONEY, (price*2) );
-	me.spendgold( price*2 );
+	// 2026-12-24: the dealer's gold is taken first and only what was really taken is paid
+	var winnings := price*2;
+	var dealer_gold := CheckMoney( me );
+	if (winnings > dealer_gold)
+		winnings := dealer_gold;
+	endif
+	if (winnings <= 0)
+		say("I have no gold left to pay you with!");
+		return;
+	endif
+	if (!me.spendgold( winnings ))
+		say("I can't pay you right now!");
+		return;
+	endif
+	if (!CreateItemInBackpack( who, MONEY, winnings ))
+		CreateItemAtLocation( who.x, who.y, who.z, MONEY, winnings, who.realm );
+		SendSysMessage(who, "Your backpack is full, your winnings are at your feet.");
+	endif
+	if (winnings < price*2)
+		say("That is all the gold I have!");
+	endif
 endfunction
 
 

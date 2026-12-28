@@ -8,7 +8,6 @@ include "include/objtype";
 include "include/itemutil";
 include "include/classes";
 include "include/random";
-include "alchemy";
 include "include/autoloop";
 
 Const SOUND_EFFECT_SPARKLE	:= 0x1e8;

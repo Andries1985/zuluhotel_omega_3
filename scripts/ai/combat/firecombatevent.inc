@@ -1,6 +1,7 @@
 include "include/spelldata";
 include "include/random";
 include "include/attributes";
+include "include/dragonbreath";
 
 function process_combat_event(ev)
 
@@ -62,14 +63,15 @@ function cast_meteor( caster )
 
 	// 2026-12-11 (paragons): breath follows current HP, so a paragon's bigger HP pool would multiply it. It breathes
 	// as its normal self would at the same share of health, times the layer's damage number (paragonread, via damages.inc).
-	var dmg := Cint( ParagonBreathHp( me, GetHP(me) ) / 30 ) + RandomDiceStr("1d15");
+	var dmg := BreathDamage( me, ParagonBreathHp( me, GetHP(me) ), 30 ) + RandomDiceStr("1d15");
+	var breath := BreathElement( me );	// 2026-12-22: each brood breathes its own element
 	dmg := CInt( dmg * ParagonDamageTotal( me ) );
 		
 	foreach mobile in targets
 		if ( (mobile) and (!mobile.npctemplate or mobile.script == "tamed" || GetObjProperty(mobile, "NPCAttack")) and (!mobile.cmdlevel))
 			if(CheckLineOfSight( mobile, caster ))
-				PlayMovingEffect(caster, mobile, MOVING_EFFECT_FIREBALL, 10, 1, 1);
-				ApplyElementalDamage( caster, mobile, 6, dmg, FIRE );
+				PlayMovingEffectEx( caster, mobile, MOVING_EFFECT_FIREBALL, 10, 1, breath[2], 0, 0, 1 );
+				ApplyElementalDamage( caster, mobile, 6, dmg, breath[1] );
 			endif
 		endif
 	endforeach

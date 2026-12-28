@@ -3,6 +3,7 @@ use uo;
 use cfgfile;
 use vitals;
 
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/constants/locations";
 include "include/constants/propids";
 include "include/random";
@@ -15,9 +16,8 @@ function drop_anchor(me)
 
         // assumes that var me = npc::self
 
-        var cfg := readconfigfile("::npcdesc"); // 2026-10-29: "::" so a package script reads config/, not its own package config (ZH2.5 1.1.5 port)
 
-        var dstart := cfg[me.npctemplate].dstart;
+        var dstart := NpcDescElem( me.npctemplate ).dstart;
 
         if (dstart)
                 SetAnchor(me.x, me.y, dstart, ANCHOR_PSUB);
@@ -47,6 +47,13 @@ endfunction
 
 function InitTownBounds()
         var me := Self();
+
+        // 2026-12-23: an area spawner is still looking for a spot and this one waits at the holding place, which is no town. It
+        // went to jail from there and died. The spawner starts this script again once it stands where it belongs.
+        while (GetObjProperty(me, "#AreaPlacing"))
+                Sleep(5);
+        endwhile
+
         UnloadConfigFile("regions");
 
         var spawnpoint_serial := GetObjProperty(me, PROPID_MOBILE_SPAWNPOINT_SERIAL);
@@ -96,7 +103,8 @@ function InitTownBounds()
         if (region_elem)
                 region_type := Lower(GetConfigString(region_elem, "Type"));
         endif
-        if (region_type != "city")
+        // 2026-12-23: AreaTownsfolk = put here by an area spawner, which may also fill a farm, a chapel or an inn
+        if (region_type != "city" and !GetObjProperty(me, "AreaTownsfolk"))
                 SendToJailAndRespawn();
                 return 0;
         endif
@@ -130,7 +138,23 @@ function IsInsideHomeTown()
                 region_type := Lower(GetConfigString(region_elem, "Type"));
         endif
 
-        return (region_type == "city");
+        return (region_type == "city" or GetObjProperty(me, "AreaTownsfolk"));
+endfunction
+
+// 2026-12-24: GetStandingHeight hands back a struct, and CInt() of that was always 0, so the way home failed in every town
+// above height 0. A spot far above home (a roof, a cliff) is refused too.
+function PlaceAtHome(byref who, spot_x, spot_y, home_z, home_realm)
+        var stand := GetStandingHeight(spot_x, spot_y, home_z, home_realm);
+        if (TypeOf(stand) != "Struct")
+                return 0;
+        endif
+        if (stand.z > home_z + 10)
+                return 0;
+        endif
+        if (!MoveObjectToLocation(who, spot_x, spot_y, stand.z, home_realm, MOVEOBJECT_NORMAL))
+                return 0;
+        endif
+        return 1;
 endfunction
 
 function EnforceTownBounds(from_combat)
@@ -151,7 +175,6 @@ function EnforceTownBounds(from_combat)
         var home_realm := GetObjProperty(me, "TownHomeRealm");
         var try_x;
         var try_y;
-        var try_z;
         var moved := 0;
         var i;
 
@@ -160,8 +183,7 @@ function EnforceTownBounds(from_combat)
                 return 0;
         endif
 
-        try_z := CInt(GetStandingHeight(home_x, home_y, home_z, home_realm));
-        moved := MoveObjectToLocation(me, home_x, home_y, try_z, home_realm, MOVEOBJECT_NORMAL);
+        moved := PlaceAtHome(me, home_x, home_y, home_z, home_realm);
 
         for (i := 1; i <= 10; i := i + 1)
                 if (moved)
@@ -170,8 +192,7 @@ function EnforceTownBounds(from_combat)
 
                 try_x := home_x + (Random(41) - 20);
                 try_y := home_y + (Random(41) - 20);
-                try_z := CInt(GetStandingHeight(try_x, try_y, home_z, home_realm));
-                moved := MoveObjectToLocation(me, try_x, try_y, try_z, home_realm, MOVEOBJECT_NORMAL);
+                moved := PlaceAtHome(me, try_x, try_y, home_z, home_realm);
         endfor
 
         if (!moved)

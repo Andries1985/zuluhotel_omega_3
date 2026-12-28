@@ -1,0 +1,45 @@
+// kindle.src -- a player set on fire (2026-12-22, Gargoyle designer; gargoyleabilities.inc, word kindle). They burn for secs seconds, lo-hi a second, and every player who
+// comes within a tile of someone burning catches it for as long, each of them once. Over after twice the time at the latest.
+// parms: array{ the caster, the first one, secs, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+
+program kindle( parms )
+
+	var kd_by := parms[1], kd_secs := CInt( parms[3] ), kd_n;
+	var kd_first := parms[2];
+	var kd_left := dictionary;	// serial -> seconds it still burns
+	if( !kd_first )
+		return 0;
+	endif
+	kd_left[kd_first.serial] := kd_secs;
+	for( kd_n := 1; kd_n <= kd_secs * 2; kd_n := kd_n + 1 )
+		Sleep( 1 );
+		var kd_burning := 0;
+		foreach kd_serial in ( kd_left.keys() )
+			if( kd_left[kd_serial] > 0 )
+				var kd_who := SystemFindObjectBySerial( CInt( kd_serial ) );
+				kd_left[kd_serial] := kd_left[kd_serial] - 1;
+				if( OrcReaches( kd_who ) )
+					kd_burning := 1;
+					PlayObjectCenteredEffect( kd_who, 0x3709, 10, 15 );
+					OrcHurt( kd_who, kd_by, parms[4], parms[5], "Fire" );
+					foreach kd_mob in OrcReached( kd_who.x, kd_who.y, kd_who.z, 1, kd_who.realm )
+						if( !kd_mob.isA( POLCLASS_NPC ) and !kd_left.exists( kd_mob.serial ) )
+							kd_left[kd_mob.serial] := kd_secs;
+							PrintTextAbove( kd_mob, "*" + kd_mob.name + " catches fire*" );
+						endif
+					endforeach
+				endif
+			endif
+		endforeach
+		if( !kd_burning )
+			return kd_n;
+		endif
+	endfor
+	return kd_n;
+
+endprogram

@@ -105,7 +105,11 @@ program mill (character, mill_part )
 		animate_mill (character, mill_part, other_mill_part);
 
 		//And then destroy the ingredient
-		destroy_ingredient (character, grinding_recipe, makable_batches);
+		// 2026-12-21 (review): no product unless the full amount was really taken
+		if (!destroy_ingredient (character, grinding_recipe, makable_batches))
+			SendSysmessage (character, "You no longer have the ingredients for that.");
+			return;
+		endif
 		CreateItemInBackpack (character, grinding_recipe.product_objtype, grinding_recipe.product_amount*makable_batches);
 		SendSysmessage (character, "You place the item in your backpack.");
 	
@@ -278,10 +282,18 @@ endfunction
 
 function destroy_ingredient (character, grinding_recipe, makable_batches)
 
-	//use FindObjtypeInContainer to find what we're looking for
-	var found_ground_item := FindObjtypeInContainer (character.backpack, grinding_recipe.ground_item);
-
-	SubtractAmount (found_ground_item, grinding_recipe.ground_amount * makable_batches);
+	// 2026-12-21 (review): takes it from a stack that holds the whole amount and returns 1, or 0 when there is none.
+	// SubtractAmount uses up a stack that is too small and still reports success, and a small stack put in the
+	// pack during the animation could be found first.
+	var needed_amount := CInt (grinding_recipe.ground_amount * makable_batches);
+	foreach thing in EnumerateItemsInContainer (character.backpack)
+		if (thing.objtype == CInt (grinding_recipe.ground_item) and thing.amount >= needed_amount)
+			if (SubtractAmount (thing, needed_amount))
+				return 1;
+			endif
+		endif
+	endforeach
+	return 0;
 
 endfunction
 

@@ -1,3 +1,4 @@
+// Synopsis: Turn a deeded item in your house back into its deed
 /*
         Created by *Edwards
 
@@ -149,6 +150,14 @@ program textcmd_redeed( mobile )
 			LockIDs.append( id );
 		endif
 	endforeach
+
+	// 2026-12-24: asked again, the house can have changed hands while the cursor was up
+	if( !is_staff )
+		if( !IsHouseOwnerCharacter( mobile, house ))
+			SendSysMessage( mobile, "You cannot redeed anything in this house!" );
+			return 0;
+		endif
+	endif
 
 	if( !FurnitureToDeed( mobile, targ, 1 ))
 		return 0;

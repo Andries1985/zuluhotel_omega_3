@@ -115,7 +115,12 @@ program dragoneggs(who, item)
 		return;
 	endif
 
-	if ( GetEffectiveSkill( who, 35 ) > 90 )
+	// 2026-12-22: a boss hatches wild below 150 taming, as out in the world
+	var needed := 90;
+	if( GetObjProperty( newpet, "Boss" ) )
+		needed := 149;
+	endif
+	if ( GetEffectiveSkill( who, 35 ) > needed )
 		if ( masteralone < 70 )
 			SendSysMessage( who, "A baby dragon appears and accepts you as his master!");
 			SetObjProperty (newpet, "master", who.serial);

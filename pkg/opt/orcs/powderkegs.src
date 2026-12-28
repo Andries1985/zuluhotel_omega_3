@@ -1,0 +1,74 @@
+// powderkegs.src -- the Dread Admiral's powder kegs (2026-12-22, Humans designer; humanabilities.inc, word powderkegs). Struck blows times a keg's fuse is out. After secs seconds
+// every keg that still burns blows up: lo-hi fire damage within 12 tiles of it, one keg after the other.
+// parms: array{ the Admiral, array of { x, y, z }, secs, blows, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include ":orcs:include/strikes";
+
+program powderkegs( parms )
+
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
+	var pk_by := parms[1], pk_kegs := array{}, pk_n, pk_left := 0, pk_secs := CInt( parms[3] );
+	if( !pk_by )
+		return 0;
+	endif
+	foreach pk_spot in ( parms[2] )
+		var pk_keg := StrikeThing( pk_by, "a powder keg", 0x0E7F, 0, pk_spot[1], pk_spot[2], pk_spot[3], pk_secs + 10 );
+		if( pk_keg )
+			pk_kegs.append( pk_keg );
+			pk_left := pk_left + 1;
+		endif
+	endforeach
+	if( !pk_left )
+		return 0;
+	endif
+	for( pk_n := 1; pk_n <= pk_secs * 4 and pk_left; pk_n := pk_n + 1 )
+		Sleepms( 250 );
+		if( !StrikeAlive( pk_by ) )
+			return StrikeGone( pk_kegs );
+		endif
+		pk_left := 0;
+		foreach pk_keg in pk_kegs
+			if( pk_keg.serial )
+				if( StrikeBlows( pk_keg ) >= CInt( parms[4] ) )
+					PrintTextAbove( pk_keg, "*the fuse goes out*" );
+					PlaySoundEffect( pk_keg, 0x04BB );
+					DestroyItem( pk_keg );
+				else
+					pk_left := pk_left + 1;
+					if( pk_n % 4 == 0 )
+						PlayStationaryEffect( pk_keg.x, pk_keg.y, pk_keg.z + 8, 0x373A, 10, 10, 0, pk_keg.realm );
+						if( pk_n % 8 == 0 or pk_secs * 4 - pk_n <= 12 )
+							PrintTextAbove( pk_keg, "*" + CStr( pk_secs - pk_n / 4 ) + "*" );
+						endif
+					endif
+				endif
+			endif
+		endforeach
+	endfor
+	if( !pk_left )
+		PrintTextAbove( pk_by, "*curses: not one keg goes off*" );
+		return 1;
+	endif
+	foreach pk_keg in pk_kegs
+		if( pk_keg.serial )
+			var pk_x := CInt( pk_keg.x ), pk_y := CInt( pk_keg.y ), pk_z := CInt( pk_keg.z ), pk_realm := pk_keg.realm;
+			DestroyItem( pk_keg );
+			PlayStationaryEffect( pk_x, pk_y, pk_z, 0x36BD, 10, 25, 0, pk_realm );
+			PlaySoundEffectXYZ( pk_x, pk_y, pk_z, 0x0307, pk_realm );
+			foreach pk_mob in OrcReached( pk_x, pk_y, pk_z, 12, pk_realm, 0, 0 )
+				PlayObjectCenteredEffect( pk_mob, 0x3709, 10, 20 );
+				OrcHurt( pk_mob, pk_by, parms[5], parms[6], "Fire" );
+			endforeach
+			Sleepms( 500 );
+			if( !pk_by )
+				return StrikeGone( pk_kegs );
+			endif
+		endif
+	endforeach
+	return 1;
+
+endprogram

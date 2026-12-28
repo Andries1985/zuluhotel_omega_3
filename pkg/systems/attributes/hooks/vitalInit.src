@@ -45,7 +45,7 @@ function NpcVitalOrFallback( who, vitalfield, fallback )
 	var key := CStr( who.npctemplate ) + ":" + vitalfield;
 	if( !npcvitals_warned.exists( key ) )
 		npcvitals_warned.insert( key, 1 );
-		Print( "vitalInit: npc template '" + who.npctemplate + "' has no " + vitalfield + " field -- using attribute x100. Add one to config/npcdesc.cfg." );
+		Print( "vitalInit: npc template '" + who.npctemplate + "' has no " + vitalfield + " field -- using attribute x100. Add one to the npcdesc.cfg it is in." );
 	endif
 
 	return fallback;

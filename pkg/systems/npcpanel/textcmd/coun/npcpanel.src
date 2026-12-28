@@ -1901,7 +1901,8 @@ function NpGroupScreen(who, byref cur, byref acts)
 	for(i := 1; i <= buttons.size(); i := i + 1)
 		GFAddButton(gump, 20, y + 2, 4005, 4006, GF_CLOSE_BTN, i);
 		var label := buttons[i].label;
-		if(buttons[i].id == "noloot" && GetGlobalProperty("GlobalNoLoot"))
+		// 2026-12-21 (review): GlobalNoLoot holds the end time, so only a time still to come counts as ON
+		if(buttons[i].id == "noloot" && CInt(GetGlobalProperty("GlobalNoLoot")) > ReadGameClock())
 			label := "Global no-loot is ON: turn it off";
 		endif
 		GFTextLine(gump, 55, y, PNL_HUE_TEXT, label);
@@ -1968,7 +1969,8 @@ function NpRunGroupAction(who, act)
 				NpLaunchPlain(who, act.label, "::textcmd/test/restartall", "", 0);
 			endif
 		"noloot":
-			if(GetGlobalProperty("GlobalNoLoot"))
+			// 2026-12-21 (review): same end-time test as the label
+			if(CInt(GetGlobalProperty("GlobalNoLoot")) > ReadGameClock())
 				if(YesNo(who, "Global no-loot is on. Turn it off now?"))
 					NpLaunchPlain(who, "Global no-loot off", "::textcmd/admin/globalnoloot", "");
 				endif

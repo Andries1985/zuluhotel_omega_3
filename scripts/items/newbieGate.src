@@ -1,8 +1,6 @@
 use os;
 use uo;
 
-include "include/recalling";
-include "include/random";
 include "include/classes";
 
 program newbieGate( mobile , gate )

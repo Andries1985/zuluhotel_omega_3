@@ -78,6 +78,12 @@ function dismount( me, mount := 0 )
 		SetObjProperty( animal, "hunger", CInt( GetObjProperty( mount, "hunger" ) ) );
 	endif
 
+	// 2026-12-24: a feeding timer that is still running carries over too
+	var feed_timer := CInt( GetObjProperty( mount, "freetime" ) );
+	if( feed_timer > ReadGameClock() )
+		SetObjProperty( animal, "freetime", feed_timer );
+	endif
+
 	animal.color := mount.color;
 	SetObjProperty( animal, "color", mount.color );
 

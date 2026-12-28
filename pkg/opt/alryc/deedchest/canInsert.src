@@ -1,0 +1,19 @@
+// 2026-12-23: only staff and scripts put things in the house deed chest and its bags (.housedeeds). Anything a player
+// left in it would be refilled for ever.
+use uo;
+
+program canInsert(mobile, unused container, move_type)
+
+	// Scripts have no mobile (the refill) or move it themselves.
+	if (!mobile)
+		return 1;
+	elseif (move_type != MOVETYPE_PLAYER)
+		return 1;
+	elseif (mobile.cmdlevel >= 2)
+		return 1;
+	endif
+
+	SendSysMessage(mobile, "You can't put anything in there.", color := 33);
+	return 0;
+
+endprogram

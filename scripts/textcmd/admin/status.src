@@ -2,7 +2,6 @@
 use uo;
 use datafile;
 
-include "include/time";
 
 var layout :=   {
                     "page 0",

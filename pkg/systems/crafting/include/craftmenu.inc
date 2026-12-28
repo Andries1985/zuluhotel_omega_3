@@ -93,7 +93,6 @@ include "include/random";
 include "include/objtype";
 include "include/itemutil";
 include "include/autoloop";
-include "include/utility";
 include "include/resourcemanager";
 
 const CRAFTMENU_BTN_BACK           := 900001;
@@ -108,6 +107,8 @@ const CRAFTMENU_BTN_PICK_MATERIAL3 := 900012;
 const CRAFTMENU_BTN_PICK_MATERIAL4 := 900013; // 2026-12-03 -- shared range is now 900001-900013
 const CRAFTMENU_BTN_MATERIAL_BASE  := 800000; // + index into a family picker's option list
 const CRAFTMENU_BTN_CATEGORY_BASE  := 910000; // + index into the categories list (sidebar click / bank switch)
+const CRAFTMENU_BTN_GROUP_BASE     := 920000; // 2026-12-24: + number of the material (CraftMenu_GetGroups)
+const CRAFTMENU_BTN_ALL_GROUPS     := 930000; // 2026-12-24: back to the list of materials
 
 // OSI-style chrome shared by every gump this include draws -- backdrop
 // resizepic, the leather/stone tile used to fill panels, and a debug-print
@@ -164,7 +165,113 @@ function CraftMenu_GetCategories( cfg )
 			cats.append(cat);
 		endif
 	endforeach
+	cats.sort();	// 2026-12-24: A to Z (it was the order of the config file)
 	return cats;
+endfunction
+
+
+// 2026-12-24: the recipes of one category, A to Z by name. Smelting stays in ore order.
+function CraftMenu_SortKeys( cfg, keys )
+	if( len(keys) < 2 )
+		return keys;
+	endif
+	if( cfg[keys[1]].Category == "Smelting" )
+		return keys;
+	endif
+	var rows := array{};
+	foreach key in keys
+		rows.append( array{ CraftMenu_SortName( cfg[key].Name ) + " " + key, key } );
+	endforeach
+	rows.sort( 1 );
+	var sorted_keys := array{};
+	foreach row in rows
+		sorted_keys.append( row[2] );
+	endforeach
+	return sorted_keys;
+endfunction
+
+
+// A number at the end is padded, so "Banner 2" comes before "Banner 10".
+function CraftMenu_SortName( name )
+	var text := Lower( CStr(name) );
+	var digits := "";
+	var cut := len(text);
+	while( cut > 0 )
+		var letter := text[cut];
+		if( letter < "0" or letter > "9" )
+			break;
+		endif
+		digits := letter + digits;
+		cut := cut - 1;
+	endwhile
+	if( cut < 1 or digits == "" )
+		return text;
+	endif
+	while( len(digits) < 4 )
+		digits := "0" + digits;
+	endwhile
+	return text[1, cut] + digits;
+endfunction
+
+
+// 2026-12-24: Carpentry and Tinkering name their categories "Ingot: Smith Furniture". When every category
+// reads like that, the menu shows the materials first and then the categories of the one that was picked.
+// Returns the materials as structs{ name, cats } (cats = indexes into categories), or an empty array.
+function CraftMenu_GetGroups( categories )
+	var groups := array{};
+	var group_index := dictionary{};
+	foreach cat in categories
+		var split_at := Find( cat, ": ", 1 );
+		if( split_at < 2 )
+			return array{};
+		endif
+		var group_name := cat[1, split_at - 1];
+		if( !group_index.Exists(group_name) )
+			groups.append( struct{ name := group_name, cats := array{} } );
+			group_index[group_name] := len(groups);
+		endif
+		groups[group_index[group_name]].cats.append( _cat_iter );
+	endforeach
+	if( len(groups) < 2 )
+		return array{};
+	endif
+	return groups;
+endfunction
+
+
+// 2026-12-24: the category and page a character last used in each craft's menu, kept on the character until
+// the server restarts (a "#" property is never saved).
+function CraftMenu_GetSpot( character, title )
+	var spots := GetObjProperty( character, "#CraftMenuSpot" );
+	if( spots )
+		if( spots.Exists(title) )
+			return spots[title];
+		endif
+	endif
+	return array{ "", 0 };
+endfunction
+
+
+function CraftMenu_SetSpot( character, title, cat, page_nr )
+	var spots := GetObjProperty( character, "#CraftMenuSpot" );
+	if( !spots )
+		spots := dictionary{};
+	endif
+	spots[title] := array{ cat, page_nr };
+	SetObjProperty( character, "#CraftMenuSpot", spots );
+endfunction
+
+
+// 2026-12-24: asked by each craft after making something: 1 = open the menu again. Not when the crafter
+// died, logged out, or walked off (which is also how a loop is stopped).
+function CraftMenu_StayOpen( character )
+	if( character.dead or !character.connected )
+		return 0;
+	endif
+	if( character.x != AL_charX or character.y != AL_charY )
+		return 0;
+	endif
+	return 1;
 endfunction
 
 
@@ -294,7 +401,59 @@ function CraftMenu_GetFamilyQualityDifficulty( materialType, objtype )
 endfunction
 
 
-function CraftMenu_ResolveFamilyDefault( character, materialType, byref cache )
+// 2026-12-24: the material the detail page starts with when the backpack alone holds enough for one item: the
+// plain one if that is there, otherwise the biggest pile the crafter is skilled enough to work. 0 = nothing
+// fits, and the older rules (backpack and Omega Cache together) decide.
+function CraftMenu_PackDefault( character, materialType, amount, skill, byref cache )
+	CraftMenu_LoadStock( character, cache );
+	if( CraftMenu_IsGroupFamily( materialType ) )
+		foreach ot in CraftMenu_GroupObjtypeCandidates( materialType )
+			if( CInt( cache["stock_pack"][CInt(ot)] ) >= amount )
+				return CraftMenu_GetMaterialRequest( character, ot, cache );
+			endif
+		endforeach
+		return 0;
+	endif
+
+	var best_opt := 0;
+	var best_amount := 0;
+	foreach opt in ( CraftMenu_EnumerateFamilyOptions( character, materialType, cache ) )
+		var in_pack := CInt( cache["stock_pack"][CInt(opt.objtype)] );
+		if( in_pack < amount )
+			continue;
+		endif
+		if( CraftMenu_GetFamilyQualityDifficulty( materialType, CInt(opt.objtype) ) > skill )
+			continue;
+		endif
+		case( CInt(opt.objtype) )
+			UOBJ_LOGS:
+			UOBJ_IRON_INGOT:
+			UOBJ_HIDE1:
+			UOBJ_HIDE2:
+			UOBJ_MUTLI_CLOTH:
+				return CraftMenu_FamilyOptionToRequest( character, materialType, opt, cache );
+		endcase
+		if( in_pack > best_amount )
+			best_amount := in_pack;
+			best_opt := opt;
+		endif
+	endforeach
+	if( !best_opt )
+		return 0;
+	endif
+	return CraftMenu_FamilyOptionToRequest( character, materialType, best_opt, cache );
+endfunction
+
+
+// amount and skill_id (2026-12-24) are only passed by the detail page: look in the backpack first.
+function CraftMenu_ResolveFamilyDefault( character, materialType, byref cache, amount := 0, skill_id := 0 )
+	if( amount > 0 and materialType != CRAFTMENU_FAMILY_LOG_OR_INGOT )
+		var pack_req := CraftMenu_PackDefault( character, materialType, amount, GetEffectiveSkill( character, skill_id ), cache );
+		if( pack_req )
+			return pack_req;
+		endif
+	endif
+
 	if( materialType == "Log" )
 		return CraftMenu_ResolveLogDefault( character, cache );
 	elseif( materialType == "Cloth" )
@@ -310,6 +469,20 @@ function CraftMenu_ResolveFamilyDefault( character, materialType, byref cache )
 		if( GetEffectiveSkill( character, SKILLID_CARPENTRY ) > GetEffectiveSkill( character, SKILLID_BLACKSMITHY ) )
 			first_family := "Log";
 			second_family := "Ingot";
+		endif
+		if( amount > 0 )
+			var wood_skill := GetEffectiveSkill( character, SKILLID_CARPENTRY );
+			var ore_skill := GetEffectiveSkill( character, SKILLID_BLACKSMITHY );
+			foreach pack_family in ( array{ first_family, second_family } )
+				var pack_skill := ore_skill;
+				if( pack_family == "Log" )
+					pack_skill := wood_skill;
+				endif
+				var both_req := CraftMenu_PackDefault( character, pack_family, amount, pack_skill, cache );
+				if( both_req )
+					return both_req;
+				endif
+			endforeach
 		endif
 		var default_req := CraftMenu_ResolveFamilyDefault( character, first_family, cache );
 		if( !default_req )
@@ -408,6 +581,42 @@ function CraftMenu_ForgetStock( byref cache )
 	if( cache.Exists("stock_pack") )
 		cache.erase("stock_pack");
 		cache.erase("stock_stored");
+	endif
+endfunction
+
+
+// 2026-12-21 (review): call after a window was open. Looks the Omega Cache up again and puts it (or none) in
+// every slot's request: the store found when the window opened stayed usable after the player had walked off or
+// lost access to the house.
+function CraftMenu_RefreshAccess( character, byref cache, byref slot1, byref slot2, byref slot3, byref slot4 )
+	CraftMenu_ForgetStock( cache );
+	if( cache.Exists("access") )
+		cache.erase("access");
+	endif
+	var fresh_df := 0;
+	var fresh_house := 0;
+	var access := CraftMenu_GetCachedAccess( character, cache );
+	if( access )
+		fresh_df := access.df;
+		if( access.house )
+			fresh_house := access.house.serial;
+		endif
+	endif
+	if( slot1 )
+		slot1.dataFileHandle := fresh_df;
+		slot1.houseSerial := fresh_house;
+	endif
+	if( slot2 )
+		slot2.dataFileHandle := fresh_df;
+		slot2.houseSerial := fresh_house;
+	endif
+	if( slot3 )
+		slot3.dataFileHandle := fresh_df;
+		slot3.houseSerial := fresh_house;
+	endif
+	if( slot4 )
+		slot4.dataFileHandle := fresh_df;
+		slot4.houseSerial := fresh_house;
 	endif
 endfunction
 
@@ -1141,6 +1350,18 @@ function CraftMenu_HasEnoughOfSlot( character, materialType, amountNeeded, fixed
 endfunction
 
 
+// 2026-12-21 (review): adds a slot's amount to what the recipe already takes of the same material (family or
+// fixed objtype) and returns the sum. needed = a dictionary kept for one recipe.
+function CraftMenu_AddUpSlot( byref needed, materialType, fixedObjtype, amount )
+	var slot_key := "type:" + CStr( CInt(fixedObjtype) );
+	if( CraftMenu_IsPickableFamily(materialType) )
+		slot_key := "family:" + materialType;
+	endif
+	needed[slot_key] := CInt(needed[slot_key]) + amount;
+	return needed[slot_key];
+endfunction
+
+
 // DescribeSlot only ever resolves the one recipe's own slot (not a loop over
 // many recipes), so it doesn't benefit from memoizing its OWN fixed-material
 // total across calls -- but it's called up to 3x per single detail-gump
@@ -1163,11 +1384,11 @@ endfunction
 // default automatically: for a family slot, defer to
 // CraftMenu_ResolveFamilyDefault; for everything else there's only one
 // possible objtype anyway.
-function CraftMenu_ResolveDefaultSlot( character, materialType, fixedObjtype, byref cache )
+function CraftMenu_ResolveDefaultSlot( character, materialType, fixedObjtype, byref cache, amount := 0, skill_id := 0 )
 	if( !CraftMenu_IsPickableFamily(materialType) )
 		return CraftMenu_GetMaterialRequest( character, CInt(fixedObjtype), cache );
 	endif
-	return CraftMenu_ResolveFamilyDefault( character, materialType, cache );
+	return CraftMenu_ResolveFamilyDefault( character, materialType, cache, amount, skill_id );
 endfunction
 
 
@@ -1251,16 +1472,19 @@ endfunction
 // in that skill's own .src via CraftMenu_GetFamilyQualityDifficulty.
 function CraftMenu_CanMakeElement( character, key, cfg, skill_id, appear_at, byref cache, qualityDivider := 0, materialQualityDifficulty := 0, costDivider := 0, costRoundUp := 0 )
 
+	// 2026-12-21 (review): the recipe is looked up once here (it was cfg[key] 20 to 25 times).
+	var element := cfg[key];
+
 	// 2026-12-03: optional per-recipe gate (e.g. Alchemy Plus's mage-only Totem/Elixir).
-	if( cfg[key].RequiresCProp )
-		if( !GetObjProperty( character, cfg[key].RequiresCProp ) )
+	if( element.RequiresCProp )
+		if( !GetObjProperty( character, element.RequiresCProp ) )
 			//CraftMenu_Debug( "REJECT key=" + key + " -- lacks cprop " + cfg[key].RequiresCProp );
 			return 0;
 		endif
 	endif
 
 	var effective_skill := GetEffectiveSkill( character, skill_id );
-	var diff := cfg[key].Skill;
+	var diff := element.Skill;
 	if( qualityDivider > 0 )
 		diff := diff + Cint( materialQualityDifficulty / qualityDivider );
 	endif
@@ -1274,14 +1498,14 @@ function CraftMenu_CanMakeElement( character, key, cfg, skill_id, appear_at, byr
 		return 0;
 	endif
 
-	if( cfg[key].CoSkillid )
-		var co_diff := cfg[key].CoSkill;
+	if( element.CoSkillid )
+		var co_diff := element.CoSkill;
 		if( co_diff < 1 )
 			co_diff := 1;
 		elseif( co_diff > 150 )
 			co_diff := 150;
 		endif
-		if( GetEffectiveSkill( character, CInt(cfg[key].CoSkillid) ) < ( co_diff + appear_at ) )
+		if( GetEffectiveSkill( character, CInt(element.CoSkillid) ) < ( co_diff + appear_at ) )
 			//CraftMenu_Debug( "REJECT key=" + key + " -- CoSkillid " + cfg[key].CoSkillid + " skill " + GetEffectiveSkill(character, CInt(cfg[key].CoSkillid)) + " < needed " + (co_diff + appear_at) );
 			return 0;
 		endif
@@ -1291,29 +1515,36 @@ function CraftMenu_CanMakeElement( character, key, cfg, skill_id, appear_at, byr
 	// caller passed a costDivider), and a 4th slot is checked.
 	// 2026-12-04: then the Power Hour halving, so a recipe affordable at half
 	// cost is listed during a Half-Resources Power Hour.
-	var category := cfg[key].Category;
-	var need1 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( cfg[key].Material, costDivider, costRoundUp ), category );
-	if( !CraftMenu_HasEnoughOfSlot( character, cfg[key].MaterialType, need1, cfg[key].Material1Objtype, cache ) )
+	// 2026-12-21 (review): slots that take the same material are added up (CraftMenu_AddUpSlot), so a
+	// recipe that takes logs twice is only listed when both lots are there.
+	var category := element.Category;
+	var slot_needs := dictionary{};
+	var need1 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( element.Material, costDivider, costRoundUp ), category );
+	if( !CraftMenu_HasEnoughOfSlot( character, element.MaterialType, need1, element.Material1Objtype, cache ) )
 		//CraftMenu_Debug( "REJECT key=" + key + " -- slot1 " + cfg[key].MaterialType + " short of " + need1 );
 		return 0;
 	endif
-	if( cfg[key].Material2Type )
-		var need2 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( cfg[key].Material2, costDivider, costRoundUp ), category );
-		if( !CraftMenu_HasEnoughOfSlot( character, cfg[key].Material2Type, need2, cfg[key].Material2Objtype, cache ) )
+	if( element.Material2Type )
+		CraftMenu_AddUpSlot( slot_needs, element.MaterialType, element.Material1Objtype, need1 );
+		var need2 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( element.Material2, costDivider, costRoundUp ), category );
+		need2 := CraftMenu_AddUpSlot( slot_needs, element.Material2Type, element.Material2Objtype, need2 );
+		if( !CraftMenu_HasEnoughOfSlot( character, element.Material2Type, need2, element.Material2Objtype, cache ) )
 			//CraftMenu_Debug( "REJECT key=" + key + " -- slot2 " + cfg[key].Material2Type + " short of " + need2 );
 			return 0;
 		endif
 	endif
-	if( cfg[key].Material3Type )
-		var need3 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( cfg[key].Material3, costDivider, costRoundUp ), category );
-		if( !CraftMenu_HasEnoughOfSlot( character, cfg[key].Material3Type, need3, cfg[key].Material3Objtype, cache ) )
+	if( element.Material3Type )
+		var need3 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( element.Material3, costDivider, costRoundUp ), category );
+		need3 := CraftMenu_AddUpSlot( slot_needs, element.Material3Type, element.Material3Objtype, need3 );
+		if( !CraftMenu_HasEnoughOfSlot( character, element.Material3Type, need3, element.Material3Objtype, cache ) )
 			//CraftMenu_Debug( "REJECT key=" + key + " -- slot3 " + cfg[key].Material3Type + " short of " + need3 );
 			return 0;
 		endif
 	endif
-	if( cfg[key].Material4Type )
-		var need4 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( cfg[key].Material4, costDivider, costRoundUp ), category );
-		if( !CraftMenu_HasEnoughOfSlot( character, cfg[key].Material4Type, need4, cfg[key].Material4Objtype, cache ) )
+	if( element.Material4Type )
+		var need4 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( element.Material4, costDivider, costRoundUp ), category );
+		need4 := CraftMenu_AddUpSlot( slot_needs, element.Material4Type, element.Material4Objtype, need4 );
+		if( !CraftMenu_HasEnoughOfSlot( character, element.Material4Type, need4, element.Material4Objtype, cache ) )
 			//CraftMenu_Debug( "REJECT key=" + key + " -- slot4 " + cfg[key].Material4Type + " short of " + need4 );
 			return 0;
 		endif
@@ -1331,46 +1562,44 @@ endfunction
 // icon-only page buttons on the Selections side already make the meaning
 // obvious) if there's more than one bank.
 //
-// Category and bank-nav buttons both close the gump with a
-// CRAFTMENU_BTN_CATEGORY_BASE+index sentinel instead of client-side paging --
-// see CraftMenu_ShowCategoryGump's header comment for why (only ONE
-// category's own pages are ever built into a single gump send now, so
-// switching categories is a fresh server round-trip, not a page flip).
-// Switching banks jumps to the first category in the target bank.
-function CraftMenu_DrawSidebarBank( byref gump, categories, bank, bank_count, bank_size )
+// Category, material and bank-nav buttons all close the gump with a button id
+// instead of client-side paging -- see CraftMenu_ShowCategoryGump's header
+// comment for why (only ONE category's own pages are ever built into a single
+// gump send now, so switching categories is a fresh server round-trip, not a
+// page flip). Switching banks jumps to the first row of the target bank.
+// 2026-12-24: rows = array of structs{ label, btn }, so the same panel can list
+// the materials or the categories of one material. with_back adds the row that
+// goes back to the materials (the banks are one row shorter then).
+function CraftMenu_DrawSidebarBank( byref gump, heading, rows, bank, bank_count, bank_size, with_back )
 
-	CraftMenu_CenteredText( gump, 10, 39, 200, Upper("Categories") );
+	CraftMenu_CenteredText( gump, 10, 39, 200, Upper(heading) );
 
 	var start_idx := bank * bank_size;
-	var end_idx := Min(start_idx + bank_size, len(categories)) - 1;
+	var end_idx := Min(start_idx + bank_size, len(rows)) - 1;
 	var row_y := 60;
+	if( with_back )
+		GFAddButton( gump, 15, row_y, 4014, 4016, GF_CLOSE_BTN, CRAFTMENU_BTN_ALL_GROUPS );
+		CraftMenu_Text( gump, 50, row_y, 145, "All materials" );
+		row_y := row_y + 20;
+	endif
 	var idx;
 	for( idx := start_idx; idx <= end_idx; idx := idx + 1 )
-		GFAddButton( gump, 15, row_y, 4005, 4007, GF_CLOSE_BTN, CRAFTMENU_BTN_CATEGORY_BASE + idx );
-		CraftMenu_Text( gump, 50, row_y, 145, categories[idx+1] );
+		GFAddButton( gump, 15, row_y, 4005, 4007, GF_CLOSE_BTN, rows[idx+1].btn );
+		CraftMenu_Text( gump, 50, row_y, 145, rows[idx+1].label );
 		row_y := row_y + 20;
 	endfor
 
 	if( bank_count > 1 )
 		var nav_y := 280;
 		if( bank > 0 )
-			var prev_first_idx := (bank-1) * bank_size;
-			GFAddButton( gump, 15, nav_y, 4014, 4016, GF_CLOSE_BTN, CRAFTMENU_BTN_CATEGORY_BASE + prev_first_idx );
+			GFAddButton( gump, 15, nav_y, 4014, 4016, GF_CLOSE_BTN, rows[(bank-1) * bank_size + 1].btn );
 		endif
 		if( bank < bank_count - 1 )
-			var next_first_idx := (bank+1) * bank_size;
-			GFAddButton( gump, 178, nav_y, 4005, 4007, GF_CLOSE_BTN, CRAFTMENU_BTN_CATEGORY_BASE + next_first_idx );
+			GFAddButton( gump, 178, nav_y, 4005, 4007, GF_CLOSE_BTN, rows[(bank+1) * bank_size + 1].btn );
 		endif
 	endif
 
 endfunction
-
-
-// 2026-12-14: where the last recipe was picked, so Back from its detail gump
-// reopens that category and page instead of the first one. Script globals, so a
-// fresh crafting session still starts at the top.
-var craftmenu_last_cat := "";
-var craftmenu_last_page := 0; // 0-based
 
 
 // Gump page number for a 0-based selections page. The client always opens a gump
@@ -1447,10 +1676,14 @@ function CraftMenu_ShowCategoryGump( character, cfg, title, skill_id, appear_at,
 		foreach key in all_keys
 			var qualKey := cfg[key].MaterialType;
 			if( qualKey and !quality_by_type.Exists(qualKey) )
-				var defaultReq := CraftMenu_ResolveDefaultSlot( character, qualKey, cfg[key].Material1Objtype, total_cache );
 				var qualDiff := 0;
-				if( defaultReq )
-					qualDiff := CraftMenu_GetFamilyQualityDifficulty( qualKey, CInt(defaultReq.objtype) );
+				// 2026-12-21 (review): only Log and Ingot have a quality table (CraftMenu_GetFamilyQualityDifficulty);
+				// every other type gave 0 after a full backpack walk, so it is no longer resolved here.
+				if( qualKey == "Log" or qualKey == "Ingot" )
+					var defaultReq := CraftMenu_ResolveDefaultSlot( character, qualKey, cfg[key].Material1Objtype, total_cache );
+					if( defaultReq )
+						qualDiff := CraftMenu_GetFamilyQualityDifficulty( qualKey, CInt(defaultReq.objtype) );
+					endif
 				endif
 				quality_by_type[qualKey] := qualDiff;
 			endif
@@ -1467,7 +1700,6 @@ function CraftMenu_ShowCategoryGump( character, cfg, title, skill_id, appear_at,
 	// PERFORMANCE note at the top of this file).
 	var cat_keys := array{};
 	var cat_page_counts := array{};
-	var cat_bank := array{};
 
 	// 2026-12-04 (beta logs: 1,580 runaway-script warnings): one pass over the
 	// recipes, each checked once and filed under its category. It used to loop
@@ -1520,29 +1752,75 @@ function CraftMenu_ShowCategoryGump( character, cfg, title, skill_id, appear_at,
 		endif
 
 		cat_page_counts.append(pageCount);
-		cat_bank.append( CInt(Floor( Cdbl(cat_idx-1) / CRAFTMENU_SIDEBAR_BANK_SIZE )) );
 	endforeach
 
 	//CraftMenu_Debug( "ShowCategoryGump(" + title + ") counting pass done in " + (ReadGameClock()-build_start)
 		//+ "s -- categories=" + len(categories) + " recipes=" + len(all_keys) + " materials_totalled=" + total_cache.Size() );
 
 	var total_categories := len(categories);
-	var bank_count;
-	if( total_categories == 0 )
-		bank_count := 1;
-	else
-		bank_count := CInt(Ceil( Cdbl(total_categories) / CRAFTMENU_SIDEBAR_BANK_SIZE ));
-	endif
+
+	// 2026-12-24: which material each category belongs to; no groups = one plain list, as before.
+	var groups := CraftMenu_GetGroups( categories );
+	var cat_group := dictionary{};
+	foreach group in groups
+		foreach group_cat in ( group.cats )
+			cat_group[group_cat] := _group_iter;
+		endforeach
+	endforeach
 
 	var current_cat_idx := 1; // 1-based index into categories/cat_keys/etc.
+	var current_group := 0; // the material whose categories are listed; 0 = the list of materials (or no groups)
 	var open_page := 0; // 0-based page of that category to show first
-	if( cat_index.Exists(craftmenu_last_cat) )
-		current_cat_idx := cat_index[craftmenu_last_cat];
+	// 2026-12-14: back to the category and page of the last pick. 2026-12-24: also the next time the menu is opened.
+	var spot := CraftMenu_GetSpot( character, title );
+	if( cat_index.Exists(spot[1]) )
+		current_cat_idx := cat_index[spot[1]];
 		// The list can be shorter now if materials were used up.
-		open_page := Min( craftmenu_last_page, cat_page_counts[current_cat_idx] - 1 );
+		open_page := Min( CInt(spot[2]), cat_page_counts[current_cat_idx] - 1 );
+		if( len(groups) )
+			current_group := cat_group[current_cat_idx];
+		endif
 	endif
+	var is_sorted := dictionary{};
 
 	while( 1 )
+
+		// The rows of the sidebar, and which bank of them holds the current category.
+		var side_rows := array{};
+		var side_heading := "Categories";
+		var side_back := 0;
+		var bank_size := CRAFTMENU_SIDEBAR_BANK_SIZE;
+		var bank := 0;
+		var pick_material := ( len(groups) > 0 and current_group == 0 );
+		if( pick_material )
+			side_heading := "Materials";
+			foreach group in groups
+				side_rows.append( struct{ label := group.name, btn := CRAFTMENU_BTN_GROUP_BASE + _group_iter } );
+			endforeach
+		else
+			var listed := array{};
+			if( len(groups) )
+				listed := groups[current_group].cats;
+				side_heading := groups[current_group].name;
+				side_back := 1;
+				bank_size := bank_size - 1;
+			else
+				foreach cat in categories
+					listed.append( _cat_iter );
+				endforeach
+			endif
+			foreach listed_cat in listed
+				var side_label := categories[listed_cat];
+				if( side_back )
+					side_label := side_label[len(side_heading) + 3, len(side_label)];
+				endif
+				side_rows.append( struct{ label := side_label, btn := CRAFTMENU_BTN_CATEGORY_BASE + listed_cat - 1 } );
+				if( listed_cat == current_cat_idx )
+					bank := CInt( (_listed_cat_iter - 1) / bank_size );
+				endif
+			endforeach
+		endif
+		var bank_count := CInt(Ceil( Cdbl(len(side_rows)) / bank_size ));
 
 		// Gump is 655 wide (was 530, +125) so the Selections panel has room
 		// for the longest recipe name this framework has to accommodate --
@@ -1591,11 +1869,13 @@ function CraftMenu_ShowCategoryGump( character, cfg, title, skill_id, appear_at,
 		// -- Per-page content: only the SELECTED category's own pages.
 		var keys := array{};
 		var pageCount := 1;
-		var bank := 0;
-		if( total_categories > 0 )
+		if( total_categories > 0 and !pick_material )
+			if( !is_sorted.Exists(current_cat_idx) )
+				is_sorted[current_cat_idx] := 1;
+				cat_keys[current_cat_idx] := CraftMenu_SortKeys( cfg, cat_keys[current_cat_idx] );
+			endif
 			keys := cat_keys[current_cat_idx];
 			pageCount := cat_page_counts[current_cat_idx];
-			bank := cat_bank[current_cat_idx];
 		endif
 		var total_keys := len(keys);
 
@@ -1603,12 +1883,14 @@ function CraftMenu_ShowCategoryGump( character, cfg, title, skill_id, appear_at,
 		for( p := 0; p < pageCount; p := p + 1 )
 			GFPage( gump, CraftMenu_GumpPage(p, open_page) );
 
-			CraftMenu_DrawSidebarBank( gump, categories, bank, bank_count, CRAFTMENU_SIDEBAR_BANK_SIZE );
+			CraftMenu_DrawSidebarBank( gump, side_heading, side_rows, bank, bank_count, bank_size, side_back );
 
 			CraftMenu_CenteredText( gump, 215, 39, 430, Upper("Selections") );
 			CraftMenu_CenteredText( gump, 565, 39, 75, Upper("Skill") );
 
-			if( total_keys == 0 )
+			if( pick_material )
+				CraftMenu_Text( gump, 220, 60, 415, "Choose a material on the left." );
+			elseif( total_keys == 0 )
 				CraftMenu_Text( gump, 220, 60, 415, "Nothing craftable in this category yet." );
 			else
 				var startIdx := p * CRAFTMENU_CATEGORY_PAGE_SIZE;
@@ -1689,18 +1971,47 @@ function CraftMenu_ShowCategoryGump( character, cfg, title, skill_id, appear_at,
 		if( btn >= CRAFTMENU_BTN_CATEGORY_BASE and btn < CRAFTMENU_BTN_CATEGORY_BASE + total_categories )
 			current_cat_idx := (btn - CRAFTMENU_BTN_CATEGORY_BASE) + 1;
 			open_page := 0;
+			if( len(groups) )
+				current_group := cat_group[current_cat_idx];
+			endif
+			CraftMenu_SetSpot( character, title, categories[current_cat_idx], 0 );
+		elseif( btn > CRAFTMENU_BTN_GROUP_BASE and btn <= CRAFTMENU_BTN_GROUP_BASE + len(groups) )
+			// 2026-12-24: a material was picked: list its categories, on the first one with something to make.
+			current_group := btn - CRAFTMENU_BTN_GROUP_BASE;
+			open_page := 0;
+			current_cat_idx := groups[current_group].cats[1];
+			foreach group_cat in ( groups[current_group].cats )
+				if( len(cat_keys[group_cat]) > 0 )
+					current_cat_idx := group_cat;
+					break;
+				endif
+			endforeach
+		elseif( btn == CRAFTMENU_BTN_ALL_GROUPS and len(groups) > 0 )
+			current_group := 0;
+			open_page := 0;
 		elseif( btn == CRAFTMENU_BTN_AUTOLOOP )
 			CraftMenu_ConfigureAutoloop( character );
 			// Stay on the same category/bank -- configuring autoloop isn't a
 			// pick, just a settings tweak mid-browse.
 		else
+			// 2026-12-21 (review): only a button this window really drew counts. A forged reply could pick a
+			// recipe the list hides (RequiresCProp, skill or materials missing).
+			var offered := 0;
 			foreach picked_key in keys
 				if( CInt(picked_key) == btn )
-					craftmenu_last_cat := categories[current_cat_idx];
-					craftmenu_last_page := CInt( (_picked_key_iter - 1) / CRAFTMENU_CATEGORY_PAGE_SIZE );
+					offered := 1;
+					CraftMenu_SetSpot( character, title, categories[current_cat_idx], CInt( (_picked_key_iter - 1) / CRAFTMENU_CATEGORY_PAGE_SIZE ) );
 					break;
 				endif
 			endforeach
+			foreach offered_opt in extra_options
+				if( CInt(offered_opt.value) == btn )
+					offered := 1;
+				endif
+			endforeach
+			if( !offered )
+				return 0;
+			endif
 			return btn;
 		endif
 
@@ -1756,7 +2067,102 @@ function CraftMenu_GetPreviewArt( element, objtype )
 		py := CRAFTMENU_PREVIEW_CY - CInt(bounds.Y) - CInt( CInt(bounds.H) / 2 );
 	endif
 
-	return struct{ graphic := graphic, made := made, hue := hue, x := px, y := py };
+	// 2026-12-24: furniture built from several pieces shows all of them.
+	var pieces := array{ struct{ graphic := graphic, x := px, y := py, hue := 0 } };
+	var extra_width := 0;
+	if( element.MakeDeed )
+		var built := CraftMenu_GetBuiltPieces( CInt(element.MakeDeed), made );
+		if( built )
+			pieces := built.pieces;
+			extra_width := built.extra_width;
+		endif
+	endif
+
+	return struct{ made := made, hue := hue, pieces := pieces, extra_width := extra_width };
+endfunction
+
+
+// 2026-12-24: where to draw every piece of a deeded add-on, from its build config (pkg/items/deed/built). The
+// facing that holds the recipe's own piece is shown, otherwise the first one. Returns 0 for a single piece, or
+// when a piece's size is not in :crafting:previewpieces (then only the one piece is shown, as before).
+function CraftMenu_GetBuiltPieces( deed_objtype, made )
+	var deed_elem := FindConfigElem( ReadConfigFile( ":*:itemdesc" ), deed_objtype );
+	if( !deed_elem )
+		return 0;
+	endif
+	var build_name := deed_elem.BuildCFG;
+	if( !build_name )
+		return 0;
+	endif
+	var build_cfg := ReadConfigFile( build_name );
+	if( !build_cfg )
+		return 0;
+	endif
+
+	var components := array{};
+	foreach facing in GetConfigIntKeys( build_cfg )
+		var facing_parts := GetConfigStringArray( build_cfg[facing], "Component" );
+		if( !len(components) )
+			components := facing_parts;
+		endif
+		var has_made := 0;
+		foreach part_line in facing_parts
+			if( CInt( SplitWords(part_line)[1] ) == made )
+				has_made := 1;
+			endif
+		endforeach
+		if( has_made )
+			components := facing_parts;
+			break;
+		endif
+	endforeach
+	if( len(components) < 2 )
+		return 0;
+	endif
+
+	var sizes := ReadConfigFile( ":crafting:previewpieces" );
+	var bounds_cfg := ReadConfigFile( ":crafting:previewart" );
+	var rows := array{};
+	var min_x := 9999, min_y := 9999, max_x := -9999, max_y := -9999;
+	foreach part_line in components
+		var words := SplitWords( part_line );
+		var part_graphic := CInt( words[1] );
+		var part_desc := GetItemDescriptor( part_graphic );
+		if( part_desc )
+			part_graphic := CInt( part_desc.Graphic );
+		endif
+		var size := FindConfigElem( sizes, part_graphic );
+		var bounds := FindConfigElem( bounds_cfg, part_graphic );
+		if( !size or !bounds )
+			return 0;
+		endif
+		var tile_x := CInt( words[2] );
+		var tile_y := CInt( words[3] );
+		var tile_z := CInt( words[4] );
+		// The client draws item art with its bottom centre on the tile.
+		var left := ( tile_x - tile_y ) * 22 - CInt( CInt(size.W) / 2 );
+		var top := ( tile_x + tile_y ) * 22 - tile_z * 4 - CInt(size.H);
+		min_x := Min( min_x, left + CInt(bounds.X) );
+		min_y := Min( min_y, top + CInt(bounds.Y) );
+		max_x := Max( max_x, left + CInt(bounds.X) + CInt(bounds.W) );
+		max_y := Max( max_y, top + CInt(bounds.Y) + CInt(bounds.H) );
+		// Back to front, then bottom to top.
+		var depth := ( tile_x + tile_y + 100 ) * 1000000 + ( tile_z + 200 ) * 1000 + _part_line_iter;
+		rows.append( array{ depth, struct{ graphic := part_graphic, x := left, y := top, hue := CInt( words[5] ) } } );
+	endforeach
+	rows.sort( 1 );
+
+	var extra_width := Max( 0, max_x - min_x + 14 - 135 );
+	var shift_x := CRAFTMENU_PREVIEW_CX + CInt( extra_width / 2 ) - CInt( ( min_x + max_x ) / 2 );
+	var shift_y := CRAFTMENU_PREVIEW_CY - CInt( ( min_y + max_y ) / 2 );
+	var pieces := array{};
+	foreach row in rows
+		var piece := row[2];
+		piece.x := piece.x + shift_x;
+		piece.y := piece.y + shift_y;
+		pieces.append( piece );
+	endforeach
+	return struct{ pieces := pieces, extra_width := extra_width };
 endfunction
 
 
@@ -1808,9 +2214,9 @@ function CraftMenu_PreviewMaterialHue( skill_id, element, made, slot1Request, sl
 			log_hue := CInt(slot1Request.color);
 			if( !log_hue and element.Material2Type )
 				case( made )
-					0x6050: log_hue := 2733;
+					0x6050: log_hue := 3008;
 					0xb201: log_hue := 1152;
-					0x1403: log_hue := 1078;
+					0x1403: log_hue := 3026;
 				endcase
 			endif
 			return log_hue;
@@ -1866,26 +2272,28 @@ function CraftMenu_ShowDetailGump( character, cfg, objtype, skill_id, skill_labe
 	// count right away -- e.g. "Log (140 available)" -- rather than
 	// "not chosen yet" for slots the player almost never needs to hand-pick.
 	// The Pick button still works for overriding to a specific variant.
-	var slot1Request := CraftMenu_ResolveDefaultSlot( character, element.MaterialType, element.Material1Objtype, cache );
-	var slot2Request;
-	if( element.Material2Type )
-		slot2Request := CraftMenu_ResolveDefaultSlot( character, element.Material2Type, element.Material2Objtype, cache );
-	endif
-	var slot3Request;
-	if( element.Material3Type )
-		slot3Request := CraftMenu_ResolveDefaultSlot( character, element.Material3Type, element.Material3Objtype, cache );
-	endif
-	var slot4Request;
-	if( element.Material4Type )
-		slot4Request := CraftMenu_ResolveDefaultSlot( character, element.Material4Type, element.Material4Objtype, cache );
-	endif
-
 	// 2026-12-03: amounts as this character pays them (costDivider, see the header).
 	// 2026-12-04: and halved during a Half-Resources Power Hour, with a note.
 	var show1 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( element.Material, costDivider, costRoundUp ), element.Category );
 	var show2 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( element.Material2, costDivider, costRoundUp ), element.Category );
 	var show3 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( element.Material3, costDivider, costRoundUp ), element.Category );
 	var show4 := CraftMenu_PowerHourCost( character, CraftMenu_ScaleCost( element.Material4, costDivider, costRoundUp ), element.Category );
+
+	// 2026-12-24: the amount makes the backpack come first (CraftMenu_PackDefault).
+	var slot1Request := CraftMenu_ResolveDefaultSlot( character, element.MaterialType, element.Material1Objtype, cache, CInt(show1), skill_id );
+	var slot2Request;
+	if( element.Material2Type )
+		slot2Request := CraftMenu_ResolveDefaultSlot( character, element.Material2Type, element.Material2Objtype, cache, CInt(show2), skill_id );
+	endif
+	var slot3Request;
+	if( element.Material3Type )
+		slot3Request := CraftMenu_ResolveDefaultSlot( character, element.Material3Type, element.Material3Objtype, cache, CInt(show3), skill_id );
+	endif
+	var slot4Request;
+	if( element.Material4Type )
+		slot4Request := CraftMenu_ResolveDefaultSlot( character, element.Material4Type, element.Material4Objtype, cache, CInt(show4), skill_id );
+	endif
+
 	var notes_shown := array{};
 	foreach extra_note in extra_notes
 		notes_shown.append( extra_note );
@@ -1903,21 +2311,31 @@ function CraftMenu_ShowDetailGump( character, cfg, objtype, skill_id, skill_labe
 
 	while( 1 )
 
-		var gump := GFCreateGump(50, 50, 670, 460);
-		GFResizePic( gump, 0, 0, CRAFTMENU_BACKDROP, 670, 460 );
-		GFPicTiled( gump, 10, 10, 650, 22, CRAFTMENU_PANEL_BG );
+		var wide := 0;	// 2026-12-24: extra room for a preview wider than the panel
+		if( preview )
+			wide := preview.extra_width;
+		endif
+		var gump := GFCreateGump(50, 50, 670 + wide, 460);
+		GFResizePic( gump, 0, 0, CRAFTMENU_BACKDROP, 670 + wide, 460 );
+		GFPicTiled( gump, 10, 10, 650 + wide, 22, CRAFTMENU_PANEL_BG );
 		GFPicTiled( gump, 10, 37, 510, 280, CRAFTMENU_PANEL_BG );
-		GFPicTiled( gump, 525, 37, 135, 280, CRAFTMENU_PANEL_BG );
-		GFPicTiled( gump, 10, 322, 650, 118, CRAFTMENU_PANEL_BG );
-		GFAddAlphaRegion( gump, 10, 10, 650, 430 );
-		CraftMenu_CenteredText( gump, 10, 13, 650, element.Name );
-		CraftMenu_CenteredText( gump, 525, 39, 135, Upper("Preview") );
+		GFPicTiled( gump, 525, 37, 135 + wide, 280, CRAFTMENU_PANEL_BG );
+		GFPicTiled( gump, 10, 322, 650 + wide, 118, CRAFTMENU_PANEL_BG );
+		GFAddAlphaRegion( gump, 10, 10, 650 + wide, 430 );
+		CraftMenu_CenteredText( gump, 10, 13, 650 + wide, element.Name );
+		CraftMenu_CenteredText( gump, 525, 39, 135 + wide, Upper("Preview") );
 		if( preview )
 			var preview_hue := CraftMenu_PreviewMaterialHue( skill_id, element, preview.made, slot1Request, slot2Request );
 			if( !preview_hue )
 				preview_hue := preview.hue;
 			endif
-			GFTilePic( gump, preview.x, preview.y, preview.graphic, preview_hue );
+			foreach piece in ( preview.pieces )
+				var piece_hue := piece.hue;
+				if( !piece_hue )
+					piece_hue := preview_hue;
+				endif
+				GFTilePic( gump, piece.x, piece.y, piece.graphic, piece_hue );
+			endforeach
 		endif
 
 		// Quality scaling (Blacksmithy/Tinkering): the real requirement
@@ -2001,7 +2419,8 @@ function CraftMenu_ShowDetailGump( character, cfg, objtype, skill_id, skill_labe
 		endif
 
 		var result := GFSendGump( character, gump );
-		CraftMenu_ForgetStock( cache ); // 2026-12-16: it may have been open for a while
+		// 2026-12-16: it may have been open for a while. 2026-12-21 (review): so look the cache up again too, not only the stock.
+		CraftMenu_RefreshAccess( character, cache, slot1Request, slot2Request, slot3Request, slot4Request );
 		if( !result )
 			return 0;
 		endif
@@ -2092,15 +2511,29 @@ function CraftMenu_ShowDetailGump( character, cfg, objtype, skill_id, skill_labe
 				cost1 := 1;
 			endif
 
-			var maxCraftable := GetAvailableResource(character, slot1Request).total / cost1;
+			// 2026-12-21 (review): slots that take the same objtype share one stock, so their costs are added up
+			// first (same rule as HasCraftingResources).
+			var unit_costs := dictionary{};
+			AddCraftNeed( unit_costs, slot1Request, cost1 );
 			if( element.Material2Type and cost2 > 0 )
-				maxCraftable := Min( maxCraftable, GetAvailableResource(character, slot2Request).total / cost2 );
+				AddCraftNeed( unit_costs, slot2Request, cost2 );
 			endif
 			if( element.Material3Type and cost3 > 0 )
-				maxCraftable := Min( maxCraftable, GetAvailableResource(character, slot3Request).total / cost3 );
+				AddCraftNeed( unit_costs, slot3Request, cost3 );
 			endif
 			if( element.Material4Type and cost4 > 0 )
-				maxCraftable := Min( maxCraftable, GetAvailableResource(character, slot4Request).total / cost4 );
+				AddCraftNeed( unit_costs, slot4Request, cost4 );
+			endif
+
+			var maxCraftable := GetAvailableResource(character, slot1Request).total / unit_costs[CInt(slot1Request.objtype)];
+			if( element.Material2Type and cost2 > 0 )
+				maxCraftable := Min( maxCraftable, GetAvailableResource(character, slot2Request).total / unit_costs[CInt(slot2Request.objtype)] );
+			endif
+			if( element.Material3Type and cost3 > 0 )
+				maxCraftable := Min( maxCraftable, GetAvailableResource(character, slot3Request).total / unit_costs[CInt(slot3Request.objtype)] );
+			endif
+			if( element.Material4Type and cost4 > 0 )
+				maxCraftable := Min( maxCraftable, GetAvailableResource(character, slot4Request).total / unit_costs[CInt(slot4Request.objtype)] );
 			endif
 			maxCraftable := CInt(maxCraftable);
 
@@ -2117,7 +2550,10 @@ function CraftMenu_ShowDetailGump( character, cfg, objtype, skill_id, skill_labe
 				elseif( qty > maxCraftable )
 					qty := maxCraftable;
 				endif
+				CraftMenu_RefreshAccess( character, cache, slot1Request, slot2Request, slot3Request, slot4Request ); // 2026-12-21 (review): the prompt was open
 
+				AL_charX := character.x;	// 2026-12-24: for CraftMenu_StayOpen; the other modes set it in AutoLoop_init
+				AL_charY := character.y;
 				return struct{
 					mode         := "bulk",
 					qty          := qty,
@@ -2135,6 +2571,7 @@ function CraftMenu_ShowDetailGump( character, cfg, objtype, skill_id, skill_labe
 				mode := "max";
 			elseif( btn == CRAFTMENU_BTN_MAKE_NUMBER )
 				AutoLoop_init( character, maxCraftable );
+				CraftMenu_RefreshAccess( character, cache, slot1Request, slot2Request, slot3Request, slot4Request ); // 2026-12-21 (review): the prompt was open
 				mode := "number";
 			else
 				AutoLoop_initFixed( character, 1 );

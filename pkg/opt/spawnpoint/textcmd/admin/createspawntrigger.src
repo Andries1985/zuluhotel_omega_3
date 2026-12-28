@@ -8,8 +8,6 @@ use math;
 
 include ":mdgumps:yesNo";
 include "include/client";
-include "include/constants";
-include ":mdgumps:requestGump";
 include ":mdgumps:selectionGump";
 
 program createspawntrigger(who, input)
@@ -18,28 +16,33 @@ program createspawntrigger(who, input)
 		SendSysmessage( who, "Select Spawnpoint to add a trigger" );
 		spawnpoint := Target(who, TGTOPT_CHECK_LOS);
 		if(!spawnpoint)
-			SendSysMessage( who, "Cancelled", FONT_NORMAL, 2595);
+			SendSysMessage( who, "Cancelled", FONT_NORMAL, 4372);
 			return 0;
 		elseif(spawnpoint.objtype != 0xa300)
-			SendSysMessage( who, "That's not a Spawnpoint", FONT_NORMAL, 2595);
+			SendSysMessage( who, "That's not a Spawnpoint", FONT_NORMAL, 4372);
 			return 0;
 		endif
 	else
 		spawnpoint := SystemFindObjectBySerial(Cint(input));
 		if(spawnpoint.objtype != 0xa300)
-			SendSysMessage( who, "That's not a Spawnpoint .createspawntrigger ([serial])", FONT_NORMAL, 2595);
+			SendSysMessage( who, "That's not a Spawnpoint .createspawntrigger ([serial])", FONT_NORMAL, 4372);
 			return 0;
 		endif
 	endif
 	var triggertile_array := GetObjProperty(spawnpoint, "TriggerArea");
 	if(triggertile_array)
 		if(YesNo(who, "Replace current area?"))
+			// 2026-12-24: the list holds serials, so the tiles have to be looked up; and the new area starts empty
 			foreach tile in triggertile_array
-				DestroyItem(tile);
+				var oldtile := SystemFindObjectBySerial(Cint(tile));
+				if(oldtile)
+					DestroyItem(oldtile);
+				endif
 			endforeach
 			EraseObjProperty(spawnpoint, "TriggerArea");
+			triggertile_array := {};
 		elseif(!YesNo(who, "Append to current area?"))
-			SendSysMessage( who, "Cancelled area adition.", FONT_NORMAL, 2595);
+			SendSysMessage( who, "Cancelled area adition.", FONT_NORMAL, 4372);
 			return 0;
 		endif
 	else
@@ -57,7 +60,7 @@ program createspawntrigger(who, input)
 		if(coordStructOne)
 			temptile1 := CreateItemAtLocation( coordStructOne.x , coordStructOne.y , coordStructOne.Z, "SpawnTrigger" , 1, who.realm );
 		else
-			SendSysMessage( who, "Missing first coordinate. Aborting.", FONT_NORMAL, 2595);
+			SendSysMessage( who, "Missing first coordinate. Aborting.", FONT_NORMAL, 4372);
 			return 0;
 		endif
 
@@ -66,7 +69,7 @@ program createspawntrigger(who, input)
 		var temptile2;
 		if(!coordStructTwo)
 			Destroyitem(temptile1);
-			SendSysMessage( who, "Missing second coordinate. Aborting.", FONT_NORMAL, 2595);
+			SendSysMessage( who, "Missing second coordinate. Aborting.", FONT_NORMAL, 4372);
 			return 0;
 		endif
 		
@@ -75,7 +78,7 @@ program createspawntrigger(who, input)
 		var tileZ := coordStructOne.z;
 		
 		if(( tileZ < -127) || (tileZ > 128 ))
-			SendSysmessage( who, "Z is out of bounds. Aborting.", FONT_NORMAL, 2595);
+			SendSysmessage( who, "Z is out of bounds. Aborting.", FONT_NORMAL, 4372);
 			return 0;
 		endif
 		

@@ -4,7 +4,9 @@
 // and static houses. Rules (same as the old decorator fix):
 //  - items on the ground only, and only the house's own lockdowns/secures;
 //  - never moved out of the house (past the walls or above the top floor);
-//  - deed addons ("OtherItems") move as one piece and can't be turned;
+//  - 2026-12-24: at most 20 above the floor under it, below the roof where there is one, and never over open air.
+//    Every piece of an addon is checked. Lowering is always possible, whatever the item's height is now;
+//  - deed addons ("OtherItems") move as one piece; one of more than one piece can't be turned;
 //  - house teleporters are refused (their partner keeps a fixed destination).
 // Staff (cmdlevel 2+) skip the house checks. The callers run it detached, so
 // the player can keep using items while the panel is open.
@@ -14,10 +16,10 @@ use os;
 include ":mdgumps:gumps";
 include "include/housing";
 include ":itemutils:itemdesc";
+include ":house:househeight";
 include "include/housedesign";
 
 const DECO_STAFF_LEVEL := 2;
-const DECO_UP_LIMIT    := 20; // highest an item can go above the player's z
 const DECO_FLOOR_Z     := 7;  // a custom house's ground floor above its foundation
 
 const DECO_BTN_NORTH      := 1;
@@ -199,10 +201,6 @@ endfunction
 
 // check_sign is 0 for staff, who skip the destination check.
 function DecoMove(who, check_sign, item, dx, dy, dz)
-	if (dz > 0 && (item.z + dz) > (who.z + DECO_UP_LIMIT))
-		SendSysMessage(who, "You can't raise that any higher.", color := 33);
-		return 0;
-	endif
 	// 2026-12-14: not below the floor you stand on (was 5 lower), and in a custom
 	// house never below its ground floor, also when you stand on the front steps.
 	if (dz < 0)
@@ -227,6 +225,23 @@ function DecoMove(who, check_sign, item, dx, dy, dz)
 				SendSysMessage(who, "That would put the item outside your house.", color := 33);
 				return 0;
 			endif
+			// 2026-12-24: was 20 above the player's feet, whatever was over or under the item.
+			if (dz >= 0)
+				var why_not := HouseHeight_WhyNot(dest.x, dest.y, dest.z, CInt(part.height), dest.realm);
+				// Not through the ceiling into the storey above.
+				if (dz > 0 && !why_not)
+					if (dest.z >= HouseHeight_NextStorey(part.x, part.y, part.z, part.realm))
+						why_not := "ceiling";
+					endif
+				endif
+				if (why_not)
+					if (dz > 0)
+						why_not := "You can't raise that any higher.";
+					endif
+					SendSysMessage(who, why_not, color := 33);
+					return 0;
+				endif
+			endif
 		endforeach
 	endif
 
@@ -243,7 +258,9 @@ endfunction
 // Turns by the itemdesc RotateTo chain, the same one .flip and double-click
 // rotate use.
 function DecoRotateTo(item)
-	if (GetObjProperty(item, "OtherItems"))
+	// 2026-12-24: only a set of several pieces can't be turned. Every deeded item has this list, single ones too.
+	var pieces := DecoGetParts(item);
+	if (pieces.size() > 1)
 		return 0;
 	endif
 	var desc_info := GetItemDescInfo(item.graphic);

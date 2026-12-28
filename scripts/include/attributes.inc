@@ -40,6 +40,7 @@ use vitals;
 use basicio;	// 2026-09-25: Print() is called in this file; was compiling only because an including script brought basicio
 
 // Include client.inc to get the SKILLID_* constants
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/client";
 include "include/areas";
 //include "include/classes";
@@ -122,7 +123,7 @@ const ATTRIBUTEID_TAMING		:= "Animaltaming";
 const ATTRIBUTEID_TASTEID		:= "Tasteidentification";
 const ATTRIBUTEID_THROWING		:= "Throwing";
 
-// AOS-era skills, dummy-wired but not implemented -- see skillids.inc
+// AOS-era skills, dummy-wired but not implemented -- see client.inc
 const ATTRIBUTEID_NECROMANCY		:= "Necromancy";
 const ATTRIBUTEID_FOCUS			:= "Focus";
 const ATTRIBUTEID_CHIVALRY		:= "Chivalry";
@@ -1100,7 +1101,13 @@ endfunction
 ***********************************************************************************/
 function GetEffectiveSkill( who, skillid )
 
-	return GetAttribute(who, GetAttributeIdBySkillId(skillid));
+	// 2026-12-22: 0 for a mobile that is gone. A monster killed while its spell was on the way gave an error here, and every
+	// spell script that did sums with it printed one on the console.
+	var effective_skill := GetAttribute(who, GetAttributeIdBySkillId(skillid));
+	if( !effective_skill )
+		return 0;
+	endif
+	return effective_skill;
 
 endfunction
 
@@ -2367,8 +2374,7 @@ function GetNpcMoveDelay( me )
 	if( npcmovespeed_template == "?" )
 		npcmovespeed_template := "";
 		if( me.npctemplate )
-			var npccfg := ReadConfigFile( "::npcdesc" );
-			var fieldvalue := GetConfigString( npccfg[me.npctemplate], "MoveSpeed" );
+			var fieldvalue := GetConfigString( NpcDescElem( me.npctemplate ), "MoveSpeed" );
 			if( fieldvalue )
 				npcmovespeed_template := fieldvalue;
 			endif

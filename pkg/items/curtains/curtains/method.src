@@ -9,6 +9,47 @@ exported function IsCurtain ( unused item )
 	return 1;
 endfunction
 
-exported function CloseOpenCurtains ( unused curtain )
+// 2026-12-24: only the picture changes. The objtype and the colour stay, so the curtain still turns back into its deed.
+exported function CloseOpenCurtains ( curtain )
+	var pieces := {};
+	var piece_serials := GetObjProperty( curtain, "OtherItems" );
+	if( piece_serials )
+		foreach piece_serial in piece_serials
+			var piece := SystemFindObjectBySerial( CInt( piece_serial ) );
+			if( piece )
+				pieces.append( piece );
+			endif
+		endforeach
+	else
+		pieces.append( curtain );
+	endif
 
+	// Every piece goes the same way as the one that was used.
+	var close_it := CurtainPicture( curtain.graphic, 1 );
+	foreach piece in pieces
+		var picture := CurtainPicture( piece.graphic, close_it != 0 );
+		if( picture )
+			piece.graphic := picture;
+		endif
+	endforeach
+	PlaySoundEffect( curtain, 0x58 ); // cloth
+	return 1;
+endfunction
+
+// The closed picture of an open piece (closing 1), or the open one of a closed piece (closing 0). 0: it is that already.
+function CurtainPicture( graphic, closing )
+	var pairs := {
+		{ 0x3D9D, 0x3DA3 }, { 0x3D9C, 0x3DA4 }, { 0x3DAB, 0x3DAD }, { 0x3DA1, 0x3DA5 },
+		{ 0x3D9E, 0x3DA6 }, { 0x3DAC, 0x3DA7 }, { 0x3D9F, 0x3DAE }, { 0x3DA0, 0x3DA8 }
+	};
+	foreach pair in pairs
+		if( closing )
+			if( pair[1] == graphic )
+				return pair[2];
+			endif
+		elseif( pair[2] == graphic )
+			return pair[1];
+		endif
+	endforeach
+	return 0;
 endfunction

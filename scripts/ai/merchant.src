@@ -37,13 +37,13 @@ use storage;
 
 //include "include/attributes";
 //include "include/anchors";
+include "include/npcdesc";	// 2026-12-25: NpcDescElem, an NPC from any npcdesc.cfg
 include "include/eventid";
 include "include/randname";
 //include "include/utility";
 include "include/mrcspawn";
 include "include/speech";
 //include "include/client";
-include "include/vetement";
 //include "ai/setup/modsetup";
 //include "include/random";
 //include "include/objtype";
@@ -51,9 +51,10 @@ include ":mdgumps:gumps";
 include ":mdgumps:gumps_ex";
 include "include/npcboosts";
 include ":containers:storageAreas";
-include "include/managers";
-include "include/all";
 include ":bulkorders:bulkorder_generation";
+include ":currency:cheque";
+include "ai/main/vendortraining";
+include "ai/main/walkhome";
 
 //const RESPAWN_MINUTES := 30;              // In how many minutes will the NPC respawn if killed.
 const RESTOCK_INVENTORY_MINUTES := 3600; 
@@ -62,6 +63,7 @@ const RESTOCK_GOLD_MINUTES := 7200;        // In how many minutes will the NPC r
 //const RESTOCK_GOLD_MINUTES := 60;
 const MAX_SKILLS      := 57;              // 2026-10-04: highest skill id (SKILLID__HIGHEST, Throwing); 48 left Throwing and the last skills untrainable.
 Const REACT_THRESHOLD := 2;
+const SALE_LIMIT_SILVER := 500000;	// 2026-12-24: one "sell all" or "sell bag" pays less than this, 50,000 gold
 const IDENTIFY := 50;
 const CID_ELF_MALE := 0x025d;
 const CID_ELF_FEMALE := 0x025e;
@@ -86,6 +88,8 @@ var spawnname := Hex(me.serial);
 
 if( me.name["<random>"] )
 	SetMeUp();
+else
+	TFR_CheckSuit( me );	// 2026-12-25: job suits
 endif
 
 var speech;
@@ -221,7 +225,7 @@ program merchantai()
 								var res := SendSellWindow( ev.source, Self(), shop_sell, shop_buy, shop_resale, VENDOR_SEND_AOS_TOOLTIP );
 								res := res;
 							else
-								PrintTextAbovePrivate(me, "You dont have anything I would be interested in.", ev.source);
+								PrintTextAbovePrivate(me, "I see nothing there for gold. For cheap goods I pay silver: say 'sell all' or 'sell bag'.", ev.source);
 							endif
 						else
 							PrintTextAbovePrivate(me, "I cannot afford any more of that", ev.source );
@@ -242,7 +246,8 @@ program merchantai()
 					elseif((Find(txt, "vendor train", 1)) || (Find(txt, "vendor teach", 1)) || (Find(txt, "merchant train", 1)) || (Find(txt, "merchant teach", 1)))
 						TurnToward(ev.source);
 						MerchantTrain(me, ev.source, ev.text);
-					elseif ( Find(txt, "identify", 1) && (me.npctemplate == "mage" || me.npctemplate == "scribe") )
+					// 2026-12-19: by MerchantType, not template name, so every race's mage and scribe identify too
+					elseif ( Find(txt, "identify", 1) && (lower(merchant_type) == "mage" || lower(merchant_type) == "scribe") )
 						// Check if player already has id window open
 						if (GetObjProperty(ev.source, "#MerchantID") != 1)
 							TurnToward( ev.source );
@@ -373,7 +378,13 @@ function setmeup()
 	SetObjProperty(me, "noloot", 1);
 
 	me.gender := Random(2);
-	me.graphic := 400+me.gender;
+	// 2026-12-22: these two are named for their gender
+	if( Lower( me.npctemplate )["merchantwaitress"] )
+		me.gender := 1;
+	elseif( Lower( me.npctemplate )["merchantwaiter"] )
+		me.gender := 0;
+	endif
+	TFR_SetBody( me );	// 2026-12-19: gargoyle body for gargoyle merchants (CProp Race), the human body for the rest
 
 	me.name := RandomName( me );
 
@@ -406,52 +417,9 @@ function setmeup()
 
 endfunction
 
-function walkhome()
-
-	var myhome := {};
-	if (!getobjproperty(me, "myhome"))
-		myhome[1] := me.x;
-		myhome[2] := me.y;
-		myhome[3] := me.z;
-		setobjproperty(me, "myhome", myhome);
-	else
-		myhome := getobjproperty(me, "myhome");
-	endif
-
-	if ( me.x == myhome[1] and me.y == myhome[2] )
-		SetAnchor( me.x, me.y, 3, 80 );
-		return;
-	endif
-
-	var myanchor := GetObjProperty(me, "Anchor");
-
-	var i;
-	for (i := 1; i < 11; i := i + 1)
-		WalkTowardLocation(myhome[1], myhome[2]);
-		if (me.x == myhome[1] and me.y == myhome[2] )
-			break;
-		endif
-	endfor
-
-	var Anchor := GetObjProperty(me, "Anchor");
-
-	if (me.z != myhome[3])
-		MoveObjectToLocation(me, myanchor[1], myanchor[2], myanchor[5], me.realm, MOVEOBJECT_FORCELOCATION);
-		Wander();
-	endif
-
-	if (me.x != myhome[1] and me.y != myhome[2] )
-		MoveObjectToLocation(me, Anchor[1], Anchor[2], Anchor[5], me.realm, MOVEOBJECT_FORCELOCATION);
-	endif
-
-	SetAnchor( myhome[1], myhome[2], 3, 80 );
-
-endfunction
-
 function SetSpeechAndType()
 
-	var npccfg := ReadConfigFile("npcdesc");
-	var elem := npccfg[me.npctemplate];
+	var elem := NpcDescElem( me.npctemplate );
 	speech := GetConfigInt(elem, "speech");
 	merchant_type := GetObjProperty( Self(), "MerchantType" );
 
@@ -985,257 +953,6 @@ return 0;
 
 endfunction
 
-
-// Used to inform a player if and how much a NPC can train a player
-function MerchantTrain( me, who, text )
-
-	var skillcfg := ReadConfigFile( ":attributes:uoskills" ); // Link to the skills cfg file 'pol\config\skills.cfg'
-
-	// Get what the player says and divide it into words
-	var words := SplitWords( text );
-
-	// The third word is the skill we are looking for
-	var skill := words[3];
-
-	var elem, i;
-	var skillstotrain := {};
-	// Player said 'Vendor Train', list what we can train
-	if( !skill )
-		var trainable := "";
-		// For each of the available skills
-		for( i := 0 ; i <= MAX_SKILLS ; i := i+1 )
-			// acquire the skills attributes.
-			elem := FindConfigElem( skillcfg, i );
-			// if the NPC has the skill
-			if( GetBaseSkillBaseValue(me, i) )
-				// if the NPC's skill is greater then the PC's
-				if ((GetBaseSkillBaseValue(me, i)/3) > GetBaseSkillBaseValue(who, i))
-					// Add the skill to the string, and increment total train.
-					trainable  := trainable + GetAttributeIdBySkillId( i ) + ", ";
-					skillstotrain.append( i );
-				endif
-			endif
-		endfor
-
-		// If there where skills that the PC can be trained in, list them, else say so.
-		if (len(trainable) > 1)
-			say( "I can train thee in the following skills:" );
-			say(trainable);
-
-			TrainGump(who, skillstotrain);
-		else
-			say("I can not train thee.");
-		endif
-
-	// Player said 'Vendor Train skillname' - The old way, where the npc will then tell you the price
-	else
-		// The player wishes to train in a skill
-		skill := lower(skill);
-		// for each of the available skills
-		for( i := 0 ; i <= MAX_SKILLS ; i := i+1 )
-			// Acquire skill attributes
-			elem := FindConfigElem( skillcfg, i );
-			// Test to see if this skill is the one the player is referring to.
-			if( lower(GetAttributeIdBySkillId( i )) == skill )
-				// Acquire the NPC's value at this skill.
-				var NPC_level := (GetBaseSkillBaseValue(me, i) / 3);
-				// Test to see if there is a skill value <Redundant check>
-				if( NPC_level != 0 )
-					// Get PC's skill
-					var PC_level := GetBaseSkillBaseValue( who, i );
-					// if the pc's skill is greater then the NPC's we can do nothing
-					if( PC_level > NPC_level )
-						say("I cannot teach you anymore.");
-						return;
-					else
-						// Determine the cost for training the PC, and inform the PC of the cost
-						var skillid := i;
-						var trainmaxcost := GoldForSkillGain(NPC_level, PC_level, skillid);
-						say( "I will train thee " + lower(GetAttributeIdBySkillId( i )) + " for " + trainmaxcost + " gold.");
-						// Mark the PC with the skill and The cost to train in the skill
-						SetObjProperty( who, "TrainMaxCost", trainmaxcost );
-						SetObjProperty( who, "TrainSkillID", skillid );
-						return;
-					endif
-				endif
-			endif
-		endfor
-
-		// All else, The player named an unknown skill.
-		say("I know not of that skill.");
-	endif
-endfunction
-
-function GoldForSkillGain( NPC_Skill, PC_Skill, skillid )
-	skillid := skillid;
-	var maxskill := NPC_Skill - PC_Skill;
-	return maxskill; // Cost equals ten times the difference.
-endfunction
-
-///////////////////////////////////////////////////////////////////////////////////
-// Toadstool
-//
-// TrainGump() - Let's make it more user friendly
-//
-////////////////////////////////////////////////////////////////////////////////////////
-function TrainGump(who, skills)
-
-	SetObjProperty(who, "#TrainGump", {GetPid(), ReadGameClock()} );
-
-	var ysize := 120 + (skills.size()*40);
-
-	if (ysize <= 160) // 1
-		ysize := ysize + 45;
-	elseif (ysize <= 200) // 2
-		ysize := ysize + 30;
-	elseif (ysize <= 240) // 3
-		ysize := ysize + 25;
-	endif
-
-	var gump := GFCreateGump( 15, 15, 350, ysize);
-	GFResizePic(gump, 15, 15, 3500, 350, ysize);
-	GFHTMLArea(gump, 50, 25, 280, 40, "<BASEFONT SIZE=20><CENTER><u>"+me.name+"</u> can train you in the following skills..." , 0,0 );
-
-	GFTextLine(gump, 30, 70, 55, "Skill Name:");
-	GFTextLine(gump, 190, 70, 55, "Train Points:");
-	GFTextLine(gump, 285, 70, 55, "Train Max:");
-	var y := 95;
-	var skillamt := 0;
-	var skillamtdec := 0;
-
-	foreach skill in skills
-		GFTextLine(gump, 30, y, 69, GetAttributeIdBySkillId(skill));
-		GFCheckBox(gump, 305, y, 2714, 2715, 0, skill+1000);
-		GFTextEntry(gump, 185, y, 25, 20, 0, "0.0", skill+2000);
-		skillamt := CDbl(CDbl((GetBaseSKillBaseValue(me, skill)/3.0)/10.0) - CDbl(GetBaseSKillBaseValue(who, skill) / 10.0));
-		skillamtdec := CStr(skillamt - CInt(skillamt));
-		if (CDbl(skillamtdec) > 0)
-			skillamtdec := skillamtdec[2]+""+skillamtdec[3];
-		else
-			skillamtdec := ".0";
-		endif
-		GFTextLine(gump, 220, y, 0, "/ "+CInt(skillamt)+""+skillamtdec);
-		y := y + 25;
-	endforeach
-
-	GFAddbutton(gump, 270, ysize-75, 2128, 2129, 1, 10);
-	GFAddbutton(gump, 54, ysize-75, 2119, 2120, 1, 0);
-
-	GFHTMLArea(gump, 46, ysize-50, 290, 60, "<BASEFONT COLOR=DARKGRAY><CENTER>The cost per .1 skill point is 1 gold piece. You can either enter a skill level to train to, or check the box to train as high as you can." , 0,0 );
-	var data := GFSendGump(who, gump);
-
-	// Check if 30 secs has passed
-	if ( GetObjProperty(who, "#TrainGump")[2]+30 < ReadGameClock() )
-		return 0;
-	elseif (Distance(me, who) > 10)
-		SendSysMessage(who, "You have moved too far away from "+me.name);
-		return 0;
-	endif
-
-	// Cancel/or gump closed
-	if (data[0] != 10)
-		return 0;
-	endif
-
-	var msgsent := 0;
-	var trained := 0;
-	var skillgained := 0;
-
-	foreach key in (data.keys()) // 2026-09-23: was data.keys, which compiles to a member read, not the method
-
-	// It's train as much as we can. NOTE: This is only here if box is ticked
-	if (key > 999 && key < 1999)
-		
-		skillgained := TrainMax(who, key-1000, trained);
-
-		if (skillgained < 1)
-			return 0; // This means player ran out of gold, stop it
-		endif
-
-	// It's text entry train. NOTE: This is ALWAYS here, 0.0 is shown if not used
-	elseif (key > 1999)
-		
-		skillgained := TrainEntry(who, key-2000, data, trained);
-		
-	endif
-
-	if (msgsent == 0 && skillgained)
-		say("Let me show you how it's done.");  
-		SendSysmessage( who, "Your skill increases." ); // Note increase
-		msgsent := 1;
-	endif
-
-	skillgained := 0;
-	trained := trained + 1;
-
-	endforeach
-
-endfunction
-
-function TrainMax(who, skill, trained)
-
-	var skillamt := GetBaseSKillBaseValue(me, skill)/3 - GetBaseSKillBaseValue(who, skill);
-
-	if (who.spendgold(skillamt))
-		SetBaseSkillBaseValue( who, skill, GetBaseSKillBaseValue(who, skill)+skillamt);
-	else
-		var goldamt := 0;
-		// Not enough gold for full skill, try less
-		foreach item in EnumerateItemsInContainer(who.backpack)
-			if (item.objtype == 0xeed)
-				goldamt := goldamt + item.amount;
-			endif
-		endforeach
-
-		if (goldamt > 1 && goldamt <= skillamt)
-			if (who.spendgold(goldamt))
-				SetBaseSkillBaseValue( who, skill, GetBaseSKillBaseValue(who, skill)+goldamt);
-			else
-				return 0; // SHOULD never hit here
-			endif
-		elseif (!goldamt && trained > 0)
-			Say("You don't have enough gold to train anymore");
-			return 0;
-		elseif (!goldamt)
-			Say("You don't have enough gold!");
-			return 0;
-		else
-			return 0;
-			//broadcast("woah copernicus! Check the vendors skill training!", 3, 53);
-		endif
-	endif
-
-	return 1;
-
-endfunction
-
-function TrainEntry(who, skill, data, trained)
-
-	trained := trained;
-	// lols, add 2000 again
-	var skillamt := CDbl(GFExtractData(data, skill+2000));
-
-	var maxskillamt := CDbl(GetBaseSKillBaseValue(me, skill)/3 - GetBaseSKillBaseValue(who, skill))/10;
-	if (skillamt > maxskillamt)
-		skillamt := maxskillamt;
-	endif
-
-	// players didn't enter skill
-	if (skillamt < 1)
-		return 0;
-	endif
-
-	if (who.spendgold(CInt(skillamt*10)))
-		SetBaseSkillBaseValue( who, skill, GetBaseSKillBaseValue(who, skill)+CInt(skillamt*10)); // 2026-09-23: the typed level is a double; the setter wants whole tenths
-		return 1;
-	else
-		Say("You don't have enough gold to train.");
-	endif
-
-	return 0;
-
-endfunction
-
 /////////////////////////////////////////////////////////////////////////////////////////////
 //
 // Modern Distro Buy All, Sell Bag code, Jobs code
@@ -1348,24 +1065,27 @@ function BuyBag (byref you)
 		if (IsBuyableItem (you, item, 1) )
 			elem := FindConfigElem (itemdesc, item.objtype);
 			if (elem)
-				itemprice := GetConfigInt (elem, "vendorbuysfor");
+				itemprice := SilverPrice (elem);	// 2026-12-24: everything here is counted in silver
 				itemamount := item.amount;
 				if (itemprice and itemamount)
-					if (totalsale + (itemprice * itemamount) < 50000)
-						totalsale := totalsale + (itemprice * itemamount);
+					if (totalsale + (CDbl (itemprice) * itemamount) < SALE_LIMIT_SILVER)
+						// 2026-12-24: only an item that was really taken is paid for
 						if( !ReserveItem( item ) )
 							SysLog( "Reserved item sale!"
 									+ " Acct: " + you.acctname
 									+ " Serial: " + you.serial
 									+ " Item: " + item.objtype
-									+ " Gold: " + itemprice );
+									+ " Silver: " + itemprice );
+						elseif( DestroyItem (item) )
+							totalsale := totalsale + (itemprice * itemamount);
+						else
+							ReleaseItem (item);
 						endif
-						DestroyItem (item);
 					else
 						break;
 					endif
 
-					if (totalsale > 50000)
+					if (totalsale > SALE_LIMIT_SILVER)
 						break;
 					endif
 				endif
@@ -1374,8 +1094,8 @@ function BuyBag (byref you)
 	endforeach
 
 	if (totalsale)
-		PrintTextAbovePrivate (me, "The total of your sale is " + totalsale, you );
-		CreateItemInContainer (you.backpack, UOBJ_GOLD_COIN, totalsale);
+		PrintTextAbovePrivate (me, "The total of your sale is " + SaleText (totalsale), you );
+		PaySale (you, totalsale);	// 2026-12-24: at the seller's feet when the backpack is full
 		PlaySoundEffect (me, 0x38);
 	else
 		PrintTextAbovePrivate (me, "I'm afraid I don't want any of those items.", you);
@@ -1394,6 +1114,12 @@ function BuyAll (byref you)
 		return;
 	endif
 
+	// 2026-12-21 (review): anything in reach could be sold, also what lay on the floor or in someone's open chest.
+	if (!ItemIsInBackpack (you, items))
+		PrintTextAbovePrivate (me, "I won't buy anything you're not carrying.", you);
+		return;
+	endif
+
 	var itemdesc := ReadConfigFile (":*:itemdesc");
 	var elem := FindConfigElem (itemdesc, items.objtype);
 	if (!elem)
@@ -1401,10 +1127,10 @@ function BuyAll (byref you)
 		return;
 	endif
 
-	var itemprice := GetConfigInt (elem, "vendorbuysfor");
+	var itemprice := SilverPrice (elem);	// 2026-12-24: in silver
 	//crude hack because the sell window can't handle prices > 60000
 	if (!itemprice)
-		itemprice := GetConfigInt (elem, "BuyPrice");
+		itemprice := CInt (GetConfigInt (elem, "BuyPrice")) * 10;
 	endif
 
 	if (!itemprice)
@@ -1412,17 +1138,24 @@ function BuyAll (byref you)
 		return;
 	endif
 
-	if ( itemprice > 30000 )
+	if ( itemprice > 300000 )	// 30,000 gold
+		// 2026-12-21 (review): same check as the cheaper items below, it was skipped here.
+		if (!IsBuyableItem (you, items, 0))
+			PrintTextAbovePrivate (me, "I'm afraid I don't want that.", you);
+			return;
+		endif
 		if (!ReserveItem(items))
 			return;
 		endif
 		say("Ooh, an expensive one!");
-		while (itemprice > 60000)
-			CreateItemInContainer (you.backpack, "goldcoin", 60000);
-			itemprice := itemprice - 60000;
-		endwhile
-		CreateItemInContainer (you.backpack, "goldcoin", itemprice);
-		DestroyItem (items);
+		PaySale (you, itemprice);
+		// 2026-12-21 (review): the price is for one, so take one from a stack instead of all of it.
+		if (items.amount > 1)
+			SubtractAmount (items, 1);
+			ReleaseItem (items);
+		else
+			DestroyItem (items);
+		endif
 		return;
 	endif
 
@@ -1433,22 +1166,23 @@ function BuyAll (byref you)
 	foreach item in ( FindSubstance( items.container, items.objtype, 1, 0, FINDSUBSTANCE_ROOT_ONLY+FINDSUBSTANCE_FIND_ALL ) )
 		if ( item.color == thecolor and IsBuyableItem (you, item, 0) )
 			itemamount := item.amount;
-			if (totalsale + (itemprice * itemamount) < 50000)
-				totalsale := totalsale + (itemprice * itemamount);
-				DestroyItem (item);
+			if (totalsale + (CDbl (itemprice) * itemamount) < SALE_LIMIT_SILVER)
+				if (DestroyItem (item))	// 2026-12-24: only an item that was really taken is paid for
+					totalsale := totalsale + (itemprice * itemamount);
+				endif
 			else
 				break;
 			endif
 
-			if (totalsale > 50000)
+			if (totalsale > SALE_LIMIT_SILVER)
 				break;
 			endif
 		endif
 	endforeach
 
 	if (totalsale)
-		PrintTextAbovePrivate (me, "The total of your sale is " + totalsale, you );
-		CreateItemInContainer (you.backpack, UOBJ_GOLD_COIN, totalsale);
+		PrintTextAbovePrivate (me, "The total of your sale is " + SaleText (totalsale), you );
+		PaySale (you, totalsale);	// 2026-12-24: at the seller's feet when the backpack is full
 		PlaySoundEffect (me, 0x38);
 	else
 		PrintTextAbovePrivate (me, "I'm afraid I don't want that.", you);
@@ -1456,11 +1190,82 @@ function BuyAll (byref you)
 endfunction
 
 ///////////////////
+//  2026-12-24: what a merchant pays for one of these, in silver. Goods worth less than 1 gold have a VendorBuysForSilver
+//  line in itemdesc.cfg (10 silver = 1 gold), it goes before VendorBuysFor. The plain "sell" window is the engine's and
+//  only knows VendorBuysFor, so silver goods sell through "sell all" and "sell bag".
+///////////////////
+function SilverPrice (elem)
+	var silver := CInt (GetConfigInt (elem, "VendorBuysForSilver"));
+	if (silver > 0)
+		return silver;
+	endif
+	return CInt (GetConfigInt (elem, "VendorBuysFor")) * 10;
+endfunction
+
+function SaleText (silver)
+	var gold := CInt (silver / 10);
+	var rest := silver - (gold * 10);
+	if (!rest)
+		return CStr (gold) + " gold";
+	elseif (!gold)
+		return CStr (rest) + " silver";
+	endif
+	return CStr (gold) + " gold and " + rest + " silver";
+endfunction
+
+function PaySale (seller, silver)
+	var gold := CInt (silver / 10);
+	var rest := silver - (gold * 10);
+	if (gold)
+		PaySeller (seller, gold);
+	endif
+	if (rest)
+		if (!CreateItemInContainer (seller.backpack, "silvercoin", rest))
+			CreateItemAtLocation (seller.x, seller.y, seller.z, "silvercoin", rest, seller.realm);
+		endif
+	endif
+endfunction
+
+///////////////////
+//  2026-12-23: anything over one stack of gold is paid as a cheque. Coins that don't fit in the backpack land at the
+//  seller's feet instead of being lost.
+///////////////////
+function PaySeller (seller, amount)
+	if (amount > 60000)
+		if (GoldCheque_Make (seller, amount))
+			PrintTextAbovePrivate (me, "Here is a cheque for " + amount + " gold.", seller);
+			return;
+		endif
+	endif
+	while (amount > 0)
+		var chunk := amount;
+		if (chunk > 60000)
+			chunk := 60000;
+		endif
+		if (!CreateItemInContainer (seller.backpack, "goldcoin", chunk))
+			CreateItemAtLocation (seller.x, seller.y, seller.z, "goldcoin", chunk, seller.realm);
+		endif
+		amount := amount - chunk;
+	endwhile
+endfunction
+
+// Only the deeds in pkg/multis/house/config/itemdesc.cfg have a HouseObjType.
+function IsHouseDeed (item)
+	var elem := FindConfigElem (ReadConfigFile (":*:itemdesc"), item.objtype);
+	if (GetConfigString (elem, "HouseObjType"))
+		return 1;
+	endif
+	return 0;
+endfunction
+
+///////////////////
 //  determines if the item is one that can be bought when using 'sell bag', 'sell all', or one of
 //  other others
 ///////////////////
 function IsBuyableItem (byref character, byref item, byref from_bag)
-	if ( item.newbie )
+	// 2026-12-22: house deeds are blessed, but can be sold back with "sell all". Not from a bag: "sell bag" ends at the
+	// first item over 50,000 gold.
+	if ( item.newbie and (from_bag or !IsHouseDeed (item)) )
 		return 0;
 	elseif (IsContainer (item) )
 		return 0;
@@ -1475,6 +1280,8 @@ function IsBuyableItem (byref character, byref item, byref from_bag)
 		return 0;
 	elseif (GetObjProperty (item, "slave") )
 		Say (item.desc + " is marked!");
+		return 0;
+	elseif (GetObjProperty (item, "LFucker") )	// 2026-12-24: made by staff; the sell window leaves these out too
 		return 0;
 	elseif (item.buyprice and item.buyprice < 0)
 		return 0;

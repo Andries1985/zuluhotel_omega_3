@@ -6,7 +6,6 @@ use cfgfile;
 
 include "include/managers";
 include "include/starteqp";
-include "include/time";
 
 program DefaultDelay( point )
 

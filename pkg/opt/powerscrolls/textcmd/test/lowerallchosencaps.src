@@ -3,7 +3,6 @@ use uo;
 
 include "include/attributes";
 include ":mdgumps:include/gumps";
-include "include/itemutil";
 include ":staff:include/staff";
 
 const SKILL_CHECKBOX_OFFSET := 1000;

@@ -395,6 +395,11 @@ program set_var_multiplierss( who )
 
 	// Send the gump;
 	var keyret := GFSendGump( who, gump );
+	// 2026-12-21 (review): a dropped connection or a window that could not open brings nothing back; that used to be
+	// saved as "every skill locked"
+	if( !keyret )
+		return;
+	endif
 
 
 	// Store the new info

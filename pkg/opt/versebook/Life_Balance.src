@@ -12,7 +12,7 @@ var stamina, diff, skills, element, instrument, musicianship, name;
 var BALANCE_LOOP := 1;
 
 const GFX_EFFECT := 14068;
-const GFX_COLOUR := 1457;
+const GFX_COLOUR := 3248;
 const SOUND_EFFECT := 0x37A;
 
 program Life_Balance(parms)
@@ -111,8 +111,10 @@ function BalanceHealth(targets)
 
 	// add up all the damage incurred
 	var missing_hp := 0;
+	var total_hp := 0;
 	foreach person in targets
 		missing_hp += (GetMaxHP(person)-GetHP(person));
+		total_hp += GetMaxHP(person);
 	endforeach
 
 	// if everyone is full HP there's nothing to balance
@@ -121,7 +123,9 @@ function BalanceHealth(targets)
 	endif
 
 	// redistribute all the damage
-	var hp_change := CInt(missing_hp/targets.size());
+	// 2026-12-21 (review): everybody ends up missing the same share of their own health. An equal number of points took
+	// healthy players to 1 health when a big pet was hurt.
+	var missing_share := CDbl(missing_hp)/CDbl(total_hp);
 	var last_person;
 	var balanced := 0;
 	foreach person in targets
@@ -129,7 +133,7 @@ function BalanceHealth(targets)
 		last_person := person;
 		PlaySoundEffect(person, SOUND_EFFECT);
 		var start_hp := GetHP(person);
-		SetHP(person, (GetMaxHP(person)-hp_change));
+		SetHP(person, (GetMaxHP(person)-CInt(GetMaxHP(person)*missing_share)));
 		if (start_hp != GetHP(person))
 			balanced := 1;
 		endif

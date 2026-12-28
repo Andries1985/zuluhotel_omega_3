@@ -2,11 +2,14 @@
 
 // 2026-12-18: plans are edited outside the game; "Reload the file" in the window reads the file again without a restart.
 
+use os;
 use uo;
 
 include ":areaspawner:spawnplangump";
 
 program textcmd_spawnplans( who )
+	// 2026-12-24: building a big plan is honest long work; the switch used to come from starteqp.inc, for 44 scripts
+	set_script_option( SCRIPTOPT_NO_RUNAWAY, 1 );
 
 	SP_ShowPlanList( who );
 

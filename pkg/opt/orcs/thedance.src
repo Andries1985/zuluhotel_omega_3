@@ -1,0 +1,56 @@
+// thedance.src -- the Queen of Thorns' dance (2026-12-22, Humans designer; humanabilities.inc, word thedance). For secs seconds every player within 12 tiles who stands still for more than a
+// second is held by roots for 2 seconds (Free Action: only hurt) and takes lo-hi. 3 seconds of grace after that.
+// parms: array{ the Queen, secs, lo, hi }
+
+use uo;
+use os;
+
+include "include/orchurt";
+include "include/dotempmods";
+
+program thedance( parms )
+
+	var td_by := parms[1], td_n, td_steps := dictionary;	// serial -> struct{ x, y, still }, still in quarter seconds; below 0 = grace
+	for( td_n := 1; td_n <= CInt( parms[2] ) * 4; td_n := td_n + 1 )
+		if( !td_by )
+			return 0;
+		endif
+		if( td_by.dead )
+			return 0;
+		endif
+		if( td_n % 4 == 1 )
+			PlaySoundEffect( td_by, 0x0045 );
+		endif
+		foreach td_mob in OrcReached( td_by.x, td_by.y, td_by.z, 12, td_by.realm, 0, 0 )
+			if( !td_mob.isA( POLCLASS_NPC ) )
+				var td_now := struct{ "x" := td_mob.x, "y" := td_mob.y, "still" := -3 };
+				if( td_steps.exists( td_mob.serial ) )
+					var td_old := td_steps[td_mob.serial];
+					if( td_old.x == td_mob.x and td_old.y == td_mob.y )
+						td_now.still := td_old.still + 1;
+					else
+						td_now.still := 0;
+						PlayObjectCenteredEffectEx( td_mob, 0x376A, 10, 5, 1271 );
+					endif
+				endif
+				if( td_now.still > 4 )
+					td_now.still := -12;
+					PrintTextAbove( td_mob, "*roots take hold of " + td_mob.name + "*" );
+					PlayObjectCenteredEffectEx( td_mob, 0x3789, 10, 30, 1271 );
+					PlaySoundEffect( td_mob, 0x0204 );
+					OrcHurt( td_mob, td_by, parms[3], parms[4] );	// first: a hit ends a paralysis
+					if( !td_mob.dead and !GetObjProperty( td_mob, "FreeAction" ) and CanMod( td_mob, "p" ) )
+						DoTempMod( td_mob, "p", 1, 2 );
+					endif
+				endif
+				td_steps[td_mob.serial] := td_now;
+			endif
+		endforeach
+		Sleepms( 250 );
+	endfor
+	if( td_by )
+		PrintTextAbove( td_by, "*the music stops*" );
+	endif
+	return 1;
+
+endprogram

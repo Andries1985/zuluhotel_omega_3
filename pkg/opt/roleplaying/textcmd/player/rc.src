@@ -7,12 +7,26 @@ include "include/client";
 program rc( who, text )
 
     if(!GetObjProperty(who, "IsRPer"))
-        SendSysMessage( who, "RPer chat is only allowed by [RPers].", FONT_NORMAL, 2595 );
+        SendSysMessage( who, "RPer chat is only allowed by [RPers].", FONT_NORMAL, 4372 );
         return;
     endif
 
+	// 2026-12-21 (review): the same bans as .chat (chat.src), and a silenced character
+	if( GetObjProperty(who, "SilenceOpts")[2] == 1 )
+		SendSysMessage( who, "You are not allowed to send chat messages.");
+		return;
+	endif
+	if( GetObjProperty(who, "chatbanned") )
+		SendSysMessage( who, "You have been banned from the chat for all eternity, trying to go around this may result in an even greater punishment.");
+		return;
+	endif
+	if( who.squelched )
+		SendSysMessage( who, "You are not allowed to send chat messages.");
+		return;
+	endif
+
 	if( !text )
-		SendSysMessage( who, "Usage is : .rc <msg>", FONT_NORMAL, 2595 );
+		SendSysMessage( who, "Usage is : .rc <msg>", FONT_NORMAL, 4372 );
 	else
 
 		var color;

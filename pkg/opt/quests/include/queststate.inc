@@ -59,7 +59,7 @@ function QP_GetState(who)
 		endif
 	endif
 
-	UnloadDataFile(QUESTPKG_DATAFILE);
+	// 2026-12-21 (review): the file stays loaded, it is read all day; every world save still writes it
 	return state;
 endfunction
 
@@ -78,13 +78,11 @@ function QP_SaveState(who, state)
 	endif
 	if(!elem)
 		Print("[QuestPkg] QP_SaveState: could not create datafile element for "+key);
-		UnloadDataFile(QUESTPKG_DATAFILE);
 		return 0;
 	endif
 
 	elem.SetProp(QUESTPKG_STATE_PROP, state);
 
-	UnloadDataFile(QUESTPKG_DATAFILE);
 	return 1;
 endfunction
 
@@ -152,10 +150,14 @@ endfunction
 // QP_CompleteQuest stamps on turn-in. Same plain-ObjProperty + ReadGameClock() convention
 // already proven reliable across restarts by powerhour/the BOD daily cap -- deliberately NOT
 // "#"-prefixed.
-function QP_CooldownRemaining(who, questid)
+// 2026-12-21 (review): known_state here and in the three checks below: the player's record, when the caller
+// already holds it (or a variable to keep it in). The quest window used to load it about 40 times.
+function QP_CooldownRemaining(who, questid, byref known_state := 0)
 
-	var state := QP_GetState(who);
-	var qstate := state[CInt(questid)];
+	if(!known_state)
+		known_state := QP_GetState(who);
+	endif
+	var qstate := known_state[CInt(questid)];
 	if(!qstate or !qstate["LastCompleted"])
 		return 0;
 	endif
@@ -218,10 +220,12 @@ function QP_GetObjectiveCount(elem)
 	return i - 1;
 endfunction
 
-function QP_IsQuestActive(who, questid)
+function QP_IsQuestActive(who, questid, byref known_state := 0)
 
-	var state := QP_GetState(who);
-	var qstate := state[CInt(questid)];
+	if(!known_state)
+		known_state := QP_GetState(who);
+	endif
+	var qstate := known_state[CInt(questid)];
 	if(!qstate)
 		return 0;
 	endif
@@ -229,10 +233,12 @@ function QP_IsQuestActive(who, questid)
 	return qstate["Started"] && !qstate["Completed"];
 endfunction
 
-function QP_IsQuestCompleted(who, questid)
+function QP_IsQuestCompleted(who, questid, byref known_state := 0)
 
-	var state := QP_GetState(who);
-	var qstate := state[CInt(questid)];
+	if(!known_state)
+		known_state := QP_GetState(who);
+	endif
+	var qstate := known_state[CInt(questid)];
 	if(!qstate)
 		return 0;
 	endif
@@ -449,7 +455,11 @@ function QP_FindTurnInItem(who, questid, turnin_objtype)
 
 	foreach item in EnumerateItemsInContainer(who.backpack)
 		if(item.objtype == turnin_objtype && CInt(GetObjProperty(item, "QuestId")) == CInt(questid))
-			return item;
+			// 2026-12-21 (review): a boss skull counts only for its summoner; one without an owner counts for anyone
+			var owner_serial := CInt(GetObjProperty(item, "QuestOwner"));
+			if(!owner_serial || owner_serial == who.serial)
+				return item;
+			endif
 		endif
 	endforeach
 
@@ -461,9 +471,9 @@ endfunction
 // the quest hasn't been handed back to its giver yet (QP_CompleteQuest not
 // yet called) -- the gate between "grinding objectives" and "turn it in" in
 // the quest-giver gump.
-function QP_IsQuestReadyToTurnIn(who, questid)
+function QP_IsQuestReadyToTurnIn(who, questid, byref known_state := 0)
 
-	if(!QP_IsQuestActive(who, questid))
+	if(!QP_IsQuestActive(who, questid, known_state))	// also fills known_state
 		return 0;
 	endif
 
@@ -472,8 +482,7 @@ function QP_IsQuestReadyToTurnIn(who, questid)
 		return 0;
 	endif
 
-	var state := QP_GetState(who);
-	var qstate := state[CInt(questid)];
+	var qstate := known_state[CInt(questid)];
 	var objectives := qstate["Objectives"];
 
 	var obj_total := QP_GetObjectiveCount(elem);
@@ -613,6 +622,11 @@ endfunction
 // quest giver should shout a reminder at a nearby player.
 function QP_GiverHasUndoneQuest(npc, who)
 
+	// 2026-12-21 (review): the givers' "!mobile.npctemplate && ..." still calls this for every NPC near them
+	if(who.npctemplate)
+		return 0;
+	endif
+
 	var giver_tag := GetObjProperty(npc, "QuestGiverTag");
 	if(!giver_tag)
 		return 0;
@@ -620,6 +634,7 @@ function QP_GiverHasUndoneQuest(npc, who)
 
 	var cfg := QP_GetQuestsCfg();
 	var ids := GetConfigIntKeys(cfg);
+	var known_state := 0;	// 2026-12-21 (review): the player's record, loaded once at the first quest of this giver
 
 	foreach questid in ids
 		var elem := QP_GetQuestElem(questid, cfg);
@@ -627,7 +642,7 @@ function QP_GiverHasUndoneQuest(npc, who)
 			continue;
 		endif
 
-		if(!QP_IsQuestCompleted(who, questid))
+		if(!QP_IsQuestCompleted(who, questid, known_state))
 			return 1;
 		endif
 	endforeach

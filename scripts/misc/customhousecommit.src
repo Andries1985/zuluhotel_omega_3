@@ -4,6 +4,7 @@ use uo;
 use os;
 
 include ":customhousing:housefixtures";
+include ":currency:cheque";
 
 program CustomHouseCommitScript(who, house)
 	var newparts := house.house_parts;
@@ -36,9 +37,14 @@ program CustomHouseCommitScript(who, house)
 	var delta := newcount - paidparts;
 	if (delta > 0 and who.cmdlevel == 0)
 		var cost := delta * CUSTOMHOUSE_TILE_PRICE;
-		if (!who.spendgold (cost))
+		if (!GoldCheque_Pay (who, cost)) // 2026-12-23: cheques too
 			SendSysMessage (who, "You don't have enough gold to make these changes. It would cost " + cost + " gold.");
 			house.acceptcommit (who, 0);
+			// 2026-12-22: tool already closed: the refusal made new doors after the close hook
+			// had locked the old ones, so set them up again.
+			if (!house.house_editing)
+				CustomHouse_SetupFixtures (house);
+			endif
 			return;
 		endif
 		SendSysMessage (who, "You are charged " + cost + " gold for the new construction.");

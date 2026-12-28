@@ -32,9 +32,13 @@ program use_trap( character, trap )
 		return;
 	endif
 
-	if (character.multi)
-		SendSysMessage(character, "You can't place a trap from a house.");
-		return;
+	// 2026-12-21 (review): a boat is a multi too, only houses are refused
+	var standing_on := character.multi;
+	if (standing_on)
+		if (!standing_on.isa(POLCLASS_BOAT))
+			SendSysMessage(character, "You can't place a trap from a house.");
+			return;
+		endif
 	endif
 
 	if( !CheckLosAt(character, use_on.x, use_on.y, use_on.z) )

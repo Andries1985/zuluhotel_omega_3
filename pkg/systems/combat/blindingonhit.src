@@ -11,6 +11,7 @@ include "include/spelldata";
 include "include/damages";
 include "include/random";
 include "include/buffs";	// 2026-10-25: BuffOn / BuffOff (ZH2.5 1.1.5 port)
+include "include/oneeye";	// 2026-12-19: a blinded Valley Cyclops swings at whoever is nearest
 program blindingonhit( parms )
 
 	var attacker 	 := parms[1];
@@ -34,6 +35,7 @@ program blindingonhit( parms )
 			PlaySoundEffect( targ , SFX_SPELL_NIGHT_SIGHT );
         		PlayObjectCenteredEffect( targ , FX_SPELL_OWL_SIGHT , SPEED_SPELL_OWL_SIGHT , LOOP_SPELL_OWL_SIGHT );
 	        	targ.setlightlevel( 30 , 60 );
+	        	OneEyeBlind( targ );
 	        	BuffOff( targ , "nightsight" );	// 2026-10-25: blinded, any night sight is overridden (ZH2.5 1.1.5 port)
 	        endif
 	endif

@@ -5,14 +5,9 @@ include "include/npcboosts";
 
 function main_AI_loop()
 
-	var LOOTSTUFF := imalooter(me.npctemplate);
-
-	if ( getobjproperty(me,"summoned") ) LOOTSTUFF := 0; endif
-
     var ev;
     var wanders := 60;
 	var next_wander := ReadGameClock()+2;
-    var next_loot := readgameclock() + 20;
 
     EnableMainEvents();
 
@@ -29,13 +24,6 @@ function main_AI_loop()
 		checkmymod(me);
 	endif
     
-	if (LOOTSTUFF)
-		if (ReadGameClock() > next_loot)
-			grabloot();
-			next_loot := ReadGameClock() + 10;
-		endif
-	endif
-
 	if (mydestx != 0)
 		WalkTowardLocation(mydestx, mydesty);
 		if ( (me.x == mydestx and me.y == mydesty) or ( steps > 10 ) )
