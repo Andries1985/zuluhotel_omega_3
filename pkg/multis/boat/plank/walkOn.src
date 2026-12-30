@@ -14,7 +14,38 @@ program PlankWalkOn( mobile, plank, unused last_x, unused last_y, unused last_z 
 	// avoid a strict LOS check from plank-height to land/water below it,
 	// since dragon-boat decorations (figurehead, etc.) can block LOS even
 	// when the tile is otherwise reachable.
-	var coords := GetCoordsInFrontOf( mobile, 5 );
+	PlankStepOff( mobile, plank, mobile.facing );
+
+	// 2026-12-29: a diagonal step often finds nothing to stand on and left people on the plank. Still on it: try straight
+	// across, away from the ship or onto it, whichever way they were going.
+	if( mobile.x == plank.x and mobile.y == plank.y )
+		var across := PlankStraightAcross( plank, mobile.facing );
+		if( across != mobile.facing )
+			PlankStepOff( mobile, plank, across );
+		endif
+	endif
+
+	return 1;
+endprogram
+
+// 2026-12-29: the straight direction (0, 2, 4 or 6) over the plank that goes the same way as the facing. A plank lies
+// straight beside the middle of its ship.
+function PlankStraightAcross( plank, facing )
+
+	var away := GetFacing( plank.multi.x, plank.multi.y, plank.x, plank.y );
+	var turn := Abs( away - facing );
+	if( turn >= 3 and turn <= 5 )
+		return ( away + 4 ) % 8;
+	endif
+
+	return away;
+
+endfunction
+
+// Moves the mobile to the first tile in that direction where they can stand. Returns 1 when they are off the ship.
+function PlankStepOff( mobile, plank, direction )
+
+	var coords := GetCoordsInDirection( mobile, direction, 5 );
 	var i, sh, target_z;
 	var orig_multi := plank ? plank.multi : 0;
 
@@ -38,8 +69,9 @@ program PlankWalkOn( mobile, plank, unused last_x, unused last_y, unused last_z 
 		endif
 	endfor
 
-	return 1;
-endprogram
+	return 0;
+
+endfunction
 
 // 2026-12-21 (review): 1 when nobody may step off onto or past this tile: a wall, window or door of the map stands
 // there, or a house this character may not travel into covers it. A boat is not a house.
@@ -62,26 +94,10 @@ function PlankWayBlocked( mobile, x, y )
 
 endfunction
 
-function GetCoordsInFrontOf( byref mobile, byref dist )
+function GetCoordsInDirection( mobile, direction, dist )
 
-	var x := mobile.x+ConvertDirectionToLocX( mobile.facing ),
-		y := mobile.y+ConvertDirectionToLocY( mobile.facing ),
-		xmod := 0,
-		ymod := 0;
+	var x := mobile.x+ConvertDirectionToLocX( direction ),
+		y := mobile.y+ConvertDirectionToLocY( direction );
 
-	case( mobile.facing )
-		0: xmod := 0;  ymod := -dist; break;
-		1: xmod := +dist; ymod := -dist; break;
-		2: xmod := +dist; ymod := 0;  break;
-		3: xmod := +dist; ymod := +dist; break;
-		4: xmod := 0;  ymod := +dist; break;
-		5: xmod := -dist; ymod := +dist; break;
-		6: xmod := -dist; ymod := 0;  break;
-		7: xmod := -dist; ymod := -dist; break;
-		default:
-			return error{"errortext":="Invalid facing."};
-			break;
-	endcase
-
-	return GetCoordsInLine( x, y, x+xmod, y+ymod );
+	return GetPointsByFacing( x, y, direction, dist );
 endfunction

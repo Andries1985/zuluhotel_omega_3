@@ -511,7 +511,10 @@ function AP_DoClearMods(staff, mob)
 	var ts := 0, td := 0, ti := 0, ta := 0;
 	foreach it in ListEquippedItems(mob)
 		ts := ts - CInt(GetObjProperty(it, "str"));
-		td := td - CInt(GetObjProperty(it, "dex")) - CInt(GetObjProperty(it, "DefaultDex"));
+		td := td - CInt(GetObjProperty(it, "dex"));
+		if(!GetObjProperty(it, "MageNoDex"))	// 2026-12-29: a Mage loses no dexterity from what they wear
+			td := td - CInt(GetObjProperty(it, "DefaultDex"));
+		endif
 		ti := ti - CInt(GetObjProperty(it, "int"));
 		ta := ta - CInt(GetObjProperty(it, "ArBonus"));
 	endforeach

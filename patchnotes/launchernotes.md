@@ -13,34 +13,20 @@ Always check Discord announcements for all the patch notes.
 
 ---
 
-**Patch 3.2.4 fills the towns. Nine war bands march out to fight, orcs attack Delmere, every town has boards for messages, for jobs and for finding goods on player vendors, and thieves get work of their own. Brew your own liquor, play poker, wear a quiver, collect titles, name the stars, and see who made it into the record book. And there is a whole new land to build your house on. Watch your step, though: some dungeon floors are dangerous now.**
+**Patch 3.2.5 is a round of fixes. The moongates of Nexus and Arcanus take you places again, armor drops with its full bonus, Shapeshift gives the armor it was meant to give, and mages lose no dexterity from what they wear. The New Land has flat beaches, level ground and stone bridges. Update your game with the launcher before you log in.**
 
 ---
 
 ## Summary
 
-- **The New Land:** a new continent and many islands with room for hundreds of houses, the biggest ones too. Every moongate takes you there.
-- **One big Malas map:** Tokuno, Ter Mur and the race plaza stand on the Malas map now. The houses of Tokuno moved along with everything in them.
-- **War bands:** Luna, Umbra and the seven starting towns each have a band of five that marches to a monster camp every 6 hours. You can go with them, and monsters you help to kill have their normal loot.
-- **Kobold camps:** two new camps on the Isle of Vernix, one in the north and one in the east.
-- **Town invasions:** the orc clans attack Delmere, in waves and with a leader. Help to save the town and you get a share of the gold.
-- **Town job boards:** hunt, gather, craft or brew for gold and town points in 20 towns.
-- **Work for thieves:** ask the Shady Vendor for a job. Steal a money box or a treasure and bring it to a buyer in another town.
-- **Vendor search:** a board in every town finds goods on player vendors and shows you the way.
-- **Message boards:** write to each other in the towns, or make a board for your own house.
-- **Goals and titles:** `.goals` shows what you have done and what is left, and gives you titles to wear.
-- **Astronomy:** look through a telescope at night, find constellations and give them their names. There is an observatory in Arcanus for everybody.
-- **Record book:** `.records` shows who was first, who is best and who leads right now.
-- **Texas hold'em:** sit down at a card table with up to ten players and play poker for gold.
-- **Distillery:** brew eight kinds of liquor and age them in a barrel.
-- **Platinum Coins:** a banker turns 100,000 gold into one coin and back. Vendors take them, and player vendors take gold cheques now too.
-- **Quivers:** wear your arrows and bolts on your back, in the place of a cloak.
-- **Sharing coins:** `.split` shares the coins you loot with your party.
-- **Dangerous spots:** falling rocks, steam, gas, fire and lightning in the dungeons. A thief can switch them off for a while.
-- **Halloween:** from October 24 to November 15, with trick or treat, pumpkins and the Pumpkin King.
-- **Ships:** ropes and gangplanks work from 20 tiles, and ropes take you up to high shores.
-- **House signs:** point at one to see the owner, the condition, the vendors inside and your own place in the house.
-- **Bug reports:** `.bug` tells staff what went wrong.
-- **Fixes:** the Wisp maze, quest rewards with a full pack, the old owner on house signs, the message window at every login, `.trashlb`, and three spells of the Holy Book.
+- **Malas map:** the New Land has flat shores, level ground and seven stone bridges, and 170 places in Malas, Tokuno and Ter Mur where you could get stuck are fixed. Update your game first.
+- **Moongates:** the gates of Nexus and Arcanus work again.
+- **Magic armor:** armor from loot has a bonus of 5 to 30 again, and so does the Hardening ritual.
+- **Shapeshift:** gives as much armor as it gives of each stat, twice as much as before.
+- **Mages:** the armor and clothes you wear cost you no dexterity.
+- **Gangplanks:** walk off a ship diagonally and you no longer get stuck on the plank.
+- **Monster looks:** the Mindflayer, the Siren, the Swamp Lord and four more use the new art numbers of the latest client.
+- **Server update:** shopkeepers answer again right away after somebody loses connection at their window, and creatures on a moving ship stay calm.
+- **Less work for the server:** it finds out much faster which area you are in and which rules count there.
 
 Thanks for playing Zuluhotel Omega 3.

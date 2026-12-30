@@ -37,9 +37,9 @@ const TEXT_COLOR_GATE := 3203;
 		{3825,	3338,	0,		"britannia_alt"},	//Hathor
 		{4426,	427,	2,		"britannia_alt"},	//Ice Isle
 		{2804,	2313,	12,		"britannia_alt"},	//Janacres	
-		{1874,	501,	7,		"britannia_alt"},	//Arcanus
+		{1874,	501,	4,		"britannia_alt"},	//Arcanus. 2026-12-29: was 7, you stand at 4 there and the gate never fired
 		{5539,	1077,	0,		"britannia_alt"},	//Khaz Darak
-		{5277,	1983,	25,		"britannia_alt"},	//Nexus
+		{5277,	1983,	22,		"britannia_alt"},	//Nexus. 2026-12-29: was 25, you stand at 22 there
 		{3402,	1204,	25,		"malas"},			// Zento City. 2026-12-28: Tokuno and Ter Mur are on the Malas map
 		{3769,	998,	41,		"malas"},			// Isamu-Jima Island
 		{2870,	628,	15,		"malas"},			// Homare-Jima Island

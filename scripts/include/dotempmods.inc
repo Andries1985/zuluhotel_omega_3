@@ -496,6 +496,18 @@ function SetPoison( who , plvl , msg := 0, caster := 0, shuriken := 0, credit :=
 endfunction
 
 
+// 2026-12-29: the armor a form gives. Half its stat bonus, unless its entry carries an amount of its own in the
+// Liche slot (Shapeshift). processtempmod.src puts it on and UndoTheMod takes it off, both through here.
+function Form_Armor( amt , extra )
+
+	if( TypeOf( extra ) == "Struct" )
+		return CInt( extra.armor );
+	endif
+	return CInt( amt / 2 );
+
+endfunction
+
+
 function UndoTheMod( who , prop , amt , liche := 0 )
 
 	var 	msg,
@@ -558,8 +570,8 @@ function UndoTheMod( who , prop , amt , liche := 0 )
 		"poly":
 					// 2026-12-12: Liche passes { Int bonus, Dex penalty }. An older entry passed the Int bonus alone
 					// and its Dex penalty was the Strength amount.
-					if( !liche && !GetObjProperty( who, "IsLiche" ) )
-						who.ar_mod := who.ar_mod - cint( amt / 2 );
+					if( TypeOf( liche ) == "Struct" || ( !liche && !GetObjProperty( who, "IsLiche" ) ) )
+						who.ar_mod := who.ar_mod - Form_Armor( amt , liche );
 						msg := "Armor is now " + who.ar;
 						SetStrengthMod(who, GetStrengthMod(who) - amt);
 						SetDexterityMod(who, GetDexterityMod(who)-amt);

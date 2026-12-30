@@ -51,7 +51,9 @@ program unequip( who, it )
 	endif
 	
 	temp := GetObjProperty( it, "DefaultDex" );
-	if( temp )
+	if( GetObjProperty( it, "MageNoDex" ) )	// 2026-12-29: worn by a Mage, no dexterity was taken
+		EraseObjProperty( it, "MageNoDex" );
+	elseif( temp )
 		SetDexterityMod(who, GetDexterityMod(who)-CInt(temp)); //who.dexterity_mod := who.dexterity_mod - Cint(temp);
 	endif
 
