@@ -65,6 +65,12 @@ program polymorphing( parms )
 	// bonus used to have none, and the watchdog put the body back within 5 seconds)
 	if( liche )
 		DoTempMod( cast_on , "poly" , mods , duration , liche );
+	elseif( kind == "shapeshift" )
+		// 2026-12-29: a form keeps every other armor buff off, so Shapeshift gives its full stat bonus as armor
+		// (it was half): more armor than Earth Blessing with an armor buff, for less of each stat
+		var own_armor := struct;
+		own_armor.+armor := mods;
+		DoTempMod( cast_on , "poly" , mods , duration , own_armor );
 	else
 		DoTempMod( cast_on , "poly" , mods , duration );
 	endif

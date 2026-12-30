@@ -11,7 +11,7 @@ program textcmd_unloadcfg( who, filename )
 
 	// 2026-12-21 (review): the area lists built from areas.cfg are shared (areapolicy.inc), so drop them too
 	foreach prop_name in ( GetGlobalPropertyNames() )
-		if( prop_name[1,12] == "#AreaParsed_" )
+		if( prop_name[1,12] == "#AreaParsed_" or prop_name[1,10] == "#AreaCell_" )	// 2026-12-30: the squares too
 			EraseGlobalProperty( prop_name );
 		endif
 	endforeach

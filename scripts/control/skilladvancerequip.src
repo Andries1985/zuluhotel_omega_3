@@ -208,8 +208,14 @@ function DoStatMods(who,it)
 	if ( GetObjProperty(it,"dex") )
 		SetDexterityMod(who, GetDexterityMod(who)+cint(GetObjProperty(it,"dex")));
 		endif
-	if ( GetObjProperty(it,"DefaultDex") )
-		SetDexterityMod(who, GetDexterityMod(who)+cint(GetObjProperty(it,"DefaultDex")));
+	// 2026-12-29: a Mage loses no dexterity from what they wear. The mark tells the unequip script nothing was taken,
+	// so it gives nothing back. It is set again at every equip, because the class can change in between.
+	EraseObjProperty( it, "MageNoDex" );
+	var default_dex := CInt( GetObjProperty( it, "DefaultDex" ) );
+	if ( default_dex < 0 and GetObjProperty( who, CLASSEID_MAGE ) and !who.npctemplate )
+		SetObjProperty( it, "MageNoDex", 1 );
+	elseif ( default_dex )
+		SetDexterityMod( who, GetDexterityMod( who ) + default_dex );
 	endif
 
 endfunction

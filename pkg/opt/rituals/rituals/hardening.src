@@ -35,12 +35,16 @@ function ApplyRitualEffect( mobile, item )
         // 2026-09-28: dropped the RitualHasHitscript check here - see bloodSeeking.src for why;
         // an on-hit proc and an armor bonus were never actually mutually exclusive.
         var ar_mod := item.ar_mod;
-        if( ar_mod >= 6 )
+        if( ar_mod >= 30 )	// 2026-12-29: 5 to 30 in steps of 5 again, like armour from loot (was 1 to 6)
 		SendSysMessage( mobile, "There's already a stronger enchantment on "+item_desc+"." );
                 return 0;
         endif
 
-	item.ar_mod := ar_mod + 1;
+	ar_mod := ar_mod + 5;
+	if( ar_mod > 30 )
+		ar_mod := 30;
+	endif
+	item.ar_mod := ar_mod;
 	SetNameByEnchant( item );
 
 	SendSysMessage( mobile, "This "+item_desc+" is more protective than ever." );

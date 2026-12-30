@@ -1,84 +1,325 @@
-// Synopsis: Hang the news, job and vendor search boards of all towns: .townboards place|remove|list [town]
+// Synopsis: The message, job and vendor search boards of the towns: .townboards (the window), .townboards list|place|remove [town]
 // 2026-12-27: new. The spots are in config/townboards.cfg. "place" leaves a board that already hangs there alone.
+// 2026-12-28: "list" is a window now: go to a board, place it or take it down, one at a time, a whole town or all of them.
 use uo;
 use os;
 use basic;
 use cfgfile;
 
+include ":mdgumps:gumps";
+
+// Never button 1: a closed window can answer with it.
+const TBW_BTN_ALL_PLACE   := 11;
+const TBW_BTN_ALL_REMOVE  := 12;
+const TBW_BTN_YES         := 13;
+const TBW_BTN_REFRESH     := 14;
+const TBW_BTN_GO          := 1000;	// + 10 * the number of the town + the number of the board
+const TBW_BTN_PLACE       := 2000;
+const TBW_BTN_REMOVE      := 3000;
+const TBW_BTN_TOWN_PLACE  := 4000;	// + the number of the town
+const TBW_BTN_TOWN_REMOVE := 5000;
+
+const TBW_TEXT    := 1152;
+const TBW_NOTE    := 2101;
+const TBW_GOLD    := 53;
+const TBW_MISSING := 33;
+
+const TBW_ROW := 24;
+
 program textcmd_townboards( who, text )
 
 	var tb_words := SplitWords( Lower( CStr( text ) ) );
-	var tb_doing := CStr( tb_words[1] ), tb_only := "";
+	var tb_doing := "list", tb_only := "";
+	if( tb_words.size() > 0 )
+		tb_doing := CStr( tb_words[1] );
+	endif
 	if( tb_words.size() > 1 )
 		tb_only := CStr( tb_words[2] );
 	endif
 	if( tb_doing != "place" and tb_doing != "remove" and tb_doing != "list" )
-		SendSysMessage( who, "Use .townboards place, .townboards remove or .townboards list, with a town id behind it for one town (khazdarak, luna, ...)." );
+		SendSysMessage( who, "Use .townboards for the window, or .townboards place or remove, with a town id behind it for one town (khazdarak, luna, ...)." );
 		return 0;
 	endif
 
-	var tb_cfg := ReadConfigFile( ":quests:townboards" );
-	if( !tb_cfg )
-		SendSysMessage( who, "config/townboards.cfg could not be read." );
-		return 0;
-	endif
-	var tb_done := 0, tb_there := 0, tb_failed := 0;
-	var tb_towns := GetConfigStringKeys( tb_cfg );
-	foreach tb_town in tb_towns
-		if( tb_only != "" and Lower( tb_town ) != tb_only )
-			continue;
+	var tb_towns := TB_ReadTowns( tb_only );
+	if( !tb_towns.size() )
+		if( tb_only != "" )
+			SendSysMessage( who, "There is no town \"" + tb_only + "\" in config/townboards.cfg." );
+		else
+			SendSysMessage( who, "config/townboards.cfg could not be read." );
 		endif
-		var tb_elem := FindConfigElem( tb_cfg, tb_town );
-		var tb_lines := GetConfigStringArray( tb_elem, "Board" );
-		foreach tb_line in tb_lines
-			var tb_part := SplitWords( tb_line );
-			var tb_objtype := CInt( tb_part[2] ), tb_realm := tb_part[3], tb_x := CInt( tb_part[4] ), tb_y := CInt( tb_part[5] ), tb_z := CInt( tb_part[6] );
-			var tb_board := TB_BoardAt( tb_objtype, tb_realm, tb_x, tb_y, tb_z );
-			case( tb_doing )
-				"list":
-					SendSysMessage( who, GetConfigString( tb_elem, "Name" ) + ", " + tb_part[1] + ": " + tb_x + " " + tb_y + " " + tb_z + " " + tb_realm + ( tb_board ? "" : " (missing)" ) );
-				"remove":
-					if( tb_board )
-						if( DestroyItem( tb_board ) )
-							tb_done := tb_done + 1;
-						else
-							tb_failed := tb_failed + 1;
-						endif
-					endif
-				"place":
-					if( tb_board )
-						tb_there := tb_there + 1;
-					else
-						tb_board := CreateItemAtLocation( tb_x, tb_y, tb_z, tb_objtype, 1, tb_realm );
-						if( tb_board )
-							tb_board.movable := 0;
-							tb_board.decayat := 0;
-							tb_done := tb_done + 1;
-						else
-							tb_failed := tb_failed + 1;
-							SendSysMessage( who, tb_town + ", " + tb_part[1] + ": " + tb_board.errortext );
-						endif
-					endif
-			endcase
-			SleepMS( 5 );
-		endforeach
-	endforeach
-
-	if( tb_doing == "place" )
-		SendSysMessage( who, tb_done + " boards hung, " + tb_there + " were there already, " + tb_failed + " failed." );
-	elseif( tb_doing == "remove" )
-		SendSysMessage( who, tb_done + " boards taken down, " + tb_failed + " failed." );
+		return 0;
 	endif
+
+	case( tb_doing )
+		"place":	SendSysMessage( who, TB_HangTowns( who, tb_towns ) );
+		"remove":	SendSysMessage( who, TB_StripTowns( tb_towns ) );
+		default:	TB_Window( who, tb_towns );
+	endcase
 	return 1;
 
 endprogram
 
-function TB_BoardAt( tb_objtype, tb_realm, tb_x, tb_y, tb_z )
+// The towns of the file with their boards, or only the one with that id.
+function TB_ReadTowns( tb_only )
 
-	var tb_items := ListItemsNearLocationOfType( tb_x, tb_y, tb_z, 0, tb_objtype, tb_realm );
+	var tb_result := array{};
+	var tb_cfg := ReadConfigFile( ":quests:townboards" );
+	if( !tb_cfg )
+		return tb_result;
+	endif
+	var tb_ids := GetConfigStringKeys( tb_cfg );
+	foreach tb_id in tb_ids
+		if( tb_only != "" and Lower( tb_id ) != tb_only )
+			continue;
+		endif
+		var tb_elem := FindConfigElem( tb_cfg, tb_id );
+		var tb_lines := GetConfigStringArray( tb_elem, "Board" );
+		var tb_boards := array{};
+		foreach tb_line in tb_lines
+			var tb_part := SplitWords( tb_line );
+			tb_boards.append( struct{ what := tb_part[1], objtype := CInt( tb_part[2] ), realm := tb_part[3], x := CInt( tb_part[4] ), y := CInt( tb_part[5] ), z := CInt( tb_part[6] ) } );
+		endforeach
+		tb_result.append( struct{ id := tb_id, name := CStr( GetConfigString( tb_elem, "Name" ) ), boards := tb_boards } );
+	endforeach
+	return tb_result;
+
+endfunction
+
+// The board that hangs on its spot, or 0.
+function TB_BoardAt( tb_spot )
+
+	var tb_items := ListItemsNearLocationOfType( tb_spot.x, tb_spot.y, tb_spot.z, 0, tb_spot.objtype, tb_spot.realm );
 	foreach tb_item in tb_items
 		return tb_item;
 	endforeach
 	return 0;
+
+endfunction
+
+// 1 = hung, 0 = it was there already, an error if it could not be made.
+function TB_Hang( tb_spot )
+
+	if( TB_BoardAt( tb_spot ) )
+		return 0;
+	endif
+	var tb_board := CreateItemAtLocation( tb_spot.x, tb_spot.y, tb_spot.z, tb_spot.objtype, 1, tb_spot.realm );
+	if( !tb_board )
+		return tb_board;
+	endif
+	tb_board.movable := 0;
+	tb_board.decayat := 0;
+	return 1;
+
+endfunction
+
+function TB_HangTowns( who, tb_towns )
+
+	var tb_done := 0, tb_there := 0, tb_failed := 0;
+	foreach tb_town in tb_towns
+		var tb_boards := tb_town.boards;
+		foreach tb_spot in tb_boards
+			var tb_hung := TB_Hang( tb_spot );
+			if( tb_hung == error )
+				tb_failed := tb_failed + 1;
+				SendSysMessage( who, tb_town.name + ", " + TB_Label( tb_spot.what ) + ": " + tb_hung.errortext );
+			elseif( tb_hung )
+				tb_done := tb_done + 1;
+			else
+				tb_there := tb_there + 1;
+			endif
+			SleepMS( 5 );
+		endforeach
+	endforeach
+	return tb_done + " boards hung, " + tb_there + " were there already, " + tb_failed + " failed.";
+
+endfunction
+
+// The messages of a town are kept with the town, not on the board, so they are back when the board is.
+function TB_StripTowns( tb_towns )
+
+	var tb_done := 0, tb_failed := 0;
+	foreach tb_town in tb_towns
+		var tb_boards := tb_town.boards;
+		foreach tb_spot in tb_boards
+			var tb_board := TB_BoardAt( tb_spot );
+			if( tb_board )
+				if( DestroyItem( tb_board ) )
+					tb_done := tb_done + 1;
+				else
+					tb_failed := tb_failed + 1;
+				endif
+			endif
+			SleepMS( 5 );
+		endforeach
+	endforeach
+	return tb_done + " boards taken down, " + tb_failed + " failed.";
+
+endfunction
+
+function TB_Label( tb_what )
+
+	case( tb_what )
+		"news":		return "messages";
+		"jobs":		return "jobs";
+		"vendors":	return "vendor search";
+	endcase
+	return tb_what;
+
+endfunction
+
+// ---- the window
+
+function TB_Window( who, tb_towns )
+
+	Detach();
+	var tb_note := "";
+	while( who )
+		var tb_answer := GFSendGump( who, TB_ListGump( tb_towns, tb_note ) );
+		var tb_button := CInt( tb_answer[0] );
+		tb_note := "";
+		if( tb_button >= TBW_BTN_TOWN_REMOVE )
+			var tb_strip := tb_towns[tb_button - TBW_BTN_TOWN_REMOVE];
+			tb_note := tb_strip.name + ": " + TB_StripTowns( array{ tb_strip } );
+		elseif( tb_button >= TBW_BTN_TOWN_PLACE )
+			var tb_fill := tb_towns[tb_button - TBW_BTN_TOWN_PLACE];
+			tb_note := tb_fill.name + ": " + TB_HangTowns( who, array{ tb_fill } );
+		elseif( tb_button >= TBW_BTN_GO )
+			tb_note := TB_OneBoard( who, tb_towns, tb_button );
+		else
+			case( tb_button )
+				TBW_BTN_ALL_PLACE:
+					tb_note := TB_HangTowns( who, tb_towns );
+				TBW_BTN_ALL_REMOVE:
+					if( TB_AskSure( who, "Take down every board in this list? The messages on them are kept." ) )
+						tb_note := TB_StripTowns( tb_towns );
+					endif
+				TBW_BTN_REFRESH:
+					tb_note := "";
+				default:
+					return 1;
+			endcase
+		endif
+	endwhile
+	return 1;
+
+endfunction
+
+// Go, Place or Take down of a single board. Gives back the line for the window.
+function TB_OneBoard( who, tb_towns, tb_button )
+
+	var tb_number := tb_button % 1000;
+	var tb_town := tb_towns[CInt( tb_number / 10 )];
+	var tb_boards := tb_town.boards;
+	var tb_spot := tb_boards[tb_number % 10];
+	var tb_named := tb_town.name + ", " + TB_Label( tb_spot.what ) + ": ";
+
+	if( tb_button >= TBW_BTN_REMOVE )
+		var tb_board := TB_BoardAt( tb_spot );
+		if( !tb_board )
+			return tb_named + "it was gone already.";
+		endif
+		if( !DestroyItem( tb_board ) )
+			return tb_named + "it could not be taken down.";
+		endif
+		return tb_named + "taken down.";
+	elseif( tb_button >= TBW_BTN_PLACE )
+		var tb_hung := TB_Hang( tb_spot );
+		if( tb_hung == error )
+			return tb_named + tb_hung.errortext;
+		elseif( tb_hung )
+			return tb_named + "placed.";
+		endif
+		return tb_named + "it was there already.";
+	endif
+
+	// One tile south-east of it if there is floor, so the board is in view; else on its own tile.
+	var tb_x := tb_spot.x + 1, tb_y := tb_spot.y + 1;
+	var tb_floor := GetStandingHeight( tb_x, tb_y, tb_spot.z - 2, tb_spot.realm );
+	var tb_z := tb_spot.z;
+	if( tb_floor == error )
+		tb_x := tb_spot.x;
+		tb_y := tb_spot.y;
+	elseif( tb_floor.z > tb_spot.z + 5 )
+		tb_x := tb_spot.x;
+		tb_y := tb_spot.y;
+	else
+		tb_z := tb_floor.z;
+	endif
+	if( !MoveObjectToLocation( who, tb_x, tb_y, tb_z, tb_spot.realm, MOVEOBJECT_FORCELOCATION ) )
+		return tb_named + "you could not be moved there.";
+	endif
+	return tb_named + "you are there.";
+
+endfunction
+
+function TB_AddButton( byref tb_gump, tb_x, tb_y, tb_value, tb_words, tb_hue )
+
+	GFAddButton( tb_gump, tb_x, tb_y, 4005, 4007, GF_CLOSE_BTN, tb_value );
+	GFTextLine( tb_gump, tb_x + 34, tb_y + 2, tb_hue, tb_words );
+
+endfunction
+
+function TB_AskSure( who, tb_words )
+
+	var tb_gump := GFCreateGump( 200, 180 );
+	GFPage( tb_gump, 0 );
+	GFResizePic( tb_gump, 0, 0, 9270, 380, 150 );
+	GFHTMLArea( tb_gump, 24, 22, 332, 70, "<BASEFONT COLOR=#FFFFFF>" + tb_words + "</BASEFONT>" );
+	TB_AddButton( tb_gump, 40, 105, TBW_BTN_YES, "Yes", TBW_TEXT );
+	TB_AddButton( tb_gump, 200, 105, 0, "No", TBW_TEXT );
+	var tb_answer := GFSendGump( who, tb_gump );
+	return CInt( tb_answer[0] ) == TBW_BTN_YES;
+
+endfunction
+
+// A row for each town: three boards with Go and Place or Take down, and the whole town at the end.
+function TB_ListGump( tb_towns, tb_note )
+
+	var tb_height := 150 + tb_towns.size() * TBW_ROW;
+	var tb_gump := GFCreateGump( 40, 30 );
+	GFPage( tb_gump, 0 );
+	GFResizePic( tb_gump, 0, 0, 9270, 890, tb_height );
+	GFTextLine( tb_gump, 150, 40, TBW_NOTE, "Messages" );
+	GFTextLine( tb_gump, 350, 40, TBW_NOTE, "Jobs" );
+	GFTextLine( tb_gump, 550, 40, TBW_NOTE, "Vendor search" );
+	GFTextLine( tb_gump, 750, 40, TBW_NOTE, "Whole town" );
+
+	var tb_all := 0, tb_hanging := 0;
+	foreach tb_town in tb_towns
+		var tb_row := _tb_town_iter;
+		var tb_y := 64 + ( tb_row - 1 ) * TBW_ROW;
+		var tb_boards := tb_town.boards;
+		var tb_up := 0;
+		GFTextLine( tb_gump, 24, tb_y + 2, TBW_TEXT, tb_town.name );
+		foreach tb_spot in tb_boards
+			var tb_column := _tb_spot_iter;
+			var tb_x := 150 + ( tb_column - 1 ) * 200;
+			var tb_code := tb_row * 10 + tb_column;
+			TB_AddButton( tb_gump, tb_x, tb_y, TBW_BTN_GO + tb_code, "Go", TBW_TEXT );
+			if( TB_BoardAt( tb_spot ) )
+				tb_up := tb_up + 1;
+				TB_AddButton( tb_gump, tb_x + 62, tb_y, TBW_BTN_REMOVE + tb_code, "Take down", TBW_TEXT );
+			else
+				TB_AddButton( tb_gump, tb_x + 62, tb_y, TBW_BTN_PLACE + tb_code, "Place", TBW_MISSING );
+			endif
+		endforeach
+		if( tb_up < tb_boards.size() )
+			TB_AddButton( tb_gump, 750, tb_y, TBW_BTN_TOWN_PLACE + tb_row, "Place", TBW_MISSING );
+		else
+			TB_AddButton( tb_gump, 750, tb_y, TBW_BTN_TOWN_REMOVE + tb_row, "Take down", TBW_TEXT );
+		endif
+		tb_all := tb_all + tb_boards.size();
+		tb_hanging := tb_hanging + tb_up;
+	endforeach
+
+	GFTextLine( tb_gump, 24, 16, TBW_GOLD, "Town boards: " + tb_hanging + " of " + tb_all + " hang. A red Place is a board that is missing." );
+	if( tb_note != "" )
+		GFTextLine( tb_gump, 24, tb_height - 76, TBW_GOLD, tb_note );
+	endif
+	TB_AddButton( tb_gump, 24, tb_height - 48, TBW_BTN_ALL_PLACE, "Place all that are missing", TBW_TEXT );
+	TB_AddButton( tb_gump, 280, tb_height - 48, TBW_BTN_ALL_REMOVE, "Take down all", TBW_TEXT );
+	TB_AddButton( tb_gump, 460, tb_height - 48, TBW_BTN_REFRESH, "Refresh", TBW_TEXT );
+	return tb_gump;
 
 endfunction

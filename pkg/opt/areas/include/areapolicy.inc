@@ -48,6 +48,14 @@ var gAreaMaskRealm := "";	// realm whose mask dictionary copy is in gAreaMaskDic
 var gAreaMaskVer := 0;		// AreaPolicyCacheVer_<realm> the copy was taken at
 var gAreaMaskDict := 0;
 
+// 2026-12-30: the map in squares of 64 x 64 tiles. Each keeps only the areas that touch it, in areas.cfg order, with
+// their own rules, stamped with AreaPolicyCacheVer_<realm>. Shared by all scripts, never saved ("#"); .unloadcfg erases them.
+const AREA_CELL_SIZE := 64;
+const AREA_CELL_PREFIX := "#AreaCell_";
+var gCellKey := "";
+var gCellVer := -1;
+var gCellList := 0;
+
 const AREA_POLICY_GUARDED := 1;
 const AREA_POLICY_NO_RECALL_TO := 2;
 const AREA_POLICY_NO_RECALL_FROM := 4;
@@ -306,7 +314,8 @@ function SetPolicyMask(realm, area_key, mask, updated_by := "")
 	return mask;
 endfunction
 
-function ResolveAreaKeyAtLocation(x, y, realm)
+// 2026-12-30: the three ...Old functions walk the whole list. Only the fallback now, for a bad line in areas.cfg.
+function ResolveAreaKeyAtLocationOld(x, y, realm)
 	realm := Lower(realm);
 
 	// 2026-10-10: walks the script-local parsed list (same first-match order as the old
@@ -404,10 +413,10 @@ endfunction
 // 2026-10-10: one resolve for callers that need the matched area AND its mask (and
 // several policy bits from it). Returns 0 outside every box, an error when the realm or
 // a reached line is bad, else a struct { area_id, mask }.
-function ResolveAreaMatchAtLocation(x, y, realm)
+function ResolveAreaMatchAtLocationOld(x, y, realm)
 	realm := Lower(realm);
 
-	var area_key := ResolveAreaKeyAtLocation(x, y, realm);
+	var area_key := ResolveAreaKeyAtLocationOld(x, y, realm);
 	if (area_key == error)
 		return area_key;
 	elseif (!area_key)
@@ -429,7 +438,7 @@ endfunction
 // around it, in the same first-match order: a name-only area inside a city (the Grand
 // Arena in Luna, the Tomb of Maabus in the Corrupted Forest) keeps the city's rules.
 // The catch: a deliberately rule-free spot inside a ruled area is no longer possible.
-// first_key is the id ResolveAreaKeyAtLocation already found; its own mask is used when set.
+// first_key is the id ResolveAreaKeyAtLocationOld already found; its own mask is used when set.
 function ResolveInheritedMask(x, y, realm, first_key)
 	var mask := GetPolicyMask(realm, first_key);
 	if (mask == error || CInt(mask))
@@ -469,9 +478,9 @@ function ResolveInheritedMask(x, y, realm, first_key)
 	return 0;
 endfunction
 
-function ResolvePolicyAtLocation(x, y, realm)
+function ResolvePolicyAtLocationOld(x, y, realm)
 	realm := Lower(realm);
-	var area_key := ResolveAreaKeyAtLocation(x, y, realm);
+	var area_key := ResolveAreaKeyAtLocationOld(x, y, realm);
 	if (area_key == error)
 		return area_key;
 	elseif (!area_key)
@@ -855,4 +864,147 @@ endfunction
 function AreaPolicyDebugPrint(msg)
 	Print("[areapolicy-debug] "+msg);
 	return 1;
+endfunction
+
+// 2026-12-30: puts the square of this spot in gCellList, and makes it when nobody asked there yet. 0 = use the old way.
+function SelectAreaCell(realm, px, py)
+	var cx := px / AREA_CELL_SIZE;
+	var cy := py / AREA_CELL_SIZE;
+	var key := AREA_CELL_PREFIX+realm+"_"+cx+"_"+cy;
+	var ver := CInt(GetGlobalProperty(AREA_POLICY_CACHE_VER_PREFIX+realm));
+	if (gCellKey == key)
+		if (gCellVer == ver)
+			return 1;
+		endif
+	endif
+	var stored := GetGlobalProperty(key);
+	if (stored)
+		if (stored[1] == ver)
+			gCellList := stored[2];
+			gCellKey := key;
+			gCellVer := ver;
+			return 1;
+		endif
+	endif
+	var ready := SelectParsedRealmAreas(realm);
+	if (ready == error)
+		return 0;
+	endif
+	var x1 := cx * AREA_CELL_SIZE;
+	var y1 := cy * AREA_CELL_SIZE;
+	var x2 := x1 + AREA_CELL_SIZE - 1;
+	var y2 := y1 + AREA_CELL_SIZE - 1;
+	var picked := {};
+	foreach entry in gAreaParsedList
+		if (entry == error)
+			return 0;
+		endif
+		if (entry[AREA_IDX_MIN_X] <= x2)
+			if (entry[AREA_IDX_MAX_X] >= x1)
+				if (entry[AREA_IDX_MIN_Y] <= y2)
+					if (entry[AREA_IDX_MAX_Y] >= y1)
+						var own_mask := GetPolicyMask(realm, entry[AREA_IDX_ID]);
+						if (own_mask == error)
+							return 0;
+						endif
+						picked.append({entry[1], entry[2], entry[3], entry[4], entry[5], own_mask});
+					endif
+				endif
+			endif
+		endif
+	endforeach
+	SetGlobalProperty(key, {ver, picked});
+	gCellList := picked;
+	gCellKey := key;
+	gCellVer := ver;
+	ForgetRealmLists();
+	return 1;
+endfunction
+
+// the whole lists are only needed to make a square: a monster would carry them for its whole life
+function ForgetRealmLists()
+	gAreaParsedCache := 0;
+	gAreaParsedRealm := "";
+	gAreaParsedList := 0;
+	gAreaMaskRealm := "";
+	gAreaMaskVer := 0;
+	gAreaMaskDict := 0;
+endfunction
+
+// {id of the first area here, rules that count here}; 0 outside every area, error when the lists are bad
+function FindInAreaCell(px, py)
+	var first := 0;
+	foreach area_info in gCellList
+		if (px >= area_info[1])
+			if (px <= area_info[2])
+				if (py >= area_info[3])
+					if (py <= area_info[4])
+						if (!first)
+							first := area_info[5];
+						endif
+						if (area_info[6])
+							return {first, area_info[6]};
+						endif
+					endif
+				endif
+			endif
+		endif
+	endforeach
+	if (first)
+		return {first, 0};
+	endif
+	return 0;
+endfunction
+
+// 2026-12-30: the id of the first area here, 0 outside every area
+function ResolveAreaKeyAtLocation(x, y, realm)
+	realm := Lower(realm);
+	if (!SelectAreaCell(realm, CInt(x), CInt(y)))
+		return ResolveAreaKeyAtLocationOld(x, y, realm);
+	endif
+	var found := FindInAreaCell(CInt(x), CInt(y));
+	if (found)
+		return found[1];
+	endif
+	return 0;
+endfunction
+
+// struct { area_id, mask }, 0 outside every area
+function ResolveAreaMatchAtLocation(x, y, realm)
+	realm := Lower(realm);
+	if (!SelectAreaCell(realm, CInt(x), CInt(y)))
+		return ResolveAreaMatchAtLocationOld(x, y, realm);
+	endif
+	var found := FindInAreaCell(CInt(x), CInt(y));
+	if (!found)
+		return 0;
+	endif
+	var match := struct;
+	match.+area_id := found[1];
+	match.+mask := found[2];
+	return match;
+endfunction
+
+// the rules that count here: those of the first area with rules of its own
+function ResolvePolicyAtLocation(x, y, realm)
+	realm := Lower(realm);
+	var px := CInt(x);
+	var py := CInt(y);
+	if (!SelectAreaCell(realm, px, py))
+		return ResolvePolicyAtLocationOld(x, y, realm);
+	endif
+	foreach area_info in gCellList
+		if (area_info[6])
+			if (px >= area_info[1])
+				if (px <= area_info[2])
+					if (py >= area_info[3])
+						if (py <= area_info[4])
+							return area_info[6];
+						endif
+					endif
+				endif
+			endif
+		endif
+	endforeach
+	return 0;
 endfunction

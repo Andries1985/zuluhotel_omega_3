@@ -1255,7 +1255,7 @@ function RitualIsAlreadyMaxed( mobile, spell_id, item )
                                 return 1;
                         endif
                 139: // Hardening - ar_mod cap
-                        if( CInt( item.ar_mod ) >= 6 )
+                        if( CInt( item.ar_mod ) >= 30 )
                                 SendSysMessage( mobile, "There's already a stronger enchantment on "+item_desc+"." );
                                 return 1;
                         endif
@@ -1367,8 +1367,8 @@ function RITUAL_GetNextTier( spell_id, item )
         case( spell_id )
                 133: // Blood Seeking - dmg_mod: 0/5/10/15/20/25/30
                         return ( CInt( item.dmg_mod ) / 5 ) + 1;
-                139: // Hardening - ar_mod: 0..6, raw
-                        return CInt( item.ar_mod ) + 1;
+                139: // Hardening - ar_mod: 0/5/10/15/20/25/30 (2026-12-29, was 0..6)
+                        return ( CInt( item.ar_mod ) / 5 ) + 1;
                 149: // Resilience - maxhp_mod: 0/5/10/15/20/25/30
                         return ( CInt( item.maxhp_mod ) / 5 ) + 1;
                 154: // Vital Infusion - str/int/dex: 0/2/4/6/8/10/12

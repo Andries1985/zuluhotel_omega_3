@@ -106,11 +106,11 @@ program processtempmods( parms )
 
 		"cpoly":
 		"poly":
-				if(!liche)
+				if( !liche || TypeOf( liche ) == "Struct" )
 					SetStrengthMod( who, GetStrengthMod(who)+ mmod[2]);
 					SetDexterityMod( who, GetDexterityMod(who)+ mmod[2]);
 					SetIntelligenceMod( who, GetIntelligenceMod(who)+ mmod[2]);
-					who.ar_mod := who.ar_mod + cint(mmod[2] / 2 );
+					who.ar_mod := who.ar_mod + Form_Armor( mmod[2] , liche );
 				else
 					// 2026-12-12: Liche passes { Int bonus, Dex penalty }; the Dex penalty used to be the Strength amount
 					var liche_int := liche;

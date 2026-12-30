@@ -56,7 +56,7 @@ function DoubleCheckMod(who)
 		if(GetObjProperty(it,"dex"))
 			td := td - GetObjProperty( it, "dex" );
 		endif
-		if(GetObjProperty(it,"DefaultDex"))
+		if(GetObjProperty(it,"DefaultDex") && !GetObjProperty(it,"MageNoDex"))	// 2026-12-29: a Mage loses no dexterity from what they wear
 			td := td - GetObjProperty( it, "DefaultDex" );
 		endif
 		if(GetObjProperty(it,"int"))

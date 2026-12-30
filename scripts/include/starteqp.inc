@@ -2720,7 +2720,8 @@ function ApplyARMod( item )
 		endif
 	endif
 		
-	item.ar_mod := CInt(n);
+	// 2026-12-29: n is the tier (1-6); the bonus is 5 to 30, like dmg_mod and maxhp_mod. It was stored as 1 to 6.
+	item.ar_mod := CInt(n*5);
 
 	//Check for another enchantment
 	// Equal per-level scaling: +1/11 per level, level 11 is 100%.
